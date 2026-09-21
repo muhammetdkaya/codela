@@ -1,0 +1,36 @@
+name: Build unified free Codela source
+
+on:
+  push:
+    paths:
+      - 'tools/unify_repo.py'
+      - '.github/workflows/unify-free.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Convert original source to one free plugin
+        run: |
+          python3 tools/unify_repo.py codela-commerce-toolkit
+      - name: Verify plugin source
+        run: |
+          test ! -e codela-commerce-toolkit/vendor/freemius
+          test -f codela-commerce-toolkit/modules/notifications/whatsapp/class-module.php
+          test -f codela-commerce-toolkit/modules/finance/invoice-pdf/module.php
+          grep -q 'Version:           1.0.8' codela-commerce-toolkit/codela-commerce-toolkit.php
+          find codela-commerce-toolkit -type f -name '*.php' -print0 | xargs -0 -n1 -P8 php -l > /tmp/codela-php-lint.log
+          ! grep -v 'No syntax errors detected' /tmp/codela-php-lint.log
+      - name: Commit unified free source (original ZIP retained)
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- codela-commerce-toolkit
+          git diff --cached --quiet && { echo 'No source changes.'; exit 1; }
+          git commit -m 'Release Codela 1.0.8 unified free sources without Freemius'
+          git push
