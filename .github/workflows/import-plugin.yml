@@ -1,0 +1,53 @@
+name: Import original Codela plugin ZIP
+
+on:
+  push:
+    paths:
+      - 'codela-commerce-toolkit(1).zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Safely extract original plugin archive once
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import stat
+          from zipfile import ZipFile
+
+          source = Path('codela-commerce-toolkit(1).zip')
+          target = Path('codela-commerce-toolkit')
+          if target.exists():
+              raise SystemExit('Source directory already exists; do not overwrite development work with the original ZIP.')
+          if not source.is_file():
+              raise SystemExit('Original ZIP is not in the repository root.')
+          with ZipFile(source) as archive:
+              for entry in archive.infolist():
+                  path = PurePosixPath(entry.filename)
+                  mode = entry.external_attr >> 16
+                  if (not path.parts or path.parts[0] != 'codela-commerce-toolkit'
+                      or path.is_absolute() or '..' in path.parts
+                      or '\\' in entry.filename or stat.S_ISLNK(mode)):
+                      raise SystemExit(f'Unsafe or unexpected ZIP entry: {entry.filename}')
+              invalid = archive.testzip()
+              if invalid:
+                  raise SystemExit(f'Corrupt ZIP entry: {invalid}')
+              archive.extractall('.')
+          print('Original ZIP extracted successfully.')
+          PY
+      - name: Commit imported plugin sources
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- codela-commerce-toolkit
+          if ! git diff --cached --quiet; then
+            git commit -m 'Import original Codela Commerce Toolkit v1.0.7 sources'
+            git push
+          fi
