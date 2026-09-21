@@ -2879,7 +2879,7 @@ function codela_get_modules_by_view( $view = 'settings', $active_only = true ) :
             }
         }
 
-        // Settings sidebar should also show locked Pro modules even when inactive.
+        // Settings sidebar also shows inactive modules.
         if ( $view === 'settings' ) {
             foreach ( $modules as $slug => $module ) {
                 $type = sanitize_key( (string) ( $module['type'] ?? 'starter' ) );
@@ -2909,9 +2909,6 @@ function codela_get_modules_by_view( $view = 'settings', $active_only = true ) :
             && in_array( $type, [ 'pro', 'business' ], true )
         );
 
-        if ( $view === 'manage' && in_array( $type, [ 'pro', 'business' ], true ) && ! codela_is_pro() ) {
-            continue;
-        }
 
         $allow_group_settings_entry = false;
         if ( $view === 'settings' && ! empty( $modules[ $slug ]['group'] ) && ! empty( $modules[ $slug ]['children'] ) ) {
@@ -3626,44 +3623,8 @@ function codela_blocks_checkout_update_order_hook(): string {
     return 'woocommerce_store_api_checkout_update_order_from_request';
 }
 
-/**
- * Returns the required license tier for a module slug.
- * Reads the 'type' field from the module registry and falls back to the
- * packaged-module manifest when premium source files are absent from Free.
- * Returns 'starter', 'pro', or 'business'.
- */
-function codela_required_tier_for_module( string $slug ) : string {
-    $slug     = sanitize_key( $slug );
-    $registry = function_exists( 'codela_get_module_registry' ) ? codela_get_module_registry() : [];
-    $mod      = $registry[ $slug ] ?? null;
-
-    if ( is_array( $mod ) ) {
-        $type = sanitize_key( (string) ( $mod['type'] ?? 'starter' ) );
-    } else {
-        // Freemius removes premium-only directories from the WordPress.org
-        // package. Keep their tiers available to shared Free screens so a
-        // missing runtime is shown as Pro rather than as an inactive Free tool.
-        $packaged_tiers = [
-            'payment-reminder'  => 'pro',
-            'cart-recovery'     => 'pro',
-            'checkout-pro'      => 'pro',
-            'accounting-export' => 'pro',
-            'invoice-pdf'       => 'pro',
-            'quote-pdf'         => 'pro',
-            'marketplace-sync'  => 'pro',
-            'sms'               => 'pro',
-            'whatsapp'          => 'pro',
-            'review-request'    => 'pro',
-            'delay-monitor'     => 'pro',
-        ];
-        $packaged_tiers = (array) apply_filters( 'codela_packaged_module_tiers', $packaged_tiers );
-        $type           = sanitize_key( (string) ( $packaged_tiers[ $slug ] ?? 'starter' ) );
-    }
-
-    if ( $type === 'business' ) return 'business';
-    if ( $type === 'pro' )      return 'pro';
-    return 'starter';
-}
+/** All bundled modules have the same free tier. */
+function codela_required_tier_for_module( string $slug ) : string { return 'starter'; }
 
 /**
  * Format phone number for Turkey (international format).
@@ -3748,234 +3709,22 @@ function codela_format_phone_number( $phone ) {
     return strlen( $digits ) >= 11 ? '+' . $digits : false;
 }
 
-// =============================================================================
-// Freemius access helpers and premium-availability guards.
-// =============================================================================
-
-/**
- * Freemius SDK availability and access checks.
- */
-function codela_fs_loaded(): bool {
-    return function_exists( 'codela_fs' ) && codela_fs() !== null;
-}
-
-/**
- * Usage notes for premium access checks:
- *
- * 1. Freemius SDK must exist physically.
- * 2. codela_fs() must initialize successfully.
- * 3. can_use_premium_code() must return true.
- * 3. can_use_premium_code() must return true.
- *
- * If any layer fails, premium-only code must stay disabled.
- */
-function codela_is_pro(): bool {
-    if ( ! function_exists( 'codela_fs' ) ) {
-        return (bool) apply_filters( 'codela_has_pro_access', false );
-    }
-
-    $fs = codela_fs();
-    if ( ! $fs || ! is_object( $fs ) || ! method_exists( $fs, 'can_use_premium_code' ) ) {
-        return (bool) apply_filters( 'codela_has_pro_access', false );
-    }
-
-    $has_access = (bool) $fs->can_use_premium_code();
-    return (bool) apply_filters( 'codela_has_pro_access', $has_access );
-}
-
-/**
- * Whether the current license may use a module tier, even when its premium
- * source directory is intentionally absent from the Free package.
- */
-function codela_can_use_module_tier( string $slug ): bool {
-    $tier = codela_required_tier_for_module( $slug );
-    if ( 'starter' === $tier ) {
-        return true;
-    }
-
-    if ( codela_is_pro() ) {
-        return true;
-    }
-
-    $license = function_exists( 'codela_license' ) ? codela_license() : null;
-    return (bool) ( $license && method_exists( $license, 'can' ) && $license->can( sanitize_key( $slug ) ) );
-}
-
-/**
- * Module-level premium gating helper.
- */
-function codela_module_requires_pro( string $slug ): bool {
-    return 'pro' === codela_required_tier_for_module( $slug );
-}
-
-/**
- * Upsell banner visibility helper.
- *
- * Free users may see upgrade CTAs when premium access is unavailable.
- * Freemius SDK state is checked before any premium assumption is made.
- * Pro users are allowed through only after the access guard passes.
- *
- * Usage:
- *   codela_render_upsell_banner( $current_tab );
- *
- * @param string $slug Module slug.
- */
-function codela_render_upsell_banner( string $slug ): void {
-    // Premium users only.
-    if ( codela_is_pro() ) {
-        return;
-    }
-
-    // Only continue when the target module is known.
-    if ( ! codela_module_requires_pro( $slug ) ) {
-        return;
-    }
-
-    // Module-specific fallback guard.
-    $registry = \Codela\Core\ModuleRegistry::instance();
-    $mod      = $registry->get( $slug );
-    $mod_name = ! empty( $mod['name'] ) ? (string) $mod['name'] : ucfirst( $slug );
-
-    $upgrade_url = codela_get_upgrade_url( $slug );
-
-    ?>
-    <div class="cdl-upgrade-banner" role="region" aria-label="<?php esc_attr_e( 'Pro Upgrade', 'codela-commerce-toolkit' ); ?>">
-        <div class="cdl-upgrade-banner__glow" aria-hidden="true"></div>
-
-        <div class="cdl-upgrade-banner__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-            </svg>
-        </div>
-
-        <div class="cdl-upgrade-banner__body">
-            <div class="cdl-upgrade-banner__top">
-                <span class="cdl-upgrade-banner__badge">PRO</span>
-                <strong class="cdl-upgrade-banner__title">
-                    <?php echo esc_html( $mod_name ); ?>
-                </strong>
-            </div>
-            <p class="cdl-upgrade-banner__desc">
-                <?php
-                printf(
-                    /* translators: %s: module name */
-                    esc_html__( 'This module requires a Codela Pro license. Upgrade to Pro to unlock %s and all other Pro features instantly.', 'codela-commerce-toolkit' ),
-                    '<strong>' . esc_html( $mod_name ) . '</strong>'
-                );
-                ?>
-            </p>
-        </div>
-
-        <div class="cdl-upgrade-banner__actions">
-            <a href="<?php echo esc_url( $upgrade_url ); ?>"
-               class="cdl-upgrade-banner__cta"
-               target="_blank"
-               rel="noopener noreferrer">
-                <?php esc_html_e( 'Upgrade to Pro', 'codela-commerce-toolkit' ); ?>
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            </a>
-            <a href="<?php echo esc_url( $upgrade_url ); ?>"
-               class="cdl-upgrade-banner__link"
-               target="_blank"
-               rel="noopener noreferrer">
-                <?php esc_html_e( 'Compare Plans', 'codela-commerce-toolkit' ); ?>
-            </a>
-        </div>
-    </div>
-    <?php
-}
-
-function codela_get_upgrade_url( string $slug = '' ) : string {
-    $upgrade_url = defined( 'CODELA_UPGRADE_URL' ) ? (string) CODELA_UPGRADE_URL : 'https://codela.dev';
-
-    if ( function_exists( 'codela_fs' ) ) {
-        $fs = codela_fs();
-        if ( $fs && is_object( $fs ) && method_exists( $fs, 'get_upgrade_url' ) ) {
-            $upgrade_url = (string) $fs->get_upgrade_url();
-        }
-    }
-
-    return (string) apply_filters( 'codela_upgrade_url', $upgrade_url, $slug );
-}
-
-function codela_group_has_visible_children( string $slug ) : bool {
+// Compatibility functions for existing modules; no billing or licensing.
+function codela_fs_loaded(): bool { return false; }
+function codela_is_pro(): bool { return true; }
+function codela_can_use_module_tier( string $slug ): bool { return true; }
+function codela_module_requires_pro( string $slug ): bool { return false; }
+function codela_render_upsell_banner( string $slug ): void {}
+function codela_get_upgrade_url( string $slug = '' ) : string { return ''; }
+function codela_group_has_visible_children( string $slug ): bool {
     $registry = function_exists( 'codela_get_module_registry' ) ? codela_get_module_registry() : [];
-    $group    = $registry[ $slug ] ?? [];
-
-    if ( empty( $group['children'] ) || ! is_array( $group['children'] ) ) {
-        return false;
+    foreach ( (array) ( $registry[ $slug ]['children'] ?? [] ) as $child ) {
+        $child = sanitize_key( (string) $child );
+        if ( isset( $registry[ $child ] ) && codela_module_view_exists( $child, 'settings' ) ) return true;
     }
-
-    foreach ( $group['children'] as $child_slug ) {
-        $child_slug = sanitize_key( (string) $child_slug );
-        if ( isset( $registry[ $child_slug ] ) && codela_module_view_exists( $child_slug, 'settings' ) ) {
-            return true;
-        }
-    }
-
     return false;
 }
-
-function codela_render_group_upsell_page( string $group_slug ) : void {
-    $registry = function_exists( 'codela_get_module_registry' ) ? codela_get_module_registry() : [];
-    $group    = $registry[ $group_slug ] ?? [];
-
-    $title = ! empty( $group['name'] ) ? (string) $group['name'] : ucwords( str_replace( '-', ' ', $group_slug ) );
-    $desc  = ! empty( $group['desc'] ) ? (string) $group['desc'] : '';
-    $children = [];
-
-    foreach ( (array) ( $group['children'] ?? [] ) as $child_slug ) {
-        $child_slug = sanitize_key( (string) $child_slug );
-        $child      = $registry[ $child_slug ] ?? [];
-        if ( empty( $child ) ) {
-            continue;
-        }
-
-        $children[] = [
-            'name' => ! empty( $child['name'] ) ? (string) $child['name'] : ucwords( str_replace( '-', ' ', $child_slug ) ),
-            'desc' => ! empty( $child['desc'] ) ? (string) $child['desc'] : '',
-        ];
-    }
-
-    $upgrade_url = codela_get_upgrade_url( $group_slug );
-    ?>
-    <div class="codela-card" style="padding:24px;">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-            <div style="max-width:760px;">
-                <span class="codela-badge codela-badge-pro" style="margin-bottom:10px;display:inline-flex;">PRO</span>
-                <h2 style="margin:0 0 8px;font-size:22px;line-height:1.2;"><?php echo esc_html( $title ); ?></h2>
-                <?php if ( $desc !== '' ) : ?>
-                    <p style="margin:0;color:var(--text-2);font-size:14px;"><?php echo esc_html( $desc ); ?></p>
-                <?php endif; ?>
-            </div>
-            <div>
-                <a href="<?php echo esc_url( $upgrade_url ); ?>" class="codela-btn" target="_blank" rel="noopener noreferrer">
-                    <?php esc_html_e( 'Upgrade to Pro', 'codela-commerce-toolkit' ); ?>
-                </a>
-            </div>
-        </div>
-
-        <?php if ( ! empty( $children ) ) : ?>
-            <div style="margin-top:22px;">
-                <strong style="display:block;margin-bottom:12px;"><?php esc_html_e( 'Included Pro Modules', 'codela-commerce-toolkit' ); ?></strong>
-                <div style="display:grid;gap:12px;">
-                    <?php foreach ( $children as $child ) : ?>
-                        <div style="padding:14px 16px;border:1px solid rgba(0,0,0,0.08);border-radius:14px;background:rgba(8,102,254,0.03);">
-                            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-                                <strong><?php echo esc_html( $child['name'] ); ?></strong>
-                                <span class="codela-badge codela-badge-pro">PRO</span>
-                            </div>
-                            <?php if ( $child['desc'] !== '' ) : ?>
-                                <p style="margin:8px 0 0;color:var(--text-2);font-size:13px;"><?php echo esc_html( $child['desc'] ); ?></p>
-                            <?php endif; ?>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        <?php endif; ?>
-    </div>
-    <?php
-}
+function codela_render_group_upsell_page( string $slug ): void {}
 
 function codela_webhooks_default_settings(): array {
     return [

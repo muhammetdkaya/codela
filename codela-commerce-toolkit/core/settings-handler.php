@@ -48,7 +48,6 @@ add_action('admin_post_codela_save_global_settings', function () {
 
     $posted_region          = sanitize_key( wp_unslash( $_POST['region'] ?? 'global' ) );
     $posted_appearance_mode = sanitize_key( wp_unslash( $_POST['appearance_mode'] ?? 'light' ) );
-    $posted_license_key     = sanitize_text_field( wp_unslash( $_POST['license_key'] ?? '' ) );
 
     $current  = get_option('codela_settings', []);
     if (!is_array($current)) $current = [];
@@ -70,11 +69,6 @@ add_action('admin_post_codela_save_global_settings', function () {
     $old_region = get_option( 'codela_settings', [] );
     $old_region = is_array( $old_region ) ? ( $old_region['region'] ?? 'global' ) : 'global';
     $region_changed = ( strtoupper( (string) $old_region ) !== strtoupper( (string) $current['region'] ) );
-
-    // License key
-    if ( isset( $_POST['license_key'] ) ) {
-        $current['license_key'] = $posted_license_key;
-    }
 
     // Uninstall data
     // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Checkbox value is unslashed and reduced to a boolean flag immediately.

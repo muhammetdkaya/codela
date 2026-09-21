@@ -62,7 +62,7 @@ $sms_ok  = function_exists( 'codela_suite' ) && codela_suite()->get_module('sms'
                         </span>
                     </div>
                     <?php if ( ! $whatsapp_can_use ) : ?>
-                        <span class="codela-badge codela-badge-pro"><?php esc_html_e( 'Pro', 'codela-commerce-toolkit' ); ?></span>
+                        <span class="codela-badge codela-badge-free"><?php esc_html_e( 'Free', 'codela-commerce-toolkit' ); ?></span>
                     <?php endif; ?>
                     <label class="codela-switch">
                         <input type="checkbox" name="notify_admin_whatsapp" value="1"
@@ -125,7 +125,7 @@ $sms_ok  = function_exists( 'codela_suite' ) && codela_suite()->get_module('sms'
                         </span>
                     </div>
                     <?php if ( ! $whatsapp_can_use ) : ?>
-                        <span class="codela-badge codela-badge-pro"><?php esc_html_e( 'Pro', 'codela-commerce-toolkit' ); ?></span>
+                        <span class="codela-badge codela-badge-free"><?php esc_html_e( 'Free', 'codela-commerce-toolkit' ); ?></span>
                     <?php endif; ?>
                     <label class="codela-switch">
                         <input type="checkbox" name="notify_customer_whatsapp" value="1"

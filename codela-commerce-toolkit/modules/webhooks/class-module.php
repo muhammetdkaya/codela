@@ -242,7 +242,7 @@ class Module extends ModuleBase {
                     'addItemWaitDesc'            => __( 'Pauses the flow and resumes it after the specified time', 'codela-commerce-toolkit' ),
                     'freeWebhookUsageLabel'      => __( 'used', 'codela-commerce-toolkit' ),
                     'freeWebhookPlanSummaryPrefix' => __( 'Free plan external webhooks', 'codela-commerce-toolkit' ),
-                    'proPlanSummary'             => __( 'Pro plan active: all webhook nodes are available.', 'codela-commerce-toolkit' ),
+                    'proPlanSummary'             => __( 'All webhook nodes are available.', 'codela-commerce-toolkit' ),
                     'freeWebhookLimitReached'    => sprintf(
                         /* translators: %d: maximum number of external webhook nodes allowed in the free plan. */
                         __( 'The free version allows up to %d external webhook node.', 'codela-commerce-toolkit' ),
@@ -279,7 +279,7 @@ class Module extends ModuleBase {
                     'timeoutLabel'               => __( 'Timeout (seconds)', 'codela-commerce-toolkit' ),
                     'retryMaxLabel'              => __( 'Max retries', 'codela-commerce-toolkit' ),
                     'retryBackoffLabel'          => __( 'Retry backoff (seconds)', 'codela-commerce-toolkit' ),
-                    'proOnlyFeature'             => __( 'Pro feature', 'codela-commerce-toolkit' ),
+                    'proOnlyFeature'             => __( 'Included feature', 'codela-commerce-toolkit' ),
                     'upgradeCta'                 => __( 'Upgrade', 'codela-commerce-toolkit' ),
                     'insertVariableLabel'        => __( 'Insert variable', 'codela-commerce-toolkit' ),
                     'noTokensAvailable'          => __( 'No variables available (connect a trigger first)', 'codela-commerce-toolkit' ),

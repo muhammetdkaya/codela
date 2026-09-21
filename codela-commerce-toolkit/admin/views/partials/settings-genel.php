@@ -33,7 +33,7 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
                 </span>
                 <div style="display: flex; flex-direction: column; justify-content: center; margin-left: 0;">
                     <h3 style="margin: 0; padding: 0;"><?php esc_html_e( 'General Settings', 'codela-commerce-toolkit' ); ?></h3>
-                    <span class="cdl-sub" style="margin: 2px 0 0 0; text-align: left;"><?php esc_html_e( 'Manage your store\'s regional infrastructure, templates and license here.', 'codela-commerce-toolkit' ); ?></span>
+                    <span class="cdl-sub" style="margin: 2px 0 0 0; text-align: left;"><?php esc_html_e( 'Manage your store\'s regional infrastructure and templates here.', 'codela-commerce-toolkit' ); ?></span>
                 </div>
             </div>
         </div>

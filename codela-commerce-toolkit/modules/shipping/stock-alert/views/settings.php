@@ -167,7 +167,7 @@ $whatsapp_can_use = function_exists( 'codela_can_use_module_tier' ) && codela_ca
                         <span class="cdl-sub"><?php esc_html_e( 'Template', 'codela-commerce-toolkit' ); ?></span>
                     </div>
                     <?php if ( ! $whatsapp_can_use ) : ?>
-                        <span class="codela-badge codela-badge-pro"><?php esc_html_e( 'Pro', 'codela-commerce-toolkit' ); ?></span>
+                        <span class="codela-badge codela-badge-free"><?php esc_html_e( 'Free', 'codela-commerce-toolkit' ); ?></span>
                     <?php endif; ?>
                     <label class="codela-switch cdl-card-head-toggle">
                         <input type="checkbox" name="whatsapp_enabled" value="1" <?php checked( $whatsapp_can_use && ! empty( $s['whatsapp_enabled'] ) ); ?> <?php disabled( ! $whatsapp_can_use ); ?>>

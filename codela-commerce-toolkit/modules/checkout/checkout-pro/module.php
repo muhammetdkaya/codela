@@ -7,7 +7,7 @@ return array (
   'name' => 'Checkout Pro',
   'desc' => 'Modern multi-step checkout page, individual/corporate address book and invoice fields.',
   'icon' => 'cart',
-  'type' => 'pro',
+  'type' => 'starter',
   'category' => 'genel',
   'parent' => 'checkout',
   'price_url' => NULL,

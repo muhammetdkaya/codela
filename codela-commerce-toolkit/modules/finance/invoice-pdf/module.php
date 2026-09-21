@@ -7,7 +7,7 @@ return array (
   'name' => 'Invoice PDF',
   'desc' => 'Store invoice PDFs privately and deliver them through order-authorized downloads.',
   'icon' => 'inbox',
-  'type' => 'pro',
+  'type' => 'starter',
   'price_url' => NULL,
   'class' => 'Codela\Modules\InvoicePdf\Module',
   'page' => 'codela-invoice-pdf',

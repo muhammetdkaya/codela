@@ -7,7 +7,7 @@ return array (
   'name' => 'Cargo Delay Monitor',
   'desc' => 'Monitors and alerts for delivery delays after shipping.',
   'icon' => 'clock',
-  'type' => 'pro',
+  'type' => 'starter',
   'price_url' => NULL,
   'class' => 'Codela\Modules\DelayMonitor\Module',
   'page' => 'codela-delay-monitor',

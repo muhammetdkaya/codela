@@ -7,7 +7,7 @@ return array (
   'name' => 'Payment Reminder',
   'desc' => 'Automatically remind customers with pending bank transfer orders.',
   'icon' => 'bell-ring',
-  'type' => 'pro',
+  'type' => 'starter',
   'price_url' => NULL,
   'class' => 'Codela\Modules\PaymentReminder\Module',
   'page' => 'codela-payment-reminder',

@@ -284,18 +284,6 @@ if ( ! function_exists( 'codela_collect_header_notifications' ) ) {
             }
         }
 
-        // 2) Free → Pro upsell (low priority)
-        if ( function_exists( 'codela_is_pro' ) && ! codela_is_pro() ) {
-            $items[] = [
-                'id'      => 'upgrade-pro',
-                'type'    => 'pro',
-                'title'   => __( 'Unlock Codela Pro', 'codela-commerce-toolkit' ),
-                'message' => __( 'Premium modules, priority support, and advanced automations.', 'codela-commerce-toolkit' ),
-                'url'     => function_exists( 'codela_suite_admin_url' ) ? codela_suite_admin_url( 'modules', [ 'filter' => 'premium' ] ) : admin_url( 'admin.php?page=codela-commerce-toolkit&view=modules&filter=premium' ),
-                'time'    => time() - 3600,
-            ];
-        }
-
         // 3) Disabled modules (errors)
         if ( function_exists( 'codela_get_module_registry' ) && function_exists( 'codela_is_module_disabled' ) ) {
             $disabled = [];
@@ -457,34 +445,15 @@ if ( ! function_exists( 'codela_render_header_actions' ) ) {
 }
 
 if ( ! function_exists( 'codela_render_sidebar_license_footer' ) ) {
-    /**
-     * Render a quiet plan shortcut without turning the sidebar into an upsell.
-     */
-    function codela_render_sidebar_license_footer() {
-        $is_pro   = function_exists( 'codela_is_pro' ) && codela_is_pro();
-        $is_trial = false;
-        if ( $is_pro && function_exists( 'codela_fs' ) ) {
-            $fs       = codela_fs();
-            $is_trial = $fs && is_object( $fs ) && method_exists( $fs, 'is_trial' ) && (bool) $fs->is_trial();
-        }
-
-        $tier         = $is_pro ? 'pro' : 'free';
-        $plan_label   = $is_pro ? ( $is_trial ? __( 'Pro Trial', 'codela-commerce-toolkit' ) : __( 'Codela Pro', 'codela-commerce-toolkit' ) ) : __( 'Codela Free', 'codela-commerce-toolkit' );
-        $status_label = $is_pro ? ( $is_trial ? __( 'Trial active', 'codela-commerce-toolkit' ) : __( 'License active', 'codela-commerce-toolkit' ) ) : __( 'Free plan', 'codela-commerce-toolkit' );
-        $account_url  = admin_url( 'admin.php?page=codela-commerce-toolkit-account' );
-        ?>
-        <a class="cdl-sb-license cdl-sb-license--<?php echo esc_attr( $tier ); ?>" href="<?php echo esc_url( $account_url ); ?>" data-cdl-sb-license aria-label="<?php esc_attr_e( 'Manage license', 'codela-commerce-toolkit' ); ?>">
+    function codela_render_sidebar_license_footer() { ?>
+        <div class="cdl-sb-license cdl-sb-license--free" data-cdl-sb-license>
             <span class="cdl-sb-license__dot" aria-hidden="true"></span>
             <span class="cdl-sb-license__body">
-                <span class="cdl-sb-license__title"><?php echo esc_html( $plan_label ); ?></span>
-                <span class="cdl-sb-license__meta"><?php echo esc_html( $status_label ); ?></span>
+                <span class="cdl-sb-license__title">Codela Commerce Toolkit</span>
+                <span class="cdl-sb-license__meta"><?php esc_html_e( 'All modules are free', 'codela-commerce-toolkit' ); ?></span>
             </span>
-            <span class="cdl-sb-license__chevron" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
-            </span>
-        </a>
-        <?php
-    }
+        </div>
+    <?php }
 }
 
 if ( ! function_exists( 'codela_get_module_meta' ) ) {

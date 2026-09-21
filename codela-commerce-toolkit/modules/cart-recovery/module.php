@@ -7,7 +7,7 @@ return array (
   'name' => 'Cart Recovery',
   'desc' => 'Capture abandoned carts and send automated recovery emails.',
   'icon' => 'cart',
-  'type' => 'pro',
+  'type' => 'starter',
   'price_url' => NULL,
   'class' => 'Codela\Modules\CartRecovery\Module',
   'page' => 'codela-cart-recovery',

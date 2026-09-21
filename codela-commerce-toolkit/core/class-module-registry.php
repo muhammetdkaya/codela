@@ -74,26 +74,11 @@ class ModuleRegistry {
             return false;
         }
 
-        // License gate.
-        if ( function_exists( 'codela_license' ) ) {
-            $lic = codela_license();
-            if ( $lic && method_exists( $lic, 'can' ) && ! $lic->can( $slug ) ) {
-                return false;
-            }
-        } elseif ( function_exists( 'codela_is_pro' ) ) {
-            // Freemius path: Pro olmayan kullanıcı Pro/Business modülü aktive edemez.
-            $mod  = $this->get( $slug );
-            $type = sanitize_key( (string) ( $mod['type'] ?? 'starter' ) );
-            if ( in_array( $type, [ 'pro', 'business' ], true ) && ! codela_is_pro() ) {
-                return false;
-            }
-        }
-
         return in_array( $slug, $this->active_slugs(), true );
     }
 
     /**
-     * Can this module be activated (license + type check)?
+     * Can this shipped module be activated?
      */
     public function can_activate( string $slug ): bool {
         $slug = sanitize_key( $slug );
@@ -102,23 +87,7 @@ class ModuleRegistry {
             return false;
         }
 
-        $type = sanitize_key( (string) ( $mod['type'] ?? 'starter' ) );
-
-        // Pro modüller Freemius lisansı gerektirir.
-        if ( $type === 'pro' ) {
-            return function_exists( 'codela_is_pro' ) && codela_is_pro();
-        }
-
-        // Legacy license manager desteği.
-        if ( function_exists( 'codela_license' ) ) {
-            $lic = codela_license();
-            if ( $lic && method_exists( $lic, 'can' ) ) {
-                return (bool) $lic->can( $slug );
-            }
-        }
-
-        // Free / starter modüller her zaman aktifleştirilebilir.
-        return in_array( $type, [ 'starter', 'free', 'dev' ], true );
+        return empty( $mod['dev_disabled'] ) && ( $mod['type'] ?? '' ) !== 'dev';
     }
 
     /**
@@ -404,6 +373,10 @@ class ModuleRegistry {
             $meta
         );
 
+        if ( in_array( sanitize_key( (string) $meta['type'] ), [ 'pro', 'business' ], true ) ) {
+            $meta['type'] = 'starter';
+        }
+        $meta['price_url'] = null;
         return $meta;
     }
 }

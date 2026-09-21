@@ -8,7 +8,7 @@ return array (
   'desc' => 'Send order notifications and alerts via WhatsApp Business API.',
   // Settings sidebar icon (modern mask set) – square/box style
   'icon' => 'whatsapp',
-  'type' => 'pro',
+  'type' => 'starter',
   'price_url' => NULL,
   'class' => 'Codela\Modules\Whatsapp\Module',
   'page' => 'codela-whatsapp',

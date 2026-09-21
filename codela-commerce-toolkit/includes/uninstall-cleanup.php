@@ -1,7 +1,7 @@
 <?php
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- User-requested uninstall cleanup removes plugin-owned tables, options, transients, and metadata.
 /**
- * Data removal routine used by the Freemius after_uninstall hook.
+ * Data removal routine used by the WordPress uninstall hook.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

@@ -60,7 +60,7 @@ $tokens_wa = [ '{order_id}', '{billing_first_name}', '{carrier_name}', '{trackin
                         <span class="cdl-sub"><?php esc_html_e( 'Template', 'codela-commerce-toolkit' ); ?></span>
                     </div>
                     <?php if ( ! $whatsapp_can_use ) : ?>
-                        <span class="codela-badge codela-badge-pro"><?php esc_html_e( 'Pro', 'codela-commerce-toolkit' ); ?></span>
+                        <span class="codela-badge codela-badge-free"><?php esc_html_e( 'Free', 'codela-commerce-toolkit' ); ?></span>
                     <?php endif; ?>
                     <label class="codela-switch cdl-card-head-toggle">
                         <input type="checkbox" name="notify_whatsapp" value="1" <?php checked( $whatsapp_can_use && ! empty( $s['notify_whatsapp'] ) ); ?> <?php disabled( ! $whatsapp_can_use ); ?>>

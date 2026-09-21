@@ -7,7 +7,7 @@ return array (
   'name' => 'Quote & PDF',
   'desc' => 'Manage custom quote requests and printable PDF output.',
   'icon' => 'activity',
-  'type' => 'pro',
+  'type' => 'starter',
   'category' => 'muhasebe',
   'parent' => 'finance',
   'price_url' => NULL,

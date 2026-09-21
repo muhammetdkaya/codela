@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, privacy, contracts, shipment tracking, automation
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -16,7 +16,7 @@ Codela Commerce Toolkit brings everyday WooCommerce operations into one modular 
 
 Choose only the tools your store needs. Every module is disabled by default, and activating the plugin does not automatically send customer messages or webhook data.
 
-= Included free tools =
+= Included tools (all free) =
 
 * **Agreements and consent:** Add configurable distance-sales and pre-information agreements to checkout, record customer choices with order-specific document snapshots, provide archived PDFs, and integrate with WordPress personal-data tools.
 * **Notifications and activity:** Send administrator emails through WordPress, configure supported WooCommerce event templates, and review delivery results.
@@ -41,9 +41,9 @@ Shipment tracking includes region-aware carrier link templates. These are links,
 
 Codela Commerce Toolkit is translation-ready, includes English and Turkish interface files, and declares compatibility with WooCommerce High-Performance Order Storage (HPOS).
 
-= Optional premium package =
+= All modules included at no cost =
 
-A separately distributed add-on adds WhatsApp and SMS delivery, advanced checkout customization, PDF and business documents, cart recovery, payment reminders, review collection, stock synchronization, and delivery delay monitoring. It works alongside the free plugin. Premium code is not included in the WordPress.org package, and the included free tools work without a license or Freemius account connection.
+The unified edition includes WhatsApp and SMS delivery, advanced checkout, PDF documents, cart recovery, payment reminders, review requests and shipping delay monitoring. No license, trial, Freemius account or paid add-on is needed. Third-party messaging services can charge their own usage fees.
 
 == Installation ==
 
@@ -55,7 +55,7 @@ A separately distributed add-on adds WhatsApp and SMS delivery, advanced checkou
 
 To use an optional storefront layout, enable **Store Appearance** under **Codela > Modules**, then open **Codela > Settings > Store Appearance**. My Account can use the theme or Codela appearance independently. For product galleries, choose the theme/WooCommerce output, the recommended full-width swipe layout, or the editorial image flow.
 
-WhatsApp delivery is available through the optional premium package and requires a Twilio account with valid WhatsApp credentials. Free modules, including Agreements and Consent, can be used without Twilio.
+WhatsApp delivery requires a Twilio account with valid WhatsApp credentials; Twilio may charge usage fees. Other modules can be used without Twilio.
 
 == Frequently Asked Questions ==
 
@@ -118,6 +118,11 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 
 == Changelog ==
 
+= 1.0.8 =
+* Removed Freemius SDK, paid-plan gates and upgrade prompts.
+* Included all bundled modules in one free package while preserving existing enablement and uninstall-data preferences.
+
+
 = 1.0.7 =
 * Fixed a failsafe issue that could incorrectly disable active modules when Zend OPcache was unavailable or not started, including common WP-CLI environments.
 * Automatically restores only modules affected by that exact OPcache false positive while preserving genuine module error records and a recovery backup.
@@ -174,17 +179,9 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 
 The plugin uses the following external services only in the circumstances described below.
 
-= Freemius =
-
-The bundled Freemius SDK provides optional account connection, licensing, trials, upgrade checkout, and premium-package updates. If an administrator opts in or uses these features, Freemius may receive site, environment, administrator, account, license, and diagnostic information. Free tools remain available when account connection is skipped.
-
-* Service: https://freemius.com/
-* Terms: https://freemius.com/terms/
-* Privacy: https://freemius.com/privacy/
-
 = Twilio WhatsApp API =
 
-When the optional premium WhatsApp module sends a test or an enabled notification, it calls Twilio's API with the configured credentials, sender and recipient numbers, and message text. The text can contain order or customer details selected by the administrator. No request is made before credentials and delivery options are configured.
+When the optional WhatsApp module sends a test or an enabled notification, it calls Twilio's API with the configured credentials, sender and recipient numbers, and message text. The text can contain order or customer details selected by the administrator. No request is made before credentials and delivery options are configured.
 
 * Service: https://www.twilio.com/whatsapp
 * Terms: https://www.twilio.com/legal/tos
