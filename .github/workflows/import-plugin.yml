@@ -3,7 +3,7 @@ name: Import original Codela plugin ZIP
 on:
   push:
     paths:
-      - 'codela-commerce-toolkit(1).zip'
+      - 'codela-commerce-toolkit-v1.0.7.zip'
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
           import stat
           from zipfile import ZipFile
 
-          source = Path('codela-commerce-toolkit(1).zip')
+          source = Path('codela-commerce-toolkit-v1.0.7.zip')
           target = Path('codela-commerce-toolkit')
           if target.exists():
               raise SystemExit('Source directory already exists; do not overwrite development work with the original ZIP.')
