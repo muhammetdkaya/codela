@@ -1,0 +1,15 @@
+#adminmenu #toplevel_page_codela-commerce-toolkit .wp-menu-image img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  padding: 5px 0 0;
+  opacity: 1;
+  filter: none;
+}
+
+#adminmenu #toplevel_page_codela-commerce-toolkit:hover .wp-menu-image img,
+#adminmenu #toplevel_page_codela-commerce-toolkit.wp-has-current-submenu .wp-menu-image img,
+#adminmenu #toplevel_page_codela-commerce-toolkit.current .wp-menu-image img {
+  opacity: 1;
+  filter: none;
+}

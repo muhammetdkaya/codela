@@ -1,0 +1,38 @@
+{
+    "name": "codela/kvkk-pdf-runtime",
+    "description": "Isolated PDF runtime for the Codela agreement archive.",
+    "type": "library",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.0",
+        "dompdf/dompdf": "^3.1.6"
+    },
+    "config": {
+        "allow-plugins": false,
+        "optimize-autoloader": true,
+        "platform": {
+            "php": "8.0.0"
+        },
+        "sort-packages": true
+    },
+    "extra": {
+        "strauss": {
+            "target_directory": "vendor-prefixed",
+            "namespace_prefix": "Codela\\CommerceToolkit\\Vendor\\",
+            "classmap_prefix": "Codela_CommerceToolkit_Vendor_",
+            "constant_prefix": "CODELA_COMMERCE_TOOLKIT_VENDOR_",
+            "packages": [
+                "dompdf/dompdf",
+                "masterminds/html5",
+                "dompdf/php-font-lib",
+                "dompdf/php-svg-lib"
+            ],
+            "include_root_autoload": false,
+            "include_modified_date": false,
+            "optimize_autoloader": true,
+            "exclude_git_files": true,
+            "delete_vendor_packages": false,
+            "delete_vendor_files": false
+        }
+    }
+}

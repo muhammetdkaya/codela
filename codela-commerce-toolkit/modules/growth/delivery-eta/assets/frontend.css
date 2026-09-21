@@ -1,0 +1,12 @@
+/* Delivery Estimate — structure only; skin comes from Conversion Tools tokens
+   (see modules/growth/assets/conversion-tools.css). */
+#codela-delivery-eta {
+  margin: 12px 0 16px; clear: both; font-family: inherit;
+  background: var(--cdl-ct-del-bg, #fff); border: var(--cdl-ct-del-bd, 1px solid #e5e7eb);
+  border-radius: var(--cdl-ct-radius, 10px); padding: var(--cdl-ct-del-pad, 12px 14px);
+  color: var(--cdl-ct-del-ink, #111827);
+}
+#codela-delivery-eta .cdl-de-row { display: flex; align-items: center; gap: 8px; }
+#codela-delivery-eta .cdl-de-ico { flex-shrink: 0; width: var(--cdl-ct-ico, 16px); height: var(--cdl-ct-ico, 16px); color: var(--cdl-ct-del-ico, #16a34a); }
+#codela-delivery-eta .cdl-de-line { font-size: var(--cdl-ct-fs, 14px); font-weight: var(--cdl-ct-weight, 500); letter-spacing: var(--cdl-ct-ls, 0); text-transform: var(--cdl-ct-transform, none); line-height: 1.4; }
+#codela-delivery-eta .cdl-de-eta { font-size: var(--cdl-ct-fs, 13px); color: var(--cdl-ct-del-sub, #6b7280); letter-spacing: var(--cdl-ct-ls, 0); text-transform: var(--cdl-ct-transform, none); margin-top: 4px; }

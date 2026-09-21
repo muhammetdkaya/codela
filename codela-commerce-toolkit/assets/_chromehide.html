@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chrome hide test</title>
+<style>
+  html,body{margin:0;padding:0}
+  .site-header{height:80px;background:#334;color:#fff;padding:12px;font-weight:700}
+  .site-footer{height:200px;background:#433;color:#fff;padding:12px}
+  .sidebar{background:#553;color:#fff;padding:12px}
+  #page{transform:translateZ(0)}          /* breaks fixed, deep nesting */
+  .content-area{max-width:1200px;margin:0 auto}
+  .t{padding:18px 16px;border-bottom:1px solid #ddd}
+  .woocommerce{background:#eef}
+
+  /* ===== CANDIDATE: multi-level theme-agnostic chrome hide (mobile) ===== */
+  @media (max-width:767px){
+    body.codela-my-account-layout > *:not(:has(.woocommerce)):not(#wpadminbar):not(script):not(style):not(noscript),
+    body.codela-my-account-layout > *:has(.woocommerce) > *:not(:has(.woocommerce)):not(.woocommerce),
+    body.codela-my-account-layout > * > *:has(.woocommerce) > *:not(:has(.woocommerce)):not(.woocommerce),
+    body.codela-my-account-layout > * > * > *:has(.woocommerce) > *:not(:has(.woocommerce)):not(.woocommerce),
+    body.codela-my-account-layout > * > * > * > *:has(.woocommerce) > *:not(:has(.woocommerce)):not(.woocommerce){
+      display:none !important;
+    }
+    /* let the account fill the width */
+    body.codela-my-account-layout .content-area{max-width:none;margin:0}
+  }
+</style>
+</head>
+<body class="codela-my-account-layout codela-account-orders-list">
+  <header class="site-header">TEMA BAŞLIK</header>
+  <div id="page">
+    <div class="content-area">
+      <main>
+        <div class="woocommerce">
+          <div class="cdl-account-navigation"><nav>Hesap menü</nav></div>
+          <div class="woocommerce-MyAccount-content"><div id="c"></div></div>
+        </div>
+      </main>
+      <aside class="sidebar">YAN ÇUBUK</aside>
+    </div>
+  </div>
+  <footer class="site-footer">TEMA ALTBİLGİ</footer>
+  <script>
+    var c=document.getElementById('c');
+    for(var i=1;i<=30;i++){var d=document.createElement('div');d.className='t';d.textContent='Satir '+i+(i===30?' SON':'');if(i===30)d.id='last';c.appendChild(d);}
+    window.__report=function(){
+      function vis(sel){var e=document.querySelector(sel);if(!e)return 'MISSING';var r=e.getBoundingClientRect();return (getComputedStyle(e).display==='none')?'hidden':('shown '+Math.round(r.height)+'px');}
+      window.scrollTo(0,99999);
+      var lr=document.getElementById('last').getBoundingClientRect();
+      return {
+        header: vis('.site-header'), sidebar: vis('.sidebar'), footer: vis('.site-footer'),
+        woocommerceShown: getComputedStyle(document.querySelector('.woocommerce')).display!=='none',
+        navShown: getComputedStyle(document.querySelector('.cdl-account-navigation')).display!=='none',
+        contentShown: getComputedStyle(document.querySelector('.woocommerce-MyAccount-content')).display!=='none',
+        lastVisibleAfterScroll: lr.top<innerHeight && lr.bottom>0,
+        pageScroll: window.scrollY||document.documentElement.scrollTop
+      };
+    };
+  </script>
+</body>
+</html>

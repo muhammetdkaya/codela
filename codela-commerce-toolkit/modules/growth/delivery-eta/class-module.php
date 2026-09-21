@@ -1,0 +1,279 @@
+<?php
+namespace Codela\Modules\DeliveryEta;
+
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+if ( class_exists( __NAMESPACE__ . '\\Module', false ) ) { return; }
+
+/**
+ * Delivery Estimate — dispatch-day message ("ships today / next working day")
+ * and an auto-computed delivery date for product pages.
+ *
+ * Pure config, no personal data (KVKK-clean), no REST, no direct DB, no JS.
+ * All date math runs in the site timezone (wp_timezone) and skips
+ * non-working days and holidays.
+ */
+class Module extends \Codela\Core\ModuleBase {
+
+    protected $slug = 'delivery-eta';
+
+    public function init() {
+        add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ] );
+        $priority = function_exists( 'codela_conversion_tools_priority' ) ? codela_conversion_tools_priority( 'delivery-eta' ) : 35;
+        add_action( 'woocommerce_single_product_summary', [ $this, 'render' ], $priority );
+    }
+
+    protected function defaults(): array {
+        $rd = function_exists( 'codela_region_module_defaults' ) ? codela_region_module_defaults( 'delivery_eta' ) : [];
+        return [
+            'cutoff_hour'    => isset( $rd['cutoff_hour'] ) ? (int) $rd['cutoff_hour'] : 16,
+            'cutoff_minute'  => isset( $rd['cutoff_minute'] ) ? (int) $rd['cutoff_minute'] : 0,
+            'transit_min'    => isset( $rd['transit_min'] ) ? (int) $rd['transit_min'] : 1,
+            'transit_max'    => isset( $rd['transit_max'] ) ? (int) $rd['transit_max'] : 2,
+            'working_days'   => ( isset( $rd['working_days'] ) && is_array( $rd['working_days'] ) ) ? array_map( 'intval', $rd['working_days'] ) : [ 1, 2, 3, 4, 5 ],
+            'holidays'       => (string) ( $rd['holidays'] ?? '' ),
+            'msg_before'     => (string) ( $rd['msg_before'] ?? 'Order within {cutoff} to ship {ship}!' ),
+            'msg_after'      => (string) ( $rd['msg_after'] ?? 'Your order ships {ship}.' ),
+            'msg_eta'        => (string) ( $rd['msg_eta'] ?? 'Estimated delivery: {eta}' ),
+        ];
+    }
+
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+
+        $working = [];
+        if ( isset( $_POST['working_days'] ) && is_array( $_POST['working_days'] ) ) {
+            foreach ( wp_unslash( $_POST['working_days'] ) as $d ) {
+                $d = (int) $d;
+                if ( $d >= 1 && $d <= 7 ) {
+                    $working[] = $d;
+                }
+            }
+        }
+        $working = array_values( array_unique( $working ) );
+        if ( empty( $working ) ) {
+            $working = [ 1, 2, 3, 4, 5 ];
+        }
+
+        $transit_min = max( 0, min( 60, absint( wp_unslash( $_POST['transit_min'] ?? 1 ) ) ) );
+        $transit_max = max( 0, min( 60, absint( wp_unslash( $_POST['transit_max'] ?? 2 ) ) ) );
+        if ( $transit_max < $transit_min ) {
+            $transit_max = $transit_min;
+        }
+
+        $s = [
+            'cutoff_hour'    => max( 0, min( 23, absint( wp_unslash( $_POST['cutoff_hour'] ?? 16 ) ) ) ),
+            'cutoff_minute'  => max( 0, min( 59, absint( wp_unslash( $_POST['cutoff_minute'] ?? 0 ) ) ) ),
+            'transit_min'    => $transit_min,
+            'transit_max'    => $transit_max,
+            'working_days'   => $working,
+            'holidays'       => $this->sanitize_holidays( sanitize_textarea_field( wp_unslash( $_POST['holidays'] ?? '' ) ) ),
+            'msg_before'     => sanitize_text_field( wp_unslash( $_POST['msg_before'] ?? '' ) ),
+            'msg_after'      => sanitize_text_field( wp_unslash( $_POST['msg_after'] ?? '' ) ),
+            'msg_eta'        => sanitize_text_field( wp_unslash( $_POST['msg_eta'] ?? '' ) ),
+        ];
+
+        $this->save_settings( $s );
+        $this->redirect_back( 'codela-delivery-eta' );
+    }
+
+    /**
+     * Keep only YYYY-MM-DD lines; one per line.
+     */
+    private function sanitize_holidays( string $raw ): string {
+        $out = [];
+        foreach ( preg_split( '/[\r\n,]+/', $raw ) as $line ) {
+            $line = trim( (string) $line );
+            if ( '' !== $line && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $line ) ) {
+                $out[ $line ] = true;
+            }
+        }
+        return implode( "\n", array_keys( $out ) );
+    }
+
+    // ─── Delivery calculation (pure, timezone-aware) ─────────────
+
+    /**
+     * @return array{before_cutoff:bool,cutoff_ts:int,ship:\DateTimeImmutable,eta_min:\DateTimeImmutable,eta_max:\DateTimeImmutable,now:\DateTimeImmutable}
+     */
+    public function compute_delivery( int $now_ts, array $s ): array {
+        $tz  = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+        $now = ( new \DateTimeImmutable( '@' . $now_ts ) )->setTimezone( $tz );
+
+        $cutoff    = $now->setTime( (int) $s['cutoff_hour'], (int) $s['cutoff_minute'], 0 );
+        $cutoff_ts = $cutoff->getTimestamp();
+
+        $working  = $this->working_day_set( $s );
+        $holidays = $this->holiday_set( $s );
+
+        $counts_today = $this->is_working_day( $now, $working, $holidays ) && ( $now_ts < $cutoff_ts );
+
+        // Ship the same day when ordered before the cut-off on a working day,
+        // otherwise the next working day. No extra handling delay.
+        $ship = $counts_today ? $now : $this->next_working_day( $now, $working, $holidays );
+
+        $transit_min = max( 0, (int) $s['transit_min'] );
+        $transit_max = max( $transit_min, (int) $s['transit_max'] );
+
+        return [
+            'before_cutoff' => $counts_today,
+            'cutoff_ts'     => $cutoff_ts,
+            'ship'          => $ship,
+            'eta_min'       => $this->add_working_days( $ship, $transit_min, $working, $holidays ),
+            'eta_max'       => $this->add_working_days( $ship, $transit_max, $working, $holidays ),
+            'now'           => $now,
+        ];
+    }
+
+    private function working_day_set( array $s ): array {
+        $w = ( isset( $s['working_days'] ) && is_array( $s['working_days'] ) ) ? array_map( 'intval', $s['working_days'] ) : [ 1, 2, 3, 4, 5 ];
+        $w = array_values( array_filter( $w, static fn( $d ) => $d >= 1 && $d <= 7 ) );
+        return $w ?: [ 1, 2, 3, 4, 5 ];
+    }
+
+    private function holiday_set( array $s ): array {
+        $out = [];
+        foreach ( preg_split( '/[\r\n,]+/', (string) ( $s['holidays'] ?? '' ) ) as $line ) {
+            $line = trim( (string) $line );
+            if ( '' !== $line && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $line ) ) {
+                $out[ $line ] = true;
+            }
+        }
+        return $out;
+    }
+
+    private function is_working_day( \DateTimeImmutable $d, array $working, array $holidays ): bool {
+        if ( ! in_array( (int) $d->format( 'N' ), $working, true ) ) {
+            return false;
+        }
+        return ! isset( $holidays[ $d->format( 'Y-m-d' ) ] );
+    }
+
+    private function next_working_day( \DateTimeImmutable $d, array $working, array $holidays ): \DateTimeImmutable {
+        $x = $d;
+        for ( $i = 0; $i < 366; $i++ ) {
+            $x = $x->modify( '+1 day' );
+            if ( $this->is_working_day( $x, $working, $holidays ) ) {
+                return $x;
+            }
+        }
+        return $x;
+    }
+
+    private function add_working_days( \DateTimeImmutable $d, int $n, array $working, array $holidays ): \DateTimeImmutable {
+        if ( $n <= 0 ) {
+            return $d;
+        }
+        $x     = $d;
+        $added = 0;
+        for ( $i = 0; $i < 732 && $added < $n; $i++ ) {
+            $x = $x->modify( '+1 day' );
+            if ( $this->is_working_day( $x, $working, $holidays ) ) {
+                $added++;
+            }
+        }
+        return $x;
+    }
+
+    // ─── Labels ──────────────────────────────────────────────────
+
+    private function day_label( \DateTimeImmutable $d, \DateTimeImmutable $now ): string {
+        $target = $d->format( 'Y-m-d' );
+        if ( $target === $now->format( 'Y-m-d' ) ) {
+            return __( 'today', 'codela-commerce-toolkit' );
+        }
+        if ( $target === $now->modify( '+1 day' )->format( 'Y-m-d' ) ) {
+            return __( 'tomorrow', 'codela-commerce-toolkit' );
+        }
+        return function_exists( 'wp_date' ) ? (string) wp_date( 'l', $d->getTimestamp() ) : $d->format( 'l' );
+    }
+
+    private function date_label( \DateTimeImmutable $d, \DateTimeImmutable $now ): string {
+        $target = $d->format( 'Y-m-d' );
+        if ( $target === $now->format( 'Y-m-d' ) ) {
+            return __( 'today', 'codela-commerce-toolkit' );
+        }
+        if ( $target === $now->modify( '+1 day' )->format( 'Y-m-d' ) ) {
+            return __( 'tomorrow', 'codela-commerce-toolkit' );
+        }
+        return function_exists( 'wp_date' ) ? (string) wp_date( 'D, j M', $d->getTimestamp() ) : $d->format( 'D, j M' );
+    }
+
+    private function eta_label( array $info ): string {
+        if ( $info['eta_min']->format( 'Y-m-d' ) === $info['eta_max']->format( 'Y-m-d' ) ) {
+            return $this->date_label( $info['eta_min'], $info['now'] );
+        }
+        return $this->date_label( $info['eta_min'], $info['now'] ) . ' – ' . $this->date_label( $info['eta_max'], $info['now'] );
+    }
+
+    // ─── Frontend ────────────────────────────────────────────────
+
+    public function render() {
+        if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+            return;
+        }
+
+        $product = function_exists( 'wc_get_product' ) ? wc_get_product( get_the_ID() ) : null;
+        if ( ! is_object( $product ) ) {
+            return;
+        }
+        if ( method_exists( $product, 'is_in_stock' ) && ! $product->is_in_stock() ) {
+            return;
+        }
+        // Virtual / downloadable products are not shipped — no delivery estimate.
+        if ( method_exists( $product, 'is_virtual' ) && $product->is_virtual() ) {
+            return;
+        }
+        if ( method_exists( $product, 'is_downloadable' ) && $product->is_downloadable() ) {
+            return;
+        }
+
+        $s     = $this->get_settings();
+        $info  = $this->compute_delivery( time(), $s );
+
+        echo '<div id="codela-delivery-eta" class="cdl-de cdl-ct-w">';
+        echo $this->render_state( $s, $info ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_state returns pre-escaped markup.
+        echo '</div>';
+    }
+
+    /**
+     * Build the escaped markup for the current state (before/after the last
+     * order time). All user text passes through esc_html.
+     */
+    private function render_state( array $s, array $info ): string {
+        $cutoff_str = sprintf( '%02d:%02d', (int) $s['cutoff_hour'], (int) $s['cutoff_minute'] );
+        $ship_label = $this->day_label( $info['ship'], $info['now'] );
+
+        $msg  = $info['before_cutoff'] ? (string) $s['msg_before'] : (string) $s['msg_after'];
+        $line = str_replace( [ '{cutoff}', '{ship}', '{timer}' ], [ $cutoff_str, $ship_label, '' ], $msg );
+
+        $html = '<div class="cdl-de-row">' . $this->truck_icon() . '<span class="cdl-de-line">' . esc_html( $line ) . '</span></div>';
+
+        if ( '' !== trim( (string) $s['msg_eta'] ) ) {
+            $eta   = str_replace( '{eta}', $this->eta_label( $info ), (string) $s['msg_eta'] );
+            $html .= '<div class="cdl-de-eta">' . esc_html( $eta ) . '</div>';
+        }
+
+        return $html;
+    }
+
+    private function truck_icon(): string {
+        return '<svg class="cdl-de-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>';
+    }
+
+    public function enqueue_assets() {
+        if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+            return;
+        }
+
+        $base_dir = $this->get_module_base_dir();
+        $base_url = $this->get_module_base_url();
+
+        wp_enqueue_style(
+            'codela-delivery-eta',
+            $base_url . 'assets/frontend.css',
+            [],
+            filemtime( $base_dir . '/assets/frontend.css' )
+        );
+    }
+}

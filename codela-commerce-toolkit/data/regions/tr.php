@@ -1,0 +1,111 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+return [
+    'region_code' => 'TR',
+    'label'       => 'Türkiye',
+    'country_code'=> 'TR',
+    'default_locale' => 'tr_TR',
+    'presets' => [
+        'supports_autofill' => true,
+        'source'            => 'tr_TR',
+    ],
+    'address' => [
+        'levels'          => [ 'il', 'ilce', 'mahalle' ],
+        'labels'          => [
+            'il'      => 'İl',
+            'ilce'    => 'İlçe',
+            'mahalle' => 'Mahalle',
+        ],
+        'postal_code_name' => 'Posta Kodu',
+    ],
+    'tax' => [
+        'system'             => 'vkn_tckn',
+        'individual_id_type' => 'tckn',
+        'corporate_id_type'  => 'vkn',
+    ],
+    'module_defaults' => [
+        'cargo_tracking' => [
+            'wa_default_code' => '90',
+            'email_subject' => 'Siparişiniz Kargoya Verildi - #{order_id}',
+            'email_body'      => "Merhaba {billing_first_name},\n\n#{order_id} numaralı siparişiniz kargoya verildi.\n\nKargo firması: {carrier_name}\nTakip numarası: {tracking_no}\nTakip bağlantısı: {tracking_url}\n\nSaygılarımızla,\n{shop_name}",
+            'whatsapp_msg'    => "Merhaba {billing_first_name},\n\n#{order_id} numaralı siparişiniz kargoya verildi!\n\nKargo firması: {carrier_name}\nTakip numarası: {tracking_no}\n{tracking_url}\n\n{shop_name}",
+            'sms_msg'         => 'Siparişiniz kargoya verildi. Sipariş no: #{order_id} Takip: {tracking_url}',
+            'carriers'        => [
+                'yurtici'  => [ 'label' => 'Yurtiçi Kargo', 'track_url' => 'https://www.yurticikargo.com/tr/online-servisler/gonderi-sorgula?code={tracking_no}', 'logo_color' => '#ef4444' ],
+                'aras'     => [ 'label' => 'Aras Kargo', 'track_url' => 'https://kargotakip.araskargo.com.tr/mainpage.aspx?code={tracking_no}', 'logo_color' => '#dc2626' ],
+                'mng'      => [ 'label' => 'MNG Kargo', 'track_url' => 'https://www.mngkargo.com.tr/gonderitakip?code={tracking_no}', 'logo_color' => '#f97316' ],
+                'surat'    => [ 'label' => 'Sürat Kargo', 'track_url' => 'https://www.suratkargo.com.tr/KargoTakip/?kargotakip={tracking_no}', 'logo_color' => '#ea580c' ],
+                'ptt'      => [ 'label' => 'PTT Kargo', 'track_url' => 'https://gonderitakip.ptt.gov.tr/Track/Verify?q={tracking_no}', 'logo_color' => '#1d4ed8' ],
+                'hepsijet' => [ 'label' => 'HepsiJET', 'track_url' => 'https://www.hepsijet.com/gonderi-takibi/{tracking_no}', 'logo_color' => '#f59e0b' ],
+                'kolay'    => [ 'label' => 'Kolay Gelsin', 'track_url' => 'https://www.kolaygelsin.com/shipments/{tracking_no}', 'logo_color' => '#0ea5e9' ],
+            ],
+        ],
+        'kvkk' => [
+            'ms_accept_label'  => json_decode( '"Mesafeli Sat\u0131\u015f S\u00f6zle\u015fmesini okudum ve kabul ediyorum."' ),
+            'ob_accept_label'  => json_decode( '"\u00d6n Bilgilendirme Formunu okudum ve kabul ediyorum."' ),
+            'checkbox_label'   => json_decode( '"Mesafeli Sat\u0131\u015f S\u00f6zle\u015fmesini ve \u00d6n Bilgilendirme Formunu okudum, kabul ediyorum. Ki\u015fisel verilerim {link:Ayd\u0131nlatma Metni} kapsam\u0131nda i\u015flenir."' ),
+            'comm_label_title' => json_decode( '"\u0130leti\u015fim tercihim (opsiyonel)"' ),
+            'comm_email_label' => json_decode( '"E-posta ile kampanya, f\u0131rsat ve al\u0131\u015fveri\u015f hat\u0131rlatmalar\u0131 almak istiyorum."' ),
+            'comm_sms_label'   => json_decode( '"SMS ile kampanya, f\u0131rsat ve al\u0131\u015fveri\u015f hat\u0131rlatmalar\u0131 almak istiyorum."' ),
+            'comm_wa_label'    => json_decode( '"WhatsApp ile kampanya, f\u0131rsat ve al\u0131\u015fveri\u015f hat\u0131rlatmalar\u0131 almak istiyorum."' ),
+            'comm_consent_template' => json_decode( '"{{shop_name}} ma\u011fazas\u0131n\u0131n ileti\u015fim bilgilerimi kullanarak bana {{channels}} \u00fczerinden {{purpose}} g\u00f6ndermesini kabul ediyorum."' ),
+            'mesafeli_satis'   => json_decode( '"MESAFEL\u0130 SATI\u015e S\u00d6ZLE\u015eMES\u0130\n\nMadde 1 - Taraflar\nSat\u0131c\u0131: {{shop_name}}\nAl\u0131c\u0131: {{full_name}} ({{email}})\n\nMadde 2 - Konu\n\u0130\u015fbu s\u00f6zle\u015fme, a\u015fa\u011f\u0131da belirtilen \u00fcr\u00fcn\/hizmetin sat\u0131\u015f\u0131na ili\u015fkin olarak 6502 say\u0131l\u0131 T\u00fcketicinin Korunmas\u0131 Hakk\u0131nda Kanun ve Mesafeli S\u00f6zle\u015fmeler Y\u00f6netmeli\u011fi kapsam\u0131nda taraflar\u0131n hak ve y\u00fck\u00fcml\u00fcl\u00fcklerini d\u00fczenler.\n\nMadde 3 - \u00dcr\u00fcnler\n{{products}}\n\nMadde 4 - Toplam Tutar\n{{order_total}}\n\nMadde 5 - Cayma Hakk\u0131\nAl\u0131c\u0131, s\u00f6zle\u015fmenin kuruldu\u011fu tarihten itibaren 14 g\u00fcn i\u00e7inde herhangi bir gerek\u00e7e g\u00f6stermeksizin cayma hakk\u0131n\u0131 kullanabilir.\n\nTarih: {{date}}"' ),
+            'on_bilgilendirme' => json_decode( '"\u00d6N B\u0130LG\u0130LEND\u0130RME FORMU\n\nSat\u0131c\u0131 Bilgileri: {{shop_name}}\nAl\u0131c\u0131: {{full_name}}\nAdres: {{billing_address}}\nTelefon: {{phone}}\nE-posta: {{email}}\n\nSipari\u015f \u00d6zeti:\n{{products}}\n\nGenel Toplam: {{order_total}}\n\nTarih: {{date}}\n\nBu form, mesafeli sat\u0131\u015f s\u00f6zle\u015fmesinin ayr\u0131lmaz bir par\u00e7as\u0131d\u0131r."' ),
+        ],
+        'taksit' => [
+            'title' => 'Ödeme Planları',
+            'banks' => [
+                'bonus'    => [ 'label' => 'Bonus (Garanti, TEB, Deniz)', 'enabled' => 1, 'rates' => [ 2 => 0, 3 => 0, 6 => 3.5, 9 => 6.9 ] ],
+                'maximum'  => [ 'label' => 'Maximum (İş Bankası)', 'enabled' => 1, 'rates' => [ 2 => 0, 3 => 0, 6 => 3.5, 9 => 6.9 ] ],
+                'world'    => [ 'label' => 'World (Yapı Kredi, Vakıf)', 'enabled' => 1, 'rates' => [ 2 => 0, 3 => 0, 6 => 3.5, 9 => 6.9 ] ],
+                'axess'    => [ 'label' => 'Axess (Akbank)', 'enabled' => 1, 'rates' => [ 2 => 0, 3 => 0, 6 => 3.5, 9 => 6.9 ] ],
+                'paraf'    => [ 'label' => 'Paraf (Halkbank)', 'enabled' => 1, 'rates' => [ 2 => 0, 3 => 0, 6 => 3.5, 9 => 6.9 ] ],
+                'finans'   => [ 'label' => 'CardFinans (QNB)', 'enabled' => 1, 'rates' => [ 2 => 0, 3 => 0, 6 => 3.5, 9 => 6.9 ] ],
+                'bankkart' => [ 'label' => 'Bankkart (Ziraat)', 'enabled' => 1, 'rates' => [ 2 => 0, 3 => 0, 6 => 3.5, 9 => 6.9 ] ],
+            ],
+        ],
+        'eft_notify' => [
+            'title'           => 'Havale / EFT Ödeme Bildirimi',
+            'success_message' => 'Ödeme bildiriminiz başarıyla alındı, teşekkür ederiz.',
+        ],
+        'live_visitor' => [
+            'counter_text' => 'Şu anda {n} kişi bu ürünü inceliyor',
+            'fake_min'     => 5,
+            'fake_max'     => 15,
+            'design_style' => 'modern',
+        ],
+        'delivery_eta' => [
+            'design_style'  => 'card',
+            'cutoff_hour'   => 16,
+            'cutoff_minute' => 0,
+            'prep_days'     => 0,
+            'transit_min'   => 1,
+            'transit_max'   => 3,
+            'working_days'  => [ 1, 2, 3, 4, 5, 6 ],
+            'holidays'      => "2026-01-01\n2026-04-23\n2026-05-01\n2026-05-19\n2026-07-15\n2026-08-30\n2026-10-29\n2027-01-01\n2027-04-23\n2027-05-01\n2027-05-19\n2027-07-15\n2027-08-30\n2027-10-29",
+            'msg_before'    => "Bugün saat {cutoff}'a kadar sipariş ver, {ship} kargoda!",
+            'msg_after'     => 'Siparişin {ship} kargoya verilecek.',
+            'msg_eta'       => 'Tahmini teslimat: {eta}',
+        ],
+        'urgency_badge' => [
+            'design_style'    => 'badge',
+            'stock_enable'    => 1,
+            'stock_threshold' => 5,
+            'stock_msg'       => 'Son {qty} ürün kaldı!',
+            'hide_exact'      => 0,
+            'timer_enable'    => 0,
+            'timer_mode'      => 'evergreen',
+            'timer_hours'     => 24,
+            'timer_msg'       => 'Kampanya bitişine: {timer}',
+        ],
+        'trust_badges' => [
+            'badges' => [
+                [ 'type' => 'icon', 'icon' => 'lock',   'image_id' => 0, 'image_url' => '', 'label' => 'Güvenli Ödeme' ],
+                [ 'type' => 'icon', 'icon' => 'wallet', 'image_id' => 0, 'image_url' => '', 'label' => 'Kapıda Ödeme' ],
+                [ 'type' => 'icon', 'icon' => 'return', 'image_id' => 0, 'image_url' => '', 'label' => 'Koşulsuz İade' ],
+                [ 'type' => 'icon', 'icon' => 'truck',  'image_id' => 0, 'image_url' => '', 'label' => 'Hızlı Kargo' ],
+            ],
+        ],
+    ],
+];

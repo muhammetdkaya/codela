@@ -1,0 +1,82 @@
+/**
+ * Shared Codela storefront design tokens.
+ *
+ * This file intentionally contains no page layout. My Account and Product
+ * Details keep their own information architecture while sharing one visual
+ * language for color, spacing, controls, focus and motion.
+ */
+
+body.codela-my-account-layout,
+body.codela-product-layout {
+	--cdl-sf-ink: #111111;
+	--cdl-sf-ink-rgb: 17, 17, 17;
+	--cdl-sf-text: #303030;
+	--cdl-sf-muted: #686868;
+	--cdl-sf-line: #dedede;
+	--cdl-sf-line-strong: #c8c8c8;
+	--cdl-sf-surface: #ffffff;
+	--cdl-sf-soft: #f7f7f7;
+	--cdl-sf-success: #176b3a;
+	--cdl-sf-success-soft: #e3f5e9;
+	--cdl-sf-warning: #8a4b08;
+	--cdl-sf-warning-soft: #fff1dd;
+	--cdl-sf-danger: #a12b23;
+	--cdl-sf-danger-soft: #fde9e7;
+	--cdl-sf-info: #0f766e;
+	--cdl-sf-info-soft: #e2f3f1;
+	--cdl-sf-accent: #720eec;
+	--cdl-sf-accent-hover: #620ccf;
+	--cdl-sf-accent-ink: #5d0bc4;
+	--cdl-sf-accent-soft: #f6f0ff;
+	--cdl-sf-accent-rgb: 114, 14, 236;
+	--cdl-sf-on-accent: #ffffff;
+	--cdl-sf-on-accent-hover: #ffffff;
+	--cdl-sf-space-1: 4px;
+	--cdl-sf-space-2: 8px;
+	--cdl-sf-space-3: 12px;
+	--cdl-sf-space-4: 16px;
+	--cdl-sf-space-5: 24px;
+	--cdl-sf-space-6: 32px;
+	--cdl-sf-space-7: 48px;
+	--cdl-sf-space-8: 64px;
+	--cdl-sf-radius-control: 2px;
+	--cdl-sf-radius-surface: 4px;
+	--cdl-sf-radius-pill: 999px;
+	--cdl-sf-touch: 44px;
+	--cdl-sf-label-size: 11px;
+	--cdl-sf-label-tracking: 0.08em;
+	--cdl-sf-motion-fast: 160ms;
+	--cdl-sf-motion-medium: 240ms;
+	--cdl-sf-layout-max: 1440px;
+	--cdl-sf-product-rail: clamp(420px, 32vw, 520px);
+}
+
+body.codela-my-account-layout,
+body.codela-product-layout--classic,
+body.codela-product-layout--block {
+	color: var(--cdl-sf-text);
+}
+
+body.codela-my-account-layout :where(a, button, input, select, textarea):focus-visible,
+body.codela-product-layout--classic :where(a, button, input, select, textarea):focus-visible,
+body.codela-product-layout--block :where(a, button, input, select, textarea):focus-visible {
+	outline: 3px solid rgba(var(--cdl-sf-accent-rgb), 0.24);
+	outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body.codela-my-account-layout *,
+	body.codela-my-account-layout *::before,
+	body.codela-my-account-layout *::after,
+	body.codela-product-layout--classic *,
+	body.codela-product-layout--classic *::before,
+	body.codela-product-layout--classic *::after,
+	body.codela-product-layout--block *,
+	body.codela-product-layout--block *::before,
+	body.codela-product-layout--block *::after {
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+}

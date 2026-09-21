@@ -1,0 +1,26 @@
+.cdl-taksit-container { margin: 20px 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1d1d1f; }
+.cdl-taksit-header { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+.cdl-taksit-header svg { color: #007aff; }
+.cdl-taksit-tabs { display: flex; overflow-x: auto; gap: 10px; padding: 10px 5px 20px; margin-bottom: 5px; scrollbar-width: none; }
+.cdl-taksit-tabs::-webkit-scrollbar { display: none; }
+.cdl-tab-btn { flex-shrink: 0; background: #f1f5f9; border: 1px solid transparent; padding: 10px 20px; border-radius: 24px; font-size: 14px; font-weight: 600; color: #475569; cursor: pointer; white-space: nowrap; transition: 0.2s; margin: 0; }
+.cdl-tab-btn:hover { background: #e2e8f0; }
+.cdl-tab-btn.is-active { background: #007aff; color: #fff; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.35); }
+.cdl-tab-content { display: none; animation: cdlTaksitFadeIn 0.3s ease; }
+.cdl-tab-content.is-active { display: block; }
+@keyframes cdlTaksitFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.cdl-taksit-box { background: #fbfbfd; border: 1px solid #d2d2d7; border-radius: 12px; overflow: hidden; }
+.cdl-taksit-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #d2d2d7; transition: background 0.2s; }
+.cdl-taksit-row:last-child { border-bottom: none; }
+.cdl-taksit-row:hover { background: #f5f5f7; }
+.cdl-taksit-month { font-size: 14px; font-weight: 600; flex: 1; }
+.cdl-taksit-badge { font-size: 10px; font-weight: 700; background: #e8e8ed; color: #86868b; padding: 2px 6px; border-radius: 6px; margin-left: 6px; vertical-align: middle; }
+.cdl-taksit-monthly { font-size: 14px; color: #86868b; text-align: right; margin-right: 20px; flex: 1; }
+.cdl-taksit-total { font-size: 14px; font-weight: 600; text-align: right; flex: 1; }
+.cdl-taksit-note { font-size: 11px; color: #6b7280; margin-top: 8px; text-align: center; line-height: 1.5; }
+.codela-taksit-review-row .cdl-taksit-container { margin: 14px 0 4px; }
+@media (max-width: 480px) {
+  .cdl-taksit-row { flex-direction: column; align-items: flex-start; gap: 4px; position: relative; }
+  .cdl-taksit-monthly { text-align: left; font-size: 12px; margin-right: 0; }
+  .cdl-taksit-total { text-align: left; font-size: 13px; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
+}
