@@ -2,12 +2,14 @@
 
 Private source repository for the Codela Commerce Toolkit WordPress / WooCommerce plugin.
 
-## Initial import
+## Source and original backup
 
-The original v1.0.7 plugin ZIP has **not yet been uploaded to this repository**. To import it, download the prepared archive `codela-commerce-toolkit-v1.0.7.zip` from the ChatGPT conversation, then upload it into the **repository root** using GitHub's **Add file → Upload files**. Keep the filename unchanged.
+The original v1.0.7 plugin archive, `codela-commerce-toolkit.zip`, is stored at the repository root as an immutable baseline. Its SHA-256 checksum is:
 
-The `.github/workflows/import-plugin.yml` workflow is configured to extract its `codela-commerce-toolkit/` directory and commit the source after the archive is uploaded, provided GitHub Actions is enabled and has permission to write repository contents. The original ZIP remains as an independent backup. Subsequent changes should be committed to the extracted source instead of replacing the archive.
+`d344e054d0b953d4975806707babd5ffce90efe1b5fb36291b6f2abc76a8362b`
 
-Expected SHA-256 of original ZIP: `d344e054d0b953d4975806707babd5ffce90efe1b5fb36291b6f2abc76a8362b`.
+The original source files were successfully imported from that archive into `codela-commerce-toolkit/` by GitHub Actions. Develop and commit subsequent changes in **that source directory**, rather than editing or replacing the original ZIP. Git commits preserve the history of subsequent changes; the original ZIP remains a separate baseline backup.
 
-Do not upload credentials, secrets, private keys, or production configuration files. This repository is private.
+The initial import workflow is at `.github/workflows/import-plugin.yml` and avoids overwriting an existing source directory. Nothing in this repository automatically deploys changes to a live WordPress site.
+
+Do not commit credentials, access tokens, private keys, personal data, or production configuration files. Keep this repository private.
