@@ -3,7 +3,8 @@ name: Import original Codela plugin ZIP
 on:
   push:
     paths:
-      - 'codela-commerce-toolkit-v1.0.7.zip'
+      - 'codela-commerce-toolkit.zip'
+      - '.github/workflows/import-plugin.yml'
   workflow_dispatch:
 
 permissions:
@@ -15,19 +16,25 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Safely extract original plugin archive once
+      - name: Verify and safely extract original plugin archive once
         run: |
           python3 - <<'PY'
           from pathlib import Path, PurePosixPath
-          import stat
+          from hashlib import sha256
           from zipfile import ZipFile
+          import stat
 
-          source = Path('codela-commerce-toolkit-v1.0.7.zip')
+          source = Path('codela-commerce-toolkit.zip')
           target = Path('codela-commerce-toolkit')
           if target.exists():
-              raise SystemExit('Source directory already exists; do not overwrite development work with the original ZIP.')
+              print('Plugin source directory already exists; keeping the existing source unchanged.')
+              raise SystemExit(0)
           if not source.is_file():
               raise SystemExit('Original ZIP is not in the repository root.')
+          actual_hash = sha256(source.read_bytes()).hexdigest()
+          expected_hash = 'd344e054d0b953d4975806707babd5ffce90efe1b5fb36291b6f2abc76a8362b'
+          if actual_hash != expected_hash:
+              raise SystemExit(f'Unexpected ZIP checksum: {actual_hash}')
           with ZipFile(source) as archive:
               for entry in archive.infolist():
                   path = PurePosixPath(entry.filename)
@@ -40,7 +47,7 @@ jobs:
               if invalid:
                   raise SystemExit(f'Corrupt ZIP entry: {invalid}')
               archive.extractall('.')
-          print('Original ZIP extracted successfully.')
+          print('Original plugin ZIP verified and extracted successfully.')
           PY
       - name: Commit imported plugin sources
         run: |
