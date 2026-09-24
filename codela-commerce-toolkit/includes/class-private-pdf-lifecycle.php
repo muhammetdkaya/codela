@@ -294,7 +294,7 @@ final class PrivatePdfLifecycle {
             if ( ! is_string( $sql ) || '' === $sql ) {
                 return new \WP_Error( 'private_pdf_cleanup_query_failed' );
             }
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Both branches are prepared above; this bounded live cleanup queue must not return cached/deleted order IDs.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Both branches are prepared above; this bounded live cleanup queue must not return cached/deleted order IDs.
             $rows = $wpdb->get_col( $sql );
             if ( ! empty( $wpdb->last_error ) ) {
                 return new \WP_Error( 'private_pdf_cleanup_query_failed' );

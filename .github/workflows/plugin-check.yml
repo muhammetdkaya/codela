@@ -17,3 +17,4 @@ jobs:
         with:
           build-dir: './codela-commerce-toolkit'
           include-experimental: false
+          strict: true

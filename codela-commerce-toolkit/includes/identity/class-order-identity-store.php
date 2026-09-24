@@ -1526,7 +1526,7 @@ final class OrderIdentityStore {
 				$scan_error = 'order_query_failed';
 				return [];
 			}
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Both branches prepare values above and reject empty SQL; the cursor scan must see current HPOS/CPT rows before retiring keys.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Both branches prepare values above and reject empty SQL; the cursor scan must see current HPOS/CPT rows before retiring keys.
 			$rows = $wpdb->get_col( $sql );
 		} catch ( \Throwable $e ) {
 			$scan_error = 'order_query_failed';
