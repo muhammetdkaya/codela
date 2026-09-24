@@ -69,7 +69,7 @@ No. The related module, event, and delivery option must be enabled first. Twilio
 
 = Which service sends WhatsApp messages? =
 
-The optional premium WhatsApp module uses Twilio's WhatsApp API. Enter a Twilio Account SID, authentication token, and an approved WhatsApp sender or sandbox number in the module settings.
+The optional WhatsApp module uses Twilio's WhatsApp API. Enter a Twilio Account SID, authentication token, and an approved WhatsApp sender or sandbox number in the module settings.
 
 = Does shipment tracking connect to carrier APIs? =
 
