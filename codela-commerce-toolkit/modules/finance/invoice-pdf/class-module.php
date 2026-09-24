@@ -1722,7 +1722,9 @@ Thank you.', 'codela-commerce-toolkit' ),
      * when the new order-specific delete nonce is supplied.
      */
     public function ajax_save_official_invoice() {
-        $posted_url = $this->sanitize_invoice_pdf_url( (string) wp_unslash( $_POST['official_pdf'] ?? '' ) );
+        $this->ajax_authorized_order( 'delete' );
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- ajax_authorized_order() verifies the order-specific delete nonce and order-management capability before reading the legacy field.
+        $posted_url = esc_url_raw( wp_unslash( $_POST['official_pdf'] ?? '' ) );
         if ( '' !== $posted_url ) {
             wp_send_json_error(
                 [ 'message' => __( 'Public invoice PDF URLs are no longer stored. Upload or import the PDF into private storage.', 'codela-commerce-toolkit' ) ],
@@ -1735,11 +1737,12 @@ Thank you.', 'codela-commerce-toolkit' ),
     public function ajax_upload_official_invoice() {
         $order = $this->ajax_authorized_order( 'upload' );
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- ajax_authorized_order('upload') verifies the scoped nonce and capability before any upload is inspected.
         if ( ! isset( $_FILES['invoice_pdf'] ) || ! is_array( $_FILES['invoice_pdf'] ) ) {
             wp_send_json_error( [ 'message' => __( 'Choose a PDF file to upload.', 'codela-commerce-toolkit' ) ], 400 );
         }
 
-        $file = $_FILES['invoice_pdf']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Native upload array is validated field-by-field below.
+        $file = $_FILES['invoice_pdf']; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Authorized above; native upload metadata is validated field-by-field, including MIME, size and is_uploaded_file(), below.
         if ( UPLOAD_ERR_OK !== absint( $file['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
             wp_send_json_error( [ 'message' => __( 'The PDF upload did not complete successfully.', 'codela-commerce-toolkit' ) ], 400 );
         }

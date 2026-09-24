@@ -13,7 +13,9 @@
 
 namespace Codela\Identity;
 
-defined( 'ABSPATH' ) || defined( 'CODELA_IDENTITY_TESTING' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 final class IdentitySetup {
 
@@ -47,9 +49,9 @@ final class IdentitySetup {
 		}
 	}
 
-	/** Shared gate: scoped nonce + site-owner capability. */
+	/** Shared site-owner gate; each AJAX entry point verifies its scoped nonce. */
 	private static function guard() : void {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, 'nonce', false ) || ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Security verification failed.', 'codela-commerce-toolkit' ) ], 403 );
 		}
 	}
@@ -119,6 +121,7 @@ final class IdentitySetup {
 	}
 
 	public static function ajax_status() : void {
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 		self::guard();
 		wp_send_json_success( self::status_payload() );
 	}
@@ -476,6 +479,7 @@ final class IdentitySetup {
 
 	public static function ajax_generate() : void {
 		self::send_secret_response_headers();
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 		self::guard();
 		$keyring = '';
 		$live    = LocalKeyringProvider::from_environment();
@@ -489,7 +493,8 @@ final class IdentitySetup {
 			if ( defined( 'CODELA_IDENTITY_AUDIT_INTEGRITY_KEY' ) || defined( 'CODELA_IDENTITY_RECOVERY_VERIFIED_AT' ) ) {
 				wp_send_json_error( [ 'message' => __( 'This site has a partial IdentityVault configuration. Complete or remove the existing audit and recovery constants manually before continuing.', 'codela-commerce-toolkit' ) ] );
 			}
-			$owner_backup = isset( $_POST['existing_backup'] ) ? (string) wp_unslash( $_POST['existing_backup'] ) : '';
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve backup bytes: the bounded parser below validates structure, key readiness and fingerprints before use.
+			$owner_backup = isset( $_POST['existing_backup'] ) && is_string( $_POST['existing_backup'] ) ? wp_unslash( $_POST['existing_backup'] ) : '';
 			$keyring      = self::keyring_from_owner_backup( $owner_backup );
 			$candidate    = LocalKeyringProvider::from_json( $keyring );
 			$candidate_fp = self::active_key_fingerprint( $candidate );
@@ -522,6 +527,7 @@ final class IdentitySetup {
 	}
 
 	public static function ajax_verify() : void {
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 		self::guard();
 		$state = self::live_state();
 		if ( empty( $state['keyring_present'] ) ) {
@@ -535,6 +541,7 @@ final class IdentitySetup {
 	}
 
 	public static function ajax_activate() : void {
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 		self::guard();
 		$ready = self::activation_readiness();
 		if ( empty( $ready['ready'] ) ) {
@@ -580,6 +587,7 @@ final class IdentitySetup {
 	}
 
 	public static function ajax_deactivate() : void {
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 		self::guard();
 		if ( ! self::persist_enable_flag( 'no' ) ) {
 			wp_send_json_error( [ 'code' => 'flag_write_failed', 'message' => __( 'The encryption setting could not be turned off. Inspect the database option and try again.', 'codela-commerce-toolkit' ) ] );
@@ -594,9 +602,11 @@ final class IdentitySetup {
 	/** Verify the re-uploaded backup and mint a short-lived, one-use write token. */
 	public static function ajax_verify_backup() : void {
 		self::send_secret_response_headers();
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 		self::guard();
-		$raw        = isset( $_POST['backup'] ) ? (string) wp_unslash( $_POST['backup'] ) : '';
-		$generation = isset( $_POST['generation_token'] ) ? trim( (string) wp_unslash( $_POST['generation_token'] ) ) : '';
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve backup bytes: the bounded parser below validates structure, key readiness and fingerprints before use.
+		$raw        = isset( $_POST['backup'] ) && is_string( $_POST['backup'] ) ? wp_unslash( $_POST['backup'] ) : '';
+		$generation = sanitize_text_field( wp_unslash( $_POST['generation_token'] ?? '' ) );
 		$backup     = self::parse_and_verify_recovery_backup( $raw );
 		if ( is_wp_error( $backup ) ) {
 			wp_send_json_error( [ 'code' => $backup->get_error_code(), 'message' => $backup->get_error_message() ] );
@@ -662,14 +672,16 @@ final class IdentitySetup {
 	 */
 	public static function ajax_write_wpconfig() : void {
 		self::send_secret_response_headers();
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 		self::guard();
 
 		if ( defined( 'CODELA_IDENTITY_AUDIT_INTEGRITY_KEY' ) || defined( 'CODELA_IDENTITY_RECOVERY_VERIFIED_AT' ) ) {
 			wp_send_json_error( [ 'code' => 'exists', 'message' => __( 'IdentityVault setup constants are already defined in wp-config.php.', 'codela-commerce-toolkit' ) ] );
 		}
 
-		$raw         = isset( $_POST['backup'] ) ? (string) wp_unslash( $_POST['backup'] ) : '';
-		$write_token = isset( $_POST['write_token'] ) ? trim( (string) wp_unslash( $_POST['write_token'] ) ) : '';
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve backup bytes: the bounded parser below validates structure, key readiness and fingerprints before use.
+		$raw         = isset( $_POST['backup'] ) && is_string( $_POST['backup'] ) ? wp_unslash( $_POST['backup'] ) : '';
+		$write_token = sanitize_text_field( wp_unslash( $_POST['write_token'] ?? '' ) );
 		$backup      = self::parse_and_verify_recovery_backup( $raw );
 		if ( is_wp_error( $backup ) ) {
 			wp_send_json_error( [ 'code' => $backup->get_error_code(), 'message' => $backup->get_error_message() ] );
@@ -752,7 +764,7 @@ final class IdentitySetup {
 		if ( ! is_file( $path ) || is_link( $path ) ) {
 			return new \WP_Error( 'not_found', __( 'wp-config.php could not be located — add the line manually.', 'codela-commerce-toolkit' ) );
 		}
-		if ( ! is_writable( $path ) ) {
+		if ( ! wp_is_writable( $path ) ) {
 			return new \WP_Error( 'read_only', __( 'wp-config.php is not writable on this server — add the line manually.', 'codela-commerce-toolkit' ) );
 		}
 
@@ -796,8 +808,11 @@ final class IdentitySetup {
 		if ( false === $handle ) {
 			return new \WP_Error( 'write_failed', __( 'The line could not be written — add it manually.', 'codela-commerce-toolkit' ) );
 		}
-		@chmod( $tmp, 0600 );
 		try {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- The exclusively created local temp must be private before any config secrets are written.
+			if ( ! @chmod( $tmp, 0600 ) ) {
+				throw new \RuntimeException( 'private_mode_failed' );
+			}
 			if ( ! @flock( $handle, LOCK_EX ) ) {
 				throw new \RuntimeException( 'lock_failed' );
 			}
@@ -814,6 +829,7 @@ final class IdentitySetup {
 				throw new \RuntimeException( 'flush_failed' );
 			}
 			@flock( $handle, LOCK_UN );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the exclusive local stream used for the atomic config replacement.
 			@fclose( $handle );
 			$handle = null;
 
@@ -829,6 +845,7 @@ final class IdentitySetup {
 		} catch ( \Throwable $e ) {
 			if ( is_resource( $handle ) ) {
 				@flock( $handle, LOCK_UN );
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close the exclusive local stream used for the atomic config replacement.
 				@fclose( $handle );
 			}
 			if ( ! $committed && is_file( $tmp ) ) {
@@ -841,6 +858,7 @@ final class IdentitySetup {
 			return new \WP_Error( 'write_failed', __( 'The line could not be written — add it manually.', 'codela-commerce-toolkit' ) );
 		}
 		if ( false !== $original_mode ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- Restore the original local config permissions after the atomic rename.
 			@chmod( $path, $original_mode & 0777 );
 		}
 
@@ -881,6 +899,7 @@ final class IdentitySetup {
 
 	public static function ajax_pdf_key_export() : void {
 		self::send_secret_response_headers();
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 		self::guard();
 		$state = self::pdf_key_state();
 		if ( empty( $state['present'] ) ) {

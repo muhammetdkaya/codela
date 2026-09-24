@@ -85,7 +85,7 @@ class Module extends \Codela\Core\ModuleBase {
         $this->verify_save_request();
 
         $icons = array_keys( self::badge_icons() );
-        $post  = ( isset( $_POST['badges'] ) && is_array( $_POST['badges'] ) ) ? array_values( wp_unslash( $_POST['badges'] ) ) : [];
+        $post  = ( isset( $_POST['badges'] ) && is_array( $_POST['badges'] ) ) ? array_values( map_deep( wp_unslash( $_POST['badges'] ), 'sanitize_text_field' ) ) : [];
 
         $badges = [];
         for ( $i = 0; $i < self::MAX_SLOTS; $i++ ) {

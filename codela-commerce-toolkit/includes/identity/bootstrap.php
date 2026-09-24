@@ -9,7 +9,9 @@
  * @package Codela\Identity
  */
 
-defined( 'ABSPATH' ) || defined( 'CODELA_IDENTITY_TESTING' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 require_once __DIR__ . '/class-sensitive-value.php';
 require_once __DIR__ . '/class-identity-context.php';

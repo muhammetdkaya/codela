@@ -16,7 +16,9 @@
 
 namespace Codela\Identity;
 
-defined( 'ABSPATH' ) || defined( 'CODELA_IDENTITY_TESTING' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 final class IdentityContext {
 
@@ -73,7 +75,7 @@ final class IdentityContext {
         $data = [];
         foreach ( self::FIELDS as $field ) {
             if ( ! array_key_exists( $field, $input ) ) {
-                throw new \InvalidArgumentException( "IdentityContext missing required field: {$field}" );
+                throw new \InvalidArgumentException( esc_html( "IdentityContext missing required field: {$field}" ) );
             }
             $data[ $field ] = (string) $input[ $field ];
         }
@@ -81,22 +83,22 @@ final class IdentityContext {
         // Required non-empty invariants.
         foreach ( [ 'immutable_site_uuid', 'object_type', 'object_id', 'canonical_field', 'record_id', 'captured_at' ] as $field ) {
             if ( '' === $data[ $field ] ) {
-                throw new \InvalidArgumentException( "IdentityContext field must not be empty: {$field}" );
+                throw new \InvalidArgumentException( esc_html( "IdentityContext field must not be empty: {$field}" ) );
             }
         }
 
         // Enum invariants — no silent coercion.
         if ( ! in_array( $data['scope'], self::SCOPES, true ) ) {
-            throw new \InvalidArgumentException( "IdentityContext invalid scope: {$data['scope']}" );
+            throw new \InvalidArgumentException( esc_html( "IdentityContext invalid scope: {$data['scope']}" ) );
         }
         if ( ! in_array( $data['identifier_type'], self::IDENTIFIER_TYPES, true ) ) {
-            throw new \InvalidArgumentException( "IdentityContext invalid identifier_type: {$data['identifier_type']}" );
+            throw new \InvalidArgumentException( esc_html( "IdentityContext invalid identifier_type: {$data['identifier_type']}" ) );
         }
         if ( ! in_array( $data['site_region_at_capture'], self::REGIONS, true ) ) {
-            throw new \InvalidArgumentException( "IdentityContext invalid site_region_at_capture: {$data['site_region_at_capture']}" );
+            throw new \InvalidArgumentException( esc_html( "IdentityContext invalid site_region_at_capture: {$data['site_region_at_capture']}" ) );
         }
         if ( ! in_array( $data['source'], self::SOURCES, true ) ) {
-            throw new \InvalidArgumentException( "IdentityContext invalid source: {$data['source']}" );
+            throw new \InvalidArgumentException( esc_html( "IdentityContext invalid source: {$data['source']}" ) );
         }
 
         $this->data = $data;

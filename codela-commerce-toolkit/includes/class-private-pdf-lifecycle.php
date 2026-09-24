@@ -273,19 +273,29 @@ final class PrivatePdfLifecycle {
         $cursor    = function_exists( 'get_option' ) ? absint( get_option( $cursor_option, 0 ) ) : 0;
 
         $query_ids = static function( int $after, int $query_limit ) use ( $wpdb, $table, $id_column, $meta_key, $value_fragment ) {
-            $where = 'meta_key = %s';
-            $args  = [ $meta_key ];
             if ( '' !== $value_fragment ) {
-                $where .= ' AND meta_value LIKE %s';
-                $args[] = '%' . $wpdb->esc_like( $value_fragment ) . '%';
+                $sql = $wpdb->prepare(
+                    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Identifiers are fixed HPOS/CPT names selected above, never request input; WP 5.9 does not support %i.
+                    "SELECT DISTINCT `{$id_column}` FROM `{$table}` WHERE meta_key = %s AND meta_value LIKE %s AND `{$id_column}` > %d ORDER BY `{$id_column}` ASC LIMIT %d",
+                    $meta_key,
+                    '%' . $wpdb->esc_like( $value_fragment ) . '%',
+                    $after,
+                    $query_limit
+                );
+            } else {
+                $sql = $wpdb->prepare(
+                    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Identifiers are fixed HPOS/CPT names selected above, never request input; WP 5.9 does not support %i.
+                    "SELECT DISTINCT `{$id_column}` FROM `{$table}` WHERE meta_key = %s AND `{$id_column}` > %d ORDER BY `{$id_column}` ASC LIMIT %d",
+                    $meta_key,
+                    $after,
+                    $query_limit
+                );
             }
-            $args[] = $after;
-            $args[] = $query_limit;
-            $sql    = $wpdb->prepare(
-                "SELECT DISTINCT `{$id_column}` FROM `{$table}` WHERE {$where} AND `{$id_column}` > %d ORDER BY `{$id_column}` ASC LIMIT %d",
-                ...$args
-            );
-            $rows = $wpdb->get_col( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Bounded HPOS/CPT-compatible privacy cleanup queue lookup.
+            if ( ! is_string( $sql ) || '' === $sql ) {
+                return new \WP_Error( 'private_pdf_cleanup_query_failed' );
+            }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Both branches are prepared above; this bounded live cleanup queue must not return cached/deleted order IDs.
+            $rows = $wpdb->get_col( $sql );
             if ( ! empty( $wpdb->last_error ) ) {
                 return new \WP_Error( 'private_pdf_cleanup_query_failed' );
             }

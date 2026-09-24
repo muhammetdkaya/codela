@@ -14,7 +14,9 @@
 
 namespace Codela\Identity;
 
-defined( 'ABSPATH' ) || defined( 'CODELA_IDENTITY_TESTING' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 final class IdentityOps {
 
@@ -157,6 +159,7 @@ final class IdentityOps {
 					$after,
 					$batch
 				);
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Prepared above; this bounded key-retirement inventory must read current rows, never stale cached metadata.
 				$ids = is_string( $sql ) && '' !== $sql ? $wpdb->get_col( $sql ) : null;
 			} catch ( \Throwable $e ) {
 				$ids = null;

@@ -13,7 +13,9 @@
 
 namespace Codela\Identity;
 
-defined( 'ABSPATH' ) || defined( 'CODELA_IDENTITY_TESTING' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 final class IdentityAudit {
 
@@ -221,7 +223,9 @@ final class IdentityAudit {
 		global $wpdb;
 		if ( self::table_exists() ) {
 			$table = self::table_name();
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read the current bounded audit log from the plugin-owned table; a cached log can conceal a write failure.
 			$rows  = $wpdb->get_results(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Identifier is the WordPress prefix plus the fixed plugin audit-table suffix; WP 5.9 lacks %i support.
 				$wpdb->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d", self::MAX_ENTRIES ),
 				ARRAY_A
 			);
@@ -298,6 +302,7 @@ final class IdentityAudit {
 			return self::$table_exists_cache = false;
 		}
 		$like  = method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( $table ) : addcslashes( $table, '_%\\' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema readiness is memoized in table_exists_cache for this request and must be refreshed on the next request.
 		$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $like ) );
 		self::$table_exists_cache = is_string( $found ) && hash_equals( $table, $found );
 		return self::$table_exists_cache;
@@ -326,6 +331,7 @@ final class IdentityAudit {
 		];
 		$row['entry_hash'] = self::integrity_hash( $row );
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Durable insert into the plugin-owned audit table; wpdb::insert formats the supplied column values.
 		$inserted = $wpdb->insert(
 			self::table_name(),
 			[

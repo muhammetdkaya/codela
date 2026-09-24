@@ -43,7 +43,7 @@ class Module extends \Codela\Core\ModuleBase {
 
         $working = [];
         if ( isset( $_POST['working_days'] ) && is_array( $_POST['working_days'] ) ) {
-            foreach ( wp_unslash( $_POST['working_days'] ) as $d ) {
+            foreach ( array_map( 'absint', wp_unslash( $_POST['working_days'] ) ) as $d ) {
                 $d = (int) $d;
                 if ( $d >= 1 && $d <= 7 ) {
                     $working[] = $d;

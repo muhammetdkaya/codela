@@ -1,0 +1,19 @@
+name: Plugin Check
+on:
+  push:
+    paths:
+      - 'codela-commerce-toolkit/**'
+      - '.github/workflows/plugin-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plugin-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run WordPress Plugin Check
+        uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: './codela-commerce-toolkit'
+          include-experimental: false

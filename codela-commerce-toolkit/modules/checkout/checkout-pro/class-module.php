@@ -2900,8 +2900,8 @@ class Module extends \Codela\Core\ModuleBase {
             'codela_customer_type' => $ctype,
             // P1.4: unmask before storage so a masked prefill is never written back
             // into the saved address / profile as the mask itself.
-            'codela_personal_id'   => sanitize_text_field( $this->unmask_posted_identity( wp_unslash( (string) ( $_POST['codela_personal_id']  ?? '' ) ), 'personal' ) ),
-            'codela_business_id'   => sanitize_text_field( $this->unmask_posted_identity( wp_unslash( (string) ( $_POST['codela_business_id']  ?? '' ) ), 'business' ) ),
+            'codela_personal_id'   => sanitize_text_field( $this->unmask_posted_identity( sanitize_text_field( wp_unslash( (string) ( $_POST['codela_personal_id']  ?? '' ) ) ), 'personal' ) ),
+            'codela_business_id'   => sanitize_text_field( $this->unmask_posted_identity( sanitize_text_field( wp_unslash( (string) ( $_POST['codela_business_id']  ?? '' ) ) ), 'business' ) ),
             'codela_tax_office'    => sanitize_text_field( wp_unslash( (string) ( $_POST['codela_tax_office']    ?? '' ) ) ),
             'codela_company_name'  => sanitize_text_field( wp_unslash( (string) ( $_POST['codela_company_name']  ?? '' ) ) ),
         ];
@@ -3604,7 +3604,7 @@ class Module extends \Codela\Core\ModuleBase {
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Digits-only normalization in sanitize_personal_tax_id().
         $tckn = $this->sanitize_personal_tax_id( $this->unmask_posted_identity( wp_unslash( (string) ( $_POST['codela_personal_id'] ?? '' ) ), 'personal' ) );
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Digits-only normalization in sanitize_company_tax_id().
-        $vkn  = $this->sanitize_company_tax_id( $this->unmask_posted_identity( wp_unslash( (string) ( $_POST['codela_business_id']  ?? '' ) ), 'business' ) );
+        $vkn  = $this->sanitize_company_tax_id( $this->unmask_posted_identity( sanitize_text_field( wp_unslash( (string) ( $_POST['codela_business_id']  ?? '' ) ) ), 'business' ) );
         $tax_office = sanitize_text_field( wp_unslash( (string) ( $_POST['codela_tax_office'] ?? '' ) ) );
         $company = sanitize_text_field( wp_unslash( (string) ( $_POST['codela_company_name'] ?? '' ) ) );
         if ( $type === '' ) $type = ( $vkn !== '' ) ? 'company' : 'individual';
@@ -3666,7 +3666,7 @@ class Module extends \Codela\Core\ModuleBase {
         }
         $country_input = $use_posted
             ? (string) ( $posted['billing_country'] ?? '' )
-            : wp_unslash( (string) ( $_POST['billing_country'] ?? '' ) );
+            : sanitize_text_field( wp_unslash( (string) ( $_POST['billing_country'] ?? '' ) ) );
         $profile_value = 'company' === $type ? $vkn : $tckn;
         // Saving an ordinary checkout address is not consent to retain a tax or
         // personal identifier. Only the separate, default-off profile checkbox
@@ -4809,9 +4809,9 @@ class Module extends \Codela\Core\ModuleBase {
         $message = __( 'Invoice identity could not be stored securely. Please try again or contact the store.', 'codela-commerce-toolkit' );
         do_action( 'codela_identity_write_failed', sanitize_key( $code ) );
         if ( class_exists( '\\WC_Data_Exception' ) ) {
-            throw new \WC_Data_Exception( 'codela_identity_secure_storage_failed', $message );
+            throw new \WC_Data_Exception( 'codela_identity_secure_storage_failed', esc_html( $message ) );
         }
-        throw new \RuntimeException( $message );
+        throw new \RuntimeException( esc_html( $message ) );
     }
 
     private function is_valid_tckn( string $tckn ) : bool {

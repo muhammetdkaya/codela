@@ -20,7 +20,9 @@
 
 namespace Codela\Identity;
 
-defined( 'ABSPATH' ) || defined( 'CODELA_IDENTITY_TESTING' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 final class IdentityVault {
 

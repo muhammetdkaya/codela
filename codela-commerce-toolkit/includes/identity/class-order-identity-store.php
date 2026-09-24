@@ -22,7 +22,9 @@
 
 namespace Codela\Identity;
 
-defined( 'ABSPATH' ) || defined( 'CODELA_IDENTITY_TESTING' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
 final class OrderIdentityStore {
 
@@ -1365,7 +1367,8 @@ final class OrderIdentityStore {
 				$name,
 				maybe_serialize( $expected )
 			);
-			$deleted = 1 === (int) $wpdb->query( $sql );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared -- Prepared value-CAS delete; delete_option() could release a different owner's lock. The option cache is invalidated below.
+			$deleted = is_string( $sql ) && '' !== $sql && 1 === (int) $wpdb->query( $sql );
 			if ( $deleted && function_exists( 'wp_cache_delete' ) ) {
 				wp_cache_delete( $name, 'options' );
 			}
@@ -1523,6 +1526,7 @@ final class OrderIdentityStore {
 				$scan_error = 'order_query_failed';
 				return [];
 			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Both branches prepare values above and reject empty SQL; the cursor scan must see current HPOS/CPT rows before retiring keys.
 			$rows = $wpdb->get_col( $sql );
 		} catch ( \Throwable $e ) {
 			$scan_error = 'order_query_failed';

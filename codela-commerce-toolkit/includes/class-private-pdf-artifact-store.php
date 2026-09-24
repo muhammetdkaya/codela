@@ -1434,8 +1434,9 @@ final class PrivatePdfArtifactStore {
                 $roots[] = $this->normalize_path( $real );
             }
         }
-        if ( ! empty( $_SERVER['DOCUMENT_ROOT'] ) ) {
-            $real = realpath( (string) $_SERVER['DOCUMENT_ROOT'] );
+        if ( ! empty( $_SERVER['DOCUMENT_ROOT'] ) && is_string( $_SERVER['DOCUMENT_ROOT'] ) ) {
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Server-generated path is not slashed by wp_magic_quotes(); realpath validates and canonicalizes the existing public root without mutating separators.
+            $real = realpath( $_SERVER['DOCUMENT_ROOT'] );
             if ( false !== $real ) {
                 $roots[] = $this->normalize_path( $real );
             }
