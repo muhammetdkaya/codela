@@ -41,8 +41,7 @@ class Module extends ModuleBase {
     private const OPTION_CARGO_TRACKING_CUSTOMER_SEED_REMOVED = 'codela_canvas_cargo_tracking_customer_seed_removed';
     private const SHIPPED_SEED_SCHEMA_VERSION = 2;
     private const OPTION_LOGS = 'codela_webhooks_logs';
-    private const MAX_FREE_EXTERNAL_NODES = PHP_INT_MAX;
-    private const MAX_FREE_LOGS = 50;
+    private const MAX_LOGS = 50;
     private const SAVE_NONCE        = 'codela_canvas_save_state';
     private const TEST_NONCE        = 'codela_canvas_test_node';
     private const CLEAR_LOGS_NONCE  = 'codela_canvas_clear_logs';
@@ -196,9 +195,6 @@ class Module extends ModuleBase {
             [
                 'nonce'         => wp_create_nonce( self::SAVE_NONCE ),
                 'testNonce'     => wp_create_nonce( self::TEST_NONCE ),
-                'isPro'         => function_exists( 'codela_is_pro' ) && codela_is_pro(),
-                'maxFreeExternalNodes' => self::MAX_FREE_EXTERNAL_NODES,
-                'upgradeUrl'    => function_exists( 'codela_get_upgrade_url' ) ? codela_get_upgrade_url( 'webhooks' ) : '',
                 'ajaxurl'       => admin_url( 'admin-ajax.php' ),
                 'logs'          => ( defined( 'CODELA_DEBUG' ) && CODELA_DEBUG ) ? codela_webhooks_get_logs() : [],
                 'allEvents'     => array_keys( self::get_runtime_action_catalog() ),
@@ -232,22 +228,9 @@ class Module extends ModuleBase {
                     'reactFlowUnavailable'       => __( 'React Flow unavailable', 'codela-commerce-toolkit' ),
                     'reactFlowLoadFailed'        => __( 'React Flow could not be loaded.', 'codela-commerce-toolkit' ),
                     'canvasDataEmpty'            => __( 'Canvas data unavailable.', 'codela-commerce-toolkit' ),
-                    'proFeatureLocked'           => __( 'This node is available in Codela Pro.', 'codela-commerce-toolkit' ),
-                    'noFreeVariantsAvailable'    => __( 'This node does not have a free-plan variant.', 'codela-commerce-toolkit' ),
-                    'freePlanBadge'              => __( 'Free', 'codela-commerce-toolkit' ),
-                    'proPlanBadge'               => __( 'Pro', 'codela-commerce-toolkit' ),
-                    'lockedInFreePlan'           => __( 'Locked in free plan', 'codela-commerce-toolkit' ),
-                    'partialFreeLabel'           => __( 'free', 'codela-commerce-toolkit' ),
                     'addItemWaitLabel'           => __( 'Wait', 'codela-commerce-toolkit' ),
                     'addItemWaitDesc'            => __( 'Pauses the flow and resumes it after the specified time', 'codela-commerce-toolkit' ),
-                    'freeWebhookUsageLabel'      => __( 'used', 'codela-commerce-toolkit' ),
-                    'freeWebhookPlanSummaryPrefix' => __( 'Free plan external webhooks', 'codela-commerce-toolkit' ),
-                    'proPlanSummary'             => __( 'All webhook nodes are available.', 'codela-commerce-toolkit' ),
-                    'freeWebhookLimitReached'    => sprintf(
-                        /* translators: %d: maximum number of external webhook nodes allowed in the free plan. */
-                        __( 'The free version allows up to %d external webhook node.', 'codela-commerce-toolkit' ),
-                        self::MAX_FREE_EXTERNAL_NODES
-                    ),
+                    'allNodesSummary'             => __( 'All webhook nodes are available.', 'codela-commerce-toolkit' ),
                     'nodeCountSuffix'            => __( 'node', 'codela-commerce-toolkit' ),
                     'genericNodeLabel'           => __( 'Node', 'codela-commerce-toolkit' ),
                     'nodesLabel'                 => __( 'Nodes', 'codela-commerce-toolkit' ),
@@ -279,8 +262,6 @@ class Module extends ModuleBase {
                     'timeoutLabel'               => __( 'Timeout (seconds)', 'codela-commerce-toolkit' ),
                     'retryMaxLabel'              => __( 'Max retries', 'codela-commerce-toolkit' ),
                     'retryBackoffLabel'          => __( 'Retry backoff (seconds)', 'codela-commerce-toolkit' ),
-                    'proOnlyFeature'             => __( 'Included feature', 'codela-commerce-toolkit' ),
-                    'upgradeCta'                 => __( 'Upgrade', 'codela-commerce-toolkit' ),
                     'insertVariableLabel'        => __( 'Insert variable', 'codela-commerce-toolkit' ),
                     'noTokensAvailable'          => __( 'No variables available (connect a trigger first)', 'codela-commerce-toolkit' ),
                     'rearrangeNodesTitle'        => __( 'Re-arrange nodes', 'codela-commerce-toolkit' ),
@@ -1172,8 +1153,8 @@ class Module extends ModuleBase {
             return CanvasState::sanitize_canvas_state(
                 $state,
                 self::get_flat_event_map(),
-                function_exists( 'codela_is_pro' ) && codela_is_pro(),
-                self::MAX_FREE_EXTERNAL_NODES,
+                true,
+                PHP_INT_MAX,
                 self::get_dispatchable_action_types(),
                 self::get_module_bridge_custom_actions()
             );
@@ -2351,12 +2332,12 @@ class Module extends ModuleBase {
 
     private function append_delivery_log( array $entry ): void {
         if ( self::ensure_canvas_helper_loaded( 'CanvasLogRepository', 'class-canvas-log-repository.php' ) ) {
-            CanvasLogRepository::append_log( self::OPTION_LOGS, $entry, self::MAX_FREE_LOGS );
+            CanvasLogRepository::append_log( self::OPTION_LOGS, $entry, self::MAX_LOGS );
             return;
         }
         $logs = $this->get_delivery_logs();
         array_unshift( $logs, $entry );
-        $this->save_delivery_logs( array_slice( $logs, 0, self::MAX_FREE_LOGS ) );
+        $this->save_delivery_logs( array_slice( $logs, 0, self::MAX_LOGS ) );
     }
 
 
@@ -2424,24 +2405,12 @@ class Module extends ModuleBase {
         $definitions = [];
 
         $module_registry = function_exists( 'codela_get_module_registry' ) ? codela_get_module_registry() : [];
-        $is_pro          = function_exists( 'codela_is_pro' ) && codela_is_pro();
 
         foreach ( self::get_module_bridge_definitions() as $bridge ) {
             $module_slug  = sanitize_key( (string) ( $bridge['module'] ?? '' ) );
-            // Bridge-level flag is authoritative; fall back to module registry type.
-            if ( ! empty( $bridge['requires_pro'] ) ) {
-                $requires_pro = true;
-            } else {
-                $module_type  = sanitize_key( (string) ( $module_registry[ $module_slug ]['type'] ?? 'starter' ) );
-                $requires_pro = in_array( $module_type, [ 'pro', 'business' ], true );
-            }
+            $requires_pro = false;
 
-            // In free builds, hide nodes that belong to pro modules entirely.
-            if ( $requires_pro && ! $is_pro ) {
-                continue;
-            }
-
-            $module_type = $requires_pro ? 'pro' : sanitize_key( (string) ( $module_registry[ $module_slug ]['type'] ?? 'starter' ) );
+            $module_type = sanitize_key( (string) ( $module_registry[ $module_slug ]['type'] ?? 'starter' ) );
 
             foreach ( (array) ( $bridge['custom_actions'] ?? [] ) as $definition ) {
                 if ( ! is_array( $definition ) ) {
@@ -2471,7 +2440,7 @@ class Module extends ModuleBase {
                         'fields'          => [],
                     ],
                     $definition,
-                    [ 'kind' => $kind ]
+                    [ 'kind' => $kind, 'requires_pro' => false ]
                 );
             }
         }
@@ -3350,18 +3319,10 @@ class Module extends ModuleBase {
     private static function get_bridge_registered_events(): array {
         $groups          = [];
         $module_registry = function_exists( 'codela_get_module_registry' ) ? codela_get_module_registry() : [];
-        $is_pro          = function_exists( 'codela_is_pro' ) && codela_is_pro();
 
         foreach ( self::get_module_bridge_definitions() as $bridge ) {
             $module_slug  = sanitize_key( (string) ( $bridge['module'] ?? '' ) );
             $module_type  = sanitize_key( (string) ( $module_registry[ $module_slug ]['type'] ?? 'starter' ) );
-            $requires_pro = in_array( $module_type, [ 'pro', 'business' ], true );
-
-            // In free builds, hide trigger events from pro modules.
-            if ( $requires_pro && ! $is_pro ) {
-                continue;
-            }
-
             foreach ( (array) ( $bridge['registered_events'] ?? [] ) as $group ) {
                 if ( is_array( $group ) ) {
                     $groups[] = $group;

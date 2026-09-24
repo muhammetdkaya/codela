@@ -1,0 +1,30 @@
+name: Validate Codela free edition
+
+on:
+  push:
+    paths:
+      - 'codela-commerce-toolkit/**'
+      - 'tools/check-free-edition.py'
+      - 'tools/test-free-edition.php'
+      - '.github/workflows/validate-free-edition.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release package and Turkish translations
+        run: python3 tools/check-free-edition.py
+      - name: Check all PHP syntax
+        run: find codela-commerce-toolkit -type f -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
+      - name: Verify free edition behavior
+        run: php tools/test-free-edition.php
+      - name: Check changed JavaScript surfaces
+        run: |
+          node --check codela-commerce-toolkit/admin/assets/admin.js
+          node --check codela-commerce-toolkit/modules/webhooks/assets/CdlFlowReactAdapter.js
+          node --check codela-commerce-toolkit/modules/webhooks/assets/CdlFlowReactApp.js

@@ -271,7 +271,7 @@ $whatsapp_can_use = function_exists( 'codela_can_use_module_tier' ) && codela_ca
                             <strong><?php esc_html_e( 'WhatsApp Notification', 'codela-commerce-toolkit' ); ?></strong>
                             <span><?php echo esc_html( $whatsapp_can_use
                                 ? __( 'Sends a WhatsApp notification to the admin when a risky order is detected.', 'codela-commerce-toolkit' )
-                                : __( 'Upgrade to unlock', 'codela-commerce-toolkit' ) ); ?></span>
+                                : __( 'WhatsApp module not configured.', 'codela-commerce-toolkit' ) ); ?></span>
                         </div>
                         <?php if ( ! $whatsapp_can_use ) : ?>
                             <span class="codela-badge codela-badge-free"><?php esc_html_e( 'Free', 'codela-commerce-toolkit' ); ?></span>

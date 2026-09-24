@@ -90,18 +90,11 @@ The PDF service intentionally loads only `vendor-prefixed/autoload.php`.
 Shipping the unprefixed Composer `vendor/` directory would reintroduce global
 namespace collisions and is not supported.
 
-## Free and premium packages
+## Unified free package
 
-The plugin header intentionally does not mark `/modules/kvkk/` with
-`@fs_premium_only`. Therefore:
+Ship the complete `modules/kvkk/` directory, including `vendor-prefixed/`
+and its dependency licenses. `modules/kvkk/vendor/` is build-time input
+and must never be shipped alongside the prefixed runtime.
 
-- the free and premium packages must include the complete `modules/kvkk/`
-  directory, including `vendor-prefixed/` and its license files;
-- `modules/kvkk/vendor/` is build-time input only and must not be included in
-  either distributable package;
-- never ship both `vendor/` and `vendor-prefixed/`.
-
-After creating each ZIP, inspect its file list rather than relying only on the
-packager configuration. Both ZIPs must contain the prefixed autoloader and all
-dependency licenses, and neither ZIP may contain the unprefixed build-time
-`vendor/` directory.
+Inspect the final ZIP for the prefixed autoloader, all dependency license
+files and the absence of the unprefixed build-time `vendor/` directory.

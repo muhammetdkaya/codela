@@ -15,8 +15,7 @@ performed by Strauss does not change the upstream license terms.
 
 Composer-generated runtime files are distributed under Composer's MIT license.
 
-The corresponding license texts are included in both the free and premium
-packages at:
+The corresponding license texts are included in the unified free package at:
 
 ```text
 vendor-prefixed/composer/LICENSE

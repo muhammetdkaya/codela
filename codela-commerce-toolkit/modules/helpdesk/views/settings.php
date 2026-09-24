@@ -55,7 +55,7 @@ $sms_ok  = function_exists( 'codela_suite' ) && codela_suite()->get_module('sms'
                     <div class="cdl-list-info">
                         <strong>WhatsApp</strong>
                         <span><?php echo esc_html( ! $whatsapp_can_use
-                            ? __( 'Upgrade to unlock', 'codela-commerce-toolkit' )
+                            ? __( 'WhatsApp module not configured.', 'codela-commerce-toolkit' )
                             : ( $wa_ok
                                 ? __( 'Sends a message to the admin WhatsApp number.', 'codela-commerce-toolkit' )
                                 : __( 'WhatsApp module not configured.', 'codela-commerce-toolkit' ) ) ); ?>
@@ -118,7 +118,7 @@ $sms_ok  = function_exists( 'codela_suite' ) && codela_suite()->get_module('sms'
                     <div class="cdl-list-info">
                         <strong>WhatsApp</strong>
                         <span><?php echo esc_html( ! $whatsapp_can_use
-                            ? __( 'Upgrade to unlock', 'codela-commerce-toolkit' )
+                            ? __( 'WhatsApp module not configured.', 'codela-commerce-toolkit' )
                             : ( $wa_ok
                                 ? __( 'Sends WhatsApp to the customer\'s billing phone.', 'codela-commerce-toolkit' )
                                 : __( 'WhatsApp module not configured.', 'codela-commerce-toolkit' ) ) ); ?>

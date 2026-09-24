@@ -319,10 +319,6 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: admin/class-admin.php:173
-msgid "Enable all modules available for this site and license?"
-msgstr ""
-
 #: admin/class-admin.php:174
 msgid "Disable all active modules?"
 msgstr ""
@@ -402,12 +398,6 @@ msgstr ""
 
 #: admin/class-admin.php:381
 msgid "This module requires WooCommerce. Please install and activate WooCommerce first."
-msgstr ""
-
-#. translators: %s: required license tier label.
-#: admin/class-admin.php:392
-#, php-format
-msgid "This module requires a %s license."
 msgstr ""
 
 #: admin/class-admin.php:429
@@ -1114,12 +1104,6 @@ msgstr ""
 msgid "Business"
 msgstr ""
 
-#: admin/views/modules.php:221
-#: modules/notifications/order-notifications/views/settings.php:125
-#: modules/webhooks/class-module.php:238
-msgid "Pro"
-msgstr ""
-
 #: admin/views/modules.php:222
 #: admin/views/partials/module-detail-popup.php:5
 #: modules/webhooks/class-module.php:237
@@ -1137,12 +1121,6 @@ msgstr ""
 msgid "%d sub-modules"
 msgstr ""
 
-#: admin/views/modules.php:336
-#: admin/views/partials/module-detail-popup.php:16
-#: admin/views/partials/module-detail-popup.php:42
-msgid "Upgrade to unlock"
-msgstr ""
-
 #: admin/views/modules.php:359
 msgid "Auto-disabled:"
 msgstr ""
@@ -1153,11 +1131,6 @@ msgstr ""
 
 #: admin/views/modules.php:368
 msgid "Coming Soon"
-msgstr ""
-
-#: admin/views/modules.php:370
-#: modules/webhooks/class-module.php:283
-msgid "Upgrade"
 msgstr ""
 
 #: admin/views/modules.php:372
@@ -1215,10 +1188,6 @@ msgstr ""
 #: admin/views/settings.php:257
 #: modules/kvkk/views/settings.php:130
 msgid "General Settings"
-msgstr ""
-
-#: admin/views/partials/settings-genel.php:44
-msgid "Manage your store's regional infrastructure, templates and license here."
 msgstr ""
 
 #: admin/views/partials/settings-genel.php:56
@@ -1820,7 +1789,7 @@ msgstr ""
 
 #: data/module-strings.php:19
 #: includes/module-i18n.php:57
-msgid "Checkout Pro"
+msgid "Advanced Checkout"
 msgstr ""
 
 #: data/module-strings.php:20
@@ -2111,14 +2080,6 @@ msgstr[1] ""
 msgid "Codela Brain has items waiting for your attention."
 msgstr ""
 
-#: includes/admin-ui.php:292
-msgid "Unlock Codela Pro"
-msgstr ""
-
-#: includes/admin-ui.php:293
-msgid "Premium modules, priority support, and advanced automations."
-msgstr ""
-
 #: includes/admin-ui.php:360
 msgid "Codela Brain dashboard"
 msgstr ""
@@ -2165,31 +2126,11 @@ msgid "Search results"
 msgstr ""
 
 #: includes/admin-ui.php:472
-msgid "Pro Trial"
-msgstr ""
-
-#: includes/admin-ui.php:472
-msgid "Codela Pro"
-msgstr ""
-
-#: includes/admin-ui.php:472
 msgid "Codela Free"
 msgstr ""
 
 #: includes/admin-ui.php:473
 msgid "Trial active"
-msgstr ""
-
-#: includes/admin-ui.php:473
-msgid "License active"
-msgstr ""
-
-#: includes/admin-ui.php:473
-msgid "Free plan"
-msgstr ""
-
-#: includes/admin-ui.php:476
-msgid "Manage license"
 msgstr ""
 
 #: includes/admin-ui.php:809
@@ -3320,27 +3261,8 @@ msgstr ""
 msgid "Available variables:"
 msgstr ""
 
-#: includes/helpers.php:3582
-msgid "Pro Upgrade"
-msgstr ""
-
-#. translators: %s: module name
-#: includes/helpers.php:3602
-#, php-format
-msgid "This module requires a Codela Pro license. Upgrade to Pro to unlock %s and all other Pro features instantly."
-msgstr ""
-
-#: includes/helpers.php:3614
-#: includes/helpers.php:3693
-msgid "Upgrade to Pro"
-msgstr ""
-
 #: includes/helpers.php:3621
 msgid "Compare Plans"
-msgstr ""
-
-#: includes/helpers.php:3700
-msgid "Included Pro Modules"
 msgstr ""
 
 #: includes/helpers.php:3938
@@ -5883,7 +5805,7 @@ msgstr ""
 #. translators: %s: target customer type.
 #: modules/checkout/checkout-pro/class-module.php:2120
 #, php-format
-msgid "Codela Checkout Pro: customer type updated to %s by canvas automation."
+msgid "Codela Advanced Checkout: customer type updated to %s by canvas automation."
 msgstr ""
 
 #: modules/checkout/checkout-pro/class-module.php:2133
@@ -5901,7 +5823,7 @@ msgstr ""
 #. translators: %s: personal tax ID.
 #: modules/checkout/checkout-pro/class-module.php:2158
 #, php-format
-msgid "Codela Checkout Pro: personal invoice ID updated to %s by canvas automation."
+msgid "Codela Advanced Checkout: personal invoice ID updated to %s by canvas automation."
 msgstr ""
 
 #: modules/checkout/checkout-pro/class-module.php:2173
@@ -5919,7 +5841,7 @@ msgstr ""
 #. translators: 1: company name, 2: business tax ID.
 #: modules/checkout/checkout-pro/class-module.php:2198
 #, php-format
-msgid "Codela Checkout Pro: company invoice profile updated to %1$s (%2$s) by canvas automation."
+msgid "Codela Advanced Checkout: company invoice profile updated to %1$s (%2$s) by canvas automation."
 msgstr ""
 
 #: modules/checkout/checkout-pro/class-module.php:2219
@@ -10133,12 +10055,6 @@ msgstr ""
 
 #: modules/notifications/email/views/settings.php:112
 msgid "❌ Connection error."
-msgstr ""
-
-#. translators: %s: notification channel label.
-#: modules/notifications/order-notifications/views/settings.php:36
-#, php-format
-msgid "%s requires Pro. Upgrade before this channel can send order notifications."
 msgstr ""
 
 #. translators: %s: notification channel label.
@@ -14575,18 +14491,6 @@ msgstr ""
 msgid "Canvas data unavailable."
 msgstr ""
 
-#: modules/webhooks/class-module.php:235
-msgid "This node is available in Codela Pro."
-msgstr ""
-
-#: modules/webhooks/class-module.php:236
-msgid "This node does not have a free-plan variant."
-msgstr ""
-
-#: modules/webhooks/class-module.php:239
-msgid "Locked in free plan"
-msgstr ""
-
 #: modules/webhooks/class-module.php:240
 msgid "free"
 msgstr ""
@@ -14597,20 +14501,6 @@ msgstr ""
 
 #: modules/webhooks/class-module.php:243
 msgid "used"
-msgstr ""
-
-#: modules/webhooks/class-module.php:244
-msgid "Free plan external webhooks"
-msgstr ""
-
-#: modules/webhooks/class-module.php:245
-msgid "Pro plan active: all webhook nodes are available."
-msgstr ""
-
-#. translators: %d: maximum number of external webhook nodes allowed in the free plan.
-#: modules/webhooks/class-module.php:248
-#, php-format
-msgid "The free version allows up to %d external webhook node."
 msgstr ""
 
 #: modules/webhooks/class-module.php:251
@@ -14732,10 +14622,6 @@ msgstr ""
 
 #: modules/webhooks/class-module.php:281
 msgid "Retry backoff (seconds)"
-msgstr ""
-
-#: modules/webhooks/class-module.php:282
-msgid "Pro feature"
 msgstr ""
 
 #: modules/webhooks/class-module.php:284
@@ -18112,10 +17998,6 @@ msgstr ""
 msgid "Choose an address"
 msgstr ""
 
-#: codela-commerce-toolkit.php
-msgid "Codela Commerce Toolkit Pro requires the free Codela Commerce Toolkit plugin to be installed and active."
-msgstr ""
-
 #: core/preset-handler.php
 msgid "The operation plan could not be stored. Please check the database or persistent object cache and try again."
 msgstr ""
@@ -18537,10 +18419,10 @@ msgstr ""
 msgid "Captured at"
 msgstr ""
 
-msgid "Codela Checkout Pro: company invoice identity updated by canvas automation."
+msgid "Codela Advanced Checkout: company invoice identity updated by canvas automation."
 msgstr ""
 
-msgid "Codela Checkout Pro: personal invoice identity updated by canvas automation."
+msgid "Codela Advanced Checkout: personal invoice identity updated by canvas automation."
 msgstr ""
 
 msgid "Codela — Saved invoice identity profiles"
@@ -18582,7 +18464,7 @@ msgstr ""
 msgid "Personal Tax ID"
 msgstr ""
 
-msgid "Review Checkout Pro identity settings"
+msgid "Review Advanced Checkout identity settings"
 msgstr ""
 
 msgid "Saved identity profiles were retained because a documented legal hold is active."
@@ -18633,7 +18515,7 @@ msgid "Checkout personal identity for order #%d updated."
 msgstr ""
 
 #: modules/checkout/checkout-pro/class-module.php
-msgid "Codela Checkout Pro"
+msgid "Codela Advanced Checkout"
 msgstr ""
 
 #: modules/checkout/checkout-pro/class-module.php
@@ -19571,4 +19453,22 @@ msgstr ""
 
 #: includes/module-i18n.php:90
 msgid "Private invoice PDFs, accounting CSV export and quote/PDF management."
+msgstr ""
+
+msgid "All modules are free"
+msgstr ""
+
+msgid "All webhook nodes are available."
+msgstr ""
+
+msgid "Enable all modules available for this site?"
+msgstr ""
+
+msgid "This module is unavailable or still in development."
+msgstr ""
+
+msgid "Manage your store's regional infrastructure and templates here."
+msgstr ""
+
+msgid "Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation."
 msgstr ""

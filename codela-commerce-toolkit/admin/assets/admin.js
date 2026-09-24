@@ -736,7 +736,7 @@
     var mode = String($btn.data('bulk-mode') || '');
     var confirmText = mode === 'disable_all'
       ? (adminI18n.disableAllModulesConfirm || 'Disable all active modules?')
-      : (adminI18n.enableAllModulesConfirm || 'Enable all modules available for this site and license?');
+      : (adminI18n.enableAllModulesConfirm || 'Enable all modules available for this site?');
 
     if(confirmText && !window.confirm(confirmText)) return;
 
@@ -1704,9 +1704,6 @@ jQuery(function($){
 
     function isCodelaLink(href) {
       if (!href || href.indexOf('page=codela-commerce-toolkit') === -1) return false;
-      // Freemius sub-pages (account/pricing/addons/contact/affiliation/checkout)
-      // are real WP pages, not AJAX-loadable views — let the browser handle them.
-      if (/page=codela-commerce-toolkit-(account|pricing|addons|contact|affiliation|checkout)\b/.test(href)) return false;
       return true;
     }
 

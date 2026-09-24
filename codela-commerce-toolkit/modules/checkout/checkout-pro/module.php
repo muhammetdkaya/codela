@@ -4,7 +4,7 @@ defined( 'ABSPATH' ) || exit;
  * Module metadata.
  */
 return array (
-  'name' => 'Checkout Pro',
+  'name' => 'Advanced Checkout',
   'desc' => 'Modern multi-step checkout page, individual/corporate address book and invoice fields.',
   'icon' => 'cart',
   'type' => 'starter',

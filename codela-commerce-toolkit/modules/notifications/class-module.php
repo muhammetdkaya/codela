@@ -594,20 +594,6 @@ class Module extends \Codela\Core\ModuleBase {
         $recipient_type  = self::resolve_recipient_type_for_log( $source, $to, $order_id, (string) ( $args['recipient_type'] ?? '' ) );
         $recipient_label = self::resolve_recipient_label_for_log( $recipient_type, $source, $to, $order_id, (string) ( $args['recipient_name'] ?? '' ) );
 
-        if (
-            in_array( $channel, [ 'whatsapp', 'sms' ], true )
-            && function_exists( 'codela_can_use_module_tier' )
-            && ! codela_can_use_module_tier( $channel )
-        ) {
-            $err = sprintf(
-                /* translators: %s: required license tier. */
-                __( 'This module requires a %s license.', 'codela-commerce-toolkit' ),
-                'Pro'
-            );
-            self::write_log( $channel, $to ?: '-', $message ?: '-', false, $source, $subject, $err, $recipient_type, $recipient_label, $event_id );
-            return $err;
-        }
-
         // Anti-spam: order_id dahil ayni siparis 10 sn icinde iki kez gonderilmez.
         // order_id olmayan genel bildirimler icin 0 kullanilir.
         $spam_scope = '' !== $event_id ? $event_id : sha1( $subject . '|' . $message );

@@ -8,9 +8,11 @@ Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-WooCommerce tools for agreements, regional addresses, payment plans, gifts, notifications, shipment tracking, support, and automation.
+Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation.
 
 == Description ==
+
+**Completely free: all included modules are available without a subscription, license key, trial period or paid upgrade.**
 
 Codela Commerce Toolkit brings everyday WooCommerce operations into one modular workspace: notifications, shipment details, stock warnings, payment notifications, order review, support, and event-based workflows.
 
@@ -58,6 +60,10 @@ To use an optional storefront layout, enable **Store Appearance** under **Codela
 WhatsApp delivery requires a Twilio account with valid WhatsApp credentials; Twilio may charge usage fees. Other modules can be used without Twilio.
 
 == Frequently Asked Questions ==
+
+= Is Codela Commerce Toolkit completely free? =
+
+Yes. All included modules are free. There is no Pro edition, paid feature lock, subscription or trial. Optional external services such as Twilio may charge for their own services; those fees are separate from Codela.
 
 = Does this plugin require WooCommerce? =
 
@@ -113,13 +119,18 @@ license texts and source references are included in
 
 == Upgrade Notice ==
 
+= 1.0.8 =
+All included modules are free. Removes the licensing SDK, paid feature locks and upgrade prompts while retaining saved settings and module selections.
+
 = 1.0.7 =
 Recommended update: fixes false automatic module deactivation when Zend OPcache is unavailable or not started and safely restores modules affected by that exact error.
 
 == Changelog ==
 
 = 1.0.8 =
-* Removed Freemius SDK, paid-plan gates and upgrade prompts.
+* Removed Freemius SDK, paid-plan gates, plan badges and upgrade prompts.
+* Made Flowboard headers, retries and saved nodes available without legacy plan restrictions.
+* Renamed the checkout display label to Advanced Checkout and refreshed Turkish translations.
 * Included all bundled modules in one free package while preserving existing enablement and uninstall-data preferences.
 
 
@@ -132,7 +143,7 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 * Fixed the mobile My Account pages not scrolling on themes whose wrapper uses transform, filter or similar, by falling back to normal document flow when the fixed shell cannot scroll.
 * Added an instant top progress bar when navigating between account pages, so a pending transition is visible immediately on slower servers.
 * Made account notice buttons (e.g. email verification) render an evenly coloured border across all themes.
-* Declared WooCommerce feature compatibility against the running plugin file so the premium package no longer triggers an HPOS/blocks incompatibility notice.
+* Declared WooCommerce feature compatibility against the running plugin file so the plugin no longer triggers an HPOS/blocks incompatibility notice.
 
 = 1.0.5 =
 * Redesigned the My Quotes account page to use the same card layout as the Orders page, with a status pill, amount, item list, and an improved empty state.
@@ -152,9 +163,9 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 * Added an independently selectable product-detail presentation with theme, full-width swipe, and editorial gallery choices while preserving WooCommerce product, variation, lightbox, and extension-hook behavior.
 * Added a lightweight Store Appearance preview and hardened popup initialization during AJAX settings navigation so the first visit never exposes dialog content in the page flow.
 * Improved responsive My Account and order-detail states, including real product thumbnails, a filtered order summary, registry-driven order services, clearer failed-order shipment feedback, and removal of duplicate detail actions.
-* Hardened HPOS order metadata access and free-plus-premium module discovery regardless of plugin load order.
+* Hardened HPOS order metadata access and module discovery regardless of plugin load order.
 * Expanded Turkish translations, accessibility fallbacks, regression coverage, and WordPress.org package validation.
-* Moved Agreements and Consent into the free package and WhatsApp Alerts into the optional premium package.
+* Updated packaging for Agreements and Consent and WhatsApp Alerts.
 * Moved Payment Plans, Gift Wrap and Note, and Live Visitor Counter into the free package.
 * Moved the Turkish province, district, and neighborhood address layer into the free package.
 

@@ -12,7 +12,7 @@ if ( class_exists( __NAMESPACE__ . '\\BlocksIntegration', false ) ) {
 }
 
 /**
- * WooCommerce Blocks checkout integration for Checkout Pro.
+ * WooCommerce Blocks checkout integration for Advanced Checkout.
  *
  * Loads checkout-pro-blocks.js (conditional visibility of invoice fields, saved
  * value prefill, and the saved-address picker) plus the classic stylesheet so the

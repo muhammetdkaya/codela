@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return [
-    'requires_pro' => true,
+    'requires_pro' => false,
     'module' => 'cart-recovery',
     'registered_events' => [
         [

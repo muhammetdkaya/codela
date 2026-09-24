@@ -490,7 +490,6 @@
         advanced: !!group.advanced,
         metaType: String(definition.type || ''),
         searchTerms: [definition.kind || '', definition.type || '', definition.event_prefix || ''].join(' '),
-        requiresPro: !!definition.requires_pro,
         moduleSlug: String(definition.module || ''),
       };
       var family = classifyActionFamily(item);
@@ -822,8 +821,7 @@
       return Object.keys(context && context.customActionsByType ? context.customActionsByType : {}).filter(function (type) {
         var definition = context.customActionsByType[type];
         return isStateActionDefinition(definition) &&
-          isPrimaryModuleStateActionType(type) &&
-          !(definition.requires_pro && !(context && context.settings && context.settings.isPro));
+          isPrimaryModuleStateActionType(type);
       }).sort(function (a, b) {
         var aLabel = getStateActionOption(a, context).label.toLowerCase();
         var bLabel = getStateActionOption(b, context).label.toLowerCase();
@@ -845,9 +843,6 @@
       return Object.keys(context && context.customActionsByType ? context.customActionsByType : {}).filter(function (type) {
         var definition = context.customActionsByType[type];
         if (!isTargetStatusActionDefinition(definition)) {
-          return false;
-        }
-        if (definition.requires_pro && !(context && context.settings && context.settings.isPro)) {
           return false;
         }
         return desiredFamily === 'ticket' ? isTicketStatusActionType(type, context) : !isTicketStatusActionType(type, context);
@@ -3463,48 +3458,7 @@ function canDeleteNode(node) {
         markDirty('Node inserted on edge');
       }
 
-      function getExternalWebhookCount(currentNodes) {
-        return (currentNodes || []).reduce(function (count, node) {
-          var backendNode = getBackendNodeFromCanvasNode(node);
-          return count + (backendNode && String(backendNode.type || '') === 'action_external' ? 1 : 0);
-        }, 0);
-      }
-
-      function getExternalWebhookAllowance(currentNodes) {
-        var maxExternalNodes = Math.max(1, Number(settings.maxFreeExternalNodes || 1));
-        var usedExternalNodes = getExternalWebhookCount(currentNodes);
-        return {
-          used: usedExternalNodes,
-          limit: maxExternalNodes,
-          remaining: Math.max(0, maxExternalNodes - usedExternalNodes)
-        };
-      }
-      function countGenericSubOptions(type) {
-        var allDefs = context && context.customActionsByType ? context.customActionsByType : {};
-        var total = 0, free = 0;
-        if (type === 'action_state_generic') {
-          Object.keys(allDefs).forEach(function (t) {
-            var def = allDefs[t]; if (!isStateActionDefinition(def) || !isPrimaryModuleStateActionType(t)) return;
-            total++; if (!def.requires_pro) free++;
-          });
-        } else if (type === 'action_order_cart_status_generic') {
-          Object.keys(allDefs).forEach(function (t) {
-            var def = allDefs[t];
-            if (!isTargetStatusActionDefinition(def) || isTicketStatusActionType(t, context)) return;
-            total++; if (!def.requires_pro) free++;
-          });
-        } else if (type === 'action_ticket_status_generic') {
-          Object.keys(allDefs).forEach(function (t) {
-            var def = allDefs[t];
-            if (!isTargetStatusActionDefinition(def) || !isTicketStatusActionType(t, context)) return;
-            total++; if (!def.requires_pro) free++;
-          });
-        }
-        return { total: total, free: free, pro: total - free };
-      }
-
       function getAddNodeRestriction(def, currentNodes) {
-        var type = String(def && def.type ? def.type : '');
         var restriction = {
           locked: false,
           message: '',
@@ -3512,44 +3466,6 @@ function canDeleteNode(node) {
           helper: '',
           tone: ''
         };
-        // External webhook nodes are fully free -- no quota or badge.
-        if (def && def.requiresPro && !settings.isPro) {
-          restriction.locked = true;
-          restriction.message = getCanvasI18n('proFeatureLocked', 'This node is available in Codela Pro.');
-          restriction.badge = getCanvasI18n('proPlanBadge', 'PRO');
-          restriction.helper = getCanvasI18n('lockedInFreePlan', 'Locked in free plan');
-          restriction.tone = 'pro';
-          return restriction;
-        }
-        if (!settings.isPro) {
-          if (type === 'action_state_generic' && !getStateActionOptions(context).length) {
-            restriction.locked = true;
-            restriction.message = getCanvasI18n('noFreeVariantsAvailable', 'This node does not have a free-plan variant.');
-          }
-          if (type === 'action_order_cart_status_generic' && !getTargetStatusActionOptions(context, 'order_cart').length) {
-            restriction.locked = true;
-            restriction.message = getCanvasI18n('noFreeVariantsAvailable', 'This node does not have a free-plan variant.');
-          }
-          if (type === 'action_ticket_status_generic' && !getTargetStatusActionOptions(context, 'ticket').length) {
-            restriction.locked = true;
-            restriction.message = getCanvasI18n('noFreeVariantsAvailable', 'This node does not have a free-plan variant.');
-          }
-          if (restriction.locked) {
-            restriction.badge = getCanvasI18n('proPlanBadge', 'PRO');
-            restriction.helper = getCanvasI18n('lockedInFreePlan', 'Locked in free plan');
-            restriction.tone = 'pro';
-            return restriction;
-          }
-          var genericTypes = ['action_state_generic', 'action_order_cart_status_generic',
-            'action_ticket_status_generic'];
-          if (genericTypes.indexOf(type) !== -1) {
-            var counts = countGenericSubOptions(type);
-            if (counts.total > 0 && counts.free > 0 && counts.pro > 0) {
-              restriction.helper = String(counts.free) + ' ' + getCanvasI18n('partialFreeLabel', 'free') + ' - ' + String(counts.pro) + ' Pro';
-              restriction.tone = 'partial';
-            }
-          }
-        }
         return restriction;
       }
 
@@ -5345,8 +5261,7 @@ function canDeleteNode(node) {
                   { className: 'cdl-rf-inspector__panel-head' },
                   React.createElement('div', { className: 'cdl-rf-inspector__panel-title' }, getCanvasI18n('customHeadersLabel', 'Custom Headers'))
                 ),
-                settings.isPro
-                  ? React.createElement(
+                React.createElement(
                       React.Fragment,
                       null,
                       (Array.isArray(backendNode.custom_headers) ? backendNode.custom_headers : []).map(function (header, index) {
@@ -5412,15 +5327,6 @@ function canDeleteNode(node) {
                           onChange: function (key, value) { updateGuidedField(key, value); },
                         }
                       )
-                    )
-                  : React.createElement(
-                      'div',
-                      { className: 'cdl-rf-inspector__pro-locked' },
-                      React.createElement('span', { className: 'cdl-rf-inspector__pro-badge' }, getCanvasI18n('proPlanBadge', 'Pro')),
-                      React.createElement('span', null, getCanvasI18n('proOnlyFeature', 'Pro feature')),
-                      settings.upgradeUrl
-                        ? React.createElement('a', { href: settings.upgradeUrl, target: '_blank', rel: 'noreferrer' }, getCanvasI18n('upgradeCta', 'Upgrade'))
-                        : null
                     )
               )
             : null,
@@ -6238,12 +6144,7 @@ function canDeleteNode(node) {
                       React.createElement(
                         'span',
                         { className: 'cdl-rf-modal__foot-plan' },
-                        settings.isPro
-                          ? getCanvasI18n('proPlanSummary', 'Pro plan active: all webhook nodes are available.')
-                          : (function () {
-                              var externalAllowance = getExternalWebhookAllowance(nodes);
-                              return getCanvasI18n('freeWebhookPlanSummaryPrefix', 'Free plan external webhooks') + ': ' + String(externalAllowance.used) + '/' + String(externalAllowance.limit) + ' ' + getCanvasI18n('freeWebhookUsageLabel', 'used');
-                            })()
+                        getCanvasI18n('allNodesSummary', 'All webhook nodes are available.')
                       )
                     ),
                     React.createElement(

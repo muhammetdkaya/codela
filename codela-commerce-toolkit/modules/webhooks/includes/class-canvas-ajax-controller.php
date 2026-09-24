@@ -44,12 +44,6 @@ final class CanvasAjaxController {
                 20
             );
         }
-        if ( ! function_exists( 'codela_is_pro' ) || ! codela_is_pro() ) {
-            $node['custom_headers']      = [];
-            $node['retry_max_attempts']  = 0;
-            $node['retry_backoff_seconds'] = 30;
-        }
-
         $node['timeout_seconds']      = max( 1, min( 30, (int) ( $node['timeout_seconds'] ?? 8 ) ) );
         $node['retry_max_attempts']   = max( 0, min( 10, (int) ( $node['retry_max_attempts'] ?? 0 ) ) );
         $node['retry_backoff_seconds'] = max( 1, min( 600, (int) ( $node['retry_backoff_seconds'] ?? 30 ) ) );

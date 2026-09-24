@@ -6,7 +6,7 @@ if ( class_exists( __NAMESPACE__ . '\\Module', false ) ) { return; }
 
 /**
  * Codela Cargo Tracking Module
- * Dynamic WooCommerce Status Integration + Modern UI (Label-Free & Premium Inputs)
+ * Dynamic WooCommerce Status Integration + Modern UI (Label-Free Inputs)
  */
 class Module extends \Codela\Core\ModuleBase {
 

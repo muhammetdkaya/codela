@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return [
-    'requires_pro' => true,
+    'requires_pro' => false,
     'module'                 => 'kvkk',
     'registered_events'      => [],
     'internal_notifications' => [],

@@ -1744,7 +1744,7 @@ function codela_identity_type_label( string $identifier_type, string $scope = 'i
 /**
  * Allow-listed purposes for collecting a personal identity / tax number.
  *
- * This helper deliberately lives outside Checkout Pro's module instance because
+ * This helper deliberately lives outside Advanced Checkout's module instance because
  * module settings templates may be rendered by the central admin controller. A
  * single source also prevents the UI list and the save-time validator from
  * drifting apart.
@@ -1763,7 +1763,7 @@ function codela_personal_id_capture_purposes() : array {
     ];
 
     /**
-     * Filter the documented purposes shown in Checkout Pro.
+     * Filter the documented purposes shown in Advanced Checkout.
      *
      * @param array<string,string> $purposes Purpose key => translated label.
      */
@@ -2879,20 +2879,6 @@ function codela_get_modules_by_view( $view = 'settings', $active_only = true ) :
             }
         }
 
-        // Settings sidebar also shows inactive modules.
-        if ( $view === 'settings' ) {
-            foreach ( $modules as $slug => $module ) {
-                $type = sanitize_key( (string) ( $module['type'] ?? 'starter' ) );
-                if ( in_array( $type, [ 'pro', 'business' ], true ) ) {
-                    $slugs[] = sanitize_key( (string) $slug );
-
-                    if ( ! empty( $module['parent'] ) ) {
-                        $slugs[] = sanitize_key( (string) $module['parent'] );
-                    }
-                }
-            }
-        }
-
         $slugs = array_unique( $slugs );
     }
 
@@ -2904,12 +2890,6 @@ function codela_get_modules_by_view( $view = 'settings', $active_only = true ) :
             continue;
         }
         $type = sanitize_key( (string) ( $modules[ $slug ]['type'] ?? 'starter' ) );
-        $allow_locked_settings_entry = (
-            $view === 'settings'
-            && in_array( $type, [ 'pro', 'business' ], true )
-        );
-
-
         $allow_group_settings_entry = false;
         if ( $view === 'settings' && ! empty( $modules[ $slug ]['group'] ) && ! empty( $modules[ $slug ]['children'] ) ) {
             foreach ( (array) $modules[ $slug ]['children'] as $child_slug ) {
@@ -2920,7 +2900,7 @@ function codela_get_modules_by_view( $view = 'settings', $active_only = true ) :
             }
         }
 
-        if ( ! $allow_locked_settings_entry && ! $allow_group_settings_entry && ! codela_module_view_exists( $slug, $view ) ) {
+        if ( ! $allow_group_settings_entry && ! codela_module_view_exists( $slug, $view ) ) {
             continue;
         }
         $result[ $slug ] = $modules[ $slug ];

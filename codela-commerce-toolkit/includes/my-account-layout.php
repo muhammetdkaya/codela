@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class MyAccountLayout {
 
 	/**
-	 * Prevent duplicate hook registration in parallel free/premium runtimes.
+	 * Prevent duplicate hook registration.
 	 *
 	 * @var bool
 	 */

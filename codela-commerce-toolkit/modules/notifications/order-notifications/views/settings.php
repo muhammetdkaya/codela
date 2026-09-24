@@ -113,7 +113,7 @@ $template_variables = [ 'order_id', 'customer_name', 'order_total', 'order_items
                                                 <?php echo esc_html( $channel['label'] ); ?>
                                                 <?php if ( $readonly ) : ?>
                                                     <span class="codela-badge <?php echo esc_attr( $channel['can_send'] ? 'codela-badge-passive' : 'codela-badge-pro' ); ?>">
-                                                        <?php echo esc_html( $channel['can_send'] ? __( 'Inactive', 'codela-commerce-toolkit' ) : __( 'Pro', 'codela-commerce-toolkit' ) ); ?>
+                                                        <?php echo esc_html( $channel['can_send'] ? __( 'Inactive', 'codela-commerce-toolkit' ) : __( 'Unavailable', 'codela-commerce-toolkit' ) ); ?>
                                                     </span>
                                                 <?php endif; ?>
                                             </label>

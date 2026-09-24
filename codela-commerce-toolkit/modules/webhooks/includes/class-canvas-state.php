@@ -59,6 +59,7 @@ class CanvasState {
         return $state;
     }
 
+    // Legacy plan arguments remain accepted for compatibility and never restrict saved flows.
     public static function sanitize_canvas_state( array $state, array $flat_events, bool $is_pro, int $max_free_external_nodes, array $allowed_action_types = [], array $custom_action_definitions = [] ): array {
         $nodes       = [];
         $edges       = [];
@@ -103,9 +104,6 @@ class CanvasState {
             }
 
             $id = sanitize_key( (string) ( $node['id'] ?? '' ) );
-            if ( ! $is_pro && ! empty( $custom_definitions_by_type[ $type ]['requires_pro'] ) ) {
-                continue;
-            }
             if ( $id === '' ) {
                 $id = sanitize_key( 'n_' . wp_generate_uuid4() );
             }
@@ -178,15 +176,11 @@ class CanvasState {
                 $body_template = wp_check_invalid_utf8( (string) ( $node['body_template'] ?? '' ), true );
                 $sanitized['body_template'] = substr( str_replace( "\0", '', $body_template ), 0, 262144 );
                 $sanitized['timeout_seconds'] = max( 1, min( 30, (int) ( $node['timeout_seconds'] ?? 8 ) ) );
-                $sanitized['retry_max_attempts'] = $is_pro
-                    ? max( 0, min( 10, (int) ( $node['retry_max_attempts'] ?? 0 ) ) )
-                    : 0;
-                $sanitized['retry_backoff_seconds'] = $is_pro
-                    ? max( 1, min( 600, (int) ( $node['retry_backoff_seconds'] ?? 30 ) ) )
-                    : 30;
+                $sanitized['retry_max_attempts'] = max( 0, min( 10, (int) ( $node['retry_max_attempts'] ?? 0 ) ) );
+                $sanitized['retry_backoff_seconds'] = max( 1, min( 600, (int) ( $node['retry_backoff_seconds'] ?? 30 ) ) );
 
                 $sanitized['custom_headers'] = [];
-                if ( $is_pro && isset( $node['custom_headers'] ) && is_array( $node['custom_headers'] ) ) {
+                if ( isset( $node['custom_headers'] ) && is_array( $node['custom_headers'] ) ) {
                     foreach ( array_slice( $node['custom_headers'], 0, 20 ) as $header ) {
                         if ( ! is_array( $header ) ) {
                             continue;
@@ -240,22 +234,6 @@ class CanvasState {
 
             $nodes[]         = $sanitized;
             $used_ids[ $id ] = true;
-        }
-
-        if ( ! $is_pro ) {
-            $external_count = 0;
-            foreach ( $nodes as $index => $node ) {
-                if ( ( $node['type'] ?? '' ) !== 'action_external' ) {
-                    continue;
-                }
-
-                $external_count++;
-                if ( $external_count > $max_free_external_nodes ) {
-                    unset( $nodes[ $index ] );
-                    unset( $used_ids[ (string) $node['id'] ] );
-                }
-            }
-            $nodes = array_values( $nodes );
         }
 
         foreach ( (array) ( $state['edges'] ?? [] ) as $edge ) {

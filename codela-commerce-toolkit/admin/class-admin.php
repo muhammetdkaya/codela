@@ -229,7 +229,7 @@ class Admin {
                 'searchResultsGroup' => __( 'Results', 'codela-commerce-toolkit' ),
                 'menu'               => __( 'Menu', 'codela-commerce-toolkit' ),
                 'close'              => __( 'Close', 'codela-commerce-toolkit' ),
-                'enableAllModulesConfirm'  => __( 'Enable all modules available for this site and license?', 'codela-commerce-toolkit' ),
+                'enableAllModulesConfirm'  => __( 'Enable all modules available for this site?', 'codela-commerce-toolkit' ),
                 'disableAllModulesConfirm' => __( 'Disable all active modules?', 'codela-commerce-toolkit' ),
             ],
         ] );
@@ -446,17 +446,7 @@ class Admin {
         }
 
         if ( $active && ! $registry->can_activate( $slug ) ) {
-            $req   = function_exists( 'codela_required_tier_for_module' ) ? codela_required_tier_for_module( $slug ) : 'pro';
-            $label = $req === 'business' ? 'Business' : 'Pro';
-            wp_send_json_error(
-                [
-                    'message' => sprintf(
-                        /* translators: %s: required license tier label. */
-                        __( 'This module requires a %s license.', 'codela-commerce-toolkit' ),
-                        $label
-                    ),
-                ]
-            );
+            wp_send_json_error( [ 'message' => __( 'This module is unavailable or still in development.', 'codela-commerce-toolkit' ) ] );
         }
 
         if ( $active && function_exists( 'codela_enable_module' ) ) codela_enable_module( $slug );

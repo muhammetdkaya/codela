@@ -25,7 +25,7 @@ final class ProductLayout {
 	private static $registered = false;
 
 	/**
-	 * Register frontend hooks once across parallel Free/Premium runtimes.
+	 * Register frontend hooks only once.
 	 */
 	public static function register_hooks(): void {
 		if ( self::$registered ) {

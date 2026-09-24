@@ -7,7 +7,7 @@ if ( class_exists( __NAMESPACE__ . '\\Module', false ) ) { return; }
 // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- AJAX handlers call require_ajax_auth() for nonce verification; WC hook callbacks rely on upstream WooCommerce nonce checks; $_GET reads in template overrides are display-only params. PHPCS cannot trace through helper methods.
 
 /**
- * Modern Checkout UI — Checkout Pro
+ * Modern Checkout UI — Advanced Checkout
  * Refactored: CSS/JS moved to files, cfg() cached,
  * legacy address system cleaned up, migration separated.
  */
@@ -716,7 +716,7 @@ class Module extends \Codela\Core\ModuleBase {
      * Older versions defaulted personal-ID collection ON. This release flips the
      * fresh-install default to OFF. To avoid silently disabling a field an
      * existing store actively relies on, we:
-     *  - detect an existing store (one that has saved Checkout Pro settings),
+     *  - detect an existing store (one that has saved Advanced Checkout settings),
      *  - pin personal-ID visibility ON if it was never explicitly configured,
      *  - and, when identity is collected with no lawful purpose recorded, raise a
      *    persistent review notice instead of changing behaviour.
@@ -763,7 +763,7 @@ class Module extends \Codela\Core\ModuleBase {
      * one-time errors surfaced after a refused activation.
      *
      * The review notice is intentionally NOT dismissible: it clears only when the
-     * merchant saves the Checkout Pro settings (see handle_save_settings), i.e.
+     * merchant saves the Advanced Checkout settings (see handle_save_settings), i.e.
      * once they have actually reviewed the purpose / field configuration.
      */
     public function render_identity_review_notice() : void {
@@ -779,13 +779,13 @@ class Module extends \Codela\Core\ModuleBase {
 
         if ( 'purpose_required' === $notice_status ) {
             echo '<div class="notice notice-error"><p><strong>'
-                . esc_html__( 'Codela Checkout Pro', 'codela-commerce-toolkit' ) . ':</strong> '
+                . esc_html__( 'Codela Advanced Checkout', 'codela-commerce-toolkit' ) . ':</strong> '
                 . esc_html__( 'The personal identity field was not enabled because no collection purpose was selected. Choose a purpose first, then enable the field.', 'codela-commerce-toolkit' )
                 . '</p></div>';
         } elseif ( 'storage_required' === $notice_status ) {
             $security_url = admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=security#cdl-identity-protection' );
             echo '<div class="notice notice-error"><p><strong>'
-                . esc_html__( 'Codela Checkout Pro', 'codela-commerce-toolkit' ) . ':</strong> '
+                . esc_html__( 'Codela Advanced Checkout', 'codela-commerce-toolkit' ) . ':</strong> '
                 . esc_html__( 'Identity-number collection was not enabled because encrypted identity storage is not ready. Complete the one-time setup in Data Security, then enable the field.', 'codela-commerce-toolkit' )
                 . ' <a href="' . esc_url( $security_url ) . '">'
                 . esc_html__( 'Open Data Security', 'codela-commerce-toolkit' )
@@ -801,7 +801,7 @@ class Module extends \Codela\Core\ModuleBase {
             . esc_html__( 'Codela Commerce Toolkit — action needed', 'codela-commerce-toolkit' ) . '</strong><br>'
             . esc_html__( 'This store collects a personal identity number (TCKN / national ID / personal tax ID) at checkout. Data-minimization rules now require you to confirm a lawful purpose for collecting it, or turn the field off if it is not needed.', 'codela-commerce-toolkit' )
             . ' <a href="' . esc_url( $settings_url ) . '">'
-            . esc_html__( 'Review Checkout Pro identity settings', 'codela-commerce-toolkit' )
+            . esc_html__( 'Review Advanced Checkout identity settings', 'codela-commerce-toolkit' )
             . '</a></p></div>';
     }
 
@@ -1068,7 +1068,7 @@ class Module extends \Codela\Core\ModuleBase {
         $path = __DIR__ . '/assets/checkout-pro-blocks.js';
         if ( ! file_exists( $path ) ) return;
 
-        // Reuse the classic Checkout Pro stylesheet so the saved-address cards match.
+        // Reuse the classic Advanced Checkout stylesheet so the saved-address cards match.
         $css = __DIR__ . '/assets/checkout-pro.css';
         if ( file_exists( $css ) ) {
             wp_enqueue_style( 'codela-checkout-pro', plugin_dir_url( __FILE__ ) . 'assets/checkout-pro.css', [], (string) filemtime( $css ) );
@@ -4176,7 +4176,7 @@ class Module extends \Codela\Core\ModuleBase {
             $order->add_order_note(
                 sprintf(
                     /* translators: %s: target customer type. */
-                    __( 'Codela Checkout Pro: customer type updated to %s by canvas automation.', 'codela-commerce-toolkit' ),
+                    __( 'Codela Advanced Checkout: customer type updated to %s by canvas automation.', 'codela-commerce-toolkit' ),
                     $target_type
                 )
             );
@@ -4212,7 +4212,7 @@ class Module extends \Codela\Core\ModuleBase {
             // P0.2: never write the identity number (or any part of it) into an
             // order note. The note only records that the field changed.
             $order->add_order_note(
-                __( 'Codela Checkout Pro: personal invoice identity updated by canvas automation.', 'codela-commerce-toolkit' )
+                __( 'Codela Advanced Checkout: personal invoice identity updated by canvas automation.', 'codela-commerce-toolkit' )
             );
         }
 
@@ -4248,7 +4248,7 @@ class Module extends \Codela\Core\ModuleBase {
             // P0.2: never write the business tax ID (or company name) into an
             // order note. The note only records that the field changed.
             $order->add_order_note(
-                __( 'Codela Checkout Pro: company invoice identity updated by canvas automation.', 'codela-commerce-toolkit' )
+                __( 'Codela Advanced Checkout: company invoice identity updated by canvas automation.', 'codela-commerce-toolkit' )
             );
         }
 

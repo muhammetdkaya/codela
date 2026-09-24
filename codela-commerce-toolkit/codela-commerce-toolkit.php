@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Codela Commerce Toolkit
- * Description:       WooCommerce tools for agreements, regional addresses, payment plans, gifts, notifications, shipment tracking, support, and automation.
+ * Description:       Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation.
  * Version:           1.0.8
  * Author:            Codela
  * Author URI:        https://codela.dev
@@ -120,13 +120,7 @@ add_action( 'after_setup_theme', static function() {
 add_action( 'before_woocommerce_init', function() {
     if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
         /*
-         * Declare against __FILE__ — the plugin file actually running — not the
-         * shared CODELA_PLUGIN_FILE constant. In parallel free+premium activation
-         * the free plugin loads first and owns CODELA_PLUGIN_FILE, so the premium
-         * build would otherwise re-declare the free file and leave its own plugin
-         * row undeclared, triggering WooCommerce's feature-incompatibility notice.
-         * __FILE__ resolves to the free file in the free build and to the premium
-         * file in the Freemius-generated premium build, so each declares itself.
+         * Declare compatibility against the running plugin file.
          */
         \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
             'custom_order_tables',

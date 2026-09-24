@@ -59,9 +59,9 @@ Required create policy keys are `scope`, `identifier_type`, `issuing_country`,
 `validation_profile_version`, and `source` are optional. Empty collection
 purpose is rejected.
 
-### Checkout Pro profile/address contract
+### Advanced Checkout profile/address contract
 
-Checkout Pro resolves saved identity by the current customer type, ISO billing
+Advanced Checkout resolves saved identity by the current customer type, ISO billing
 country, and site region. Browser payloads receive only a mask and, where an
 address owns one, the opaque `identity_profile_id`; the value and AEAD envelope
 remain server-side. A canonical document or address reference is authoritative:

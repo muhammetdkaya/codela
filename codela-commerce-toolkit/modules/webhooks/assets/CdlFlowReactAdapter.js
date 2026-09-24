@@ -548,8 +548,7 @@
       var availableStateVariants = Object.keys(context.customActionsByType || {}).filter(function (variantType) {
         var definition = context.customActionsByType[variantType];
         return isGenericStateSourceType(variantType, context.customActionsByType) &&
-          isPrimaryModuleStateActionType(variantType) &&
-          !(definition && definition.requires_pro && !(context && context.settings && context.settings.isPro));
+          isPrimaryModuleStateActionType(variantType);
       });
       if (availableStateVariants.length === 1) {
         rawBackendNode.state_variant = String(availableStateVariants[0] || '');
@@ -560,9 +559,6 @@
       var availableStatusVariants = Object.keys(context.customActionsByType || {}).filter(function (variantType) {
         var definition = context.customActionsByType[variantType];
         if (!isTargetStatusActionDefinition(definition)) {
-          return false;
-        }
-        if (definition && definition.requires_pro && !(context && context.settings && context.settings.isPro)) {
           return false;
         }
         return wantsTicketVariant ? isTicketStatusSourceType(variantType, context.customActionsByType) : !isTicketStatusSourceType(variantType, context.customActionsByType);
@@ -781,8 +777,7 @@
       var defaultStateVariant = Object.keys(stateDefs).filter(function (variantType) {
         var definition = stateDefs[variantType];
         return isGenericStateSourceType(variantType, stateDefs) &&
-          isPrimaryModuleStateActionType(variantType) &&
-          !(definition && definition.requires_pro && !(context && context.settings && context.settings.isPro));
+          isPrimaryModuleStateActionType(variantType);
       }).sort(function (a, b) {
         return String(a || '').localeCompare(String(b || ''), 'tr');
       });
@@ -798,9 +793,6 @@
       var defaultStatusVariant = Object.keys(statusDefs).filter(function (variantType) {
         var definition = statusDefs[variantType];
         if (!isTargetStatusActionDefinition(definition)) {
-          return false;
-        }
-        if (definition && definition.requires_pro && !(context && context.settings && context.settings.isPro)) {
           return false;
         }
         return desiredTicketFamily ? isTicketStatusSourceType(variantType, statusDefs) : !isTicketStatusSourceType(variantType, statusDefs);

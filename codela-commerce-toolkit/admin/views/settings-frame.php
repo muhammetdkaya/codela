@@ -169,8 +169,6 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
 }
 ?>
 
-<?php $fs_is_pro = function_exists( 'codela_is_pro' ) && codela_is_pro(); ?>
-<?php $codela_license_tier = $fs_is_pro ? 'pro' : 'free'; ?>
 
 <div class="codela-wrap cdl-settings-wrap" data-view="settings">
 
@@ -371,23 +369,11 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                 $mod_file = $base_dir . '/views/settings.php';
 
                 if ( file_exists( $mod_file ) ) {
-                    $required_tier = function_exists( 'codela_required_tier_for_module' ) ? codela_required_tier_for_module( $current_tab ) : 'starter';
-                    if ( in_array( $required_tier, [ 'pro', 'business' ], true ) && function_exists( 'codela_is_pro' ) && ! codela_is_pro() ) {
-                        if ( function_exists( 'codela_render_upsell_banner' ) ) {
-                            codela_render_upsell_banner( $current_tab );
-                        }
-                    } else {
                     // Modülün class-module.php'sini yükle (static method çağrıları için şart).
                     if ( file_exists( $base_dir . '/class-module.php' ) ) {
                         require_once $base_dir . '/class-module.php';
                     } elseif ( file_exists( $base_dir . '/src/Module.php' ) ) {
                         require_once $base_dir . '/src/Module.php';
-                    }
-
-                    // Upsell banner: Free kullanıcı Pro modül sayfasına girdiğinde göster.
-                    // Freemius SDK yüklü değilse veya kullanıcı zaten Pro ise hiçbir şey render etmez.
-                    if ( function_exists( 'codela_render_upsell_banner' ) ) {
-                        codela_render_upsell_banner( $current_tab );
                     }
 
                     try {
@@ -402,14 +388,7 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                         }
                         echo '</div>';
                     }
-                    }
                 } else {
-                    ?>
-                    <?php
-                    $required_tier = function_exists( 'codela_required_tier_for_module' ) ? codela_required_tier_for_module( $current_tab ) : 'starter';
-                    if ( in_array( $required_tier, [ 'pro', 'business' ], true ) && function_exists( 'codela_render_upsell_banner' ) ) {
-                        codela_render_upsell_banner( $current_tab );
-                    } else {
                     ?>
                     <div class="codela-card">
                         <div style="width:64px; height:64px; margin:0 auto 16px auto; background:rgba(255,59,48,0.1); color:var(--cdl-red); border-radius:16px; display:flex; align-items:center; justify-content:center;">
@@ -418,7 +397,6 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                         <h3><?php esc_html_e( 'Settings Page Not Found', 'codela-commerce-toolkit' ); ?></h3>
                         <p style="font-size:14px; color:var(--cdl-color-mid); margin:0;"><?php esc_html_e( 'This module does not have a configurable interface.', 'codela-commerce-toolkit' ); ?></p>
                     </div>
-                    <?php } ?>
                 <?php } ?>
             <?php endif; ?>
 

@@ -16,7 +16,7 @@ __( 'Payment Collection', 'codela-commerce-toolkit' );
 __( 'Cart Recovery', 'codela-commerce-toolkit' );
 __( 'Cargo Tracking', 'codela-commerce-toolkit' );
 __( 'Smart Checkout', 'codela-commerce-toolkit' );
-__( 'Checkout Pro', 'codela-commerce-toolkit' );
+__( 'Advanced Checkout', 'codela-commerce-toolkit' );
 __( 'Cargo Delay Monitor', 'codela-commerce-toolkit' );
 __( 'Accounting CSV Report', 'codela-commerce-toolkit' );
 __( 'Bank Transfer Notification Form', 'codela-commerce-toolkit' );

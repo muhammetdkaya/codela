@@ -202,27 +202,6 @@ if ( empty( $codela_card_stats ) ) {
                 $codela_display_meta = codela_module_display_meta( $codela_slug, $codela_module );
                 $codela_module_cat   = sanitize_key( (string) ( $codela_module['category'] ?? 'genel' ) ) ?: 'genel';
 
-                $codela_required_tier = function_exists( 'codela_required_tier_for_module' )
-                    ? codela_required_tier_for_module( $codela_slug )
-                    : ( fn() => match( sanitize_key( (string)( $codela_module['type'] ?? '' ) ) ) { 'business' => 'business', 'pro' => 'pro', default => 'starter' } )();
-
-                $codela_fs_is_pro = function_exists( 'codela_is_pro' ) && codela_is_pro();
-                $codela_license   = function_exists( 'codela_license' ) ? codela_license() : null;
-                $codela_can_use   = match( $codela_required_tier ) {
-                    'starter' => true,
-                    'pro'     => $codela_fs_is_pro || ( $codela_license && method_exists( $codela_license, 'can' ) && $codela_license->can( $codela_slug ) ),
-                    'business'=> $codela_fs_is_pro || ( $codela_license && method_exists( $codela_license, 'can' ) && $codela_license->can( $codela_slug ) ),
-                    default   => true,
-                };
-                $codela_is_locked = ! $codela_can_use;
-
-                $codela_tier_label = match ( $codela_required_tier ) {
-                    'business' => __( 'Business', 'codela-commerce-toolkit' ),
-                    'pro'      => __( 'Pro', 'codela-commerce-toolkit' ),
-                    default    => __( 'Free', 'codela-commerce-toolkit' ),
-                };
-                $codela_tier_class = match( $codela_required_tier ) { 'business' => 'codela-badge-business', 'pro' => 'codela-badge-pro', default => 'codela-badge-free' };
-
                 $codela_is_disabled    = function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $codela_slug );
                 $codela_is_active      = $codela_module_row['is_active'];
                 $codela_disabled_map   = function_exists( 'codela_get_disabled_modules' ) ? codela_get_disabled_modules() : [];
@@ -249,19 +228,11 @@ if ( empty( $codela_card_stats ) ) {
                         if ( ! $codela_child_mod ) continue;
                         if ( ! empty( $codela_child_mod['settings_only'] ) ) continue;
                         $codela_child_meta = codela_module_display_meta( $codela_child_slug, $codela_child_mod );
-                        $codela_child_tier = function_exists( 'codela_required_tier_for_module' ) ? codela_required_tier_for_module( $codela_child_slug ) : 'starter';
-                        $codela_child_can  = match( $codela_child_tier ) {
-                            'starter' => true,
-                            'pro', 'business' => $codela_fs_is_pro || ( $codela_license && method_exists( $codela_license, 'can' ) && $codela_license->can( $codela_child_slug ) ),
-                            default   => true,
-                        };
                         $codela_popup_children[] = [
                             'slug'     => $codela_child_slug,
                             'title'    => $codela_child_meta['title'],
                             'active'   => codela_is_module_active( $codela_child_slug ),
                             'disabled' => function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $codela_child_slug ),
-                            'locked'   => ( $codela_child_tier !== 'starter' ) && ! $codela_child_can,
-                            'tier'     => $codela_child_tier,
                             'page'     => (string) ( $codela_child_mod['page'] ?? '' ),
                             'stat'     => $codela_card_stats[ $codela_child_slug ] ?? null,
                         ];
@@ -272,23 +243,20 @@ if ( empty( $codela_card_stats ) ) {
                     'slug'         => $codela_slug,
                     'title'        => $codela_display_meta['title'],
                     'subtitle'     => $codela_display_meta['subtitle'] ?? '',
-                    'tier'         => $codela_required_tier,
                     'active'       => $codela_is_active,
-                    'locked'       => $codela_is_locked,
                     'is_group'     => $codela_is_group,
                     'has_page'     => ! empty( $codela_module['page'] ),
                     'stat_total'   => $codela_stat_total,
                     'stat_last'    => $codela_stat_last,
                     'children'     => $codela_popup_children,
                     'settings_url' => admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $codela_slug ),
-                    'upgrade_url'  => admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings' ),
                 ] );
 
                 $codela_card_class = 'codela-module-card';
                 if ( $codela_is_active )                        $codela_card_class .= ' is-active';
                 if ( $codela_is_disabled )                      $codela_card_class .= ' is-disabled';
-                if ( $codela_is_locked || $codela_is_dev_passive ) $codela_card_class .= ' is-soon';
-                if ( ! $codela_is_locked && ! $codela_is_dev_passive ) $codela_card_class .= ' cdl-has-detail';
+                if ( $codela_is_dev_passive ) $codela_card_class .= ' is-soon';
+                if ( ! $codela_is_dev_passive ) $codela_card_class .= ' cdl-has-detail';
                 $codela_sweep_delay = round( ( $codela_card_index % 8 ) * 0.55, 2 ); // Stagger over window
                 $codela_card_index++;
             ?>
@@ -302,9 +270,6 @@ if ( empty( $codela_card_stats ) ) {
                 <div class="wmc-icon"><?php echo wp_kses_post( codela_render_icon( $codela_display_meta['icon'] ) ); ?></div>
 
                 <div class="wmc-badges">
-                    <?php if ( $codela_required_tier !== 'starter' ) : ?>
-                    <span class="codela-badge <?php echo esc_attr( $codela_tier_class ); ?>"><?php echo esc_html( $codela_tier_label ); ?></span>
-                    <?php endif; ?>
                     <?php if ( $codela_is_disabled ) : ?>
                         <span class="codela-badge codela-badge-error"><?php esc_html_e( 'Error', 'codela-commerce-toolkit' ); ?></span>
                     <?php elseif ( $codela_is_active ) : ?>
@@ -331,10 +296,7 @@ if ( empty( $codela_card_stats ) ) {
                                     <?php
                                     $codela_child_state = 'off';
                                     $codela_child_label = __( 'Inactive', 'codela-commerce-toolkit' );
-                                    if ( ! empty( $codela_child_info['locked'] ) ) {
-                                        $codela_child_state = 'locked';
-                                        $codela_child_label = __( 'Upgrade to unlock', 'codela-commerce-toolkit' );
-                                    } elseif ( ! empty( $codela_child_info['active'] ) && empty( $codela_child_info['disabled'] ) ) {
+                                    if ( ! empty( $codela_child_info['active'] ) && empty( $codela_child_info['disabled'] ) ) {
                                         $codela_child_state = 'on';
                                         $codela_child_label = __( 'Active', 'codela-commerce-toolkit' );
                                     }
@@ -366,8 +328,6 @@ if ( empty( $codela_card_stats ) ) {
                     <div class="wmc-actions">
                         <?php if ( $codela_is_dev_passive ) : ?>
                             <span class="codela-coming-soon"><?php esc_html_e( 'Coming Soon', 'codela-commerce-toolkit' ); ?></span>
-                        <?php elseif ( $codela_is_locked ) : ?>
-                            <a href="<?php echo esc_url( admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings' ) ); ?>" class="codela-buy-btn" data-codela-stop-click><?php esc_html_e( 'Upgrade', 'codela-commerce-toolkit' ); ?> →</a>
                         <?php else : ?>
                                 <label class="codela-switch" title="<?php esc_attr_e( 'Toggle', 'codela-commerce-toolkit' ); ?>" data-codela-stop-click>
                                     <input class="codela-module-toggle" type="checkbox" data-slug="<?php echo esc_attr( $codela_slug ); ?>" <?php checked( $codela_is_active ); ?> />

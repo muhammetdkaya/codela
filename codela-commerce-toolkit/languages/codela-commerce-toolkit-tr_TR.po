@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Codela Commerce Toolkit 1.0.7\n"
+"Project-Id-Version: Codela Commerce Toolkit 1.0.8\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-08-30 13:41+0000\n"
 "PO-Revision-Date: 2026-08-30 13:41+0000\n"
@@ -17,11 +17,6 @@ msgstr ""
 #: modules/fraud/class-module.php:129
 msgid "%2$d orders to the same address in the last %1$d days"
 msgstr "Aynı adrese son %1$d günde %2$d sipariş"
-
-#: admin/views/modules.php:173
-#, python-format
-msgid "%d Pro module(s)"
-msgstr "%d Pro modül"
 
 #: modules/fraud/class-module.php:138
 #, python-format
@@ -893,7 +888,7 @@ msgid "Checkout Page Mode"
 msgstr "Ödeme Sayfası (Checkout) Modu"
 
 #: data/module-strings.php:16
-msgid "Checkout Pro"
+msgid "Advanced Checkout"
 msgstr "Gelişmiş Ödeme"
 
 #: includes/helpers.php:1554 includes/helpers.php:1566
@@ -965,10 +960,6 @@ msgstr "Codela Gecikme Monitörü: Kargo gecikme uyarısı gönderildi."
 #, python-format
 msgid "Codela Fraud: review required (score: %d). %s"
 msgstr "Codela Fraud: İnceleme gerekiyor (skor: %d). %s"
-
-#: admin/views/partials/settings-genel.php:136
-msgid "Codela Pro License"
-msgstr "Codela Pro Lisansı"
 
 #: modules/helpdesk/class-module.php:79
 msgid "Codela Support"
@@ -1832,10 +1823,6 @@ msgstr "Dolandırıcılık Tespiti"
 msgid "Free"
 msgstr "Ücretsiz"
 
-#: admin/views/partials/settings-genel.php:155
-msgid "Free Plan"
-msgstr "Ücretsiz Plan"
-
 #: modules/bank-transfer/eft-notify/class-module.php:152
 #: modules/bank-transfer/eft-notify/class-module.php:217
 msgid "Full Name"
@@ -2494,12 +2481,6 @@ msgstr "Maksimum tutar ihlali"
 #: data/module-strings.php:42
 msgid "Manage e-Invoice (e-Fatura) PDF links per order."
 msgstr "Sipariş bazında e-Fatura PDF bağlantılarını yönetin."
-
-#: admin/views/partials/settings-genel.php:57
-msgid ""
-"Manage your store's regional infrastructure, templates and license here."
-msgstr ""
-"Mağazanızın bölgesel altyapısını, şablonlarını ve lisansını buradan yönetin."
 
 #: modules/fraud/class-module.php:467
 msgid "Manual Analysis Decision"
@@ -3508,18 +3489,6 @@ msgstr "Gizlilik bildirimi bağlantısı"
 #: core/preset-handler.php:273
 msgid "Privacy consent texts"
 msgstr "Gizlilik onay metinleri"
-
-#: admin/views/partials/settings-genel.php:151
-msgid "Pro Active"
-msgstr "Pro Aktif"
-
-#: includes/helpers.php:2763
-msgid "Pro Upgrade"
-msgstr "Pro Yükseltme"
-
-#: includes/helpers.php:2795
-msgid "Pro'ya Yükselt"
-msgstr "Pro'ya Yükselt"
 
 #: modules/bank-transfer/eft-notify/class-module.php:440
 #: modules/bank-transfer/eft-notify/class-module.php:441
@@ -4884,7 +4853,6 @@ msgstr "Müşteriye gösterilecek hediye paketi onay kutusunun metni."
 #, python-format
 msgid "The \"%s\" module was automatically disabled due to (%s). Error: %s"
 msgstr "\"%s\" modülü (%s) nedeniyle otomatik olarak devre dışı bırakıldı. Hata: %s"
-"\"%s\" modülü (%s) sebebiyle otomatik olarak devre dışı bırakıldı. Hata: %s"
 
 #: modules/helpdesk/views/settings.php:50
 msgid "The admin email address from the Email module is used."
@@ -4981,14 +4949,6 @@ msgstr "Mağazanızda şu an acil müdahale gerektiren bir durum bulunmuyor."
 msgid "There may be a delay in your shipment"
 msgstr "Kargonuzda gecikme olabilir"
 
-#: modules/kvkk/views/settings.php:231
-msgid ""
-"These fields add consent to the order record. IYS API integration can be "
-"added as a Pro module."
-msgstr ""
-"Bu alanlar izni sipariş kaydına ekler. İYS API entegrasyonu Pro modül olarak "
-"eklenebilir."
-
 #: modules/marketplace-sync/views/settings.php:94
 msgid "This URL is automatically fetched every hour."
 msgstr "Bu URL her saat otomatik çekilir."
@@ -5028,15 +4988,6 @@ msgid ""
 msgstr ""
 "Bu modül WooCommerce gerektirir. Lütfen önce WooCommerce'i kurup "
 "etkinleştirin."
-
-#: includes/helpers.php:2783
-#, python-format
-msgid ""
-"Bu modül Codela Pro lisansı gerektirir. Pro'ya yükselterek %s ve diğer tüm "
-"Pro özelliklere hemen erişin."
-msgstr ""
-"Bu modül Codela Pro lisansı gerektirir. Pro'ya yükselterek %s ve diğer tüm "
-"Pro özelliklere hemen erişin."
 
 #: includes/helpers.php:489
 msgid ""
@@ -5225,10 +5176,6 @@ msgstr "İncelemedekiler"
 msgid "Unknown error"
 msgstr "Bilinmeyen hata"
 
-#: admin/views/partials/settings-genel.php:141
-msgid "Unlock premium modules and receive updates."
-msgstr "Premium modüllerin kilidini açın ve güncellemeleri alın."
-
 #: modules/finance/quote-pdf/views/manage.php:143
 msgid "Update"
 msgstr "Güncelle"
@@ -5266,15 +5213,6 @@ msgstr "CSV'deki fiyat değerleriyle ürün fiyatlarını günceller."
 #: modules/marketplace-sync/views/settings.php:126
 msgid "Updates product stock with the stock values from the CSV."
 msgstr "CSV'deki stok değerleriyle ürün stoklarını günceller."
-
-#: admin/views/modules.php:311
-msgid "Upgrade"
-msgstr "Yükselt"
-
-#: admin/views/partials/module-detail-popup.php:15
-#: admin/views/partials/module-detail-popup.php:40
-msgid "Upgrade to unlock"
-msgstr "Pro'ya Yükselt"
 
 #: modules/bank-transfer/eft-notify/class-module.php:167
 #: modules/bank-transfer/eft-notify/class-module.php:232
@@ -5682,10 +5620,6 @@ msgstr "Mesajınız"
 msgid "Siparişiniz Kargoya Verildi — #{order_id}"
 msgstr "Siparişiniz Kargoya Verildi — #{order_id}"
 
-#: admin/views/partials/settings-genel.php:139
-msgid "Your Pro license is active. All premium modules are unlocked."
-msgstr "Pro lisansınız aktif. Tüm premium modüller açık."
-
 #: modules/helpdesk/class-module.php:227
 msgid "Your Reply"
 msgstr "Yanıtınız"
@@ -5707,13 +5641,13 @@ msgstr "Sepetiniz sizi bekliyor! 🛒"
 #: admin/class-admin.php:154
 msgid ""
 "Ödeme sayfanız WooCommerce Blocks Checkout kullanıyor. Checkout modülleri "
-"(Checkout Pro, Adres, Hediye Paketi, Gizlilik ve İzin Yönetimi) için Classic "
+"(Advanced Checkout, Adres, Hediye Paketi, Gizlilik ve İzin Yönetimi) için Classic "
 "Checkout gerekir. WooCommerce > Ayarlar > Gelişmiş bölümüne gidin ve ödeme "
 "sayfasını [woocommerce_checkout] kısa kodunu kullanan bir sayfa olarak "
 "ayarlayın."
 msgstr ""
 "Ödeme sayfanız WooCommerce Blocks Checkout kullanıyor. Checkout modülleri "
-"(Checkout Pro, Adres, Hediye Paketi, Gizlilik ve İzin Yönetimi) için Classic "
+"(Gelişmiş Ödeme, Adres, Hediye Paketi, Gizlilik ve İzin Yönetimi) için Classic "
 "Checkout gerekir. WooCommerce > Ayarlar > Gelişmiş bölümüne gidin ve ödeme "
 "sayfasını [woocommerce_checkout] kısa kodunu kullanan bir sayfa olarak "
 "ayarlayın."
@@ -6379,8 +6313,6 @@ msgstr "Uygun değil"
 #, python-format
 msgid "Queries cached to speed up address search (current: %d records)."
 msgstr "Adres aramasını hızlandırmak için önbelleğe alınan sorgular (mevcut: %d kayıt)."
-"Adres aramasını hızlandırmak için önbelleğe alınan sorgular (şu an: %d "
-"kayıt)."
 
 #: admin/views/modules.php:300
 #, python-format
@@ -6390,10 +6322,6 @@ msgstr "%d alt modül"
 #: modules/notifications/email/module.php:8
 msgid "Send email notifications to administrators."
 msgstr "Yöneticilere e-posta bildirimleri gönderin."
-
-#: admin/views/modules.php:206
-msgid "Pro"
-msgstr "Pro"
 
 msgid "Score:"
 msgstr "Skor:"
@@ -6481,13 +6409,6 @@ msgstr ""
 msgid "Flow #%d"
 msgstr "Akış #%d"
 
-msgid ""
-"Free includes up to 2 flows. Pro unlocks unlimited flows and signed delivery "
-"secrets."
-msgstr ""
-"Ücretsiz sürüm en fazla 2 akış içerir. Pro, sınırsız akış ve imzalı gönderim "
-"gizli anahtarlarını açar."
-
 msgid "Choose events and send them to your automation endpoint."
 msgstr "Olayları seçin ve otomasyon uç noktanıza gönderin."
 
@@ -6505,10 +6426,6 @@ msgstr "İmzalama Gizli Anahtarı"
 
 msgid "Optional shared secret"
 msgstr "İsteğe bağlı ortak gizli anahtar"
-
-msgid "Upgrade to Pro to sign webhook payloads with X-Codela-Signature."
-msgstr "Webhook verilerini X-Codela-Signature ile imzalamak için Pro sürüme yükseltin."
-"Webhook verilerini X-Codela-Signature ile imzalamak için Pro'ya yükseltin."
 
 msgid "Send Test Payload"
 msgstr "Test Verisi Gönder"
@@ -11243,10 +11160,6 @@ msgid "Recommended starter modules enabled."
 msgstr "Önerilen başlangıç modülleri etkinleştirildi."
 
 #: admin/class-admin.php
-msgid "Enable all modules available for this site and license?"
-msgstr "Bu site ve lisans için uygun tüm modüller aktif edilsin mi?"
-
-#: admin/class-admin.php
 msgid "Disable all active modules?"
 msgstr "Tüm aktif modüller kapatılsın mı?"
 
@@ -11491,14 +11404,6 @@ msgstr ""
 #, php-format
 msgid "Recipient: %s"
 msgstr "Alıcı: %s"
-
-#: modules/notifications/order-notifications/views/settings.php:36
-#, php-format
-msgid ""
-"%s requires Pro. Upgrade before this channel can send order notifications."
-msgstr ""
-"%s için Pro gerekir. Bu kanal sipariş bildirimi göndermeden önce yükseltme "
-"yapın."
 
 #: modules/notifications/order-notifications/views/settings.php:42
 #, php-format
@@ -11895,32 +11800,12 @@ msgid "True"
 msgstr "Doğru"
 
 #: includes/admin-ui.php:416
-msgid "Pro Trial"
-msgstr "Pro Deneme"
-
-#: includes/admin-ui.php:416
-msgid "Codela Pro"
-msgstr "Codela Pro"
-
-#: includes/admin-ui.php:416
 msgid "Codela Free"
 msgstr "Codela Ücretsiz"
 
 #: includes/admin-ui.php:417
 msgid "Trial active"
 msgstr "Deneme Aktif"
-
-#: includes/admin-ui.php:417
-msgid "License active"
-msgstr "Lisans Aktif"
-
-#: includes/admin-ui.php:417
-msgid "Free plan"
-msgstr "Ücretsiz Plan"
-
-#: includes/admin-ui.php:420
-msgid "Manage license"
-msgstr "Lisansı Yönet"
 
 #: admin/views/settings.php:232
 msgid "Settings saved"
@@ -11967,14 +11852,6 @@ msgstr[0] "%d bekleyen işlem"
 #: includes/admin-ui.php:189
 msgid "Codela Brain has items waiting for your attention."
 msgstr "Codela Brain ilgilenmenizi bekleyen öğeler içeriyor."
-
-#: includes/admin-ui.php:201
-msgid "Unlock Codela Pro"
-msgstr "Codela Pro'nun kilidini açın"
-
-#: includes/admin-ui.php:202
-msgid "Premium modules, priority support, and advanced automations."
-msgstr "Premium modüller, öncelikli destek ve gelişmiş otomasyonlar."
 
 #: includes/admin-ui.php:221
 #, php-format
@@ -12611,7 +12488,6 @@ msgstr "Brain e-posta tercihleri güncellendi"
 #, php-format
 msgid "Brain admin email alerts enabled (level: %s and above)."
 msgstr "Brain yönetici e-posta uyarıları etkin (seviye: %s ve üzeri)."
-"Brain yönetici e-posta uyarıları etkinleştirildi (seviye: %s ve üzeri)."
 
 #: modules/system/codela-brain/class-action-router.php
 msgid "critical"
@@ -15916,18 +15792,6 @@ msgstr "Bu düğüm çalıştığında bağlı müşteri hesabından özel bir �
 msgid "Enter the customer meta key that should be removed from the linked account."
 msgstr "Bağlı hesaptan kaldırılacak müşteri üst veri anahtarını girin."
 
-#: modules/webhooks/class-module.php:235
-msgid "This node is available in Codela Pro."
-msgstr "Bu düğüm Codela Pro'da kullanılabilir."
-
-#: modules/webhooks/class-module.php:236
-msgid "This node does not have a free-plan variant."
-msgstr "Bu düğümün ücretsiz plan sürümü yok."
-
-#: modules/webhooks/class-module.php:239
-msgid "Locked in free plan"
-msgstr "Ücretsiz planda kilitli"
-
 #: modules/webhooks/class-module.php:240
 msgid "free"
 msgstr "ücretsiz"
@@ -15939,20 +15803,6 @@ msgstr "Akışı duraklatır ve belirtilen sürenin ardından sürdürür"
 #: modules/webhooks/class-module.php:243
 msgid "used"
 msgstr "kullanıldı"
-
-#: modules/webhooks/class-module.php:244
-msgid "Free plan external webhooks"
-msgstr "Ücretsiz plan harici webhook'ları"
-
-#: modules/webhooks/class-module.php:245
-msgid "Pro plan active: all webhook nodes are available."
-msgstr "Pro plan etkin: tüm webhook düğümleri kullanılabilir."
-
-#. translators: %d: maximum number of external webhook nodes allowed in the free plan.
-#: modules/webhooks/class-module.php:248
-#, php-format
-msgid "The free version allows up to %d external webhook node."
-msgstr "Ücretsiz sürüm en fazla %d harici webhook düğümüne izin verir."
 
 #: modules/webhooks/class-module.php:260
 msgid "Insert node"
@@ -16037,10 +15887,6 @@ msgstr "En fazla yeniden deneme"
 #: modules/webhooks/class-module.php:281
 msgid "Retry backoff (seconds)"
 msgstr "Yeniden deneme bekleme süresi (saniye)"
-
-#: modules/webhooks/class-module.php:282
-msgid "Pro feature"
-msgstr "Pro özelliği"
 
 #: modules/webhooks/class-module.php:284
 msgid "Insert variable"
@@ -16956,12 +16802,6 @@ msgstr "\"%1$s\" modülü (%2$s) nedeniyle otomatik olarak devre dışı bırak�
 msgid "Invalid appearance mode."
 msgstr "Geçersiz görünüm modu."
 
-#. translators: %s: required license tier label.
-#: admin/class-admin.php:392
-#, php-format
-msgid "This module requires a %s license."
-msgstr "Bu modül %s lisansı gerektirir."
-
 #: admin/class-admin.php:551
 msgid "Codela Brain is not available."
 msgstr "Codela Brain kullanılamıyor."
@@ -17288,21 +17128,6 @@ msgstr "Şüpheli sipariş algılandı"
 #: includes/helpers.php:1177
 msgid "A new support request has been created for order"
 msgstr "Sipariş için yeni bir destek talebi oluşturuldu"
-
-#. translators: %s: module name
-#: includes/helpers.php:3602
-#, php-format
-msgid "This module requires a Codela Pro license. Upgrade to Pro to unlock %s and all other Pro features instantly."
-msgstr "Bu modül Codela Pro lisansı gerektirir. %s ve diğer tüm Pro özelliklerin kilidini hemen açmak için Pro sürüme yükseltin."
-
-#: includes/helpers.php:3614
-#: includes/helpers.php:3693
-msgid "Upgrade to Pro"
-msgstr "Pro Sürüme Yükselt"
-
-#: includes/helpers.php:3700
-msgid "Included Pro Modules"
-msgstr "Dâhil Olan Pro Modüller"
 
 #: includes/helpers.php:3938
 #: modules/cart-recovery/class-module.php:170
@@ -18326,8 +18151,8 @@ msgstr "Ödeme işlemi için bağlı sipariş bulunamadı."
 #. translators: %s: target customer type.
 #: modules/checkout/checkout-pro/class-module.php:2120
 #, php-format
-msgid "Codela Checkout Pro: customer type updated to %s by canvas automation."
-msgstr "Codela Checkout Pro: Müşteri türü tuval otomasyonu tarafından %s olarak güncellendi."
+msgid "Codela Advanced Checkout: customer type updated to %s by canvas automation."
+msgstr "Codela Gelişmiş Ödeme: Müşteri türü tuval otomasyonu tarafından %s olarak güncellendi."
 
 #: modules/checkout/checkout-pro/class-module.php:2133
 msgid "Checkout personal ID action requires a valid order and personal ID."
@@ -18344,8 +18169,8 @@ msgstr "Ödeme kişisel kimlik işlemi için bağlı sipariş bulunamadı."
 #. translators: %s: personal tax ID.
 #: modules/checkout/checkout-pro/class-module.php:2158
 #, php-format
-msgid "Codela Checkout Pro: personal invoice ID updated to %s by canvas automation."
-msgstr "Codela Checkout Pro: Bireysel fatura kimliği tuval otomasyonu tarafından %s olarak güncellendi."
+msgid "Codela Advanced Checkout: personal invoice ID updated to %s by canvas automation."
+msgstr "Codela Gelişmiş Ödeme: Bireysel fatura kimliği tuval otomasyonu tarafından %s olarak güncellendi."
 
 #: modules/checkout/checkout-pro/class-module.php:2173
 msgid "Checkout company tax profile action requires a valid order, business tax ID, and company name."
@@ -18362,8 +18187,8 @@ msgstr "Ödeme şirket vergi profili işlemi için bağlı sipariş bulunamadı.
 #. translators: 1: company name, 2: business tax ID.
 #: modules/checkout/checkout-pro/class-module.php:2198
 #, php-format
-msgid "Codela Checkout Pro: company invoice profile updated to %1$s (%2$s) by canvas automation."
-msgstr "Codela Checkout Pro: Şirket fatura profili tuval otomasyonu tarafından %1$s (%2$s) olarak güncellendi."
+msgid "Codela Advanced Checkout: company invoice profile updated to %1$s (%2$s) by canvas automation."
+msgstr "Codela Gelişmiş Ödeme: Şirket fatura profili tuval otomasyonu tarafından %1$s (%2$s) olarak güncellendi."
 
 #: modules/checkout/checkout-pro/class-module.php:2219
 msgid "Checkout customer type action requires both an order payload and target type."
@@ -20280,23 +20105,9 @@ msgstr "Fatura adresi referansı"
 msgid "Choose an address"
 msgstr "Bir adres seçin"
 
-#: codela-commerce-toolkit.php
-msgid "Codela Commerce Toolkit Pro requires the free Codela Commerce Toolkit plugin to be installed and active."
-msgstr "Codela Commerce Toolkit Pro için ücretsiz Codela Commerce Toolkit eklentisinin kurulu ve etkin olması gerekir."
-
 #: core/preset-handler.php
 msgid "The operation plan could not be stored. Please check the database or persistent object cache and try again."
 msgstr "İşlem planı kaydedilemedi. Lütfen veritabanını veya kalıcı nesne önbelleğini kontrol edip yeniden deneyin."
-
-#: modules/cart-recovery/views/manage.php
-#: modules/shipping/cargo-tracking/views/manage.php
-msgid "h"
-msgstr "sa"
-
-#: modules/cart-recovery/views/manage.php
-#: modules/shipping/cargo-tracking/views/manage.php
-msgid "m"
-msgstr "dk"
 
 #: modules/checkout/checkout-pro/class-module.php:1280
 msgid "%1$s is incomplete. Missing: %2$s"
@@ -20624,7 +20435,7 @@ msgstr "+%d ürün daha"
 msgid "%d piece"
 msgid_plural "%d pieces"
 msgstr[0] "%d adet"
-msgstr[1] "%d adet"
+
 
 #: templates/myaccount/orders.php
 msgid "Previous"
@@ -20737,11 +20548,11 @@ msgstr "Kanonik şifreli kimlik kaydı kullanılamıyor"
 msgid "Captured at"
 msgstr "Kaydedilme zamanı"
 
-msgid "Codela Checkout Pro: company invoice identity updated by canvas automation."
-msgstr "Codela Checkout Pro: Şirket fatura kimliği tuval otomasyonu tarafından güncellendi."
+msgid "Codela Advanced Checkout: company invoice identity updated by canvas automation."
+msgstr "Codela Gelişmiş Ödeme: Şirket fatura kimliği tuval otomasyonu tarafından güncellendi."
 
-msgid "Codela Checkout Pro: personal invoice identity updated by canvas automation."
-msgstr "Codela Checkout Pro: Bireysel fatura kimliği tuval otomasyonu tarafından güncellendi."
+msgid "Codela Advanced Checkout: personal invoice identity updated by canvas automation."
+msgstr "Codela Gelişmiş Ödeme: Bireysel fatura kimliği tuval otomasyonu tarafından güncellendi."
 
 msgid "Codela — Saved invoice identity profiles"
 msgstr "Codela — Kayıtlı fatura kimlik profilleri"
@@ -20782,8 +20593,8 @@ msgstr "Hesap ve adres defterindeki isteğe bağlı kimlik kopyaları kaldırıl
 msgid "Personal Tax ID"
 msgstr "Kişisel Vergi Numarası"
 
-msgid "Review Checkout Pro identity settings"
-msgstr "Checkout Pro kimlik ayarlarını gözden geçir"
+msgid "Review Advanced Checkout identity settings"
+msgstr "Gelişmiş Ödeme kimlik ayarlarını gözden geçir"
 
 msgid "Saved identity profiles were retained because a documented legal hold is active."
 msgstr "Belgelenmiş bir hukuki saklama kararı etkin olduğu için kayıtlı kimlik profilleri korundu."
@@ -20833,8 +20644,8 @@ msgid "Checkout personal identity for order #%d updated."
 msgstr "Sipariş #%d için kişisel kimlik güncellendi."
 
 #: modules/checkout/checkout-pro/class-module.php
-msgid "Codela Checkout Pro"
-msgstr "Codela Checkout Pro"
+msgid "Codela Advanced Checkout"
+msgstr "Codela Gelişmiş Ödeme"
 
 #: modules/checkout/checkout-pro/class-module.php
 msgid "Codela Commerce Toolkit — action needed"
@@ -21305,19 +21116,6 @@ msgstr "Şifreleme ayarı kaydedilemedi. Etkinleştirme yapılmadı."
 #: includes/identity/class-identity-setup.php:294
 msgid "The encryption setting could not be turned off. Inspect the database option and try again."
 msgstr "Şifreleme ayarı kapatılamadı. Veritabanı seçeneğini inceleyip yeniden deneyin."
-
-#: includes/helpers.php:764
-msgid "The package is being prepared. Move it to shipped when it leaves the warehouse."
-msgstr "Paket hazırlanıyor. Depodan çıktığında kargoya verildi durumuna taşıyın."
-
-#: includes/helpers.php:772
-#: includes/helpers.php:780
-msgid "The package is on the road. Complete the order after delivery is confirmed."
-msgstr "Paket yolda. Teslimat doğrulandıktan sonra siparişi tamamlayın."
-
-#: includes/helpers.php:756
-msgid "This order is still waiting. Move it to the preparing stage when it is ready."
-msgstr "Bu sipariş hâlâ bekliyor. Hazır olduğunda hazırlanıyor aşamasına taşıyın."
 
 #: admin/views/partials/settings-security.php:160
 msgid "A keyring and an independent audit-integrity key were generated. Download the recovery backup, then select that same file again to prove it can be restored."
@@ -22285,3 +22083,21 @@ msgstr "Şifreli fatura PDF'lerini saklayın ve yalnızca sipariş yetkilendirme
 #: includes/module-i18n.php:90
 msgid "Private invoice PDFs, accounting CSV export and quote/PDF management."
 msgstr "Özel fatura PDF'leri, muhasebe CSV dışa aktarımı ve teklif/PDF yönetimi."
+
+msgid "All modules are free"
+msgstr "Tüm modüller ücretsiz"
+
+msgid "All webhook nodes are available."
+msgstr "Tüm webhook düğümleri kullanılabilir."
+
+msgid "Enable all modules available for this site?"
+msgstr "Bu site için kullanılabilir tüm modüller etkinleştirilsin mi?"
+
+msgid "This module is unavailable or still in development."
+msgstr "Bu modül kullanılamıyor veya henüz geliştirme aşamasında."
+
+msgid "Manage your store's regional infrastructure and templates here."
+msgstr "Mağazanızın bölgesel altyapısını ve şablonlarını buradan yönetin."
+
+msgid "Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation."
+msgstr "Ödeme, sözleşmeler, PDF, bildirimler, kargo takibi, destek ve otomasyon için ücretsiz WooCommerce araçları."

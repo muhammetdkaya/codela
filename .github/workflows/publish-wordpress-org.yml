@@ -24,6 +24,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_CONFIRM: ${{ inputs.confirm }}
       PLUGIN_SLUG: codela-commerce-toolkit
       SVN_URL: https://plugins.svn.wordpress.org/codela-commerce-toolkit/
       WPORG_USERNAME: ${{ secrets.WPORG_USERNAME }}
@@ -37,7 +39,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ inputs.confirm }}" != "PUBLISH" ]; then
+          if [ "${RELEASE_CONFIRM}" != "PUBLISH" ]; then
             echo "Publish cancelled: confirmation must be exactly PUBLISH."
             exit 1
           fi
@@ -47,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          VERSION="${{ inputs.version }}"
+          VERSION="$RELEASE_VERSION"
           PLUGIN_DIR="codela-commerce-toolkit"
           MAIN_FILE="$PLUGIN_DIR/codela-commerce-toolkit.php"
           README_FILE="$PLUGIN_DIR/readme.txt"
@@ -56,6 +58,9 @@ jobs:
             echo "Missing WPORG_USERNAME or WPORG_SVN_PASSWORD repository secret."
             exit 1
           fi
+
+          python3 tools/check-free-edition.py
+          php tools/test-free-edition.php
 
           test -f "$MAIN_FILE"
           test -f "$README_FILE"
@@ -101,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          VERSION="${{ inputs.version }}"
+          VERSION="$RELEASE_VERSION"
           PLUGIN_DIR="$GITHUB_WORKSPACE/codela-commerce-toolkit"
           SVN_DIR="$RUNNER_TEMP/wporg-svn"
 
@@ -133,7 +138,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          VERSION="${{ inputs.version }}"
+          VERSION="$RELEASE_VERSION"
           SVN_DIR="$RUNNER_TEMP/wporg-svn"
 
           cd "$SVN_DIR"
@@ -141,3 +146,4 @@ jobs:
           svn commit             --non-interactive             --no-auth-cache             --username "$WPORG_USERNAME"             --password "$WPORG_SVN_PASSWORD"             -m "Release $VERSION"             trunk "tags/$VERSION"
 
           echo "Published Codela Commerce Toolkit $VERSION to WordPress.org SVN."
+

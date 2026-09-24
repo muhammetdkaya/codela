@@ -54,7 +54,7 @@ function codela_get_module_i18n( string $slug ) : array {
 			];
 		case 'checkout-pro':
 			return [
-				'name' => __( 'Checkout Pro', 'codela-commerce-toolkit' ),
+				'name' => __( 'Advanced Checkout', 'codela-commerce-toolkit' ),
 				'desc' => __( 'Modern multi-step checkout page, individual/corporate address book and invoice fields.', 'codela-commerce-toolkit' ),
 			];
 		case 'delay-monitor':
