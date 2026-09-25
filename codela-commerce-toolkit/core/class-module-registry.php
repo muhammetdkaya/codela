@@ -68,13 +68,28 @@ class ModuleRegistry {
      */
     public function is_active( string $slug ): bool {
         $slug = sanitize_key( $slug );
-
-        // Failsafe: auto-disabled modules are never active.
-        if ( function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $slug ) ) {
-            return false;
+        if ( $slug === '' ) return false;
+        $selected = $this->selected_slugs();
+        $seen = [];
+        while ( $slug !== '' ) {
+            if ( isset( $seen[ $slug ] ) || ! in_array( $slug, $selected, true ) || ! $this->can_activate( $slug ) ) return false;
+            $seen[ $slug ] = true;
+            if ( function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $slug ) ) return false;
+            $mod = $this->get( $slug );
+            if ( ! empty( $mod['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) return false;
+            $slug = sanitize_key( (string) ( $mod['parent'] ?? '' ) );
         }
+        return true;
+    }
 
-        return in_array( $slug, $this->active_slugs(), true );
+    public function parent_is_active( string $slug ): bool {
+        $mod = $this->get( $slug );
+        $parent = sanitize_key( (string) ( $mod['parent'] ?? '' ) );
+        return $parent === '' || $this->is_active( $parent );
+    }
+
+    public function is_selected( string $slug ): bool {
+        return in_array( sanitize_key( $slug ), $this->selected_slugs(), true );
     }
 
     /**
@@ -91,9 +106,14 @@ class ModuleRegistry {
     }
 
     /**
-     * List of active module slugs (raw, from DB).
+     * Effective runtime state. Selected children pause while their parent is off.
      */
     public function active_slugs(): array {
+        return array_values( array_filter( $this->selected_slugs(), [ $this, 'is_active' ] ) );
+    }
+
+    /** Saved switch preferences, including paused children. */
+    public function selected_slugs(): array {
         $active = get_option( 'codela_active_modules', [] );
         if ( ! is_array( $active ) ) {
             $active = [];
@@ -110,14 +130,14 @@ class ModuleRegistry {
         if ( ! $mod ) {
             return false;
         }
-        $active = $this->active_slugs();
+        $active = $this->selected_slugs();
         if ( ! in_array( $slug, $active, true ) ) {
             $active[] = $slug;
         }
         // Disabled: do NOT automatically activate children when a parent is activated.
         // The user specifically requested that sub-modules remain disabled by default.
         update_option( 'codela_active_modules', array_values( array_unique( $active ) ) );
-        return in_array( $slug, $this->active_slugs(), true );
+        return $this->is_selected( $slug );
     }
 
     /**
@@ -125,20 +145,14 @@ class ModuleRegistry {
      */
     public function deactivate( string $slug ): bool {
         $slug   = sanitize_key( $slug );
-        $mod    = $this->get( $slug );
         $remove = [ $slug ];
-        // Group: deactivate children too
-        if ( $mod && ! empty( $mod['group'] ) && ! empty( $mod['children'] ) ) {
-            foreach ( (array) $mod['children'] as $child ) {
-                $remove[] = sanitize_key( $child );
-            }
-        }
+        // A master switch pauses children; it never erases their preferences.
         $active = array_values( array_filter(
-            $this->active_slugs(),
+            $this->selected_slugs(),
             fn( $s ) => ! in_array( $s, $remove, true )
         ) );
         update_option( 'codela_active_modules', $active );
-        return empty( array_intersect( $remove, $this->active_slugs() ) );
+        return ! $this->is_selected( $slug );
     }
 
     /**
@@ -147,7 +161,23 @@ class ModuleRegistry {
     public function set_active( array $slugs ): bool {
         $slugs = array_values( array_unique( array_map( 'sanitize_key', $slugs ) ) );
         update_option( 'codela_active_modules', $slugs );
-        return $this->active_slugs() === $slugs;
+        return $this->selected_slugs() === $slugs;
+    }
+
+    /** Preserve previously running orphan children when introducing master switches. */
+    public function migrate_group_selections(): void {
+        if ( get_option( 'codela_module_switch_schema', 0 ) ) return;
+        $selected = $this->selected_slugs();
+        foreach ( $selected as $slug ) {
+            $seen = [];
+            while ( $slug !== '' && ! isset( $seen[ $slug ] ) ) {
+                $seen[ $slug ] = true;
+                $mod = $this->get( $slug );
+                $slug = sanitize_key( (string) ( $mod['parent'] ?? '' ) );
+                if ( $slug !== '' && $this->get( $slug ) && ! in_array( $slug, $selected, true ) ) $selected[] = $slug;
+            }
+        }
+        if ( $this->set_active( $selected ) ) update_option( 'codela_module_switch_schema', 1, false );
     }
 
     /**

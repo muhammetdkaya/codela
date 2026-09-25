@@ -294,10 +294,15 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                                     <svg class="cdl-sidebar-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                                 </a>
                                 <div class="cdl-sidebar-children">
+                                    <?php if ( ! codela_is_module_active( $slug ) ) : ?>
+                                        <p class="cdl-group-hint" data-group-slug="<?php echo esc_attr( $slug ); ?>" data-children="<?php echo esc_attr( implode( ',', array_keys( $child_tabs[ $slug ] ) ) ); ?>"><?php esc_html_e( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ); ?></p>
+                                    <?php endif; ?>
                                     <?php foreach ( $child_tabs[ $slug ] as $child_slug => $child_mod ) :
                                         $child_title   = _wpc_module_settings_title( $child_slug, $child_mod );
                                         $child_settings_only = ! empty( $child_mod['settings_only'] );
                                         $child_active  = $child_settings_only || codela_is_module_active( $child_slug );
+                                        $child_selected = \Codela\Core\ModuleRegistry::instance()->is_selected( $child_slug );
+                                        $child_paused = ! \Codela\Core\ModuleRegistry::instance()->parent_is_active( $child_slug );
                                         $region_locked = ! empty( $child_mod['region_locked'] );
                                     ?>
                                     <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $current_tab === $child_slug ? 'is-active' : '' ); ?> <?php echo esc_attr( ( $child_active || $region_locked ) ? 'cdl-child-active-module' : '' ); ?>">
@@ -320,12 +325,14 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                                             </span>
                                         <?php endif; ?>
                                         <?php if ( ! $child_settings_only ) : ?>
-                                            <label class="cdl-submodule-toggle <?php echo esc_attr( ! $is_region_on ? 'is-disabled' : '' ); ?>" title="<?php echo esc_attr( $child_title ); ?>" data-codela-stop-click>
+                                            <label class="cdl-submodule-toggle <?php echo esc_attr( ( ! $is_region_on ? 'is-disabled ' : '' ) . ( $child_paused ? 'cdl-module-paused' : '' ) ); ?>" title="<?php echo esc_attr( $child_paused ? __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ) : $child_title ); ?>" data-codela-stop-click>
                                                 <input type="checkbox" class="codela-module-toggle"
                                                        aria-label="<?php echo esc_attr( $child_title ); ?>"
                                                        data-slug="<?php echo esc_attr( $child_slug ); ?>"
-                                                       <?php checked( $child_active && $is_region_on ); ?>
-                                                       <?php disabled( ! $is_region_on ); ?>>
+                                                       data-parent-paused="<?php echo esc_attr( $child_paused ? '1' : '0' ); ?>"
+                                                       data-module-locked="<?php echo esc_attr( ! $is_region_on ? '1' : '0' ); ?>"
+                                                       <?php checked( $child_selected && $is_region_on ); ?>
+                                                       <?php disabled( ! $is_region_on || $child_paused ); ?>>
                                                 <span class="cdl-submodule-track"></span>
                                                 <span class="cdl-submodule-thumb"></span>
                                             </label>

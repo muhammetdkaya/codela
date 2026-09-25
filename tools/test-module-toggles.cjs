@@ -11,6 +11,7 @@ const parent = { slug: 'parent', checked: false, disabled: false };
 const child = { slug: 'child', checked: false, disabled: false };
 const locked = { slug: 'locked', checked: false, disabled: true };
 const controls = [parent, child, locked];
+controls.forEach(c => { c.attributes = {}; c.getAttribute = name => c.attributes[name] || null; });
 const document = { addEventListener: (event, fn) => { captures[event] = fn; } };
 const window = { addEventListener: (event, fn) => { windowEvents[event] = fn; }, confirm: () => true, location: { reload() {} } };
 class Collection extends Array {
@@ -26,7 +27,7 @@ class Collection extends Array {
 }
 function $(value) {
   if (typeof value !== 'string') return new Collection(value);
-  if (value === '.codela-module-toggle, .cdl-submodule-enable-btn, .js-codela-bulk-modules') return new Collection(...controls);
+  if (value === '.codela-module-toggle, .cdl-submodule-enable-btn, .js-codela-bulk-modules, .cdl-group-toggle-children') return new Collection(...controls);
   return new Collection();
 }
 $.ajax = options => {
@@ -36,7 +37,7 @@ $.ajax = options => {
   const chain = { done(fn) { callbacks.done = fn; return chain; }, fail(fn) { callbacks.fail = fn; return chain; }, always(fn) { callbacks.always = fn; return chain; } };
   return chain;
 };
-const context = vm.createContext({ $, document, window, codelaAdmin: { ajaxUrl: 'fixture', nonce: 'valid' }, adminI18n: {}, toast: s => messages.push(s), sync: slugs => { controls.forEach(c => { c.checked = slugs.includes(c.slug); }); } });
+const context = vm.createContext({ $, document, window, codelaAdmin: { ajaxUrl: 'fixture', nonce: 'valid' }, adminI18n: {}, toast: s => messages.push(s), sync: (slugs, selected = slugs, paused = []) => { controls.forEach(c => { c.checked = selected.includes(c.slug); c.attributes['data-parent-paused'] = paused.includes(c.slug) ? '1' : '0'; }); } });
 vm.runInContext(code + '\ncodelaSyncModuleStates = sync;', context);
 const change = handlers['change:.codela-module-toggle'];
 function click(control) { control.checked = !control.checked; change.call(control); }
@@ -70,8 +71,12 @@ click(child); requests[2].reject();
 assert.equal(child.checked, false, 'Network failure must not appear successful.');
 assert.equal(child.disabled, false, 'Network failure must release the control lock.');
 click(child); requests[3].resolve({ success: true, data: { active_slugs: ['parent', 'child'] } });
-click(parent); requests[4].resolve({ success: true, data: { active_slugs: [] } });
+click(parent); requests[4].resolve({ success: true, data: { active_slugs: [], selected_slugs: ['child'], paused_slugs: ['child'] } });
 assert.equal(parent.checked, false);
-assert.equal(child.checked, false, 'Apply the server snapshot, including child deactivation.');
+assert.equal(child.checked, true, 'A paused child retains its chosen state.');
+assert.equal(child.disabled, true, 'A paused child must remain locked after the request completes.');
+click(parent); requests[5].resolve({ success: true, data: { active_slugs: ['parent', 'child'], selected_slugs: ['parent', 'child'], paused_slugs: [] } });
+assert.equal(child.checked, true);
+assert.equal(child.disabled, false, 'Re-enabling the master must unlock the preserved child choice.');
 assert.equal(locked.disabled, true);
 console.log('Module toggle state-machine checks passed.');

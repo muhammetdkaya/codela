@@ -232,7 +232,9 @@ if ( empty( $codela_card_stats ) ) {
                             'slug'     => $codela_child_slug,
                             'title'    => $codela_child_meta['title'],
                             'active'   => codela_is_module_active( $codela_child_slug ),
-                            'disabled' => function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $codela_child_slug ),
+                            'selected' => \Codela\Core\ModuleRegistry::instance()->is_selected( $codela_child_slug ),
+                            'paused'   => ! \Codela\Core\ModuleRegistry::instance()->parent_is_active( $codela_child_slug ),
+                            'disabled' => ! \Codela\Core\ModuleRegistry::instance()->can_activate( $codela_child_slug ) || ( function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $codela_child_slug ) ),
                             'page'     => (string) ( $codela_child_mod['page'] ?? '' ),
                             'stat'     => $codela_card_stats[ $codela_child_slug ] ?? null,
                         ];
@@ -282,6 +284,11 @@ if ( empty( $codela_card_stats ) ) {
                 <div class="wmc-content">
                     <h3><?php echo esc_html( $codela_display_meta['title'] ); ?></h3>
                     <span class="wmc-desc"><?php echo esc_html( $codela_display_meta['subtitle'] ?? '' ); ?></span>
+                    <?php if ( $codela_is_group ) : ?>
+                        <p class="cdl-group-hint" data-group-slug="<?php echo esc_attr( $codela_slug ); ?>" data-children="<?php echo esc_attr( implode( ',', array_column( $codela_popup_children, 'slug' ) ) ); ?>" <?php if ( $codela_is_active && array_filter( $codela_popup_children, static function( $child ) { return $child['selected']; } ) ) echo 'style="display:none"'; ?>>
+                            <?php echo esc_html( $codela_is_active ? __( 'Select the sub-modules you want to enable.', 'codela-commerce-toolkit' ) : __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ) ); ?>
+                        </p>
+                    <?php endif; ?>
                     <?php if ( $codela_is_group && count( $codela_popup_children ) > 0 ) : ?>
                         <div class="fw2b" aria-label="<?php
                             /* translators: %d: number of sub-modules. */
@@ -306,7 +313,7 @@ if ( empty( $codela_card_stats ) ) {
                                         $codela_child_label
                                     );
                                     ?>
-                                    <span class="subseg__seg subseg__seg--<?php echo esc_attr( $codela_child_state ); ?>">
+                                    <span data-child-slug="<?php echo esc_attr( $codela_child_info['slug'] ); ?>" class="subseg__seg subseg__seg--<?php echo esc_attr( $codela_child_state ); ?>">
                                         <span class="cdl-tip">
                                             <span class="cdl-tip__dot cdl-tip__dot--<?php echo esc_attr( $codela_child_state ); ?>"></span>
                                             <span class="cdl-tip__text"><?php echo esc_html( $codela_child_tip ); ?></span>

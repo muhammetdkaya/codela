@@ -67,8 +67,12 @@ check($node['retry_max_attempts'] === 4 && count($node['custom_headers']) === 3,
 
 $registry = Codela\Core\ModuleRegistry::instance();
 foreach (['scanned' => true, 'modules' => [
-    'parent' => ['type' => 'starter', 'group' => true, 'children' => ['child']],
-    'child' => ['type' => 'pro'], 'business' => ['type' => 'business'],
+    'parent' => ['type' => 'starter', 'group' => true, 'children' => ['child', 'child-two', 'dev-child', 'settings-child']],
+    'child' => ['type' => 'pro', 'parent' => 'parent'], 'business' => ['type' => 'business'],
+    'child-two' => ['type' => 'starter', 'parent' => 'parent'],
+    'dev-child' => ['type' => 'dev', 'parent' => 'parent'],
+    'settings-child' => ['type' => 'starter', 'settings_only' => true, 'parent' => 'parent'],
+    'cycle-a' => ['parent' => 'cycle-b'], 'cycle-b' => ['parent' => 'cycle-a'],
     'development' => ['type' => 'dev'], 'unfinished' => ['dev_disabled' => true],
     'broken' => ['type' => 'starter'],
 ]] as $name => $value) {
@@ -85,7 +89,10 @@ $registry->activate('child');
 $registry->activate('broken');
 check(!$registry->is_active('broken'), 'Failsafe-disabled modules must remain inactive.');
 $registry->deactivate('parent');
-check($registry->active_slugs() === ['broken'], 'Disabling a group must disable its children.');
+check($registry->active_slugs() === [], 'Disabling a group pauses children; failsafe modules also remain inactive.');
+check($registry->is_selected('child'), 'A paused child must retain its selection.');
+$registry->activate('parent');
+check($registry->is_active('child') && !$registry->is_active('child-two'), 'Re-enabling restores only previously selected children.');
 check($GLOBALS['options']['codela_settings']['uninstall_data'] === 1, 'Uninstall preferences must be preserved.');
 
 // A failed DB write must not be reported as a successful module toggle.
@@ -97,10 +104,21 @@ check(!$registry->activate('business'), 'A failed activation must report failure
 check($registry->activate('parent'), 'An already active module is a successful no-op.');
 check($registry->deactivate('business'), 'An already inactive module is a successful no-op.');
 $GLOBALS['options']['codela_active_modules'] = ['child'];
-check(!$registry->deactivate('parent'), 'Failure to deactivate a child must not be hidden by an inactive parent.');
+check($registry->deactivate('parent'), 'An already off parent is a no-op and must keep paused selections.');
 $GLOBALS['reject_option_writes'] = false;
-check($registry->deactivate('parent') && $registry->active_slugs() === [], 'Retry must persist both parent and child deactivation.');
+check($registry->deactivate('parent') && $registry->active_slugs() === [] && $registry->is_selected('child'), 'Pausing must preserve selections while stopping execution.');
 check(!$registry->activate('missing'), 'Unknown modules cannot be activated.');
+
+// Upgrade once: preserve formerly running children that had no parent flag.
+unset($GLOBALS['options']['codela_module_switch_schema']);
+$registry->migrate_group_selections();
+check($registry->is_active('child') && $registry->is_selected('parent'), 'Migration must preserve legacy orphan runtime state.');
+$registry->deactivate('parent');
+$registry->migrate_group_selections();
+check(!$registry->is_active('child') && !$registry->is_selected('parent'), 'Migration must never undo a later deliberate pause.');
+$registry->set_active(['cycle-a', 'cycle-b']);
+check(!$registry->is_active('cycle-a') && !$registry->is_active(''), 'Invalid/cyclic parent graphs must fail closed.');
+$registry->set_active([]);
 
 // Exercise the actual AJAX endpoint with WordPress transport/auth stubs.
 function __($s, $domain = '') { return $s; }
@@ -115,8 +133,8 @@ class ModuleJsonResponse extends RuntimeException {
 function wp_send_json_success($data) { throw new ModuleJsonResponse(true, $data); }
 function wp_send_json_error($data) { throw new ModuleJsonResponse(false, $data); }
 require $root . 'admin/class-admin.php';
-function toggle_request($slug, $active, $nonce = 'valid') {
-    $_POST = ['slug' => $slug, 'active' => $active ? '1' : '0', 'nonce' => $nonce];
+function toggle_request($slug, $active, $nonce = 'valid', $scope = 'module') {
+    $_POST = ['slug' => $slug, 'active' => $active ? '1' : '0', 'nonce' => $nonce, 'scope' => $scope];
     try { (new Codela\Admin\Admin())->ajax_toggle_module(); }
     catch (ModuleJsonResponse $response) { return $response; }
     throw new RuntimeException('AJAX endpoint must return JSON.');
@@ -132,6 +150,15 @@ check($result->success && $result->data['active'] && $result->data['active_slugs
 check(toggle_request('child', true)->success, 'Child activation must save.');
 $result = toggle_request('parent', false);
 check($result->success && !$result->data['active'] && $result->data['active_slugs'] === [], 'Response must include cascading child deactivation.');
+check(in_array('child', $result->data['selected_slugs'], true) && in_array('child', $result->data['paused_slugs'], true), 'AJAX must return selected and paused state separately.');
+check(!toggle_request('child', false)->success, 'Paused child controls must also be locked server-side.');
+check(!toggle_request('parent', true, 'valid', 'children')->success, 'Bulk child edits must be blocked when the master is off.');
+check(toggle_request('parent', true)->success && $registry->is_active('child'), 'Re-enabling the parent must restore the selected child.');
+$result = toggle_request('parent', true, 'valid', 'children');
+check($result->success && $registry->is_active('child-two'), 'Group enable-all must select eligible children.');
+check(!$registry->is_selected('dev-child') && !$registry->is_selected('settings-child'), 'Group enable-all must skip unavailable/settings-only children.');
+$result = toggle_request('parent', false, 'valid', 'children');
+check($result->success && $registry->is_active('parent') && !$registry->is_selected('child'), 'Group disable-all must clear child selections without disabling the master.');
 $GLOBALS['reject_option_writes'] = true;
 check(!toggle_request('child', true)->success, 'AJAX must reject a failed DB write.');
 $GLOBALS['reject_option_writes'] = false;

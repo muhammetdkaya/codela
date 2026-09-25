@@ -211,6 +211,11 @@ class Admin {
                 'saved'              => __( 'Saved OK', 'codela-commerce-toolkit' ),
                 'saveChanges'        => __( 'Save Changes', 'codela-commerce-toolkit' ),
                 'saving'             => __( 'Saving...', 'codela-commerce-toolkit' ),
+                'parentModuleOff'    => __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ),
+                'selectSubmodules'   => __( 'Select the sub-modules you want to enable.', 'codela-commerce-toolkit' ),
+                'enableAllChildren'  => __( 'Enable all sub-modules', 'codela-commerce-toolkit' ),
+                'disableAllChildren' => __( 'Disable all sub-modules', 'codela-commerce-toolkit' ),
+                'changeAllChildren'  => __( 'Change all available sub-module selections in this group?', 'codela-commerce-toolkit' ),
                 'savedDone'          => __( 'Saved', 'codela-commerce-toolkit' ),
                 'saveError'          => __( 'Save error', 'codela-commerce-toolkit' ),
                 'processing'         => __( 'Processing...', 'codela-commerce-toolkit' ),
@@ -438,8 +443,16 @@ class Admin {
         $registry = \Codela\Core\ModuleRegistry::instance();
 
         // WooCommerce dependency check
+        if ( ! get_option( 'codela_module_switch_schema', 0 ) ) {
+            $registry->migrate_group_selections();
+            if ( ! get_option( 'codela_module_switch_schema', 0 ) ) wp_send_json_error( [ 'message' => __( 'Action failed', 'codela-commerce-toolkit' ) ] );
+        }
         if ( ! $registry->get( $slug ) ) {
             wp_send_json_error( [ 'message' => __( 'This module is unavailable or still in development.', 'codela-commerce-toolkit' ) ] );
+        }
+        $children_only = 'children' === sanitize_key( wp_unslash( $_POST['scope'] ?? '' ) );
+        if ( ! $registry->parent_is_active( $slug ) || ( $children_only && ! $registry->is_active( $slug ) ) ) {
+            wp_send_json_error( [ 'message' => __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ) ] );
         }
         if ( $active ) {
             $mod = $registry->get( $slug );
@@ -452,9 +465,29 @@ class Admin {
             wp_send_json_error( [ 'message' => __( 'This module is unavailable or still in development.', 'codela-commerce-toolkit' ) ] );
         }
 
-        if ( $active && function_exists( 'codela_enable_module' ) ) codela_enable_module( $slug );
-        $saved = $active ? $registry->activate( $slug ) : $registry->deactivate( $slug );
-        if ( ! $saved || $registry->is_active( $slug ) !== $active ) {
+        if ( $children_only ) {
+            $group = $registry->get( $slug );
+            if ( empty( $group['group'] ) ) wp_send_json_error( [ 'message' => __( 'Invalid action.', 'codela-commerce-toolkit' ) ] );
+            $selected = $registry->selected_slugs();
+            foreach ( (array) ( $group['children'] ?? [] ) as $child_slug ) {
+                $child = $registry->get( $child_slug );
+                if ( ! $child || ! empty( $child['settings_only'] ) ) continue;
+                if ( $active ) {
+                    if ( ! $registry->can_activate( $child_slug ) ) continue;
+                    if ( ! empty( $child['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) continue;
+                    if ( function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $child_slug ) ) continue;
+                    if ( ! empty( $child['region_locked'] ) && ( ! function_exists( 'codela_get_site_region' ) || strtoupper( $child['region_locked'] ) !== strtoupper( codela_get_site_region() ) ) ) continue;
+                    $selected[] = $child_slug;
+                } else {
+                    $selected = array_values( array_diff( $selected, [ $child_slug ] ) );
+                }
+            }
+            $saved = $registry->set_active( $selected );
+        } else {
+            if ( $active && function_exists( 'codela_enable_module' ) ) codela_enable_module( $slug );
+            $saved = $active ? $registry->activate( $slug ) : $registry->deactivate( $slug );
+        }
+        if ( ! $saved || ( ! $children_only && ( $registry->is_selected( $slug ) !== $active || $registry->is_active( $slug ) !== $active ) ) ) {
             wp_send_json_error( [ 'message' => __( 'Action failed', 'codela-commerce-toolkit' ) ] );
         }
         if ( ! $active && function_exists( 'codela_get_active_modules' ) && empty( codela_get_active_modules() ) ) {
@@ -463,7 +496,11 @@ class Admin {
 
         wp_send_json_success( [
             'active'       => $registry->is_active( $slug ),
-            'active_slugs' => array_values( array_filter( $registry->active_slugs(), [ $registry, 'is_active' ] ) ),
+            'active_slugs' => $registry->active_slugs(),
+            'selected_slugs' => $registry->selected_slugs(),
+            'paused_slugs' => array_keys( array_filter( $registry->all(), function( $mod ) use ( $registry ) {
+                return ! empty( $mod['parent'] ) && ! $registry->is_active( $mod['parent'] );
+            } ) ),
         ] );
     }
 
@@ -478,6 +515,10 @@ class Admin {
 
         $mode     = sanitize_key( wp_unslash( $_POST['mode'] ?? '' ) );
         $registry = \Codela\Core\ModuleRegistry::instance();
+        if ( ! get_option( 'codela_module_switch_schema', 0 ) ) {
+            $registry->migrate_group_selections();
+            if ( ! get_option( 'codela_module_switch_schema', 0 ) ) wp_send_json_error( [ 'message' => __( 'Action failed', 'codela-commerce-toolkit' ) ] );
+        }
 
         if ( 'disable_all' === $mode ) {
             if ( ! $registry->set_active( [] ) ) {

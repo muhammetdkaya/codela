@@ -19470,5 +19470,20 @@ msgstr ""
 msgid "Manage your store's regional infrastructure and templates here."
 msgstr ""
 
+msgid "Main module is off. Your sub-module selections are preserved."
+msgstr ""
+
+msgid "Select the sub-modules you want to enable."
+msgstr ""
+
+msgid "Enable all sub-modules"
+msgstr ""
+
+msgid "Disable all sub-modules"
+msgstr ""
+
+msgid "Change all available sub-module selections in this group?"
+msgstr ""
+
 msgid "Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation."
 msgstr ""

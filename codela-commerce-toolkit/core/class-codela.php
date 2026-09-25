@@ -112,6 +112,7 @@ class Codela {
     }
 
     private function load_modules() {
+        ModuleRegistry::instance()->migrate_group_selections();
         $registry = ModuleRegistry::instance()->all();
 
         foreach ( $registry as $slug => $config ) {
@@ -161,6 +162,7 @@ class Codela {
             if ( function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $parent_slug ) ) { continue; }
 
             $parent_config = $registry[ $parent_slug ] ?? null;
+            if ( ! codela_is_module_active( $parent_slug ) ) { continue; }
             if ( ! $parent_config || empty( $parent_config['class'] ) ) { continue; }
 
             $parent_class = $parent_config['class'];

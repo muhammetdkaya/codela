@@ -37,7 +37,7 @@ var adminI18n=codelaAdmin.i18n,$page=$('.codela-wrap'),pending=null,active=[];
 function log(s){$('#log').append(document.createTextNode(s+'\\n'));}
 window.toast=function(s){log(s);};
 $.ajax=function(options){if(pending)throw Error('Overlapping request');log('REQUEST '+options.data.slug+' '+options.data.active);pending={deferred:$.Deferred(),data:options.data};return pending.deferred.promise();};
-$('#success').on('click',function(){if(!pending)return;var p=pending;pending=null;if(p.data.active==='1'){if(active.indexOf(p.data.slug)<0)active.push(p.data.slug);}else{active=active.filter(s=>s!==p.data.slug && !(p.data.slug==='parent' && s==='child'));}p.deferred.resolve({success:true,data:{active_slugs:active.slice()}});});
+$('#success').on('click',function(){if(!pending)return;var p=pending;pending=null;var slug=p.data.scope==='children'?'child':p.data.slug;if(p.data.active==='1'){if(active.indexOf(slug)<0)active.push(slug);}else{active=active.filter(s=>s!==slug);}var parentOn=active.indexOf('parent')!==-1;p.deferred.resolve({success:true,data:{selected_slugs:active.slice(),paused_slugs:parentOn?[]:['child'],active_slugs:active.filter(s=>s!=='child'||parentOn)}});});
 $('#reject').on('click',function(){if(!pending)return;var p=pending;pending=null;p.deferred.resolve({success:false,data:{message:'Rejected'}});});
 $('#network').on('click',function(){if(!pending)return;var p=pending;pending=null;p.deferred.reject();});
 $('#mobile').on('click',function(){window.CdlMobile.openSidebarPopup($('.cdl-settings-sidebar'),$page);});
@@ -45,6 +45,7 @@ function isCodelaLink(href){return href.indexOf('codela-commerce-toolkit')!==-1;
 function isCanvasHeavyLink(){return false;}
 function navigateToUrl(){log('NAVIGATE');}
 ${helpers}${toggles}${navigation}
+codelaSyncModuleStates([],[],['child']);
 $(document).trigger('codela:page-init',[$page]);log('READY');
 });</script></body></html>`;
 process.stdout.write(html);

@@ -5,6 +5,9 @@
 .cdl-sidebar-child-link:hover { color: inherit; }
 .cdl-submodule-toggle:focus-within { outline: 2px solid var(--accent, #0866fe); outline-offset: 3px; border-radius: 12px; }
 .cdl-module-saving { cursor: wait !important; opacity: .65; }
+.cdl-module-paused { opacity: .4; filter: grayscale(1); cursor: not-allowed !important; }
+.cdl-group-hint { font-size: 12px; line-height: 1.5; color: #64748b; margin: 8px 0; }
+.cdl-group-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .cdl-module-save-status { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 1000000; display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 12px; background: #172033; color: #fff; box-shadow: 0 4px 20px #0003; }
 .cdl-module-save-status::before { content: ''; width: 14px; height: 14px; border: 2px solid #ffffff50; border-top-color: #fff; border-radius: 50%; animation: cdl-module-spin .8s linear infinite; }
 @keyframes cdl-module-spin { to { transform: rotate(360deg); } }

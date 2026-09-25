@@ -22099,5 +22099,20 @@ msgstr "Bu modül kullanılamıyor veya henüz geliştirme aşamasında."
 msgid "Manage your store's regional infrastructure and templates here."
 msgstr "Mağazanızın bölgesel altyapısını ve şablonlarını buradan yönetin."
 
+msgid "Main module is off. Your sub-module selections are preserved."
+msgstr "Ana modül kapalı. Alt modül seçimleriniz korunuyor."
+
+msgid "Select the sub-modules you want to enable."
+msgstr "Etkinleştirmek istediğiniz alt modülleri seçin."
+
+msgid "Enable all sub-modules"
+msgstr "Tüm alt modülleri aç"
+
+msgid "Disable all sub-modules"
+msgstr "Tüm alt modülleri kapat"
+
+msgid "Change all available sub-module selections in this group?"
+msgstr "Bu gruptaki kullanılabilir tüm alt modüllerin seçimleri değiştirilsin mi?"
+
 msgid "Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation."
 msgstr "Ödeme, sözleşmeler, PDF, bildirimler, kargo takibi, destek ve otomasyon için ücretsiz WooCommerce araçları."

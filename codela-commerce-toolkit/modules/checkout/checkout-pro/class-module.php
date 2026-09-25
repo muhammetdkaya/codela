@@ -4487,7 +4487,7 @@ class Module extends \Codela\Core\ModuleBase {
     private function get_current_uid() : int { return (int) get_current_user_id(); }
     private function invoice_fields_on() : bool { return ! empty( $this->cfg()['billing_fields_enabled'] ); }
     private function address_on() : bool {
-        return in_array( 'address', (array) get_option( 'codela_active_modules', [] ), true );
+        return codela_is_module_active( 'address' );
     }
 
     public function add_body_class( array $c ) : array {

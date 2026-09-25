@@ -359,6 +359,7 @@ if ( ! function_exists( 'codela_cleanup_current_site_data' ) ) {
             'codela_store_appearance_settings',
             'codela_store_appearance_migration_version',
             'codela_active_modules',
+            'codela_module_switch_schema',
             'codela_db_version',
             'codela_notify_log_table_schema',
             'codela_consent_sync_queue_schema',

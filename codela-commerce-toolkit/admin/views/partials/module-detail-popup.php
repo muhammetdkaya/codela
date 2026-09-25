@@ -14,6 +14,10 @@ $popup_i18n = [
     'configure'     => __( 'Configure',               'codela-commerce-toolkit' ),
     'config'        => __( 'Config',                  'codela-commerce-toolkit' ),
     'close'         => __( 'Close',                   'codela-commerce-toolkit' ),
+    'parentOff'     => __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ),
+    'selectChildren'=> __( 'Select the sub-modules you want to enable.', 'codela-commerce-toolkit' ),
+    'enableChildren'=> __( 'Enable all sub-modules', 'codela-commerce-toolkit' ),
+    'disableChildren'=> __( 'Disable all sub-modules', 'codela-commerce-toolkit' ),
     'settingsBase'  => admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' ),
 ];
 // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
@@ -109,11 +113,25 @@ $popup_i18n = [
         var $childList = $overlay.find('#cdl-mdp-children-list').empty();
 
         if (data.is_group && data.children && data.children.length) {
+            var $hint = $('<p class="cdl-group-hint"></p>').attr('data-group-slug', data.slug)
+                .attr('data-children', data.children.map(function(c){ return c.slug; }).join(','))
+                .text(data.active ? popupI18n.selectChildren : popupI18n.parentOff)
+                .toggle(!data.active || !data.children.some(function(c){ return c.selected; }));
+            $childList.append($hint);
+            var $bulk = $('<div class="cdl-group-actions"></div>').appendTo($childList);
+            [true, false].forEach(function(enable){
+                $('<button type="button" class="button cdl-group-toggle-children"></button>')
+                    .attr('data-group-slug', data.slug).attr('data-active', enable ? '1' : '0')
+                    .attr('data-parent-paused', data.active ? '0' : '1').prop('disabled', !data.active)
+                    .text(enable ? popupI18n.enableChildren : popupI18n.disableChildren).appendTo($bulk);
+            });
             $.each(data.children, function(index, c) {
                 var cfg    = c.page ? '<a href="' + popupI18n.settingsBase + c.slug + '" class="cdl-mdp-child-config"' + (c.active ? '' : ' style="display:none"') + ' data-codela-stop-click>' + popupI18n.config + ' →</a>' : '';
-                var toggle = (!c.disabled) ? '<label class="codela-switch" style="transform:scale(.78);transform-origin:right center;" data-codela-stop-click><input class="codela-module-toggle" type="checkbox" data-slug="' + c.slug + '"' + (c.active ? ' checked' : '') + '><span class="codela-slider"></span></label>' : '';
+                var toggle = (!c.disabled) ? '<label class="codela-switch' + (c.paused ? ' cdl-module-paused' : '') + '" style="transform:scale(.78);transform-origin:right center;" data-codela-stop-click><input class="codela-module-toggle" type="checkbox" data-slug="' + c.slug + '" data-parent-paused="' + (c.paused ? '1' : '0') + '"' + (c.selected ? ' checked' : '') + (c.paused ? ' disabled' : '') + '><span class="codela-slider"></span></label>' : '';
                 var rowClass = 'cdl-mdp-child-row';
                 $childList.append('<div class="' + rowClass + '"><span class="cdl-mdp-child-name">' + c.title + '</span>' + cfg + toggle + '</div>');
+                $childList.children().last().find('input').attr('aria-label', c.title)
+                    .closest('label').attr('title', c.paused ? popupI18n.parentOff : c.title);
             });
             $childWrap.show();
         } else {

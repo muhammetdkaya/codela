@@ -297,11 +297,7 @@ function codela_sanitize_settings( array $settings ) : array {
 }
 
 function codela_get_active_modules() {
-    $active = get_option( 'codela_active_modules', [] );
-    if ( ! is_array( $active ) ) {
-        $active = [];
-    }
-    return array_values( array_unique( array_map( 'sanitize_key', $active ) ) );
+    return \Codela\Core\ModuleRegistry::instance()->active_slugs();
 }
 
 function codela_set_active_modules( $modules ) {
@@ -2867,6 +2863,16 @@ function codela_get_modules_by_view( $view = 'settings', $active_only = true ) :
     $slugs = $active_only ? $active_slugs : array_keys( $modules );
     
     if ( $active_only ) {
+        if ( $view === 'settings' ) {
+            // Keep paused selections discoverable without exposing them as running.
+            $state = \Codela\Core\ModuleRegistry::instance();
+            $slugs = array_merge( $slugs, $state->selected_slugs() );
+            foreach ( $state->selected_slugs() as $selected_slug ) {
+                $parent_slug = $modules[ $selected_slug ]['parent'] ?? '';
+                if ( $parent_slug ) $slugs[] = $parent_slug;
+            }
+            $active_slugs = array_unique( $slugs );
+        }
         // Settings can expose child module configuration under an active parent,
         // but operation/manage pages must only list modules explicitly enabled.
         if ( $view === 'settings' ) {
