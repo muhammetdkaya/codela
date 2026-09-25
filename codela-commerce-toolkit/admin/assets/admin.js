@@ -671,6 +671,7 @@
   // The active list is a single option: do not allow overlapping writes or
   // navigation while a write is awaiting confirmation from WordPress.
   var codelaModulePending = false;
+  var codelaModuleRevision = 0;
   var codelaModuleControls = [];
   var codelaModuleAfterSave = null;
 
@@ -681,6 +682,7 @@
   function codelaSetModulePending(pending, $source){
     codelaModulePending = pending;
     if(pending){
+      codelaModuleRevision++;
       codelaModuleControls = [];
       $('.codela-module-toggle, .cdl-submodule-enable-btn, .js-codela-bulk-modules').each(function(){
         codelaModuleControls.push({ element: this, disabled: this.disabled, checked: this.checked });
@@ -2070,6 +2072,7 @@ jQuery(function($){
         return;
       }
       var requestSeq = ++navSeq;
+      var moduleRevision = codelaModuleRevision;
       if (currentNavRequest && currentNavRequest.readyState !== 4) {
         currentNavRequest.abort();
       }
@@ -2116,6 +2119,12 @@ jQuery(function($){
 
         function applyResult() {
           if (requestSeq !== navSeq) return;
+          // A navigation started before the save may contain stale switches.
+          // Fetch again after saving instead of replacing the confirmed state.
+          if(codelaModulePending || moduleRevision !== codelaModuleRevision){
+            loadView(view, tab, pushHistory, extraParams);
+            return;
+          }
           try {
             if (sameView) {
               var newContent = newWrap.querySelector('.cdl-settings-content');
