@@ -1,0 +1,8 @@
+{
+  "confirm": "PUBLISH_BANNERS",
+  "request_id": "2026-09-25-approved-first-banner",
+  "sha256": {
+    "banner-1544x500.png": "930bd4e941d5f56d5335e31ce30cc7fd2b3247425ef85f8157e2d82e53aa0fd4",
+    "banner-772x250.png": "17ed84e5d3a667fd9f18acd1bd8c97b58d078cd7d86c09cac2eb20c180632083"
+  }
+}

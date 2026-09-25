@@ -1,0 +1,65 @@
+name: Publish approved WordPress.org banners
+on:
+  push:
+    branches: [main]
+    paths: ['.releases/wordpress-org-assets.json']
+permissions:
+  contents: read
+concurrency:
+  group: codela-wordpress-org-publish
+  cancel-in-progress: false
+jobs:
+  banners:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      WPORG_USERNAME: ${{ secrets.WPORG_USERNAME }}
+      WPORG_SVN_PASSWORD: ${{ secrets.WPORG_SVN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate exact approved banners
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, struct
+          from pathlib import Path
+          request = json.loads(Path('.releases/wordpress-org-assets.json').read_text())
+          assert request['confirm'] == 'PUBLISH_BANNERS', 'Explicit banner approval required'
+          expected = {'banner-1544x500.png': (1544, 500), 'banner-772x250.png': (772, 250)}
+          assert set(request['sha256']) == set(expected), 'Only the two banners may be published'
+          for name, size in expected.items():
+              data = (Path('wporg-assets') / name).read_bytes()
+              assert data[:8] == b'\x89PNG\r\n\x1a\n', 'Invalid PNG'
+              assert struct.unpack('>II', data[16:24]) == size, 'Incorrect image dimensions'
+              assert len(data) < 4 * 1024 * 1024, 'Banner exceeds size limit'
+              assert hashlib.sha256(data).hexdigest() == request['sha256'][name], 'Unapproved banner bytes'
+          print('Both approved banners verified.')
+          PY
+      - name: Require SVN credentials
+        run: |
+          test -n "$WPORG_USERNAME" && test -n "$WPORG_SVN_PASSWORD" || {
+            echo "Missing WordPress.org SVN repository secrets."
+            exit 1
+          }
+      - name: Install SVN
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq subversion
+      - name: Publish only the two banner files
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/codela-banner-svn"
+          svn checkout --depth files --non-interactive --no-auth-cache \
+            --username "$WPORG_USERNAME" --password "$WPORG_SVN_PASSWORD" \
+            "https://plugins.svn.wordpress.org/codela-commerce-toolkit/assets" "$TARGET"
+          for NAME in banner-1544x500.png banner-772x250.png; do
+            cp "$GITHUB_WORKSPACE/wporg-assets/$NAME" "$TARGET/$NAME"
+            svn add --force "$TARGET/$NAME"
+            svn propset svn:mime-type image/png "$TARGET/$NAME"
+          done
+          svn diff --summarize "$TARGET"
+          svn commit --non-interactive --no-auth-cache \
+            --username "$WPORG_USERNAME" --password "$WPORG_SVN_PASSWORD" \
+            -m "Update owner-approved Codela directory banners" \
+            "$TARGET/banner-1544x500.png" "$TARGET/banner-772x250.png"
+          echo "Approved banners published; plugin code, icons and screenshots unchanged."
