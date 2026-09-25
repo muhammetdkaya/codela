@@ -117,7 +117,7 @@ class ModuleRegistry {
         // Disabled: do NOT automatically activate children when a parent is activated.
         // The user specifically requested that sub-modules remain disabled by default.
         update_option( 'codela_active_modules', array_values( array_unique( $active ) ) );
-        return true;
+        return in_array( $slug, $this->active_slugs(), true );
     }
 
     /**
@@ -138,15 +138,16 @@ class ModuleRegistry {
             fn( $s ) => ! in_array( $s, $remove, true )
         ) );
         update_option( 'codela_active_modules', $active );
-        return true;
+        return empty( array_intersect( $remove, $this->active_slugs() ) );
     }
 
     /**
      * Set the full active modules list (replaces existing).
      */
-    public function set_active( array $slugs ): void {
+    public function set_active( array $slugs ): bool {
         $slugs = array_values( array_unique( array_map( 'sanitize_key', $slugs ) ) );
         update_option( 'codela_active_modules', $slugs );
+        return $this->active_slugs() === $slugs;
     }
 
     /**

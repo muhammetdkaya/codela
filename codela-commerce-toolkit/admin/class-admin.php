@@ -438,6 +438,9 @@ class Admin {
         $registry = \Codela\Core\ModuleRegistry::instance();
 
         // WooCommerce dependency check
+        if ( ! $registry->get( $slug ) ) {
+            wp_send_json_error( [ 'message' => __( 'This module is unavailable or still in development.', 'codela-commerce-toolkit' ) ] );
+        }
         if ( $active ) {
             $mod = $registry->get( $slug );
             if ( $mod && ! empty( $mod['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) {
@@ -450,12 +453,18 @@ class Admin {
         }
 
         if ( $active && function_exists( 'codela_enable_module' ) ) codela_enable_module( $slug );
-        if ( $active ) $registry->activate( $slug ); else $registry->deactivate( $slug );
+        $saved = $active ? $registry->activate( $slug ) : $registry->deactivate( $slug );
+        if ( ! $saved || $registry->is_active( $slug ) !== $active ) {
+            wp_send_json_error( [ 'message' => __( 'Action failed', 'codela-commerce-toolkit' ) ] );
+        }
         if ( ! $active && function_exists( 'codela_get_active_modules' ) && empty( codela_get_active_modules() ) ) {
             $this->clear_onboarding_snooze();
         }
 
-        wp_send_json_success( [ 'active' => $active ] );
+        wp_send_json_success( [
+            'active'       => $registry->is_active( $slug ),
+            'active_slugs' => array_values( array_filter( $registry->active_slugs(), [ $registry, 'is_active' ] ) ),
+        ] );
     }
 
     public function ajax_bulk_toggle_modules() {
@@ -471,7 +480,9 @@ class Admin {
         $registry = \Codela\Core\ModuleRegistry::instance();
 
         if ( 'disable_all' === $mode ) {
-            $registry->set_active( [] );
+            if ( ! $registry->set_active( [] ) ) {
+                wp_send_json_error( [ 'message' => __( 'Action failed', 'codela-commerce-toolkit' ) ] );
+            }
             $this->clear_onboarding_snooze();
             if ( function_exists( 'codela_bump_brain_cache_version' ) ) {
                 codela_bump_brain_cache_version();
@@ -520,7 +531,9 @@ class Admin {
         }
 
         $eligible = array_values( array_unique( $eligible ) );
-        $registry->set_active( $eligible );
+        if ( ! $registry->set_active( $eligible ) ) {
+            wp_send_json_error( [ 'message' => __( 'Action failed', 'codela-commerce-toolkit' ) ] );
+        }
         if ( function_exists( 'codela_bump_brain_cache_version' ) ) {
             codela_bump_brain_cache_version();
         }

@@ -97,7 +97,8 @@
         });
 
         // Popup item click → proxy to real sidebar item → close
-        $body.find('.cdl-settings-sidebar-item').off('click.cdlSbPopup').on('click.cdlSbPopup', function(e) {
+        $body.find('a.cdl-settings-sidebar-item, .cdl-settings-sidebar-item[data-filter], .cdl-sidebar-child-link').off('click.cdlSbPopup').on('click.cdlSbPopup', function(e) {
+            if ($(e.target).closest('label, input, button').length) return;
             e.preventDefault();
             var href       = $(this).attr('href') || '';
             var dataFilter = $(this).attr('data-filter') || '';
@@ -107,7 +108,7 @@
                 var $real = $sb.find('.cdl-settings-sidebar-item[data-filter="' + dataFilter + '"]');
                 if ($real.length) $real.trigger('click');
             } else if (href && href !== '#') {
-                var $real = $sb.find('a.cdl-settings-sidebar-item[href="' + href + '"]');
+                var $real = $sb.find('a.cdl-settings-sidebar-item, a.cdl-sidebar-child-link').filter(function() { return $(this).attr('href') === href; }).first();
                 if ($real.length) { $real.trigger('click'); }
                 else { window.location.href = href; }
             }
@@ -151,7 +152,8 @@
             openSidebarPopup($sb, $page);
         });
 
-        $page.off('click.cdlMobileSbItem').on('click.cdlMobileSbItem', '.cdl-settings-sidebar-item', function() {
+        $page.off('click.cdlMobileSbItem').on('click.cdlMobileSbItem', '.cdl-settings-sidebar-item', function(e) {
+            if ($(e.target).closest('label, input, button').length) return;
             $(this).closest('.cdl-settings-sidebar').removeClass('is-sidebar-open');
             closeSidebarPopup();
         });

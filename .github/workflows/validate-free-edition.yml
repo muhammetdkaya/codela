@@ -6,6 +6,7 @@ on:
       - 'codela-commerce-toolkit/**'
       - 'tools/check-free-edition.py'
       - 'tools/test-free-edition.php'
+      - 'tools/test-module-toggles.cjs'
       - '.github/workflows/validate-free-edition.yml'
   workflow_dispatch:
 
@@ -23,8 +24,11 @@ jobs:
         run: find codela-commerce-toolkit -type f -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
       - name: Verify free edition behavior
         run: php tools/test-free-edition.php
+      - name: Verify module toggle state machine
+        run: node tools/test-module-toggles.cjs
       - name: Check changed JavaScript surfaces
         run: |
           node --check codela-commerce-toolkit/admin/assets/admin.js
+          node --check codela-commerce-toolkit/admin/assets/mobile/mobile.js
           node --check codela-commerce-toolkit/modules/webhooks/assets/CdlFlowReactAdapter.js
           node --check codela-commerce-toolkit/modules/webhooks/assets/CdlFlowReactApp.js

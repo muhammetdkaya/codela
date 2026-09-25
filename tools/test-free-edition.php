@@ -10,7 +10,11 @@ function wp_check_invalid_utf8($s, $strip = false) { return $s; }
 function wp_generate_uuid4() { return 'fixture-uuid'; }
 function esc_html__($s, $domain = '') { return $s; }
 function get_option($key, $default = false) { return $GLOBALS['options'][$key] ?? $default; }
-function update_option($key, $value) { $GLOBALS['options'][$key] = $value; return true; }
+function update_option($key, $value) {
+    if (!empty($GLOBALS['reject_option_writes'])) return false;
+    $GLOBALS['options'][$key] = $value;
+    return true;
+}
 function codela_is_module_disabled($slug) { return $slug === 'broken'; }
 function check($condition, $message) { if (!$condition) throw new RuntimeException($message); }
 
@@ -83,4 +87,52 @@ check(!$registry->is_active('broken'), 'Failsafe-disabled modules must remain in
 $registry->deactivate('parent');
 check($registry->active_slugs() === ['broken'], 'Disabling a group must disable its children.');
 check($GLOBALS['options']['codela_settings']['uninstall_data'] === 1, 'Uninstall preferences must be preserved.');
+
+// A failed DB write must not be reported as a successful module toggle.
+$GLOBALS['options']['codela_active_modules'] = ['parent', 'child'];
+$GLOBALS['reject_option_writes'] = true;
+check(!$registry->set_active([]), 'A failed bulk write must report failure.');
+check(!$registry->deactivate('parent'), 'A failed group deactivation must report failure.');
+check(!$registry->activate('business'), 'A failed activation must report failure.');
+check($registry->activate('parent'), 'An already active module is a successful no-op.');
+check($registry->deactivate('business'), 'An already inactive module is a successful no-op.');
+$GLOBALS['options']['codela_active_modules'] = ['child'];
+check(!$registry->deactivate('parent'), 'Failure to deactivate a child must not be hidden by an inactive parent.');
+$GLOBALS['reject_option_writes'] = false;
+check($registry->deactivate('parent') && $registry->active_slugs() === [], 'Retry must persist both parent and child deactivation.');
+check(!$registry->activate('missing'), 'Unknown modules cannot be activated.');
+
+// Exercise the actual AJAX endpoint with WordPress transport/auth stubs.
+function __($s, $domain = '') { return $s; }
+function wp_unslash($s) { return $s; }
+function wp_verify_nonce($nonce, $action) { return $nonce === 'valid'; }
+function current_user_can($capability) { return $GLOBALS['can_manage'] ?? true; }
+class ModuleJsonResponse extends RuntimeException {
+    public $success;
+    public $data;
+    public function __construct($success, $data) { $this->success = $success; $this->data = $data; }
+}
+function wp_send_json_success($data) { throw new ModuleJsonResponse(true, $data); }
+function wp_send_json_error($data) { throw new ModuleJsonResponse(false, $data); }
+require $root . 'admin/class-admin.php';
+function toggle_request($slug, $active, $nonce = 'valid') {
+    $_POST = ['slug' => $slug, 'active' => $active ? '1' : '0', 'nonce' => $nonce];
+    try { (new Codela\Admin\Admin())->ajax_toggle_module(); }
+    catch (ModuleJsonResponse $response) { return $response; }
+    throw new RuntimeException('AJAX endpoint must return JSON.');
+}
+check(!toggle_request('parent', true, 'invalid')->success, 'Invalid nonce must not save.');
+$GLOBALS['can_manage'] = false;
+check(!toggle_request('parent', true)->success, 'Unauthorized toggles must not save.');
+$GLOBALS['can_manage'] = true;
+check(!toggle_request('missing', false)->success, 'Unknown deactivation must not report success.');
+check(!toggle_request('development', true)->success, 'Development modules cannot be enabled via AJAX.');
+$result = toggle_request('parent', true);
+check($result->success && $result->data['active'] && $result->data['active_slugs'] === ['parent'], 'Response must describe the saved group state without enabling children.');
+check(toggle_request('child', true)->success, 'Child activation must save.');
+$result = toggle_request('parent', false);
+check($result->success && !$result->data['active'] && $result->data['active_slugs'] === [], 'Response must include cascading child deactivation.');
+$GLOBALS['reject_option_writes'] = true;
+check(!toggle_request('child', true)->success, 'AJAX must reject a failed DB write.');
+$GLOBALS['reject_option_writes'] = false;
 echo "Free edition regression checks passed.\n";

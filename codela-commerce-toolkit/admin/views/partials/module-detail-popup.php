@@ -110,7 +110,7 @@ $popup_i18n = [
 
         if (data.is_group && data.children && data.children.length) {
             $.each(data.children, function(index, c) {
-                var cfg    = (c.active && c.page) ? '<a href="' + popupI18n.settingsBase + c.slug + '" class="cdl-mdp-child-config" data-codela-stop-click>' + popupI18n.config + ' →</a>' : '';
+                var cfg    = c.page ? '<a href="' + popupI18n.settingsBase + c.slug + '" class="cdl-mdp-child-config"' + (c.active ? '' : ' style="display:none"') + ' data-codela-stop-click>' + popupI18n.config + ' →</a>' : '';
                 var toggle = (!c.disabled) ? '<label class="codela-switch" style="transform:scale(.78);transform-origin:right center;" data-codela-stop-click><input class="codela-module-toggle" type="checkbox" data-slug="' + c.slug + '"' + (c.active ? ' checked' : '') + '><span class="codela-slider"></span></label>' : '';
                 var rowClass = 'cdl-mdp-child-row';
                 $childList.append('<div class="' + rowClass + '"><span class="cdl-mdp-child-name">' + c.title + '</span>' + cfg + toggle + '</div>');

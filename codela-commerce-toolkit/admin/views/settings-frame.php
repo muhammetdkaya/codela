@@ -300,9 +300,10 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                                         $child_active  = $child_settings_only || codela_is_module_active( $child_slug );
                                         $region_locked = ! empty( $child_mod['region_locked'] );
                                     ?>
-                                    <a href="<?php echo esc_url( _wpc_settings_tab_url( $child_slug ) ); ?>"
-                                       class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $current_tab === $child_slug ? 'is-active' : '' ); ?> <?php echo esc_attr( ( $child_active || $region_locked ) ? 'cdl-child-active-module' : '' ); ?>">
+                                    <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $current_tab === $child_slug ? 'is-active' : '' ); ?> <?php echo esc_attr( ( $child_active || $region_locked ) ? 'cdl-child-active-module' : '' ); ?>">
+                                        <a class="cdl-sidebar-child-link" href="<?php echo esc_url( _wpc_settings_tab_url( $child_slug ) ); ?>">
                                         <span class="cdl-settings-sidebar-text"><?php echo esc_html( $child_title ); ?></span>
+                                        </a>
                                         <?php 
                                         $is_region_on = true;
                                         if ( $region_locked ) :
@@ -319,8 +320,9 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                                             </span>
                                         <?php endif; ?>
                                         <?php if ( ! $child_settings_only ) : ?>
-                                            <label class="cdl-submodule-toggle <?php echo esc_attr( ! $is_region_on ? 'is-disabled' : '' ); ?>" title="<?php echo esc_attr( $child_title ); ?>" data-codela-stop-click data-codela-blur-parent-link>
+                                            <label class="cdl-submodule-toggle <?php echo esc_attr( ! $is_region_on ? 'is-disabled' : '' ); ?>" title="<?php echo esc_attr( $child_title ); ?>" data-codela-stop-click>
                                                 <input type="checkbox" class="codela-module-toggle"
+                                                       aria-label="<?php echo esc_attr( $child_title ); ?>"
                                                        data-slug="<?php echo esc_attr( $child_slug ); ?>"
                                                        <?php checked( $child_active && $is_region_on ); ?>
                                                        <?php disabled( ! $is_region_on ); ?>>
@@ -328,7 +330,7 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                                                 <span class="cdl-submodule-thumb"></span>
                                             </label>
                                         <?php endif; ?>
-                                    </a>
+                                    </div>
                                     <?php endforeach; ?>
                                 </div>
                             </div>

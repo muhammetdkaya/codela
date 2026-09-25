@@ -668,69 +668,140 @@
   });
 
   /* MODULE TOGGLE */
+  // The active list is a single option: do not allow overlapping writes or
+  // navigation while a write is awaiting confirmation from WordPress.
+  var codelaModulePending = false;
+  var codelaModuleControls = [];
+  var codelaModuleAfterSave = null;
+
+  function codelaModuleSavingMessage(){
+    return adminI18n.saving || 'Saving...';
+  }
+
+  function codelaSetModulePending(pending, $source){
+    codelaModulePending = pending;
+    if(pending){
+      codelaModuleControls = [];
+      $('.codela-module-toggle, .cdl-submodule-enable-btn, .js-codela-bulk-modules').each(function(){
+        codelaModuleControls.push({ element: this, disabled: this.disabled, checked: this.checked });
+        this.disabled = true;
+      });
+      $source.closest('label').addClass('cdl-module-saving').attr('aria-busy', 'true');
+      $('<div class="cdl-module-save-status" role="status" aria-live="polite"></div>')
+        .text(codelaModuleSavingMessage()).appendTo('body');
+    }else{
+      codelaModuleControls.forEach(function(control){ control.element.disabled = control.disabled; });
+      codelaModuleControls = [];
+      $('.cdl-module-saving').removeClass('cdl-module-saving').removeAttr('aria-busy');
+      $('.cdl-module-save-status').remove();
+      var afterSave = codelaModuleAfterSave;
+      codelaModuleAfterSave = null;
+      if(afterSave) afterSave();
+    }
+  }
+
+  // Capture before SPA handlers (which run below the document) and before
+  // native form/link navigation. Refresh/closing the tab uses beforeunload.
+  document.addEventListener('click', function(e){
+    if(!codelaModulePending || !$(e.target).closest('a[href], .codela-module-card, .cdl-submodule-enable-btn, .js-codela-bulk-modules, .cdl-sidebar-toggle').length) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    toast(codelaModuleSavingMessage());
+  }, true);
+  document.addEventListener('submit', function(e){
+    if(!codelaModulePending) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    toast(codelaModuleSavingMessage());
+  }, true);
+  window.addEventListener('beforeunload', function(e){
+    if(!codelaModulePending) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+
+  function codelaSyncModuleStates(activeSlugs){
+    $('.codela-module-card').each(function(){
+      var $card = $(this), info = codelaGetModuleInfo($card);
+      (info.children || []).forEach(function(child){ child.active = activeSlugs.indexOf(child.slug) !== -1; });
+      codelaSetModuleInfo($card, info);
+      codelaSyncModuleCardState(String($card.data('slug') || ''), activeSlugs.indexOf(String($card.data('slug') || '')) !== -1, $card);
+    });
+    $('.codela-module-toggle').each(function(){
+      var $toggle = $(this), slug = String($toggle.data('slug') || '');
+      var active = activeSlugs.indexOf(slug) !== -1;
+      $toggle.prop('checked', active && !$toggle.closest('.is-disabled').length);
+      $toggle.closest('.cdl-sidebar-child').toggleClass('cdl-child-active-module', active);
+      $toggle.closest('.cdl-mdp-child-row').find('.cdl-mdp-child-config').toggle(active);
+    });
+    $('#cdl-submodule-settings-wrap').each(function(){
+      var $wrap = $(this), slug = String($wrap.data('slug') || '');
+      var active = activeSlugs.indexOf(slug) !== -1;
+      $wrap.toggleClass('cdl-submodule-is-off', !active);
+      if(active){
+        $wrap.find('.cdl-submodule-inactive-banner').remove();
+      }else if(!$wrap.find('.cdl-submodule-inactive-banner').length){
+        var $banner = $('<div class="cdl-submodule-inactive-banner"></div>');
+        $('<strong></strong>').text(adminI18n.moduleDisabled || 'Module disabled').appendTo($banner);
+        $banner.append(document.createTextNode(' — ' + (adminI18n.enableFromSidebar || 'Use the sidebar toggle to enable this module.')));
+        $('<button type="button" class="cdl-btn-enable cdl-submodule-enable-btn"></button>')
+          .attr('data-slug', slug).text(adminI18n.enable || 'Enable').appendTo($banner);
+        $wrap.prepend($banner);
+      }
+    });
+  }
+
   $(document).on('change', '.codela-module-toggle', function(){
     var $cb    = $(this);
     var slug   = $cb.data('slug');
     var active = $cb.is(':checked') ? 1 : 0;
 
-    if(!slug || typeof codelaAdmin === 'undefined') return;
-    $cb.prop('disabled', true);
+    if(codelaModulePending){
+      codelaModuleControls.forEach(function(control){
+        if(control.element === $cb[0]) $cb.prop('checked', control.checked);
+      });
+      return;
+    }
+    // Keep the confirmed state visible until the server has saved the change.
+    $cb.prop('checked', !active);
+    if(!slug || typeof codelaAdmin === 'undefined' || $cb.prop('disabled')) return;
+    codelaSetModulePending(true, $cb);
 
-    $.post(codelaAdmin.ajaxUrl, {
+    $.ajax({ url: codelaAdmin.ajaxUrl, method: 'POST', timeout: 60000, data: {
       action: 'codela_toggle_module',
       nonce:  codelaAdmin.nonce,
       slug:   slug,
       active: String(active)
-    })
+    } })
     .done(function(res){
       if(!res || !res.success){
-        $cb.prop('checked', !$cb.is(':checked'));
         toast((res && res.data && res.data.message) || adminI18n.actionFailed || 'Action failed', true);
       } else {
-        var nextActive = (res.data && typeof res.data.active !== 'undefined') ? !!res.data.active : !!active;
-        codelaSyncModuleCardState(slug, nextActive, $cb);
-        var $sidebarChild = $('.cdl-sidebar-child .codela-module-toggle[data-slug="' + slug + '"]').closest('.cdl-sidebar-child');
-        if($sidebarChild.length){
-          if(nextActive){ $sidebarChild.addClass('cdl-child-active-module'); }
-          else       { $sidebarChild.removeClass('cdl-child-active-module'); }
-        }
-        var $wrap = $('#cdl-submodule-settings-wrap[data-slug="' + slug + '"]');
-        if($wrap.length){
-          if(nextActive){
-            $wrap.removeClass('cdl-submodule-is-off');
-            $wrap.find('.cdl-submodule-inactive-banner').remove();
-          } else {
-            $wrap.addClass('cdl-submodule-is-off');
-            if(!$wrap.find('.cdl-submodule-inactive-banner').length){
-              var disabledLabel  = adminI18n.moduleDisabled  || 'Module disabled';
-              var sidebarLabel   = adminI18n.enableFromSidebar || 'Use the sidebar toggle to enable this module.';
-              var enableLabel    = adminI18n.enable           || 'Enable';
-              $wrap.prepend('<div class="cdl-submodule-inactive-banner">' +
-                '<strong>' + disabledLabel + '</strong>&nbsp;&mdash; ' + sidebarLabel +
-                '<button class="cdl-btn-enable cdl-submodule-enable-btn" data-slug="' + slug + '">' + enableLabel + '</button>' +
-              '</div>');
-            }
-          }
+        if(res.data && Array.isArray(res.data.active_slugs)){
+          codelaSyncModuleStates(res.data.active_slugs);
+          toast(adminI18n.savedDone || 'Saved');
+        }else{
+          toast(adminI18n.actionFailed || 'Action failed', true);
         }
       }
     })
     .fail(function(){
-      $cb.prop('checked', !$cb.is(':checked'));
       toast(adminI18n.connectionError || 'Connection error', true);
     })
-    .always(function(){ $cb.prop('disabled', false); });
+    .always(function(){ codelaSetModulePending(false); });
   });
 
   $(document).on('click', '.cdl-submodule-enable-btn', function(e){
     e.preventDefault();
+    if(codelaModulePending) return;
     var slug = $(this).data('slug');
-    var $sidebarToggle = $('.cdl-sidebar-child .codela-module-toggle[data-slug="' + slug + '"]');
+    var $sidebarToggle = $('.cdl-sidebar-child .codela-module-toggle[data-slug="' + slug + '"]:not(:disabled)').first();
     if($sidebarToggle.length){ $sidebarToggle.prop('checked', true).trigger('change'); }
   });
 
   $(document).on('click', '.js-codela-bulk-modules', function(e){
     e.preventDefault();
-    if(typeof codelaAdmin === 'undefined') return;
+    if(typeof codelaAdmin === 'undefined' || codelaModulePending) return;
 
     var $btn = $(this);
     var mode = String($btn.data('bulk-mode') || '');
@@ -740,29 +811,28 @@
 
     if(confirmText && !window.confirm(confirmText)) return;
 
-    var $panel = $btn.closest('.cdl-module-bulk-panel');
-    $panel.find('button').prop('disabled', true);
+    codelaSetModulePending(true, $btn);
     $btn.addClass('is-loading');
 
-    $.post(codelaAdmin.ajaxUrl, {
+    $.ajax({ url: codelaAdmin.ajaxUrl, method: 'POST', timeout: 60000, data: {
       action: 'codela_bulk_toggle_modules',
       nonce:  codelaAdmin.nonce,
       mode:   mode
-    })
+    } })
     .done(function(res){
       if(!res || !res.success){
         toast((res && res.data && res.data.message) || adminI18n.actionFailed || 'Action failed', true);
         return;
       }
 
-      window.location.reload();
+      codelaModuleAfterSave = function(){ window.location.reload(); };
     })
     .fail(function(){
       toast(adminI18n.connectionError || 'Connection error', true);
     })
     .always(function(){
-      $panel.find('button').prop('disabled', false);
       $btn.removeClass('is-loading');
+      codelaSetModulePending(false);
     });
   });
 
@@ -1977,12 +2047,12 @@ jQuery(function($){
       var $sidebar = $page.find('.cdl-settings-sidebar');
       $sidebar.find('.cdl-settings-sidebar-item').removeClass('is-active');
       $sidebar.find('.cdl-settings-sidebar-group-parent').removeClass('is-child-active is-open');
-      $sidebar.find('a.cdl-settings-sidebar-item').each(function(){
+      $sidebar.find('a.cdl-settings-sidebar-item, a.cdl-sidebar-child-link').each(function(){
         var href = $(this).attr('href') || '';
         var m = href.match(/[?&]tab=([^&#]*)/);
         var linkTab = m ? m[1] : '';
         if (linkTab === tab) {
-          $(this).addClass('is-active');
+          $(this).closest('.cdl-settings-sidebar-item').addClass('is-active');
           var $gp = $(this).closest('.cdl-settings-sidebar-group-parent');
           if ($gp.length) $gp.addClass('is-child-active is-open');
           var newLabel = $(this).find('.cdl-settings-sidebar-text').text();
@@ -1995,6 +2065,10 @@ jQuery(function($){
     }
 
     function loadView(view, tab, pushHistory, extraParams) {
+      if(codelaModulePending){
+        codelaModuleAfterSave = function(){ loadView(view, tab, pushHistory, extraParams); };
+        return;
+      }
       var requestSeq = ++navSeq;
       if (currentNavRequest && currentNavRequest.readyState !== 4) {
         currentNavRequest.abort();
@@ -2143,6 +2217,10 @@ jQuery(function($){
     }
 
     function navigateToUrl(href, pushHistory) {
+      if(codelaModulePending){
+        toast(codelaModuleSavingMessage());
+        return;
+      }
       href = String(href || '');
       if (!href) return;
       if (!isCodelaLink(href) || isCanvasHeavyLink(href)) {
@@ -2215,6 +2293,8 @@ jQuery(function($){
     });
 
     $page.on('click', 'a[href]', function(e){
+      // A label's default action must reach its checkbox, not the SPA router.
+      if ($(e.target).closest('label, input, button').length) return;
       if ($(this).hasClass('codela-primary-nav__link')) return;
       // Record panel filter tabs, trash link and pagination are handled by the
       // partial record updater (no skeleton flash). Let those clicks fall
