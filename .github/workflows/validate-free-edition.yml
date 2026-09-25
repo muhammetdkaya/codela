@@ -7,6 +7,8 @@ on:
       - 'tools/check-free-edition.py'
       - 'tools/test-free-edition.php'
       - 'tools/test-module-toggles.cjs'
+      - 'tools/test-master-switch-loader.php'
+      - 'tools/fixtures/master-switch/**'
       - '.github/workflows/validate-free-edition.yml'
   workflow_dispatch:
 
@@ -26,6 +28,10 @@ jobs:
         run: php tools/test-free-edition.php
       - name: Verify module toggle state machine
         run: node tools/test-module-toggles.cjs
+      - name: Verify master-switch runtime isolation
+        run: |
+          php tools/test-master-switch-loader.php off
+          php tools/test-master-switch-loader.php on
       - name: Check changed JavaScript surfaces
         run: |
           node --check codela-commerce-toolkit/admin/assets/admin.js

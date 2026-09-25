@@ -162,11 +162,15 @@ class Codela {
             if ( function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $parent_slug ) ) { continue; }
 
             $parent_config = $registry[ $parent_slug ] ?? null;
-            if ( ! codela_is_module_active( $parent_slug ) ) { continue; }
+            $parent_active = codela_is_module_active( $parent_slug );
+            // Settings-only children may need static defaults while paused.
+            // Load the definitions for admin configuration, but never init hooks.
+            if ( ! $parent_active && empty( $config['settings_only'] ) ) { continue; }
             if ( ! $parent_config || empty( $parent_config['class'] ) ) { continue; }
 
             $parent_class = $parent_config['class'];
             if ( class_exists( $parent_class, false ) ) {
+                if ( ! $parent_active ) { continue; }
                 // SÄ±nÄ±f yÃ¼klÃ¼ ama instantiate edilmemiÅŸ â€” nesne oluÅŸtur
                 $parent_obj = new $parent_class( $this->loader );
                 $parent_obj->init();
@@ -182,7 +186,7 @@ class Codela {
             if ( function_exists( 'codela_failsafe_can_load_file' ) && ! codela_failsafe_can_load_file( $parent_slug, $parent_file ) ) { continue; }
 
             if ( ! codela_guarded_require_module( $parent_slug, $parent_file ) ) { continue; }
-            if ( class_exists( $parent_class ) ) {
+            if ( $parent_active && class_exists( $parent_class ) ) {
                 $parent_obj = new $parent_class( $this->loader );
                 $parent_obj->init();
                 $this->modules[ $parent_slug ] = $parent_obj;
