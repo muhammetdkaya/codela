@@ -20,3 +20,17 @@ The initial import workflow is at `.github/workflows/import-plugin.yml` and avoi
 
 Do not commit credentials, access tokens, private keys, personal data, or production configuration files. Keep this repository private.
 
+
+## Command-driven WordPress.org releases
+
+Normal source pushes do not publish. When the owner explicitly says "Codela canlıya al" or
+"Codela güncellemesini yayınla", create or update `.releases/wordpress-org.json` on main
+with `confirm: "PUBLISH"`, the plugin version, the full tested `source_sha`, and a unique
+`request_id`. Never change this file during routine development. That dedicated push
+starts the existing SVN publishing workflow. The workflow validates the request, checks
+that plugin files still match the pinned source, and publishes exactly that source.
+The original manual Run workflow remains available.
+
+Both `WPORG_USERNAME` and `WPORG_SVN_PASSWORD` must be configured as GitHub Actions
+repository secrets. Do not put credentials in the request file. A missing secret stops
+the workflow before SVN access. Existing WordPress.org release tags are never overwritten.

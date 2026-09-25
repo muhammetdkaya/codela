@@ -1,6 +1,9 @@
 name: Publish Codela to WordPress.org
 
 on:
+  push:
+    branches: [main]
+    paths: ['.releases/wordpress-org.json']
   workflow_dispatch:
     inputs:
       version:
@@ -22,27 +25,36 @@ concurrency:
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
-      RELEASE_VERSION: ${{ inputs.version }}
-      RELEASE_CONFIRM: ${{ inputs.confirm }}
       PLUGIN_SLUG: codela-commerce-toolkit
       SVN_URL: https://plugins.svn.wordpress.org/codela-commerce-toolkit/
       WPORG_USERNAME: ${{ secrets.WPORG_USERNAME }}
       WPORG_SVN_PASSWORD: ${{ secrets.WPORG_SVN_PASSWORD }}
 
     steps:
-      - name: Check out GitHub source
+      - name: Check out release request
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Require explicit publish confirmation
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ "${RELEASE_CONFIRM}" != "PUBLISH" ]; then
-            echo "Publish cancelled: confirmation must be exactly PUBLISH."
-            exit 1
-          fi
+      - name: Resolve explicit release request
+        id: request
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
+          MANUAL_CONFIRM: ${{ inputs.confirm }}
+        run: python3 tools/prepare-wporg-release.py
+
+      - name: Check out approved source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.request.outputs.source_sha }}
+
+      - name: Set release version
+        env:
+          REQUEST_VERSION: ${{ steps.request.outputs.version }}
+        run: echo "RELEASE_VERSION=$REQUEST_VERSION" >> "$GITHUB_ENV"
 
       - name: Validate release source
         shell: bash
