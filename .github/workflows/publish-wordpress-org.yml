@@ -109,7 +109,7 @@ jobs:
 
           svn checkout             --depth immediates             --non-interactive             --no-auth-cache             --username "$WPORG_USERNAME"             --password "$WPORG_SVN_PASSWORD"             "$SVN_URL"             "$RUNNER_TEMP/wporg-svn"
 
-          svn update             --non-interactive             --no-auth-cache             --username "$WPORG_USERNAME"             --password "$WPORG_SVN_PASSWORD"             "$RUNNER_TEMP/wporg-svn/trunk"
+          svn update             --set-depth infinity             --non-interactive             --no-auth-cache             --username "$WPORG_USERNAME"             --password "$WPORG_SVN_PASSWORD"             "$RUNNER_TEMP/wporg-svn/trunk"
 
           svn update             --depth immediates             --non-interactive             --no-auth-cache             --username "$WPORG_USERNAME"             --password "$WPORG_SVN_PASSWORD"             "$RUNNER_TEMP/wporg-svn/tags"
 
@@ -122,7 +122,7 @@ jobs:
           PLUGIN_DIR="$GITHUB_WORKSPACE/codela-commerce-toolkit"
           SVN_DIR="$RUNNER_TEMP/wporg-svn"
 
-          if svn info             --non-interactive             --no-auth-cache             --username "$WPORG_USERNAME"             --password "$WPORG_SVN_PASSWORD"             "$SVN_URL/tags/$VERSION" >/dev/null 2>&1; then
+          if svn info             --non-interactive             --no-auth-cache             --username "$WPORG_USERNAME"             --password "$WPORG_SVN_PASSWORD"             "${SVN_URL%/}/tags/$VERSION" >/dev/null 2>&1; then
             echo "WordPress.org tag $VERSION already exists. Refusing to overwrite it."
             exit 1
           fi
