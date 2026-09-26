@@ -108,9 +108,7 @@
                 var $real = $sb.find('.cdl-settings-sidebar-item[data-filter="' + dataFilter + '"]');
                 if ($real.length) $real.trigger('click');
             } else if (href && href !== '#') {
-                var $real = $sb.find('a.cdl-settings-sidebar-item, a.cdl-sidebar-child-link').filter(function() { return $(this).attr('href') === href; }).first();
-                if ($real.length) { $real.trigger('click'); }
-                else { window.location.href = href; }
+                window.location.href = href;
             }
         });
 

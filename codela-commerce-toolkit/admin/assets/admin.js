@@ -2127,9 +2127,9 @@ jQuery(function($){
       $(document).trigger('codela:tab-change');
     }
 
-    function loadView(view, tab, pushHistory, extraParams) {
+    function loadView(view, tab, pushHistory, extraParams, fallbackUrl) {
       if(codelaModulePending){
-        codelaModuleAfterSave = function(){ loadView(view, tab, pushHistory, extraParams); };
+        codelaModuleAfterSave = function(){ loadView(view, tab, pushHistory, extraParams, fallbackUrl); };
         return;
       }
       var requestSeq = ++navSeq;
@@ -2139,6 +2139,13 @@ jQuery(function($){
       }
       var current = parseUrl(window.location.href);
       var sameView = (current.view === view);
+      function openRequestedPage() {
+        var target = fallbackUrl || codelaAdmin.adminBaseUrl + '&' + $.param(
+          $.extend({}, extraParams || {}, { view: view, tab: tab })
+        );
+        if (target === window.location.href) window.location.reload();
+        else window.location.assign(target);
+      }
 
       // Two-part anti-flicker strategy so the skeleton never just "blinks":
       //  - SKELETON_DELAY: don't show the skeleton unless the fetch takes longer
@@ -2169,21 +2176,21 @@ jQuery(function($){
       .done(function(res){
         if (requestSeq !== navSeq) return;
         if (!res || !res.success || !res.data || !res.data.html) {
-          window.location.reload(); return;
+          openRequestedPage(); return;
         }
 
         var parser = new DOMParser();
         var doc = parser.parseFromString(res.data.html, 'text/html');
         var newWrap = doc.querySelector('.codela-wrap');
 
-        if (!newWrap) { window.location.reload(); return; }
+        if (!newWrap) { openRequestedPage(); return; }
 
         function applyResult() {
           if (requestSeq !== navSeq) return;
           // A navigation started before the save may contain stale switches.
           // Fetch again after saving instead of replacing the confirmed state.
           if(codelaModulePending || moduleRevision !== codelaModuleRevision){
-            loadView(view, tab, pushHistory, extraParams);
+            loadView(view, tab, pushHistory, extraParams, fallbackUrl);
             return;
           }
           try {
@@ -2244,7 +2251,7 @@ jQuery(function($){
           } catch(e) {
             console.warn('Codela navigation:', e);
             resetContentTransition();
-            window.location.reload();
+            openRequestedPage();
           }
         }
 
@@ -2259,7 +2266,7 @@ jQuery(function($){
       })
       .fail(function(xhr, statusText){
         if (requestSeq !== navSeq || statusText === 'abort') return;
-        window.location.reload();
+        openRequestedPage();
       })
       .always(function(){
         if (requestSeq !== navSeq) return;
@@ -2307,7 +2314,7 @@ jQuery(function($){
 
       updatePrimaryNavActive(parsed.view);
       if (parsed.tab) { updateSidebarActive(parsed.tab); }
-      loadView(parsed.view, parsed.tab, pushHistory !== false, parsed.params);
+      loadView(parsed.view, parsed.tab, pushHistory !== false, parsed.params, href);
     }
 
     window.codelaNavigateToUrl = navigateToUrl;
@@ -2354,18 +2361,12 @@ jQuery(function($){
       }
     }
 
-    $page.on('click', '.codela-primary-nav__link', function(e){
-      var href = $(this).attr('href') || '';
-      if (!isCodelaLink(href)) return;
-      if (isCanvasHeavyLink(href)) return;
-      e.preventDefault();
-      navigateToUrl(href, true);
-    });
-
     $page.on('click', 'a[href]', function(e){
       // A label's default action must reach its checkbox, not the SPA router.
       if ($(e.target).closest('label, input, button').length) return;
-      if ($(this).hasClass('codela-primary-nav__link')) return;
+      // Primary navigation and settings sidebar must remain functional even
+      // when admin-ajax.php cannot render a view (or JavaScript is disabled).
+      if ($(this).is('.codela-primary-nav__link, a.cdl-settings-sidebar-item, a.cdl-sidebar-child-link')) return;
       // Record panel filter tabs, trash link and pagination are handled by the
       // partial record updater (no skeleton flash). Let those clicks fall
       // through to that document-level handler instead of full SPA nav.
