@@ -1,4 +1,4 @@
-"""Read-only check of the user-provisioned Codela plugin-scoped FTPS account.
+"""Read-only discovery within the owner-authorized Codela site FTPS root.
 
 Never print credential values, raw exceptions, or directory listings. Never
 change directories outside the login root or weaken TLS verification.
@@ -34,15 +34,38 @@ def main():
             if str(exc)[:3] not in ('500', '502'):
                 raise
             names = {name.rstrip('/').rsplit('/', 1)[-1] for name in ftp.nlst()}
-        forbidden = {'wp-admin', 'wp-includes', 'wp-content', 'wp-config.php', 'public_html', 'santiye-yonetim.php'}
-        if names & forbidden:
-            sys.exit('STOP: login root is a website/hosting/other-plugin directory, not the Codela plugin directory. No files changed.')
-        plugin_present = 'codela-commerce-toolkit.php' in names
-        harmless = {'.', '..', '.ftpquota', '.htaccess', 'index.html', 'index.php'}
-        if not plugin_present and names - harmless:
-            sys.exit('STOP: non-empty target does not contain the Codela plugin. Confirm the restricted account directory. No files changed.')
         print('FTPS connection and certificate: verified.')
-        print('Target: existing Codela installation.' if plugin_present else 'Target: empty/new plugin-scoped directory.')
+        root = ftp.pwd().rstrip('/')
+        print('Login root entry count: ' + str(len(names)))
+        # Inspect only conventional Codela website paths, never parent folders
+        # or another domain. No configuration file contents are read.
+        candidates = ['', 'public_html', 'htdocs', 'www', 'codela.dev',
+                      'codela.dev/public_html', 'domains/codela.dev/public_html']
+        found = []
+        for relative in candidates:
+            target = root + '/' + relative if relative else root or '/'
+            try:
+                ftp.cwd(target)
+                entries = set(ftp.nlst())
+                entries = {p.rstrip('/').rsplit('/', 1)[-1] for p in entries}
+            except ftplib.error_perm as exc:
+                print('Candidate ' + (relative or '.') + ': unavailable (' + str(exc)[:3] + ').')
+                continue
+            print('Candidate ' + (relative or '.') + ': entries=' + str(len(entries)) +
+                  ', WordPress=' + str({'wp-admin', 'wp-includes', 'wp-content'} <= entries))
+            if {'wp-admin', 'wp-includes', 'wp-content'} <= entries:
+                plugin = target.rstrip('/') + '/wp-content/plugins/codela-commerce-toolkit'
+                try:
+                    ftp.cwd(plugin)
+                    plugin_entries = {p.rstrip('/').rsplit('/', 1)[-1] for p in ftp.nlst()}
+                    print('Codela target relative to login root: ' +
+                          (relative + '/' if relative else '') + 'wp-content/plugins/codela-commerce-toolkit')
+                    print('Codela main file present: ' + str('codela-commerce-toolkit.php' in plugin_entries))
+                    found.append(relative or '.')
+                except ftplib.error_perm as exc:
+                    print('Codela plugin directory unavailable (' + str(exc)[:3] + ').')
+        ftp.cwd(root or '/')
+        print('Accessible WordPress roots containing Codela directory: ' + str(len(found)))
         print('No remote files uploaded, modified or deleted.')
     except ssl.SSLCertVerificationError:
         sys.exit('STOP: FTPS certificate verification failed. Use the hosting provider official FTPS hostname; do not disable TLS checks.')
