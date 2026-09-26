@@ -23,20 +23,42 @@ if ( ! function_exists( 'codela_conversion_tools_option_key' ) ) {
 }
 
 if ( ! function_exists( 'codela_conversion_tools_langs' ) ) {
-    /** Allowed looks. Order = display order. */
+    /** There is a single look; kept for callers that still read the list. */
     function codela_conversion_tools_langs(): array {
-        return [ 'calm', 'campaign' ];
+        return [ 'calm' ];
+    }
+}
+
+if ( ! function_exists( 'codela_conversion_tools_corners' ) ) {
+    /** Manual corner choices: key => [ label, pill radius, panel radius ]. */
+    function codela_conversion_tools_corners(): array {
+        return [
+            'square' => [ 'label' => __( 'Square', 'codela-commerce-toolkit' ),  'radius' => '0',     'box' => '0' ],
+            'soft'   => [ 'label' => __( 'Slight', 'codela-commerce-toolkit' ),  'radius' => '6px',   'box' => '6px' ],
+            'round'  => [ 'label' => __( 'Rounded', 'codela-commerce-toolkit' ), 'radius' => '12px',  'box' => '12px' ],
+            'pill'   => [ 'label' => __( 'Pill', 'codela-commerce-toolkit' ),    'radius' => '999px', 'box' => '16px' ],
+        ];
+    }
+}
+
+if ( ! function_exists( 'codela_conversion_tools_fonts' ) ) {
+    /** Manual font choices: key => [ label, CSS font-family ]. */
+    function codela_conversion_tools_fonts(): array {
+        return [
+            'theme'  => [ 'label' => __( 'Theme font', 'codela-commerce-toolkit' ),  'family' => 'inherit' ],
+            'system' => [ 'label' => __( 'System font', 'codela-commerce-toolkit' ), 'family' => '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' ],
+        ];
     }
 }
 
 if ( ! function_exists( 'codela_conversion_tools_normalize_lang' ) ) {
     /**
-     * Map a stored/posted value onto the current looks. The four former design
-     * languages collapse into two: Editorial/Soft/Line → calm, Bold → campaign.
+     * Map a stored/posted value onto the single current look. Former design
+     * languages (Editorial/Soft/Line/Bold, Campaign) all resolve to calm.
      */
     function codela_conversion_tools_normalize_lang( $value ): string {
         $value  = sanitize_key( (string) $value );
-        $legacy = [ 'editorial' => 'calm', 'soft' => 'calm', 'line' => 'calm', 'bold' => 'campaign' ];
+        $legacy = [ 'editorial' => 'calm', 'soft' => 'calm', 'line' => 'calm', 'bold' => 'calm', 'campaign' => 'calm' ];
         if ( isset( $legacy[ $value ] ) ) {
             $value = $legacy[ $value ];
         }
@@ -76,6 +98,9 @@ if ( ! function_exists( 'codela_conversion_tools_defaults' ) ) {
     function codela_conversion_tools_defaults(): array {
         return [
             'design_language' => 'calm',
+            'fit'             => 'auto',
+            'corner'          => 'round',
+            'font'            => 'theme',
             'placement'       => [
                 'live-visitor'  => 'beforecart',
                 'urgency-badge' => 'beforecart',
@@ -109,8 +134,15 @@ if ( ! function_exists( 'codela_conversion_tools_settings' ) ) {
             }
         }
 
+        $fit    = in_array( $raw['fit'] ?? '', [ 'auto', 'manual' ], true ) ? $raw['fit'] : $defaults['fit'];
+        $corner = isset( codela_conversion_tools_corners()[ $raw['corner'] ?? '' ] ) ? $raw['corner'] : $defaults['corner'];
+        $font   = isset( codela_conversion_tools_fonts()[ $raw['font'] ?? '' ] ) ? $raw['font'] : $defaults['font'];
+
         return [
             'design_language' => $lang,
+            'fit'             => $fit,
+            'corner'          => $corner,
+            'font'            => $font,
             'placement'       => $placement,
         ];
     }

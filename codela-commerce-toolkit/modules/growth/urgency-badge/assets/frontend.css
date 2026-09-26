@@ -1,7 +1,7 @@
 /* Urgency Badge — structure only; skin comes from Conversion Tools tokens
    (see modules/growth/assets/conversion-tools.css). Fallbacks keep it usable
    if the shared token layer is missing. */
-#codela-urgency-badge { margin: 0 0 var(--cdl-ct-stack, 14px); font-family: inherit; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cdl-ct-gap, 8px); }
+#codela-urgency-badge { margin: 0 0 var(--cdl-ct-stack, 14px); font-family: var(--cdl-ct-font, inherit); display: flex; flex-wrap: wrap; align-items: center; gap: var(--cdl-ct-gap, 8px); }
 #codela-urgency-badge .cdl-ub-item {
   display: inline-flex; align-items: center; gap: 6px; line-height: 1.3;
   font-size: var(--cdl-ct-fs, 13px); font-weight: var(--cdl-ct-weight, 600);

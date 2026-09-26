@@ -2,13 +2,17 @@
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound, WordPress.Security.NonceVerification.Recommended -- Template file included within method scope; variables are not global.
 
 $ct        = codela_conversion_tools_settings();
-$lang      = (string) $ct['design_language'];
+$fit       = (string) $ct['fit'];
+$corner    = (string) $ct['corner'];
+$font      = (string) $ct['font'];
 $placement = (array) $ct['placement'];
 
-$lang_cards = [
-    'calm'     => [ 'title' => __( 'Calm', 'codela-commerce-toolkit' ),     'ref' => __( 'Everyday. Quiet, neutral, blends into your theme.', 'codela-commerce-toolkit' ) ],
-    'campaign' => [ 'title' => __( 'Campaign', 'codela-commerce-toolkit' ), 'ref' => __( 'Sale periods. Solid blocks that stand out.', 'codela-commerce-toolkit' ) ],
+$fit_cards = [
+    'auto'   => [ 'title' => __( 'Automatic', 'codela-commerce-toolkit' ), 'ref' => __( 'Font and corners follow your theme.', 'codela-commerce-toolkit' ) ],
+    'manual' => [ 'title' => __( 'Manual', 'codela-commerce-toolkit' ),    'ref' => __( 'Choose the corners and font yourself.', 'codela-commerce-toolkit' ) ],
 ];
+$corners = codela_conversion_tools_corners();
+$fonts   = codela_conversion_tools_fonts();
 
 $widget_labels = [
     'live-visitor'  => __( 'Live visitor', 'codela-commerce-toolkit' ),
@@ -28,14 +32,14 @@ $widgets = codela_conversion_tools_widgets();
 
     <div class="cdl-flex-col cdl-gap-4">
 
-        <!-- Card 1: Design language -->
+        <!-- Card 1: Theme fit -->
         <div class="codela-card">
             <div class="codela-card-head">
                 <div class="cdl-card-head-row">
                     <span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( 'zap' ) ); ?></span>
                     <div class="cdl-card-head-text">
-                        <h3><?php esc_html_e( 'Look', 'codela-commerce-toolkit' ); ?></h3>
-                        <span class="cdl-sub"><?php esc_html_e( 'Font, text colour and corner style come from your theme. Choose how much the widgets should stand out.', 'codela-commerce-toolkit' ); ?></span>
+                        <h3><?php esc_html_e( 'Theme fit', 'codela-commerce-toolkit' ); ?></h3>
+                        <span class="cdl-sub"><?php esc_html_e( 'The widgets use one light, neutral design. Decide whether it adapts to your theme on its own.', 'codela-commerce-toolkit' ); ?></span>
                     </div>
                 </div>
             </div>
@@ -43,9 +47,9 @@ $widgets = codela_conversion_tools_widgets();
                 <div class="cdl-list-group">
                     <div class="cdl-list-item cdl-list-item--col">
                         <div class="cdl-design-grid cdl-w-full">
-                            <?php foreach ( $lang_cards as $key => $meta ) : ?>
-                            <label class="cdl-select-card cdl-design-card <?php echo esc_attr( $lang === $key ? 'is-active' : '' ); ?>">
-                                <input type="radio" name="design_language" value="<?php echo esc_attr( $key ); ?>" <?php checked( $lang, $key ); ?> data-cdl-lang>
+                            <?php foreach ( $fit_cards as $key => $meta ) : ?>
+                            <label class="cdl-select-card cdl-design-card <?php echo esc_attr( $fit === $key ? 'is-active' : '' ); ?>">
+                                <input type="radio" name="fit" value="<?php echo esc_attr( $key ); ?>" <?php checked( $fit, $key ); ?> data-cdl-fit>
                                 <div class="cdl-select-card__indicator"><svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M1 5l3 3 6-6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
                                 <div class="cdl-select-card__body">
                                     <span class="cdl-design-title"><?php echo esc_html( $meta['title'] ); ?></span>
@@ -53,6 +57,32 @@ $widgets = codela_conversion_tools_widgets();
                                 </div>
                             </label>
                             <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <div class="cdl-list-item cdl-ct-manual" <?php echo 'manual' === $fit ? '' : 'hidden'; ?>>
+                        <div class="cdl-list-info">
+                            <strong><?php esc_html_e( 'Corners', 'codela-commerce-toolkit' ); ?></strong>
+                        </div>
+                        <div class="cdl-ct-corners" role="radiogroup" aria-label="<?php esc_attr_e( 'Corners', 'codela-commerce-toolkit' ); ?>">
+                            <?php foreach ( $corners as $key => $meta ) : ?>
+                            <label class="cdl-ct-corner <?php echo esc_attr( $corner === $key ? 'is-active' : '' ); ?>">
+                                <input type="radio" name="corner" value="<?php echo esc_attr( $key ); ?>" <?php checked( $corner, $key ); ?>>
+                                <span class="cdl-ct-corner__shape" style="border-radius:<?php echo esc_attr( 'pill' === $key ? '999px' : $meta['radius'] ); ?>"></span>
+                                <span class="cdl-ct-corner__label"><?php echo esc_html( $meta['label'] ); ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <div class="cdl-list-item cdl-ct-manual" <?php echo 'manual' === $fit ? '' : 'hidden'; ?>>
+                        <div class="cdl-list-info">
+                            <strong><?php esc_html_e( 'Font', 'codela-commerce-toolkit' ); ?></strong>
+                        </div>
+                        <div class="cdl-field-narrow">
+                            <select name="font">
+                                <?php foreach ( $fonts as $key => $meta ) : ?>
+                                <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $font, $key ); ?>><?php echo esc_html( $meta['label'] ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -100,11 +130,21 @@ $widgets = codela_conversion_tools_widgets();
     </div>
 </form>
 
+<?php codela_enqueue_inline_style( 'codela-growth-fit', '.cdl-ct-manual{align-items:center}.cdl-ct-manual[hidden]{display:none!important}.cdl-ct-manual .cdl-field-narrow{width:auto;max-width:none;flex:0 0 auto}.cdl-ct-manual select{width:200px;max-width:100%}.cdl-ct-corners{display:flex;flex-wrap:wrap;gap:8px}.cdl-ct-corner{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 9px;border:1px solid rgba(15,23,42,.12);border-radius:10px;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s}.cdl-ct-corner input{position:absolute;opacity:0;pointer-events:none}.cdl-ct-corner__shape{width:26px;height:16px;border:1.5px solid #6e6e73;background:#f5f5f7;flex-shrink:0}.cdl-ct-corner__label{font-size:12.5px;font-weight:500}.cdl-ct-corner.is-active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.cdl-ct-corner.is-active .cdl-ct-corner__shape{border-color:var(--accent)}.cdl-ct-corner:focus-within{box-shadow:0 0 0 3px var(--accent-soft)}' ); ?>
 <?php codela_enqueue_inline_script( 'codela-growth-design', codela_capture_output( static function() { ?>(function(){
-    document.querySelectorAll('.cdl-design-card input[type="radio"]').forEach(function(r){
+    function sync(group, cls){
+        document.querySelectorAll(group).forEach(function(r){
+            r.addEventListener('change', function(){
+                document.querySelectorAll(group).forEach(function(o){ o.closest(cls).classList.toggle('is-active', o.checked); });
+            });
+        });
+    }
+    sync('.cdl-design-card input[name="fit"]', '.cdl-design-card');
+    sync('.cdl-ct-corner input[name="corner"]', '.cdl-ct-corner');
+    document.querySelectorAll('input[name="fit"]').forEach(function(r){
         r.addEventListener('change', function(){
-            document.querySelectorAll('.cdl-design-card').forEach(function(c){ c.classList.remove('is-active'); });
-            if (this.checked) this.closest('.cdl-design-card').classList.add('is-active');
+            var manual = this.value === 'manual' && this.checked;
+            document.querySelectorAll('.cdl-ct-manual').forEach(function(row){ row.hidden = !manual; });
         });
     });
 })();<?php } ), [] ); ?>

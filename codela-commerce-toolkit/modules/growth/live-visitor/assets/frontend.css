@@ -4,7 +4,7 @@
    both are placed on the same anchor; on its own it simply sits on its line. */
 #codela-live-visitor-container {
   display: inline-flex; vertical-align: top; max-width: 100%;
-  margin: 0 var(--cdl-ct-gap, 8px) var(--cdl-ct-stack, 14px) 0; font-family: inherit;
+  margin: 0 var(--cdl-ct-gap, 8px) var(--cdl-ct-stack, 14px) 0; font-family: var(--cdl-ct-font, inherit);
 }
 #codela-live-visitor-container[hidden] { display: none !important; }
 #codela-urgency-badge > #codela-live-visitor-container { margin: 0; }

@@ -22179,3 +22179,39 @@ msgstr "İndirim dönemleri için. Öne çıkan dolu bloklar."
 
 msgid "Font, text colour and corner style come from your theme. Choose how much the widgets should stand out."
 msgstr "Yazı tipi, yazı rengi ve köşe yapısı temanızdan alınır. Widget'ların ne kadar öne çıkacağını seçin."
+
+msgid "Theme fit"
+msgstr "Tema uyumu"
+
+msgid "Font and corners follow your theme."
+msgstr "Yazı tipi ve köşeler temanızdan alınır."
+
+msgid "Choose the corners and font yourself."
+msgstr "Köşeleri ve yazı tipini siz seçin."
+
+msgid "The widgets use one light, neutral design. Decide whether it adapts to your theme on its own."
+msgstr "Widget'lar tek, açık ve nötr bir tasarım kullanır. Temanıza kendiliğinden uyum sağlayıp sağlamayacağını seçin."
+
+msgid "Corners"
+msgstr "Köşeler"
+
+msgid "Font"
+msgstr "Yazı tipi"
+
+msgid "Square"
+msgstr "Köşeli"
+
+msgid "Slight"
+msgstr "Hafif"
+
+msgid "Rounded"
+msgstr "Yuvarlak"
+
+msgid "Pill"
+msgstr "Hap"
+
+msgid "Theme font"
+msgstr "Tema yazı tipi"
+
+msgid "System font"
+msgstr "Sistem yazı tipi"

@@ -5,24 +5,26 @@
  * widget consumes these custom properties via var() and keeps a fallback so it
  * still renders if this layer is absent.
  *
- * Looks: calm (default, everyday) · campaign (sale periods).
- * Corner style is taken from the theme's add-to-cart button at runtime
- * (assets/conversion-tools.js sets --cdl-ct-radius / --cdl-ct-box-radius).
+ * One light look. Theme fit is a setting, not a style choice:
+ *   automatic — corners follow the theme's add-to-cart button at runtime
+ *               (assets/conversion-tools.js), font is inherited;
+ *   manual    — corner radius and font come from the settings (inline CSS
+ *               that sets --cdl-ct-radius / --cdl-ct-box-radius / --cdl-ct-font).
  */
 
-/* ── Shared rhythm (both looks) ──
+/* ── Shared rhythm ──
    --cdl-ct-stack: space under each widget, whatever anchor it is placed on.
    --cdl-ct-max:   width cap for the boxed widgets so, in wide summary columns,
                    they line up with the pills and the add-to-cart row instead
                    of stretching edge to edge. */
 .cdl-ct{ --cdl-ct-stack:14px; --cdl-ct-max:36rem; }
 
-/* Palette (both looks, Apple direction): cool neutrals, meaning carried by
+/* Palette (Apple direction): cool neutrals, meaning carried by
    text/icon colour rather than filled pills.
      ink #1d1d1f · secondary #6e6e73 · surface #f5f5f7 · hairline #e3e3e8
      live #34c759 · delivery #1f7a35 · urgency #b64400 */
 
-/* ── Calm — everyday: quiet, neutral surfaces ── */
+/* ── The look — quiet, neutral surfaces ── */
 .cdl-ct--calm{
   --cdl-ct-radius:14px; --cdl-ct-pad:8px 14px; --cdl-ct-border:1px solid #e3e3e8;
   --cdl-ct-ico:17px; --cdl-ct-fs:13px; --cdl-ct-weight:500; --cdl-ct-ls:0; --cdl-ct-transform:none;
@@ -33,19 +35,6 @@
   --cdl-ct-del-bg:#ffffff; --cdl-ct-del-bd:1px solid #e3e3e8; --cdl-ct-del-pad:12px 14px; --cdl-ct-del-ink:#1d1d1f; --cdl-ct-del-ico:#1f7a35;
   --cdl-ct-del-mark-bg:#eef7f0; --cdl-ct-del-sub:#6e6e73;
   --cdl-ct-tr-bg:#ffffff; --cdl-ct-tr-bd:1px solid #e3e3e8; --cdl-ct-tr-pad:11px 10px; --cdl-ct-tr-ico:#6e6e73; --cdl-ct-tr-ink:#1d1d1f; --cdl-ct-tr-fs:13px; --cdl-ct-tr-wt:500;
-}
-
-/* ── Campaign — sale periods: solid fills, high contrast, uppercase ── */
-.cdl-ct--campaign{
-  --cdl-ct-radius:8px; --cdl-ct-pad:9px 14px; --cdl-ct-border:0;
-  --cdl-ct-ico:18px; --cdl-ct-fs:13px; --cdl-ct-weight:700; --cdl-ct-ls:.02em; --cdl-ct-transform:uppercase;
-  --cdl-ct-gap:8px;
-  --cdl-ct-live-dot:#30d158; --cdl-ct-live-ink:#ffffff; --cdl-ct-live-bg:#1d1d1f; --cdl-ct-live-anim:cdlCtPulse;
-  --cdl-ct-scar-bg:#b64400; --cdl-ct-scar-ink:#ffffff; --cdl-ct-scar-bd:transparent; --cdl-ct-scar-ico:#ffffff;
-  --cdl-ct-timer-bg:#1d1d1f; --cdl-ct-timer-ink:#ffffff; --cdl-ct-timer-bd:transparent; --cdl-ct-timer-ico:#ffffff; --cdl-ct-flame-anim:cdlCtFlame;
-  --cdl-ct-del-bg:#1d1d1f; --cdl-ct-del-bd:0; --cdl-ct-del-pad:12px 14px; --cdl-ct-del-ink:#ffffff; --cdl-ct-del-ico:#30d158; --cdl-ct-del-sub:#a1a1a6;
-  --cdl-ct-del-mark-bg:rgba(255,255,255,.08); --cdl-ct-del-transform:none; --cdl-ct-del-ls:0;
-  --cdl-ct-tr-bg:#f5f5f7; --cdl-ct-tr-bd:0; --cdl-ct-tr-pad:11px 10px; --cdl-ct-tr-ico:#1d1d1f; --cdl-ct-tr-ink:#1d1d1f; --cdl-ct-tr-fs:12.5px; --cdl-ct-tr-wt:600; --cdl-ct-tr-transform:none;
 }
 
 @keyframes cdlCtPulse{0%,100%{opacity:1}50%{opacity:.45}}
@@ -61,7 +50,7 @@
   margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0;
 }
 
-/* Consistent breathing room below the add-to-cart button (both looks),
+/* Consistent breathing room below the add-to-cart button 
    whichever widget falls first. High specificity so it beats the theme's own
    `.single-product div.product form.cart` rule. */
 .cdl-ct.single-product div.product form.cart { margin-bottom: 20px; }

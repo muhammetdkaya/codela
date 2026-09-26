@@ -19550,3 +19550,39 @@ msgstr ""
 
 msgid "Font, text colour and corner style come from your theme. Choose how much the widgets should stand out."
 msgstr ""
+
+msgid "Theme fit"
+msgstr ""
+
+msgid "Font and corners follow your theme."
+msgstr ""
+
+msgid "Choose the corners and font yourself."
+msgstr ""
+
+msgid "The widgets use one light, neutral design. Decide whether it adapts to your theme on its own."
+msgstr ""
+
+msgid "Corners"
+msgstr ""
+
+msgid "Font"
+msgstr ""
+
+msgid "Square"
+msgstr ""
+
+msgid "Slight"
+msgstr ""
+
+msgid "Rounded"
+msgstr ""
+
+msgid "Pill"
+msgstr ""
+
+msgid "Theme font"
+msgstr ""
+
+msgid "System font"
+msgstr ""
