@@ -55,7 +55,7 @@ final class ProductLayout {
 			: 'codela-product-theme--classic';
 
 		$gallery_mode = self::get_gallery_mode();
-		if ( in_array( $gallery_mode, [ 'swipe', 'editorial' ], true ) ) {
+		if ( 'swipe' === $gallery_mode ) {
 			$classes[] = 'codela-product-gallery--' . $gallery_mode;
 		}
 
@@ -93,8 +93,13 @@ final class ProductLayout {
 			$style_version
 		);
 
+		// Corners and font: shared storefront design (Settings → General).
+		if ( function_exists( 'codela_storefront_design_enqueue' ) ) {
+			codela_storefront_design_enqueue( 'codela-product' );
+		}
+
 		$gallery_mode = self::get_gallery_mode();
-		if ( in_array( $gallery_mode, [ 'swipe', 'editorial' ], true ) && function_exists( 'wp_enqueue_script' ) ) {
+		if ( 'swipe' === $gallery_mode && function_exists( 'wp_enqueue_script' ) ) {
 			$script_path          = CODELA_PLUGIN_DIR . 'assets/js/codela-product-gallery.js';
 			$script_version       = CODELA_VERSION . ( file_exists( $script_path ) ? '.' . (string) filemtime( $script_path ) : '' );
 			$gallery_dependencies = [];
@@ -107,17 +112,6 @@ final class ProductLayout {
 				CODELA_PLUGIN_URL . 'assets/js/codela-product-gallery.js',
 				$gallery_dependencies,
 				$script_version,
-				true
-			);
-
-			$tabs_path    = CODELA_PLUGIN_DIR . 'assets/js/codela-product-tabs.js';
-			$tabs_version = CODELA_VERSION . ( file_exists( $tabs_path ) ? '.' . (string) filemtime( $tabs_path ) : '' );
-
-			wp_enqueue_script(
-				'codela-product-tabs',
-				CODELA_PLUGIN_URL . 'assets/js/codela-product-tabs.js',
-				[ 'codela-product-gallery' ],
-				$tabs_version,
 				true
 			);
 
@@ -141,10 +135,10 @@ final class ProductLayout {
 		}
 
 		if (
-			in_array( $gallery_mode, [ 'swipe', 'editorial' ], true )
+			'swipe' === $gallery_mode
 			&& function_exists( 'wp_enqueue_script' )
 		) {
-			$variations_path    = CODELA_PLUGIN_DIR . 'assets/js/codela-product-variations.js';
+			$variations_path    = CODELA_PLUGIN_DIR . 'assets/js/codela-sticky-cart.js';
 			$variations_version = CODELA_VERSION . ( file_exists( $variations_path ) ? '.' . (string) filemtime( $variations_path ) : '' );
 			$variations_deps    = [ 'codela-product-gallery' ];
 			if (
@@ -156,8 +150,8 @@ final class ProductLayout {
 			}
 
 			wp_enqueue_script(
-				'codela-product-variations',
-				CODELA_PLUGIN_URL . 'assets/js/codela-product-variations.js',
+				'codela-sticky-cart',
+				CODELA_PLUGIN_URL . 'assets/js/codela-sticky-cart.js',
 				$variations_deps,
 				$variations_version,
 				true
@@ -165,13 +159,10 @@ final class ProductLayout {
 
 			if ( function_exists( 'wp_localize_script' ) ) {
 				wp_localize_script(
-					'codela-product-variations',
-					'codelaProductVariations',
+					'codela-sticky-cart',
+					'codelaStickyCart',
 					[
-						'colorAttributes' => self::get_variation_color_attributes(),
-						'colorMap'        => self::get_variation_color_map(),
-						'i18n'            => [
-							'optionsLabel' => __( 'Product options', 'codela-commerce-toolkit' ),
+						'i18n' => [
 							'addToCart'    => __( 'Add to cart', 'codela-commerce-toolkit' ),
 							'outOfStock'   => __( 'Out of stock', 'codela-commerce-toolkit' ),
 						],
@@ -222,116 +213,9 @@ final class ProductLayout {
 	}
 
 	/**
-	 * Attribute slugs (beyond the built-in renk/color/colour heuristic) whose
-	 * values should render as color swatches.
-	 *
-	 * @return string[]
-	 */
-	private static function get_variation_color_attributes(): array {
-		/**
-		 * Filter the attribute slugs treated as color attributes.
-		 *
-		 * Values may be passed with or without the `attribute_`/`pa_` prefixes.
-		 *
-		 * @param string[] $attributes Additional attribute slugs.
-		 */
-		$attributes = apply_filters( 'codela_product_color_attributes', [] );
-
-		if ( ! is_array( $attributes ) ) {
-			return [];
-		}
-
-		return array_values( array_filter( array_map( 'strval', $attributes ) ) );
-	}
-
-	/**
-	 * Color-name → CSS color dictionary used by the swatch enhancement.
-	 *
-	 * Keys are matched case- and diacritic-insensitively against both the
-	 * option value (slug) and the option label. Unmatched values fall back to
-	 * a text pill automatically.
-	 *
-	 * @return array<string, string>
-	 */
-	private static function get_variation_color_map(): array {
-		$map = [
-			'siyah'      => '#111111',
-			'black'      => '#111111',
-			'beyaz'      => '#ffffff',
-			'white'      => '#ffffff',
-			'gri'        => '#8a8a8e',
-			'grey'       => '#8a8a8e',
-			'gray'       => '#8a8a8e',
-			'antrasit'   => '#3a3a3c',
-			'anthracite' => '#3a3a3c',
-			'füme'       => '#55585c',
-			'gümüş'      => '#c7c9d1',
-			'silver'     => '#c7c9d1',
-			'kırmızı'    => '#c3272b',
-			'red'        => '#c3272b',
-			'bordo'      => '#7b1f2b',
-			'burgundy'   => '#7b1f2b',
-			'maroon'     => '#7b1f2b',
-			'turuncu'    => '#e8730c',
-			'orange'     => '#e8730c',
-			'sarı'       => '#e9b949',
-			'yellow'     => '#e9b949',
-			'hardal'     => '#c9962e',
-			'mustard'    => '#c9962e',
-			'yeşil'      => '#2f7d43',
-			'green'      => '#2f7d43',
-			'haki'       => '#6d6a45',
-			'khaki'      => '#6d6a45',
-			'mint'       => '#9fd8c3',
-			'zümrüt'     => '#1f7a5c',
-			'emerald'    => '#1f7a5c',
-			'mavi'       => '#2456b8',
-			'blue'       => '#2456b8',
-			'lacivert'   => '#1b2a4a',
-			'navy'       => '#1b2a4a',
-			'indigo'     => '#35508f',
-			'turkuaz'    => '#2ab4c0',
-			'turquoise'  => '#2ab4c0',
-			'petrol'     => '#21606c',
-			'teal'       => '#21606c',
-			'mor'        => '#6a3ab2',
-			'purple'     => '#6a3ab2',
-			'lila'       => '#b9a4dd',
-			'lilac'      => '#b9a4dd',
-			'pembe'      => '#e58fb1',
-			'pink'       => '#e58fb1',
-			'fuşya'      => '#c2187e',
-			'fuchsia'    => '#c2187e',
-			'pudra'      => '#eec9c5',
-			'kahverengi' => '#6d4c33',
-			'brown'      => '#6d4c33',
-			'taba'       => '#a4611f',
-			'camel'      => '#b3824a',
-			'bej'        => '#d9c7a7',
-			'beige'      => '#d9c7a7',
-			'krem'       => '#f1e7d0',
-			'cream'      => '#f1e7d0',
-			'ekru'       => '#eae0c9',
-			'ecru'       => '#eae0c9',
-			'vizon'      => '#9b8579',
-			'altın'      => '#c9a24b',
-			'gold'       => '#c9a24b',
-		];
-
-		/**
-		 * Filter the color dictionary used for variation swatches.
-		 *
-		 * @param array<string, string> $map Color name → CSS color.
-		 */
-		$map = apply_filters( 'codela_product_color_map', $map );
-
-		return is_array( $map ) ? array_map( 'strval', $map ) : [];
-	}
-
-	/**
 	 * Resolve the selected gallery mode with a safe legacy fallback.
 	 *
-	 * @return string `theme`, `swipe` or `editorial`.
+	 * @return string `theme` or `swipe`.
 	 */
 	private static function get_gallery_mode(): string {
 		$mode = method_exists( StoreAppearance::class, 'get_product_gallery_mode' )
@@ -339,6 +223,8 @@ final class ProductLayout {
 			: ( self::is_product_context() ? 'swipe' : 'theme' );
 		$mode = sanitize_key( (string) $mode );
 
-		return in_array( $mode, [ 'theme', 'swipe', 'editorial' ], true ) ? $mode : 'theme';
+		$mode = 'editorial' === $mode ? 'swipe' : $mode;
+
+		return in_array( $mode, [ 'theme', 'swipe' ], true ) ? $mode : 'theme';
 	}
 }

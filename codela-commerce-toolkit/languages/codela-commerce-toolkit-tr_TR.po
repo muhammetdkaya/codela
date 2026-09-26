@@ -22215,3 +22215,18 @@ msgstr "Tema yazı tipi"
 
 msgid "System font"
 msgstr "Sistem yazı tipi"
+
+msgid "Storefront design"
+msgstr "Vitrin tasarımı"
+
+msgid "Shared by every Codela component on your storefront: conversion widgets, product gallery and sticky cart bar."
+msgstr "Vitrindeki tüm Codela bileşenleri tarafından kullanılır: dönüşüm widget'ları, ürün galerisi ve yapışkan sepet çubuğu."
+
+msgid "Corners and font are shared by all storefront components. Manage them in General settings."
+msgstr "Köşeler ve yazı tipi tüm vitrin bileşenleri için ortaktır. Genel Ayarlar'dan yönetilir."
+
+msgid "Only the product gallery changes; the rest of the product page keeps your theme. The swipe gallery activates when the product uses the standard WooCommerce gallery, otherwise the theme gallery stays in place."
+msgstr "Yalnızca ürün galerisi değişir; ürün sayfasının geri kalanı temanızda kalır. Kaydırmalı galeri, ürün standart WooCommerce galerisini kullanıyorsa devreye girer; aksi halde temanın galerisi yerinde kalır."
+
+msgid "Enhance the product gallery and add a sticky cart bar on phones. The rest of the page keeps your theme."
+msgstr "Ürün galerisini geliştirir ve telefonlarda yapışkan sepet çubuğu ekler. Sayfanın geri kalanı temanızda kalır."

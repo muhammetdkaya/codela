@@ -69,7 +69,7 @@
         }
 
         function currentGalleryMode(value) {
-            return value === 'swipe' || value === 'editorial' ? value : 'theme';
+            return value === 'swipe' || value === 'editorial' ? 'swipe' : 'theme';
         }
 
         function setAccent(value) {

@@ -1,11 +1,21 @@
 /**
- * Optional single-product presentation.
+ * Product page components (Store Appearance).
  *
- * Every rule is scoped to the server-rendered body class. WooCommerce keeps
- * ownership of templates, galleries, variation behavior and extension hooks.
+ * Codela does not restyle the theme's product page. Only two self-contained
+ * components live here, each scoped to classes the runtime adds after it has
+ * verified the standard WooCommerce structure:
+ *
+ *   1. Swipe gallery — enhances WooCommerce's own gallery in place (native
+ *      scroll-snap, arrows, counter). If the gallery is not the standard one
+ *      (block template, page builder, custom slider) nothing is applied.
+ *   2. Sticky cart bar — own markup on phones, mirrors the real button.
+ *
+ * Corners and font follow the shared storefront design tokens
+ * (--cdl-ct-radius / --cdl-ct-box-radius / --cdl-ct-font).
  */
 
 body.codela-product-layout {
+
 	--cdl-product-surface: var(--cdl-sf-surface);
 	--cdl-product-surface-soft: var(--cdl-sf-soft);
 	--cdl-product-text: var(--cdl-sf-ink);
@@ -24,537 +34,6 @@ body.codela-product-layout {
 	--cdl-product-sticky-offset: 0px;
 }
 
-body.codela-product-layout--classic :where(a, button, input, select, textarea):focus-visible,
-body.codela-product-layout--block :where(a, button, input, select, textarea):focus-visible {
-    outline: 3px solid rgba(var(--cdl-product-accent-rgb), 0.28);
-    outline-offset: 3px;
-}
-
-/* Classic template: reshape only WooCommerce's top-level product children. */
-body.codela-product-layout--classic.single-product .woocommerce-breadcrumb,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready {
-    width: min(100%, var(--cdl-product-content-width));
-    max-width: var(--cdl-product-content-width);
-    margin-inline: auto;
-    box-sizing: border-box;
-}
-
-body.codela-product-layout--classic.single-product .woocommerce-breadcrumb {
-    margin-block: 0 24px;
-    color: var(--cdl-product-muted);
-    font-size: 13px;
-}
-
-body.codela-product-layout--classic.single-product .woocommerce-breadcrumb a {
-    color: var(--cdl-product-text);
-    text-decoration: none;
-}
-
-/* Gallery takes the flexible column; the info rail stays inside the 420–520px
-   token contract and stops growing on wide screens. */
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--cdl-sf-product-rail);
-    gap: clamp(28px, 4vw, 64px);
-    align-items: start;
-    container-type: inline-size;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready::before,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready::after {
-    display: none;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > * {
-    grid-column: 1 / -1;
-    min-width: 0;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery {
-    grid-column: 1;
-    grid-row: 1;
-    float: none !important;
-    width: auto !important;
-    margin: 0 !important;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-sizing: border-box;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .summary {
-    position: sticky;
-    top: var(--cdl-product-sticky-offset);
-    grid-column: 2;
-    grid-row: 1;
-    align-self: start;
-    float: none !important;
-    width: auto !important;
-    margin: 0 !important;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: var(--cdl-product-shadow);
-    box-sizing: border-box;
-}
-
-body.admin-bar.codela-product-layout--classic.single-product {
-	--cdl-product-sticky-offset: 32px;
-}
-
-@media screen and (max-width: 782px) {
-	body.admin-bar.codela-product-layout--classic.single-product {
-		--cdl-product-sticky-offset: 46px;
-	}
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .onsale {
-    position: absolute;
-    top: var(--cdl-sf-space-3);
-    left: var(--cdl-sf-space-3);
-    z-index: 3;
-    margin: 0;
-    padding: 6px 14px;
-    border: 0;
-    border-radius: var(--cdl-sf-radius-pill);
-    background: var(--cdl-product-accent);
-    color: var(--cdl-product-on-accent);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: var(--cdl-sf-label-tracking);
-    text-transform: uppercase;
-    line-height: 1.4;
-    min-width: auto;
-    min-height: auto;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-product-gallery__image img {
-    border-radius: var(--cdl-sf-radius-control);
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .product_title {
-    margin-block: 0 12px;
-    color: var(--cdl-product-text);
-    font-size: clamp(22px, 2.2vw, 32px);
-    font-weight: 600;
-    line-height: 1.16;
-    letter-spacing: -0.015em;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .summary .price {
-    margin-block: 6px 16px;
-    color: var(--cdl-product-accent);
-    font-size: clamp(20px, 2vw, 26px);
-    font-weight: 700;
-    line-height: 1.2;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .summary .price ins {
-    text-decoration: none;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .summary .price del {
-    color: var(--cdl-product-muted);
-    font-size: 0.68em;
-    font-weight: 500;
-    opacity: 0.8;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-product-details__short-description {
-    margin-block: 0 16px;
-    color: var(--cdl-product-muted);
-    font-size: 15px;
-    line-height: 1.72;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .stock {
-    color: var(--cdl-sf-success);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .stock.out-of-stock {
-    color: var(--cdl-sf-danger);
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.cart {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 10px;
-    margin-block: 8px;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.cart::before,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.cart::after {
-    display: none !important;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.cart .quantity {
-    float: none;
-    margin: 0;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.cart .qty {
-    min-width: 76px;
-    min-height: 48px;
-    margin: 0;
-    border: 1px solid var(--cdl-product-line);
-    border-radius: var(--cdl-sf-radius-control);
-    background: var(--cdl-product-surface);
-    color: var(--cdl-product-text);
-    box-sizing: border-box;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .single_add_to_cart_button {
-    min-height: 48px;
-    margin: 0;
-    padding: 12px 22px;
-    border: 1px solid var(--cdl-product-accent);
-    border-radius: var(--cdl-sf-radius-control);
-    background: var(--cdl-product-accent);
-    color: var(--cdl-product-on-accent);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: var(--cdl-sf-label-tracking);
-    line-height: 1.2;
-    text-transform: uppercase;
-    box-shadow: none;
-}
-
-/* Fill the info rail next to the quantity field; wraps to full width when narrow. */
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.cart .single_add_to_cart_button {
-    flex: 1 1 200px;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .single_add_to_cart_button:hover {
-    border-color: var(--cdl-product-accent-hover);
-    background: var(--cdl-product-accent-hover);
-    color: var(--cdl-product-on-accent-hover);
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form {
-    display: block;
-    padding-block: 0;
-    margin-block: 8px;
-}
-
-/* Woo wraps qty + CTA in this row inside the variations form. */
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.cart .woocommerce-variation-add-to-cart {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 10px;
-    padding-top: 0;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.cart .woocommerce-variation-add-to-cart::before,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.cart .woocommerce-variation-add-to-cart::after {
-    display: none !important;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form table.variations {
-    width: 100%;
-    margin-block: 0 8px;
-    border: 0;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form table.variations :where(th, td) {
-    padding: 6px 0;
-    border: 0;
-    text-align: start;
-    vertical-align: middle;
-}
-
-/* "Renk", "Beden" row headings read as uppercase micro-labels. */
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form table.variations th,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form table.variations th label {
-    color: var(--cdl-product-text);
-    font-size: var(--cdl-sf-label-size);
-    font-weight: 600;
-    letter-spacing: var(--cdl-sf-label-tracking);
-    text-transform: uppercase;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form select {
-    width: 100%;
-    min-height: 44px;
-    border: 1px solid var(--cdl-product-line);
-    border-radius: var(--cdl-sf-radius-control);
-    background-color: var(--cdl-product-surface);
-    color: var(--cdl-product-text);
-}
-
-/* JS-enhanced variation pills/swatches: the real select stays in the form and
-   in sync underneath; without JS the native select keeps its styling above. */
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form select.codela-variation-select--enhanced {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    min-height: 0;
-    margin: -1px;
-    padding: 0;
-    border: 0;
-    clip: rect(0 0 0 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--cdl-sf-space-2);
-    padding-block: 2px;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-option {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: var(--cdl-sf-touch);
-    min-height: var(--cdl-sf-touch);
-    margin: 0;
-    padding: 10px 16px;
-    border: 1px solid var(--cdl-sf-line-strong);
-    border-radius: var(--cdl-sf-radius-control);
-    background: var(--cdl-product-surface);
-    color: var(--cdl-product-text);
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.2;
-    cursor: pointer;
-    transition: border-color var(--cdl-sf-motion-fast) ease, box-shadow var(--cdl-sf-motion-fast) ease;
-    box-sizing: border-box;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-option:hover:not(.is-disabled) {
-    border-color: var(--cdl-sf-ink);
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-option.is-selected {
-    border-color: var(--cdl-sf-ink);
-    color: var(--cdl-sf-ink);
-    font-weight: 600;
-    box-shadow: inset 0 0 0 0.5px var(--cdl-sf-ink);
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-option.is-disabled {
-    border-color: var(--cdl-sf-line);
-    color: var(--cdl-sf-muted);
-    text-decoration: line-through;
-    cursor: not-allowed;
-    opacity: 0.65;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-option--swatch {
-    position: relative;
-    width: var(--cdl-sf-touch);
-    min-width: var(--cdl-sf-touch);
-    height: var(--cdl-sf-touch);
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    box-shadow: none;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-option__swatch {
-    display: block;
-    width: 30px;
-    height: 30px;
-    border: 1px solid rgba(var(--cdl-sf-ink-rgb), 0.16);
-    border-radius: 50%;
-    box-sizing: border-box;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-option--swatch.is-selected .codela-variation-option__swatch {
-    box-shadow: 0 0 0 2px var(--cdl-product-surface), 0 0 0 3.5px var(--cdl-sf-ink);
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-option--swatch.is-disabled {
-    text-decoration: none;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-option--swatch.is-disabled .codela-variation-option__swatch {
-    opacity: 0.4;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready form.variations_form .codela-variation-option--swatch.is-disabled::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    width: 34px;
-    height: 1.5px;
-    margin: auto;
-    background: rgba(var(--cdl-sf-ink-rgb), 0.55);
-    transform: rotate(-45deg);
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .product_meta {
-    display: grid;
-    gap: 7px;
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 1px solid var(--cdl-product-line);
-    color: var(--cdl-product-muted);
-    font-size: 13px;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .product_meta a {
-    color: var(--cdl-product-text);
-    text-decoration: none;
-}
-
-/* Tabs: no card frame. The flat underlined bar below is the no-JS fallback;
-   with JS the wrapper becomes a stacked accordion on every viewport. */
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs {
-    margin-top: clamp(34px, 5vw, 64px);
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-sizing: border-box;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs ul.tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 28px;
-    margin: 0 0 28px;
-    padding: 0;
-    border-bottom: 1px solid var(--cdl-product-line);
-    list-style: none;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs ul.tabs::before,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs ul.tabs li::before,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs ul.tabs li::after {
-    display: none;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs ul.tabs li {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs ul.tabs li a {
-    display: block;
-    padding: 12px 0;
-    color: var(--cdl-product-muted);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: var(--cdl-sf-label-tracking);
-    text-decoration: none;
-    text-transform: uppercase;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs ul.tabs li.active a {
-    color: var(--cdl-product-text);
-    box-shadow: inset 0 -2px var(--cdl-product-text);
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs .woocommerce-Tabs-panel {
-    padding: 0;
-}
-
-/* Accordion triggers exist in the DOM once JS enhances the tabs, but they only
-   render in accordion mode; outside it Woo's tab bar keeps full control. */
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs .codela-product-tabs__trigger {
-    display: none;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion {
-    border-bottom: 1px solid var(--cdl-product-line);
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion ul.tabs {
-    display: none;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion .codela-product-tabs__trigger {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--cdl-sf-space-3);
-    width: 100%;
-    min-height: var(--cdl-sf-touch);
-    margin: 0;
-    padding: 16px 0;
-    border: 0;
-    border-top: 1px solid var(--cdl-product-line);
-    border-radius: 0;
-    background: transparent;
-    color: var(--cdl-product-text);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: var(--cdl-sf-label-tracking);
-    text-align: start;
-    text-transform: uppercase;
-    cursor: pointer;
-    outline: none !important;
-    box-shadow: none !important;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion .codela-product-tabs__trigger:hover,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion .codela-product-tabs__trigger:focus,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion .codela-product-tabs__trigger:active {
-    border-color: var(--cdl-product-line);
-    outline: none !important;
-    box-shadow: none !important;
-    background: transparent;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion .codela-product-tabs__trigger:focus-visible {
-    outline: 2px solid var(--cdl-product-line) !important;
-    outline-offset: -2px;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion .codela-product-tabs__trigger::after {
-    content: "+";
-    display: inline-block !important;
-    flex: 0 0 auto;
-    font-size: 18px;
-    font-weight: 300;
-    line-height: 1;
-    transition: none;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion .codela-product-tabs__trigger[aria-expanded="true"]::after {
-    content: "\2212";
-}
-
-/* Class-driven visibility overrides Woo's inline display state only while the
-   accordion is active; removing the wrapper class restores Woo's own state. */
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion .woocommerce-Tabs-panel {
-    display: none !important;
-    float: none;
-    width: 100%;
-    padding: 0 0 24px;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion .woocommerce-Tabs-panel.codela-tab-open {
-    display: block !important;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs.codela-tabs-accordion .woocommerce-Tabs-panel > h2:first-child {
-    display: none;
-}
-
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs .woocommerce-Tabs-panel,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs .woocommerce-Tabs-panel h2,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs .woocommerce-Tabs-panel p,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs .woocommerce-Tabs-panel ul,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs .woocommerce-Tabs-panel ol,
-body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs .woocommerce-Tabs-panel table {
-    text-align: start;
-}
-
 /*
  * Mobile sticky purchase bar (JS enhancement).
  *
@@ -562,6 +41,7 @@ body.codela-product-layout--classic.single-product div.product.codela-product-la
  * uses visibility so the bar is unreachable for focus and screen readers.
  */
 body.codela-product-layout--classic.single-product .codela-sticky-cart {
+    font-family: var(--cdl-ct-font, inherit);
     position: fixed;
     inset-inline: 0;
     bottom: 0;
@@ -577,6 +57,14 @@ body.codela-product-layout--classic.single-product .codela-sticky-cart {
     visibility: hidden;
     transition: transform var(--cdl-sf-motion-medium) ease, visibility 0s var(--cdl-sf-motion-medium);
     box-sizing: border-box;
+}
+
+/* Sitting on top of a theme's own bottom bar: no safe-area padding (the
+   theme bar already owns the screen edge) and a hairline instead of a shadow. */
+body.codela-product-layout--classic.single-product .codela-sticky-cart.is-stacked {
+    padding-bottom: 10px;
+    box-shadow: none;
+    border-bottom: 1px solid var(--cdl-sf-line);
 }
 
 body.codela-product-layout--classic.single-product .codela-sticky-cart.is-visible {
@@ -624,22 +112,23 @@ body.codela-product-layout--classic.single-product .codela-sticky-cart__button {
     min-height: var(--cdl-sf-touch);
     margin: 0;
     padding: 10px 18px;
-    border: 1px solid var(--cdl-sf-accent);
-    border-radius: var(--cdl-sf-radius-control);
-    background: var(--cdl-sf-accent);
-    color: var(--cdl-sf-on-accent);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: var(--cdl-sf-label-tracking);
+    /* Mirrors the theme's own add-to-cart button (values read at runtime);
+       neutral fallbacks if it cannot be read. */
+    border: 1px solid transparent;
+    border-radius: var(--cdl-sticky-radius, var(--cdl-ct-radius, 6px));
+    background: var(--cdl-sticky-bg, #1d1d1f);
+    color: var(--cdl-sticky-ink, #ffffff);
+    font-family: var(--cdl-sticky-font, inherit);
+    font-size: 14px;
+    font-weight: var(--cdl-sticky-weight, 600);
+    letter-spacing: var(--cdl-sticky-tracking, normal);
     line-height: 1.2;
-    text-transform: uppercase;
+    text-transform: var(--cdl-sticky-transform, none);
     cursor: pointer;
 }
 
 body.codela-product-layout--classic.single-product .codela-sticky-cart__button:hover:not(:disabled) {
-    border-color: var(--cdl-sf-accent-hover);
-    background: var(--cdl-sf-accent-hover);
-    color: var(--cdl-sf-on-accent-hover);
+    filter: brightness(0.92);
 }
 
 body.codela-product-layout--classic.single-product .codela-sticky-cart__button.loading {
@@ -659,12 +148,14 @@ body.codela-product-layout--classic.single-product .codela-sticky-cart__button.i
     body.codela-product-layout--classic.single-product .codela-sticky-cart {
         display: none;
     }
+
 }
 
 @media (max-width: 781.98px) {
     body.codela-product-layout--classic.single-product.codela-sticky-cart-visible {
         padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
     }
+
 }
 
 body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready :where(.upsells, .related) > h2 {
@@ -674,55 +165,6 @@ body.codela-product-layout--classic.single-product div.product.codela-product-la
     line-height: 1.2;
 }
 
-/* Block templates: use only documented WooCommerce block roots and semantics. */
-body.codela-product-layout--block :where(
-    .wp-block-woocommerce-product-image-gallery,
-    .wp-block-woocommerce-product-gallery,
-    .wp-block-woocommerce-product-details
-) {
-    border: 1px solid var(--cdl-product-line);
-    border-radius: var(--cdl-product-radius);
-    background: var(--cdl-product-surface);
-    box-sizing: border-box;
-}
-
-body.codela-product-layout--block :where(
-    .wp-block-woocommerce-product-image-gallery,
-    .wp-block-woocommerce-product-gallery
-) {
-    padding: clamp(10px, 2vw, 18px);
-    background: var(--cdl-product-surface-soft);
-}
-
-body.codela-product-layout--block .wp-block-woocommerce-product-details {
-    padding: clamp(20px, 3vw, 32px);
-}
-
-body.codela-product-layout--block .wp-block-woocommerce-product-price {
-    color: var(--cdl-product-text);
-    font-weight: 550;
-}
-
-body.codela-product-layout--block main :where(
-    .wp-block-woocommerce-add-to-cart-form,
-    .wp-block-woocommerce-product-button
-) :where(button, .button, .wp-element-button) {
-    min-height: 48px;
-    border: 1px solid var(--cdl-product-accent);
-    border-radius: var(--cdl-sf-radius-control);
-    background: var(--cdl-product-accent);
-    color: var(--cdl-product-on-accent);
-    font-weight: 650;
-}
-
-body.codela-product-layout--block main :where(
-    .wp-block-woocommerce-add-to-cart-form,
-    .wp-block-woocommerce-product-button
-) :where(button, .button, .wp-element-button):hover {
-    border-color: var(--cdl-product-accent-hover);
-    background: var(--cdl-product-accent-hover);
-    color: var(--cdl-product-on-accent-hover);
-}
 
 /*
  * Classic gallery enhancement.
@@ -731,8 +173,7 @@ body.codela-product-layout--block main :where(
  * and summary relationship has been verified. Builder and block galleries keep
  * their native markup and behavior when that capability contract is absent.
  */
-body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--swipe,
-body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial {
+body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--swipe {
     position: relative;
     overflow: visible;
     padding: 0;
@@ -742,7 +183,7 @@ body.codela-product-layout--classic.codela-product-gallery--editorial.single-pro
 }
 
 /* ---------------------------------------------------------------
- * Swipe / Editorial gallery — unified rules.
+ * Swipe gallery — unified rules.
  *
  * FlexSlider smoothHeight can cause an infinite hover-bounce loop. Freeze its
  * height transition while leaving WooCommerce's lightbox trigger available.
@@ -750,9 +191,7 @@ body.codela-product-layout--classic.codela-product-gallery--editorial.single-pro
 
 /* Preserve WooCommerce's lightbox ownership in both custom gallery modes. */
 body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery:is(
-    .codela-gallery-is-ready--swipe,
-    .codela-gallery-is-ready--editorial
-) .woocommerce-product-gallery__trigger {
+    .codela-gallery-is-ready--swipe) .woocommerce-product-gallery__trigger {
 	display: flex !important;
 	align-items: center;
 	justify-content: center;
@@ -766,9 +205,7 @@ body.codela-product-layout--classic.single-product div.product.codela-product-la
 /* Freeze FlexSlider height transitions so smoothHeight can't bounce.
    Reset bottom margin so there's no dead zone above the thumbnails. */
 body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery:is(
-    .codela-gallery-is-ready--swipe,
-    .codela-gallery-is-ready--editorial
-) .flex-viewport {
+    .codela-gallery-is-ready--swipe) .flex-viewport {
     margin-bottom: 0 !important;
     transition: height 0s !important;
 }
@@ -777,27 +214,21 @@ body.codela-product-layout--classic.single-product div.product.codela-product-la
    transition:none prevents theme-level transition:all from turning the
    zoom opacity change into a layout-shifting animation cycle. */
 body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery:is(
-    .codela-gallery-is-ready--swipe,
-    .codela-gallery-is-ready--editorial
-) .woocommerce-product-gallery__image {
+    .codela-gallery-is-ready--swipe) .woocommerce-product-gallery__image {
     position: relative;
     overflow: hidden;
     transition: none !important;
 }
 
 body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery:is(
-    .codela-gallery-is-ready--swipe,
-    .codela-gallery-is-ready--editorial
-) .woocommerce-product-gallery__image > a {
+    .codela-gallery-is-ready--swipe) .woocommerce-product-gallery__image > a {
     display: block;
     cursor: zoom-in;
     transition: none !important;
 }
 
 body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery:is(
-    .codela-gallery-is-ready--swipe,
-    .codela-gallery-is-ready--editorial
-) .woocommerce-product-gallery__image img {
+    .codela-gallery-is-ready--swipe) .woocommerce-product-gallery__image img {
     display: block;
     width: 100%;
     height: auto;
@@ -806,9 +237,7 @@ body.codela-product-layout--classic.single-product div.product.codela-product-la
 }
 
 body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery:is(
-    .codela-gallery-is-ready--swipe,
-    .codela-gallery-is-ready--editorial
-) .woocommerce-product-gallery__image img.zoomImg {
+    .codela-gallery-is-ready--swipe) .woocommerce-product-gallery__image img.zoomImg {
     position: absolute !important;
     top: 0;
     left: 0;
@@ -970,224 +399,3 @@ body.codela-product-layout--classic.codela-product-gallery--swipe.single-product
     white-space: nowrap;
 }
 
-/* Editorial mode uses Woo's real images and keeps its lightbox lifecycle. */
-body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .flex-viewport {
-    overflow: visible !important;
-    height: auto !important;
-}
-
-body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__wrapper {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--cdl-sf-space-3);
-    width: auto !important;
-    margin: 0 !important;
-    transform: none !important;
-}
-
-body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image,
-body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image--placeholder {
-    display: block !important;
-    float: none !important;
-    width: auto !important;
-    margin: 0 !important;
-}
-
-body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image:first-child,
-body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image--placeholder:first-child {
-    grid-column: 1 / -1;
-}
-
-body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image.clone {
-    display: none !important;
-}
-
-body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .flex-control-nav {
-    display: none !important;
-}
-
-/* Single stacking logic: the container query decides when the two-column
-   layout collapses. All other children already span the full row, so spanning
-   the gallery and summary is enough — the empty rail track takes no space. */
-@container (max-width: 820px) {
-    body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery,
-    body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .summary {
-        grid-column: 1 / -1;
-        grid-row: auto;
-    }
-
-    body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .summary {
-        position: static;
-    }
-}
-
-/* Media fallback only for engines without container queries. */
-@supports not (container-type: inline-size) {
-    @media (max-width: 900px) {
-        body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery,
-        body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .summary {
-            grid-column: 1;
-            grid-row: auto;
-        }
-
-        body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .summary {
-            position: static;
-        }
-    }
-}
-
-@media (max-width: 600px) {
-    /* container-type: inline-size forces overflow:hidden which clips the
-       full-bleed gallery. On mobile the layout is single-column anyway,
-       so container queries are unnecessary — drop containment entirely. */
-    body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready {
-        container-type: normal;
-        overflow: visible;
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery,
-    body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .summary {
-        grid-column: 1;
-        grid-row: auto;
-    }
-
-    body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .summary {
-        position: static;
-    }
-
-    body.codela-product-layout--classic.single-product .woocommerce-breadcrumb {
-        margin-bottom: 16px;
-    }
-
-    body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .summary,
-    body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready .woocommerce-tabs {
-        padding: 20px 16px;
-        border-radius: var(--cdl-product-radius);
-    }
-
-    body.codela-product-layout--classic.single-product div.product.codela-product-layout-ready > .summary {
-        padding-inline: 0;
-        border-radius: 0;
-    }
-
-    /* Full bleed: gallery breaks out of the content column to fill the
-       viewport. dvw avoids the mobile address-bar resize; vw is fallback. */
-    body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--swipe.codela-gallery-can-fullbleed {
-        width: 100vw !important;
-        width: 100dvw !important;
-        max-width: none;
-        padding: 0 !important;
-        margin-inline-start: calc(-1 * (100vw - 100%) / 2) !important;
-        margin-inline-start: calc(-1 * (100dvw - 100%) / 2) !important;
-        margin-inline-end: calc(-1 * (100vw - 100%) / 2) !important;
-        margin-inline-end: calc(-1 * (100dvw - 100%) / 2) !important;
-    }
-
-    /* FlexSlider viewport must not add its own overflow constraints. */
-    body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--swipe.codela-gallery-can-fullbleed .flex-viewport {
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--swipe.codela-gallery-can-fullbleed .woocommerce-product-gallery__image img {
-        border-radius: 0;
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery .codela-product-gallery__button {
-        width: var(--cdl-sf-touch);
-        height: var(--cdl-sf-touch);
-        min-width: var(--cdl-sf-touch);
-        min-height: var(--cdl-sf-touch);
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery .codela-product-gallery__button--previous {
-        inset-inline-start: var(--cdl-sf-space-2);
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery .codela-product-gallery__button--next,
-    body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery .codela-product-gallery__counter {
-        inset-inline-end: var(--cdl-sf-space-2);
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery .codela-product-gallery__counter {
-        bottom: var(--cdl-sf-space-2);
-    }
-}
-
-/* Mobile editorial flow: first image, product summary, then remaining images. */
-@media (max-width: 782px) {
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready {
-        position: relative;
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > :not(.woocommerce-product-gallery):not(.summary) {
-        order: 4;
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial,
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .flex-viewport,
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__wrapper {
-        display: contents !important;
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image,
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image--placeholder {
-        grid-column: 1 !important;
-        width: 100% !important;
-        min-width: 0;
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image:first-child,
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image--placeholder:first-child {
-        order: 1;
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .summary {
-        position: static;
-        grid-column: 1;
-        grid-row: auto;
-        order: 2;
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image:not(:first-child),
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__image--placeholder:not(:first-child) {
-        order: 3;
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-ready--editorial .woocommerce-product-gallery__trigger {
-        position: absolute;
-        z-index: 5;
-        top: var(--cdl-sf-space-3);
-        right: auto;
-        inset-inline-end: var(--cdl-sf-space-3);
-        margin: 0;
-    }
-
-    body.codela-product-layout--classic.codela-product-gallery--editorial.single-product div.product.codela-product-layout-ready > .onsale {
-        order: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    body.codela-product-layout--classic.codela-product-gallery--swipe.single-product div.product.codela-product-layout-ready > .woocommerce-product-gallery.codela-gallery-is-native-swipe .woocommerce-product-gallery__wrapper {
-        scroll-behavior: auto;
-    }
-
-    body.codela-product-layout--classic *,
-    body.codela-product-layout--classic *::before,
-    body.codela-product-layout--classic *::after,
-    body.codela-product-layout--block *,
-    body.codela-product-layout--block *::before,
-    body.codela-product-layout--block *::after {
-        scroll-behavior: auto !important;
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-    }
-}

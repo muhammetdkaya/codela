@@ -1,9 +1,10 @@
 /**
  * Shared Codela storefront design tokens.
  *
- * This file intentionally contains no page layout. My Account and Product
- * Details keep their own information architecture while sharing one visual
- * language for color, spacing, controls, focus and motion.
+ * This file intentionally contains no page layout. Tokens are shared by My
+ * Account and the product components (gallery, sticky cart bar); only My
+ * Account applies page-wide colour, focus and motion rules — on product pages
+ * the theme keeps full ownership of everything outside Codela components.
  */
 
 body.codela-my-account-layout,
@@ -51,15 +52,11 @@ body.codela-product-layout {
 	--cdl-sf-product-rail: clamp(420px, 32vw, 520px);
 }
 
-body.codela-my-account-layout,
-body.codela-product-layout--classic,
-body.codela-product-layout--block {
+body.codela-my-account-layout {
 	color: var(--cdl-sf-text);
 }
 
-body.codela-my-account-layout :where(a, button, input, select, textarea):focus-visible,
-body.codela-product-layout--classic :where(a, button, input, select, textarea):focus-visible,
-body.codela-product-layout--block :where(a, button, input, select, textarea):focus-visible {
+body.codela-my-account-layout :where(a, button, input, select, textarea):focus-visible {
 	outline: 3px solid rgba(var(--cdl-sf-accent-rgb), 0.24);
 	outline-offset: 3px;
 }
@@ -67,13 +64,7 @@ body.codela-product-layout--block :where(a, button, input, select, textarea):foc
 @media (prefers-reduced-motion: reduce) {
 	body.codela-my-account-layout *,
 	body.codela-my-account-layout *::before,
-	body.codela-my-account-layout *::after,
-	body.codela-product-layout--classic *,
-	body.codela-product-layout--classic *::before,
-	body.codela-product-layout--classic *::after,
-	body.codela-product-layout--block *,
-	body.codela-product-layout--block *::before,
-	body.codela-product-layout--block *::after {
+	body.codela-my-account-layout *::after {
 		scroll-behavior: auto !important;
 		transition-duration: 0.01ms !important;
 		animation-duration: 0.01ms !important;

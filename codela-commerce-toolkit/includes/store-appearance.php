@@ -343,8 +343,13 @@ final class StoreAppearance {
 	 */
 	private static function normalize_product_gallery_mode( $mode ): string {
 		$mode = sanitize_key( (string) $mode );
+		// The editorial flow re-laid out the whole product page and is retired;
+		// stores that used it keep the swipe gallery.
+		if ( 'editorial' === $mode ) {
+			$mode = 'swipe';
+		}
 
-		return in_array( $mode, [ 'theme', 'swipe', 'editorial' ], true ) ? $mode : 'theme';
+		return in_array( $mode, [ 'theme', 'swipe' ], true ) ? $mode : 'theme';
 	}
 
 	/**

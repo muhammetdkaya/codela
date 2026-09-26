@@ -158,6 +158,70 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
         </div>
     </div>
 
+    <?php
+    $sf_design  = function_exists( 'codela_storefront_design' ) ? codela_storefront_design() : [ 'fit' => 'auto', 'corner' => 'round', 'font' => 'theme' ];
+    $sf_corners = function_exists( 'codela_storefront_corners' ) ? codela_storefront_corners() : [];
+    $sf_fonts   = function_exists( 'codela_storefront_fonts' ) ? codela_storefront_fonts() : [];
+    $sf_fits    = [
+        'auto'   => [ 'title' => __( 'Automatic', 'codela-commerce-toolkit' ), 'ref' => __( 'Font and corners follow your theme.', 'codela-commerce-toolkit' ) ],
+        'manual' => [ 'title' => __( 'Manual', 'codela-commerce-toolkit' ),    'ref' => __( 'Choose the corners and font yourself.', 'codela-commerce-toolkit' ) ],
+    ];
+    ?>
+    <div class="codela-card" id="cdl-storefront-design">
+        <div class="codela-card-head">
+            <div class="cdl-card-head-row">
+                <span class="cdl-card-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( 'zap' ) : '' ); ?></span>
+                <div class="cdl-card-head-text">
+                    <h3><?php esc_html_e( 'Storefront design', 'codela-commerce-toolkit' ); ?></h3>
+                    <span class="cdl-sub"><?php esc_html_e( 'Shared by every Codela component on your storefront: conversion widgets, product gallery and sticky cart bar.', 'codela-commerce-toolkit' ); ?></span>
+                </div>
+            </div>
+        </div>
+        <div class="codela-card-body cdl-p-0">
+            <div class="cdl-list-group">
+                <div class="cdl-list-item cdl-list-item--col">
+                    <div class="cdl-list-info" style="margin-bottom:10px;">
+                        <strong><?php esc_html_e( 'Theme fit', 'codela-commerce-toolkit' ); ?></strong>
+                    </div>
+                    <div class="cdl-design-grid cdl-w-full">
+                        <?php foreach ( $sf_fits as $sf_key => $sf_meta ) : ?>
+                        <label class="cdl-select-card cdl-design-card <?php echo esc_attr( $sf_design['fit'] === $sf_key ? 'is-active' : '' ); ?>">
+                            <input type="radio" name="sf_fit" value="<?php echo esc_attr( $sf_key ); ?>" <?php checked( $sf_design['fit'], $sf_key ); ?>>
+                            <div class="cdl-select-card__indicator"><svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M1 5l3 3 6-6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                            <div class="cdl-select-card__body">
+                                <span class="cdl-design-title"><?php echo esc_html( $sf_meta['title'] ); ?></span>
+                                <span class="cdl-sub" style="font-size:11px;"><?php echo esc_html( $sf_meta['ref'] ); ?></span>
+                            </div>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <div class="cdl-list-item cdl-sf-manual" <?php echo 'manual' === $sf_design['fit'] ? '' : 'hidden'; ?>>
+                    <div class="cdl-list-info"><strong><?php esc_html_e( 'Corners', 'codela-commerce-toolkit' ); ?></strong></div>
+                    <div class="cdl-sf-corners" role="radiogroup" aria-label="<?php esc_attr_e( 'Corners', 'codela-commerce-toolkit' ); ?>">
+                        <?php foreach ( $sf_corners as $sf_key => $sf_meta ) : ?>
+                        <label class="cdl-sf-corner <?php echo esc_attr( $sf_design['corner'] === $sf_key ? 'is-active' : '' ); ?>">
+                            <input type="radio" name="sf_corner" value="<?php echo esc_attr( $sf_key ); ?>" <?php checked( $sf_design['corner'], $sf_key ); ?>>
+                            <span class="cdl-sf-corner__shape" style="border-radius:<?php echo esc_attr( 'pill' === $sf_key ? '999px' : $sf_meta['radius'] ); ?>"></span>
+                            <span class="cdl-sf-corner__label"><?php echo esc_html( $sf_meta['label'] ); ?></span>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <div class="cdl-list-item cdl-sf-manual" <?php echo 'manual' === $sf_design['fit'] ? '' : 'hidden'; ?>>
+                    <div class="cdl-list-info"><strong><?php esc_html_e( 'Font', 'codela-commerce-toolkit' ); ?></strong></div>
+                    <select name="sf_font" class="cdl-sf-font">
+                        <?php foreach ( $sf_fonts as $sf_key => $sf_meta ) : ?>
+                        <option value="<?php echo esc_attr( $sf_key ); ?>" <?php selected( $sf_design['font'], $sf_key ); ?>><?php echo esc_html( $sf_meta['label'] ); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php codela_enqueue_inline_style( 'codela-storefront-design-admin', '.cdl-sf-manual{align-items:center}.cdl-sf-manual[hidden]{display:none!important}#cdl-storefront-design select.cdl-sf-font{width:220px!important;max-width:100%;flex:0 0 auto}.cdl-sf-corners{display:flex;flex-wrap:wrap;gap:8px}.cdl-sf-corner{position:relative;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 9px;border:1px solid rgba(15,23,42,.12);border-radius:10px;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s}.cdl-sf-corner input{position:absolute;opacity:0;pointer-events:none}.cdl-sf-corner__shape{width:26px;height:16px;border:1.5px solid #6e6e73;background:#f5f5f7;flex-shrink:0}.cdl-sf-corner__label{font-size:12.5px;font-weight:500}.cdl-sf-corner.is-active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.cdl-sf-corner.is-active .cdl-sf-corner__shape{border-color:var(--accent)}.cdl-sf-corner:focus-within{box-shadow:0 0 0 3px var(--accent-soft)}' ); ?>
+    <?php codela_enqueue_inline_script( 'codela-storefront-design-admin', 'document.querySelectorAll(\'#cdl-storefront-design input[type="radio"]\').forEach(function(r){r.addEventListener("change",function(){var name=this.name;document.querySelectorAll(\'#cdl-storefront-design input[name="\'+name+\'"]\').forEach(function(o){var c=o.closest(".cdl-design-card, .cdl-sf-corner");if(c)c.classList.toggle("is-active",o.checked);});if(name==="sf_fit"){var m=this.value==="manual"&&this.checked;document.querySelectorAll(".cdl-sf-manual").forEach(function(row){row.hidden=!m;});}});});', [] ); ?>
+
     <div class="codela-save-bar">
         <button type="submit" class="codela-btn codela-btn--save">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>

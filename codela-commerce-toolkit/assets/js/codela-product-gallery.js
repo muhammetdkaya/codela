@@ -12,10 +12,11 @@
     function getMode() {
         var mode = String(config.mode || '').toLowerCase();
 
-        if (mode !== 'swipe' && mode !== 'editorial') {
-            if (document.body && document.body.classList.contains('codela-product-gallery--editorial')) {
-                return 'editorial';
-            }
+        // 'editorial' is retired server-side; treat any stale value as swipe.
+        if (mode === 'editorial') {
+            return 'swipe';
+        }
+        if (mode !== 'swipe') {
             if (document.body && document.body.classList.contains('codela-product-gallery--swipe')) {
                 return 'swipe';
             }
@@ -485,60 +486,6 @@
         };
     }
 
-    function createEditorialController(root) {
-        var observer = null;
-        var frame = 0;
-
-        function normalizeVisibleImages() {
-            getSlides(root).forEach(function (slide) {
-                var focusables;
-
-                slide.removeAttribute('aria-hidden');
-                if (slide.getAttribute('tabindex') === '-1') {
-                    slide.removeAttribute('tabindex');
-                }
-
-                focusables = slide.querySelectorAll('[tabindex="-1"]');
-                Array.prototype.forEach.call(focusables, function (element) {
-                    element.removeAttribute('tabindex');
-                });
-            });
-        }
-
-        function scheduleNormalization() {
-            if (frame) {
-                return;
-            }
-            frame = window.requestAnimationFrame(function () {
-                frame = 0;
-                normalizeVisibleImages();
-            });
-        }
-
-        if (window.MutationObserver) {
-            observer = new window.MutationObserver(scheduleNormalization);
-            observer.observe(root, {
-                attributes: true,
-                attributeFilter: ['aria-hidden', 'class', 'tabindex'],
-                subtree: true
-            });
-        }
-
-        normalizeVisibleImages();
-
-        return {
-            mode: 'editorial',
-            destroy: function () {
-                if (frame) {
-                    window.cancelAnimationFrame(frame);
-                }
-                if (observer) {
-                    observer.disconnect();
-                }
-            }
-        };
-    }
-
     function teardown(root) {
         var controller = controllers.get(root);
 
@@ -653,11 +600,7 @@
             return;
         }
 
-        if (mode === 'swipe') {
-            controllers.set(root, createSwipeController(root));
-        } else {
-            controllers.set(root, createEditorialController(root));
-        }
+        controllers.set(root, createSwipeController(root));
 
         makeVisibleWhenWooIsUnavailable(root);
     }

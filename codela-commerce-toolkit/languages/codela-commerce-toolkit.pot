@@ -19586,3 +19586,18 @@ msgstr ""
 
 msgid "System font"
 msgstr ""
+
+msgid "Storefront design"
+msgstr ""
+
+msgid "Shared by every Codela component on your storefront: conversion widgets, product gallery and sticky cart bar."
+msgstr ""
+
+msgid "Corners and font are shared by all storefront components. Manage them in General settings."
+msgstr ""
+
+msgid "Only the product gallery changes; the rest of the product page keeps your theme. The swipe gallery activates when the product uses the standard WooCommerce gallery, otherwise the theme gallery stays in place."
+msgstr ""
+
+msgid "Enhance the product gallery and add a sticky cart bar on phones. The rest of the page keeps your theme."
+msgstr ""

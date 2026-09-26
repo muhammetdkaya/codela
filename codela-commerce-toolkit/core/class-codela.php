@@ -27,6 +27,7 @@ class Codela {
     private function load_dependencies() {
         require_once CODELA_PLUGIN_DIR . 'core/class-loader.php';
         require_once CODELA_PLUGIN_DIR . 'includes/helpers.php';
+        require_once CODELA_PLUGIN_DIR . 'includes/storefront-design.php';
         require_once CODELA_PLUGIN_DIR . 'includes/conversion-tools.php';
         require_once CODELA_PLUGIN_DIR . 'includes/class-private-pdf-artifact-store.php';
         require_once CODELA_PLUGIN_DIR . 'includes/class-private-pdf-lifecycle.php';

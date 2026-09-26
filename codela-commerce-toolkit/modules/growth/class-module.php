@@ -33,12 +33,6 @@ class Module extends \Codela\Core\ModuleBase {
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
 
-        $fit    = sanitize_key( wp_unslash( $_POST['fit'] ?? 'auto' ) );
-        $fit    = in_array( $fit, [ 'auto', 'manual' ], true ) ? $fit : 'auto';
-        $corner = sanitize_key( wp_unslash( $_POST['corner'] ?? 'round' ) );
-        $corner = isset( codela_conversion_tools_corners()[ $corner ] ) ? $corner : 'round';
-        $font   = sanitize_key( wp_unslash( $_POST['font'] ?? 'theme' ) );
-        $font   = isset( codela_conversion_tools_fonts()[ $font ] ) ? $font : 'theme';
 
         $anchor_keys = array_keys( codela_conversion_tools_anchors() );
         $defaults    = codela_conversion_tools_defaults();
@@ -56,9 +50,6 @@ class Module extends \Codela\Core\ModuleBase {
 
         $this->save_settings( [
             'design_language' => 'calm',
-            'fit'             => $fit,
-            'corner'          => $corner,
-            'font'            => $font,
             'placement'       => $placement,
         ] );
 
@@ -94,21 +85,9 @@ class Module extends \Codela\Core\ModuleBase {
             wp_enqueue_style( 'codela-conversion-tools', $base_url . 'assets/conversion-tools.css', [], filemtime( $file ) );
         }
 
-        $ct = codela_conversion_tools_settings();
-        if ( 'manual' === $ct['fit'] ) {
-            // Manual: fixed corner and font chosen in the settings.
-            $corner = codela_conversion_tools_corners()[ $ct['corner'] ];
-            $font   = codela_conversion_tools_fonts()[ $ct['font'] ];
-            $css    = '.cdl-ct{--cdl-ct-radius:' . $corner['radius'] . ';--cdl-ct-box-radius:' . $corner['box'] . ';'
-                . ( 'inherit' !== $font['family'] ? '--cdl-ct-font:' . $font['family'] . ';' : '' ) . '}';
-            wp_add_inline_style( 'codela-conversion-tools', $css );
-            return;
-        }
-
-        // Automatic: corners follow the theme's add-to-cart button, font is inherited.
-        $js = $base_dir . '/assets/conversion-tools.js';
-        if ( file_exists( $js ) ) {
-            wp_enqueue_script( 'codela-conversion-tools', $base_url . 'assets/conversion-tools.js', [], filemtime( $js ), true );
+        // Corners and font: shared storefront design (Settings → General).
+        if ( function_exists( 'codela_storefront_design_enqueue' ) ) {
+            codela_storefront_design_enqueue( 'codela-conversion-tools' );
         }
     }
 }

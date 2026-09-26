@@ -99,7 +99,6 @@ class Module extends \Codela\Core\ModuleBase {
 		$gallery_labels = [
 			'theme'     => __( 'Theme / WooCommerce', 'codela-commerce-toolkit' ),
 			'swipe'     => __( 'Full-width swipe', 'codela-commerce-toolkit' ),
-			'editorial' => __( 'Editorial flow', 'codela-commerce-toolkit' ),
 		];
 		if ( ! isset( $gallery_labels[ $gallery_mode ] ) ) {
 			$gallery_mode = 'theme';
@@ -135,7 +134,8 @@ class Module extends \Codela\Core\ModuleBase {
 		}
 		if ( isset( $_POST['product_gallery_mode'] ) ) {
 			$mode = sanitize_key( (string) wp_unslash( $_POST['product_gallery_mode'] ) );
-			$current['product_gallery_mode'] = in_array( $mode, [ 'theme', 'swipe', 'editorial' ], true ) ? $mode : 'theme';
+			$mode = 'editorial' === $mode ? 'swipe' : $mode;
+			$current['product_gallery_mode'] = in_array( $mode, [ 'theme', 'swipe' ], true ) ? $mode : 'theme';
 		} elseif ( isset( $_POST['product_mode'] ) ) {
 			// Accept the former two-choice form during rolling upgrades or when an
 			// administrator submits a page that was opened before the update.

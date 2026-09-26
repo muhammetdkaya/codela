@@ -88,6 +88,15 @@ add_action('admin_post_codela_save_global_settings', function () {
 
     $ok = update_option('codela_settings', $current, false);
 
+    // Storefront design (shared by conversion widgets, gallery, sticky cart).
+    if ( isset( $_POST['sf_fit'] ) && function_exists( 'codela_storefront_design_save' ) ) {
+        codela_storefront_design_save( [
+            'fit'    => sanitize_key( wp_unslash( $_POST['sf_fit'] ) ),
+            'corner' => sanitize_key( wp_unslash( $_POST['sf_corner'] ?? 'round' ) ),
+            'font'   => sanitize_key( wp_unslash( $_POST['sf_font'] ?? 'theme' ) ),
+        ] );
+    }
+
     if ( $region_changed ) {
         if ( class_exists( '\\Codela\\Core\\RegionData' ) ) {
             \Codela\Core\RegionData::flush();

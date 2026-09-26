@@ -18,7 +18,10 @@ if ( ! in_array( $codela_store_appearance_account_mode, [ 'theme', 'codela' ], t
 }
 
 $codela_store_appearance_product_gallery_mode = sanitize_key( (string) ( $codela_store_appearance_settings['product_gallery_mode'] ?? '' ) );
-if ( ! in_array( $codela_store_appearance_product_gallery_mode, [ 'theme', 'swipe', 'editorial' ], true ) ) {
+if ( 'editorial' === $codela_store_appearance_product_gallery_mode ) {
+	$codela_store_appearance_product_gallery_mode = 'swipe';
+}
+if ( ! in_array( $codela_store_appearance_product_gallery_mode, [ 'theme', 'swipe' ], true ) ) {
 	$codela_store_appearance_product_gallery_mode = 'codela' === sanitize_key( (string) ( $codela_store_appearance_settings['product_mode'] ?? 'theme' ) ) ? 'swipe' : 'theme';
 }
 
@@ -33,7 +36,6 @@ $codela_store_appearance_account_label = 'codela' === $codela_store_appearance_a
 $codela_store_appearance_product_labels = [
 	'theme'     => __( 'Theme / WooCommerce', 'codela-commerce-toolkit' ),
 	'swipe'     => __( 'Full-width swipe', 'codela-commerce-toolkit' ),
-	'editorial' => __( 'Editorial flow', 'codela-commerce-toolkit' ),
 ];
 $codela_store_appearance_product_label = $codela_store_appearance_product_labels[ $codela_store_appearance_product_gallery_mode ];
 ?>
@@ -69,7 +71,7 @@ $codela_store_appearance_product_label = $codela_store_appearance_product_labels
 				>
 					<span class="cdl-list-info">
 						<strong><?php esc_html_e( 'Product details', 'codela-commerce-toolkit' ); ?></strong>
-						<span><?php esc_html_e( 'Apply a consistent product presentation without replacing WooCommerce templates.', 'codela-commerce-toolkit' ); ?></span>
+						<span><?php esc_html_e( 'Enhance the product gallery and add a sticky cart bar on phones. The rest of the page keeps your theme.', 'codela-commerce-toolkit' ); ?></span>
 					</span>
 					<span class="cdl-current-region-display cdl-store-appearance__summary">
 						<span
@@ -181,18 +183,9 @@ $codela_store_appearance_product_label = $codela_store_appearance_product_labels
 					</span>
 					<span class="cdl-region-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
 				</label>
-
-				<label class="cdl-region-option cdl-account-layout-option cdl-store-surface-option <?php echo esc_attr( 'editorial' === $codela_store_appearance_product_gallery_mode ? 'is-active' : '' ); ?>">
-					<input type="radio" name="product_gallery_mode" value="editorial" <?php checked( $codela_store_appearance_product_gallery_mode, 'editorial' ); ?>>
-					<span class="cdl-region-option-content">
-						<span class="cdl-account-layout-option__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg></span>
-						<span class="cdl-region-text"><strong><?php esc_html_e( 'Editorial flow', 'codela-commerce-toolkit' ); ?></strong><span><?php esc_html_e( 'Place product information after the first image, followed by the remaining images in a clean vertical flow.', 'codela-commerce-toolkit' ); ?></span></span>
-					</span>
-					<span class="cdl-region-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
-				</label>
 			</div>
 			<p class="description cdl-store-appearance-product-compatibility">
-				<?php esc_html_e( 'Codela gallery layouts activate only when the main product uses the standard WooCommerce gallery and summary structure. Block and page-builder templates safely keep their theme layout.', 'codela-commerce-toolkit' ); ?>
+				<?php esc_html_e( 'Only the product gallery changes; the rest of the product page keeps your theme. The swipe gallery activates when the product uses the standard WooCommerce gallery, otherwise the theme gallery stays in place.', 'codela-commerce-toolkit' ); ?>
 			</p>
 			<p class="cdl-store-appearance-modal__error" role="alert" hidden></p>
 		</div>
@@ -320,7 +313,6 @@ $codela_store_appearance_product_label = $codela_store_appearance_product_labels
 		<select id="cdl-store-appearance-product-mode-fallback" name="product_gallery_mode">
 			<option value="theme" <?php selected( $codela_store_appearance_product_gallery_mode, 'theme' ); ?>><?php esc_html_e( 'Theme / WooCommerce', 'codela-commerce-toolkit' ); ?></option>
 			<option value="swipe" <?php selected( $codela_store_appearance_product_gallery_mode, 'swipe' ); ?>><?php esc_html_e( 'Full-width swipe', 'codela-commerce-toolkit' ); ?></option>
-			<option value="editorial" <?php selected( $codela_store_appearance_product_gallery_mode, 'editorial' ); ?>><?php esc_html_e( 'Editorial flow', 'codela-commerce-toolkit' ); ?></option>
 		</select>
 	</p>
 	<p>
