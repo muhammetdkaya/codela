@@ -76,23 +76,33 @@ class Module extends \Codela\Core\ModuleBase {
         $s = $this->get_settings();
         $price_text = '';
         if ( ! empty( $s['fee_enabled'] ) && (float) $s['fee_amount'] > 0 ) {
-            $price_text = ' <span style="color:#64748b; font-size:12px; font-weight:normal;">(+' . wp_strip_all_tags( wc_price( $s['fee_amount'] ) ) . ')</span>';
+            $price_text = '+' . wp_strip_all_tags( wc_price( $s['fee_amount'] ) );
         }
 
         $wrap_val = '' !== sanitize_text_field( wp_unslash( $_POST['codela_gift_wrap'] ?? '' ) ) ? 1 : (WC()->session ? (WC()->session->get('codela_gift_wrap') === 'yes' ? 1 : 0) : 0); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies nonce before firing this hook.
         $note_val = isset( $_POST['codela_gift_note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['codela_gift_note'] ) ) : (WC()->session ? WC()->session->get('codela_gift_note') : ''); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies nonce before firing this hook.
 
-        echo '<div id="codela-gift-wrap-wrapper" style="background:#f8fafc; border:1px solid #e2e8f0; padding:16px; border-radius:12px; margin-bottom:24px; margin-top:10px;">';
-        echo '<label style="display:flex; align-items:center; gap:10px; cursor:pointer; margin:0;">';
-        echo '<input type="checkbox" name="codela_gift_wrap" id="codela_gift_wrap" value="1" ' . checked( $wrap_val, 1, false ) . ' style="margin:0; width:18px; height:18px; cursor:pointer;">';
-        echo '<span style="color:#0f172a; font-size:14px; font-weight:600;">' . wp_kses_post( $s['label'] ) . wp_kses_post( $price_text ) . '</span>';
+        // Same card anatomy as the checkout address summaries (icon cell with a
+        // hairline, title + detail, action on the right) and the same switch as
+        // the legal consents, so the page reads as one system.
+        $gift_icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
+
+        echo '<div id="codela-gift-wrap-wrapper" class="codela-gift-wrap' . ( $wrap_val ? ' is-on' : '' ) . '">';
+        echo '<label class="codela-gift-wrap__row" for="codela_gift_wrap">';
+        echo '<span class="codela-gift-wrap__icon">' . $gift_icon . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup.
+        echo '<span class="codela-gift-wrap__body"><strong>' . wp_kses_post( $s['label'] ) . '</strong>';
+        if ( '' !== $price_text ) {
+            echo '<span>' . esc_html( $price_text ) . '</span>';
+        }
+        echo '</span>';
+        echo '<input type="checkbox" class="codela-gift-wrap__switch" name="codela_gift_wrap" id="codela_gift_wrap" value="1" ' . checked( $wrap_val, 1, false ) . '>';
         echo '</label>';
 
         if ( ! empty( $s['note_enabled'] ) ) {
             $display = $wrap_val ? 'block' : 'none';
-            echo '<div id="codela_gift_note_field" style="display:' . esc_attr( $display ) . '; margin-top:14px; padding-top:14px; border-top:1px dashed #cbd5e1;">';
-            echo '<label for="codela_gift_note" style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:6px;">' . esc_html( $s['note_label'] ) . '</label>';
-            echo '<textarea name="codela_gift_note" id="codela_gift_note" rows="2" style="width:100%; border-radius:8px; border:1px solid #cbd5e1; padding:10px; font-size:13px; font-family:inherit; box-sizing:border-box;" placeholder="' . esc_attr( $s['note_placeholder'] ) . '">' . esc_textarea( $note_val ) . '</textarea>';
+            echo '<div id="codela_gift_note_field" class="codela-gift-wrap__note" style="display:' . esc_attr( $display ) . ';">';
+            echo '<label for="codela_gift_note">' . esc_html( $s['note_label'] ) . '</label>';
+            echo '<textarea name="codela_gift_note" id="codela_gift_note" class="input-text" rows="2" placeholder="' . esc_attr( $s['note_placeholder'] ) . '">' . esc_textarea( $note_val ) . '</textarea>';
             echo '</div>';
         }
         echo '</div>';
@@ -322,6 +332,7 @@ class Module extends \Codela\Core\ModuleBase {
 
     public function enqueue_checkout_assets() {
         if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) return;
+        codela_enqueue_inline_style( 'codela-gift-wrap', self::checkout_css() );
         add_action( 'wp_footer', function() {
             ?>
 <?php codela_enqueue_inline_script( 'codela-inline-script-3420f78095', codela_capture_output( static function() { ?>(function(){
@@ -352,6 +363,29 @@ class Module extends \Codela\Core\ModuleBase {
 })();<?php } )  ); ?>
             <?php
         }, 99 );
+    }
+
+    /** Checkout card styles: mirror the address summary cards and consent switch. */
+    private static function checkout_css(): string {
+        return '
+.codela-gift-wrap{margin:16px 0 24px;border:1px solid var(--codela-cp-card-border,#e5e7eb);border-radius:0;background:var(--codela-cp-surface,#fff);box-shadow:0 1px 2px rgba(15,23,42,.04);box-sizing:border-box}
+.codela-gift-wrap__row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;margin:0;padding:16px;cursor:pointer}
+.codela-gift-wrap__icon{display:inline-flex;align-items:center;width:40px;height:34px;border-right:1px solid #e5e7eb;color:#1f2937;box-sizing:border-box}
+.codela-gift-wrap__icon svg{width:24px;height:24px}
+.codela-gift-wrap__body{display:flex;flex-direction:column;gap:4px;min-width:0}
+.codela-gift-wrap__body strong{color:var(--codela-cp-text,#0f172a);font-size:14px;line-height:1.3}
+.codela-gift-wrap__body>span{color:var(--codela-cp-text-soft,#475569);font-size:13px;line-height:1.45}
+.codela-gift-wrap .codela-gift-wrap__switch{position:relative;-webkit-appearance:none;-moz-appearance:none;appearance:none;box-sizing:border-box;width:38px;min-width:38px;height:22px;margin:0;padding:0;border:0;border-radius:999px;background:#cbd5e1;box-shadow:none;cursor:pointer;transition:background-color .2s ease}
+.codela-gift-wrap .codela-gift-wrap__switch::before{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .2s ease}
+.codela-gift-wrap .codela-gift-wrap__switch:checked{background:#16a34a}
+.codela-gift-wrap .codela-gift-wrap__switch:checked::before{left:19px}
+.codela-gift-wrap .codela-gift-wrap__switch:focus{outline:none;box-shadow:none;border:0}
+.codela-gift-wrap .codela-gift-wrap__switch:focus-visible{outline:2px solid #111827;outline-offset:2px}
+.codela-gift-wrap__note{padding:0 16px 16px 68px}
+.codela-gift-wrap__note label{display:block;margin:0 0 6px;font-size:13px;font-weight:600}
+.codela-gift-wrap__note textarea{width:100%;box-sizing:border-box}
+@media (max-width:480px){.codela-gift-wrap__note{padding-left:16px}}
+';
     }
 
     public function add_order_meta_box() {

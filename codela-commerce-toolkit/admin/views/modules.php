@@ -330,7 +330,7 @@ if ( empty( $codela_card_stats ) ) {
                                         $codela_child_label = __( 'Active', 'codela-commerce-toolkit' );
                                     }
                                     $codela_child_tip = sprintf(
-                                        '%1$s - %2$s',
+                                        '%1$s · %2$s',
                                         (string) ( $codela_child_info['title'] ?? '' ),
                                         $codela_child_label
                                     );

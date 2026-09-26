@@ -329,7 +329,7 @@
     height: 5px;
     border-radius: 999px;
     background: rgba(226,232,240,0.96);
-    transition: transform 0.16s ease, background 0.16s ease;
+    transition: box-shadow 0.16s ease, background 0.16s ease;
 }
 .subseg__seg--on {
     background: #55b97a;
@@ -340,10 +340,13 @@
 .subseg__seg--locked {
     background: repeating-linear-gradient(45deg, #d7dde7, #d7dde7 2px, #edf1f6 2px, #edf1f6 4px);
 }
+/* Highlight without transform: scaling the segment also stretched its
+   tooltip child vertically, making the label look tall and oversized. */
 .subseg__seg:hover {
-    transform: scaleY(1.7);
+    box-shadow: 0 0 0 3px rgba(15,23,42,0.08);
     z-index: 2;
 }
+.fw2b { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .cdl-tip {
     position: absolute;
     left: 50%;

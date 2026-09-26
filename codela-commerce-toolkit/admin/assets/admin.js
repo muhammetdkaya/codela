@@ -744,7 +744,7 @@
         $segment.toggleClass('subseg__seg--on', active).toggleClass('subseg__seg--off', !active);
         $segment.find('.cdl-tip__dot').toggleClass('cdl-tip__dot--on', active).toggleClass('cdl-tip__dot--off', !active);
         var childInfo = (info.children || []).filter(function(child){ return child.slug === childSlug; })[0];
-        if(childInfo) $segment.find('.cdl-tip__text').text(childInfo.title + ' - ' + (active ? adminI18n.active : adminI18n.inactive));
+        if(childInfo) $segment.find('.cdl-tip__text').text(childInfo.title + ' · ' + (active ? adminI18n.active : adminI18n.inactive));
       });
       var $cap = $card.find('.fw2b__cap');
       if($cap.length && $cap.attr('data-template')){

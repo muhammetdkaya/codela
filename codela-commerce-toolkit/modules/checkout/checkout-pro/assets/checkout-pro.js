@@ -202,8 +202,9 @@
                 'billing_first_name_field', 'billing_last_name_field',
                 'billing_country_field', 'billing_state_field', 'billing_city_field',
                 'billing_neighborhood_field', 'billing_address_1_field', 'billing_address_2_field',
-                'billing_postcode_field', 'billing_phone_field', 'billing_email_field',
-                'codela_gift_wrap_field', 'codela_gift_note_field'
+                'billing_postcode_field', 'billing_phone_field', 'billing_email_field'
+                // Gift wrap renders its own card (with its note inside); it must
+                // not be pulled into the billing form.
             ];
 
             $.each(order, function (i, id) {
