@@ -93,10 +93,7 @@
 
         // Clone sidebar groups
         $sb.find('.cdl-settings-sidebar-group, .cdl-settings-sidebar-footer-link').each(function() {
-            var $clone = $(this).clone(true);
-            $clone.find('[id^="cdl-sidebar-children-"]').removeAttr('id');
-            $clone.find('.cdl-sidebar-group-toggle').removeAttr('aria-controls');
-            $body.append($clone);
+            $body.append($(this).clone(true));
         });
 
         // Popup item click → proxy to real sidebar item → close
@@ -116,18 +113,6 @@
             }
         });
 
-        // Accordion chevrons inside popup (single-open, same as desktop)
-        $body.find('.cdl-sidebar-group-toggle').off('click.cdlSbPopup').on('click.cdlSbPopup', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            var $btn   = $(this);
-            var $group = $btn.closest('.cdl-settings-sidebar-group-parent');
-            var open   = !$group.hasClass('is-open');
-            var $siblings = $group.siblings('.cdl-settings-sidebar-group-parent').removeClass('is-open');
-            $siblings.find('.cdl-sidebar-group-toggle').attr('aria-expanded', 'false');
-            $group.toggleClass('is-open', open);
-            $btn.attr('aria-expanded', open ? 'true' : 'false');
-        });
 
         $overlay.css({ display: 'flex', pointerEvents: 'all' });
         $overlay[0].offsetWidth; // force reflow

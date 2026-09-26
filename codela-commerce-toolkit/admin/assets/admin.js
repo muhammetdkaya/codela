@@ -2112,7 +2112,6 @@ jQuery(function($){
       var $sidebar = $page.find('.cdl-settings-sidebar');
       $sidebar.find('.cdl-settings-sidebar-item').removeClass('is-active');
       $sidebar.find('.cdl-settings-sidebar-group-parent').removeClass('is-child-active is-open');
-      $sidebar.find('.cdl-sidebar-group-toggle').attr('aria-expanded', 'false');
       $sidebar.find('a.cdl-settings-sidebar-item, a.cdl-sidebar-child-link').each(function(){
         // A group header without its own settings only points at its first child.
         if ($(this).is('.cdl-sidebar-parent[data-has-settings="0"]')) return;
@@ -2122,10 +2121,7 @@ jQuery(function($){
         if (linkTab === tab) {
           $(this).closest('.cdl-settings-sidebar-item').addClass('is-active');
           var $gp = $(this).closest('.cdl-settings-sidebar-group-parent');
-          if ($gp.length) {
-            $gp.addClass('is-child-active is-open');
-            $gp.find('.cdl-sidebar-group-toggle').attr('aria-expanded', 'true');
-          }
+          if ($gp.length) $gp.addClass('is-child-active is-open');
           var newLabel = $(this).find('.cdl-settings-sidebar-text').text();
           if (newLabel) $sidebar.find('.cdl-sidebar-toggle-label').text(newLabel);
         }
@@ -2135,22 +2131,8 @@ jQuery(function($){
       $(document).trigger('codela:tab-change');
     }
 
-    // Single-open accordion: the chevron toggles its group and closes the others.
-    // The group header itself is a normal link (shared settings or first child).
-    function toggleSidebarGroup($btn) {
-      var $group = $btn.closest('.cdl-settings-sidebar-group-parent');
-      var open = !$group.hasClass('is-open');
-      var $siblings = $group.siblings('.cdl-settings-sidebar-group-parent').removeClass('is-open');
-      $siblings.find('.cdl-sidebar-group-toggle').attr('aria-expanded', 'false');
-      $group.toggleClass('is-open', open);
-      $btn.attr('aria-expanded', open ? 'true' : 'false');
-    }
-    window.codelaToggleSidebarGroup = toggleSidebarGroup;
-
-    $page.on('click', '.cdl-sidebar-group-toggle', function(e){
-      e.preventDefault();
-      toggleSidebarGroup($(this));
-    });
+    // Groups are not toggled manually: the current page decides which group
+    // is expanded (server-side on load, updateSidebarActive on SPA navigation).
 
     function loadView(view, tab, pushHistory, extraParams, fallbackUrl) {
       if(codelaModulePending){

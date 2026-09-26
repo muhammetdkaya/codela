@@ -925,64 +925,25 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         color: #ffffff !important;
     }
 
+    /* Sidebar groups: no tint, one active pill, thin guide line for children */
     html.codela-theme-dark .cdl-settings-sidebar-group-parent,
     body.codela-theme-dark .cdl-settings-sidebar-group-parent {
         background: transparent !important;
     }
 
-        html.codela-theme-dark .cdl-settings-sidebar-group-parent.is-open,
-        body.codela-theme-dark .cdl-settings-sidebar-group-parent.is-open {
-            background: oklch(0.60 0.15 250 / 0.08) !important;
-            border-radius: 8px;
-        }
-
-            html.codela-theme-dark .cdl-settings-sidebar-group-parent.is-open .cdl-sidebar-parent,
-            body.codela-theme-dark .cdl-settings-sidebar-group-parent.is-open .cdl-sidebar-parent {
-                color: oklch(0.60 0.15 250) !important;
-            }
-
-        html.codela-theme-dark .cdl-settings-sidebar-group-parent.is-child-active,
-        body.codela-theme-dark .cdl-settings-sidebar-group-parent.is-child-active {
-            background: oklch(0.60 0.15 250 / 0.1) !important;
-            border-radius: 8px;
-        }
-
-            html.codela-theme-dark .cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent,
-            body.codela-theme-dark .cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent {
-                background: transparent !important;
-                border-color: transparent !important;
-                color: oklch(0.72 0.14 250) !important;
-            }
-
-    html.codela-theme-dark .cdl-sidebar-child,
-    body.codela-theme-dark .cdl-sidebar-child {
-        background: transparent !important;
-        border-color: transparent !important;
-        box-shadow: none !important;
-        color: var(--text-2) !important;
-        opacity: 0.8;
+    html.codela-theme-dark .cdl-sidebar-children,
+    body.codela-theme-dark .cdl-sidebar-children {
+        border-left-color: rgba(255,255,255,0.1);
     }
 
-        html.codela-theme-dark .cdl-sidebar-child:hover,
-        body.codela-theme-dark .cdl-sidebar-child:hover,
-        html.codela-theme-dark .cdl-sidebar-child.is-active,
-        body.codela-theme-dark .cdl-sidebar-child.is-active {
-            background: transparent !important;
-            border-color: transparent !important;
-            box-shadow: none !important;
-            color: oklch(0.60 0.15 250) !important;
-            opacity: 1;
-        }
+    html.codela-theme-dark .cdl-sidebar-child:not(.is-active),
+    body.codela-theme-dark .cdl-sidebar-child:not(.is-active) {
+        color: var(--text-2) !important;
+    }
 
-        html.codela-theme-dark .cdl-settings-sidebar-item.cdl-sidebar-child:hover,
-        body.codela-theme-dark .cdl-settings-sidebar-item.cdl-sidebar-child:hover,
-        html.codela-theme-dark .cdl-settings-sidebar-item.cdl-sidebar-child.is-active,
-        body.codela-theme-dark .cdl-settings-sidebar-item.cdl-sidebar-child.is-active,
-        html.codela-theme-dark .cdl-settings-sidebar-item.cdl-sidebar-child.active,
-        body.codela-theme-dark .cdl-settings-sidebar-item.cdl-sidebar-child.active {
-            background: transparent !important;
-            border-color: transparent !important;
-            box-shadow: none !important;
+        html.codela-theme-dark .cdl-sidebar-child:hover:not(.is-active),
+        body.codela-theme-dark .cdl-sidebar-child:hover:not(.is-active) {
+            color: var(--text) !important;
         }
 
     html.codela-theme-dark .cdl-sidebar-region-badge.is-on,
@@ -2791,16 +2752,8 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         box-shadow: 0 1px 2px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08) !important;
     }
 
-/* Sidebar group chevron toggle */
-html.codela-theme-dark .cdl-sidebar-group-toggle,
-body.codela-theme-dark .cdl-sidebar-group-toggle { color: var(--text-2); }
-html.codela-theme-dark .cdl-sidebar-group-toggle:hover,
-body.codela-theme-dark .cdl-sidebar-group-toggle:hover { background: rgba(255,255,255,0.08); color: var(--text); }
-html.codela-theme-dark .cdl-settings-sidebar-group-parent.is-open .cdl-sidebar-group-toggle,
-body.codela-theme-dark .cdl-settings-sidebar-group-parent.is-open .cdl-sidebar-group-toggle,
-html.codela-theme-dark .cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-group-toggle,
-body.codela-theme-dark .cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-group-toggle { color: oklch(0.72 0.14 250); }
-html.codela-theme-dark .cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent.is-active,
-body.codela-theme-dark .cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent.is-active { background: var(--accent) !important; color: #ffffff !important; }
-html.codela-theme-dark .cdl-settings-sidebar-group-parent .cdl-sidebar-parent.is-active + .cdl-sidebar-group-toggle,
-body.codela-theme-dark .cdl-settings-sidebar-group-parent .cdl-sidebar-parent.is-active + .cdl-sidebar-group-toggle { color: #ffffff; }
+html.codela-theme-dark .cdl-sidebar-child.is-active .cdl-sidebar-region-badge,
+body.codela-theme-dark .cdl-sidebar-child.is-active .cdl-sidebar-region-badge {
+    background: rgba(255,255,255,0.2) !important;
+    color: #ffffff !important;
+}
