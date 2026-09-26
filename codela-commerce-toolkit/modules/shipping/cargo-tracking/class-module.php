@@ -197,13 +197,37 @@ class Module extends \Codela\Core\ModuleBase {
         return isset( $statuses[ $key ] ) ? substr( $key, 3 ) : '';
     }
 
+    /**
+     * Sanitize a carrier tracking URL template without losing its placeholder.
+     *
+     * esc_url_raw() strips "{" and "}", which turned "?code={tracking_no}" into
+     * "?code=tracking_no" so links never carried the real number. The
+     * placeholder is shielded during sanitising, and templates that were
+     * already stored without braces are repaired on read.
+     */
+    public static function sanitize_track_url_template( string $url ): string {
+        $url    = trim( $url );
+        $marker = 'CDLTRACKINGNOPLACEHOLDER';
+        $url    = str_replace( [ '{tracking_no}', '%7Btracking_no%7D', '%7btracking_no%7d' ], $marker, $url );
+        $url    = esc_url_raw( $url );
+        $url    = str_replace( $marker, '{tracking_no}', $url );
+
+        // Repair: a bare "tracking_no" in a value position (after "=" or "/")
+        // is a placeholder that already lost its braces.
+        if ( '' !== $url && false === strpos( $url, '{tracking_no}' ) ) {
+            $url = (string) preg_replace( '~(?<=[=/])tracking_no(?=$|[&/#?])~', '{tracking_no}', $url );
+        }
+
+        return $url;
+    }
+
     private static function normalize_carrier_entry( string $slug, mixed $entry ): array {
         $slug = sanitize_key( $slug );
 
         if ( is_array( $entry ) ) {
             return [
                 'label'      => sanitize_text_field( $entry['label'] ?? ucfirst( $slug ) ),
-                'track_url'  => esc_url_raw( (string) ( $entry['track_url'] ?? '' ) ),
+                'track_url'  => self::sanitize_track_url_template( (string) ( $entry['track_url'] ?? '' ) ),
                 'logo_color' => sanitize_hex_color( $entry['logo_color'] ?? '#6b7280' ) ?: '#6b7280',
             ];
         }
@@ -211,7 +235,7 @@ class Module extends \Codela\Core\ModuleBase {
         if ( is_string( $entry ) && $entry !== '' ) {
             return [
                 'label'      => ucfirst( str_replace( [ '-', '_' ], ' ', $slug ) ),
-                'track_url'  => esc_url_raw( $entry ),
+                'track_url'  => self::sanitize_track_url_template( $entry ),
                 'logo_color' => '#6b7280',
             ];
         }
@@ -1790,7 +1814,7 @@ class Module extends \Codela\Core\ModuleBase {
                 }
                 $slug  = sanitize_key( wp_unslash( (string) $slug ) );
                 $label = sanitize_text_field( wp_unslash( $entry['label'] ?? '' ) );
-                $url   = esc_url_raw( trim( wp_unslash( (string) ( $entry['track_url'] ?? '' ) ) ) );
+                $url   = self::sanitize_track_url_template( wp_unslash( (string) ( $entry['track_url'] ?? '' ) ) );
                 if ( $slug && $label ) {
                     $urls[ $slug ] = [
                         'label'     => $label,
