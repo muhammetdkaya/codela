@@ -9,12 +9,10 @@
     var h = Math.floor(remaining / 3600); remaining -= h * 3600;
     var m = Math.floor(remaining / 60);
     var s = remaining - m * 60;
-    var parts = [];
-    if (d > 0) parts.push(d + units.d);
-    parts.push(h + units.h);
-    parts.push(m + units.m);
-    parts.push(s + units.s);
-    return parts.join(' ');
+    // Digital clock (05:59:58); days, if any, keep their short unit (1d 05:59:58).
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    var clock = pad(h) + ':' + pad(m) + ':' + pad(s);
+    return d > 0 ? d + units.d + ' ' + clock : clock;
   }
 
   function storageGet(key) {

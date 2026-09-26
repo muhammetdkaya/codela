@@ -200,10 +200,32 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     private function eta_label( array $info ): string {
-        if ( $info['eta_min']->format( 'Y-m-d' ) === $info['eta_max']->format( 'Y-m-d' ) ) {
-            return $this->date_label( $info['eta_min'], $info['now'] );
+        $min = $info['eta_min'];
+        $max = $info['eta_max'];
+        $now = $info['now'];
+        if ( $min->format( 'Y-m-d' ) === $max->format( 'Y-m-d' ) ) {
+            return $this->date_label( $min, $now );
         }
-        return $this->date_label( $info['eta_min'], $info['now'] ) . ' – ' . $this->date_label( $info['eta_max'], $info['now'] );
+        $relative = [ $now->format( 'Y-m-d' ), $now->modify( '+1 day' )->format( 'Y-m-d' ) ];
+        if ( ! in_array( $min->format( 'Y-m-d' ), $relative, true ) && function_exists( 'wp_date' ) ) {
+            // Compact range: "28–30 September" within a month, "30 September – 2 October" across months.
+            if ( $min->format( 'Y-m' ) === $max->format( 'Y-m' ) ) {
+                return wp_date( 'j', $min->getTimestamp() ) . '–' . wp_date( 'j F', $max->getTimestamp() );
+            }
+            return wp_date( 'j F', $min->getTimestamp() ) . ' – ' . wp_date( 'j F', $max->getTimestamp() );
+        }
+        return $this->date_label( $min, $now ) . ' – ' . $this->date_label( $max, $now );
+    }
+
+    /**
+     * Escape a message and wrap the replacement for one placeholder in <strong>.
+     * Other placeholders are replaced as plain text.
+     */
+    private function emphasise( string $msg, string $token, string $value, array $plain = [] ): string {
+        $marker = '@@CDLDE@@';
+        $msg    = str_replace( array_keys( $plain ), array_values( $plain ), $msg );
+        $msg    = esc_html( str_replace( $token, $marker, $msg ) );
+        return str_replace( $marker, '<strong>' . esc_html( $value ) . '</strong>', $msg );
     }
 
     // ─── Frontend ────────────────────────────────────────────────
@@ -245,16 +267,17 @@ class Module extends \Codela\Core\ModuleBase {
         $ship_label = $this->day_label( $info['ship'], $info['now'] );
 
         $msg  = $info['before_cutoff'] ? (string) $s['msg_before'] : (string) $s['msg_after'];
-        $line = str_replace( [ '{cutoff}', '{ship}', '{timer}' ], [ $cutoff_str, $ship_label, '' ], $msg );
+        $line = $this->emphasise( $msg, '{ship}', $ship_label, [ '{cutoff}' => $cutoff_str, '{timer}' => '' ] );
 
-        $html = '<div class="cdl-de-row">' . $this->truck_icon() . '<span class="cdl-de-line">' . esc_html( $line ) . '</span></div>';
-
+        // The arrival date is what shoppers look for, so it leads; the cut-off
+        // line explains how to get it.
+        $body = '';
         if ( '' !== trim( (string) $s['msg_eta'] ) ) {
-            $eta   = str_replace( '{eta}', $this->eta_label( $info ), (string) $s['msg_eta'] );
-            $html .= '<div class="cdl-de-eta">' . esc_html( $eta ) . '</div>';
+            $body .= '<div class="cdl-de-eta">' . $this->emphasise( (string) $s['msg_eta'], '{eta}', $this->eta_label( $info ) ) . '</div>';
         }
+        $body .= '<div class="cdl-de-line">' . $line . '</div>';
 
-        return $html;
+        return '<span class="cdl-de-mark" aria-hidden="true">' . $this->truck_icon() . '</span><div class="cdl-de-body">' . $body . '</div>';
     }
 
     private function truck_icon(): string {

@@ -1,12 +1,29 @@
 /* Delivery Estimate — structure only; skin comes from Conversion Tools tokens
-   (see modules/growth/assets/conversion-tools.css). */
+   (see modules/growth/assets/conversion-tools.css).
+   Layout: icon mark + two lines. The arrival date leads (what shoppers look
+   for); the cut-off line underneath explains how to get it. */
 #codela-delivery-eta {
   margin: 12px 0 16px; clear: both; font-family: inherit;
+  display: flex; align-items: flex-start; gap: 12px;
   background: var(--cdl-ct-del-bg, #fff); border: var(--cdl-ct-del-bd, 1px solid #e5e7eb);
   border-radius: var(--cdl-ct-radius, 10px); padding: var(--cdl-ct-del-pad, 12px 14px);
   color: var(--cdl-ct-del-ink, #111827);
 }
-#codela-delivery-eta .cdl-de-row { display: flex; align-items: center; gap: 8px; }
-#codela-delivery-eta .cdl-de-ico { flex-shrink: 0; width: var(--cdl-ct-ico, 16px); height: var(--cdl-ct-ico, 16px); color: var(--cdl-ct-del-ico, #16a34a); }
-#codela-delivery-eta .cdl-de-line { font-size: var(--cdl-ct-fs, 14px); font-weight: var(--cdl-ct-weight, 500); letter-spacing: var(--cdl-ct-ls, 0); text-transform: var(--cdl-ct-transform, none); line-height: 1.4; }
-#codela-delivery-eta .cdl-de-eta { font-size: var(--cdl-ct-fs, 13px); color: var(--cdl-ct-del-sub, #6b7280); letter-spacing: var(--cdl-ct-ls, 0); text-transform: var(--cdl-ct-transform, none); margin-top: 4px; }
+#codela-delivery-eta .cdl-de-mark {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--cdl-ct-del-mark, 34px); height: var(--cdl-ct-del-mark, 34px);
+  border-radius: var(--cdl-ct-del-mark-radius, 50%);
+  background: var(--cdl-ct-del-mark-bg, color-mix(in srgb, currentColor 7%, transparent));
+  color: var(--cdl-ct-del-ico, #16a34a);
+}
+#codela-delivery-eta .cdl-de-ico { width: 18px; height: 18px; }
+#codela-delivery-eta .cdl-de-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; align-self: center; }
+#codela-delivery-eta .cdl-de-eta,
+#codela-delivery-eta .cdl-de-line {
+  letter-spacing: var(--cdl-ct-del-ls, var(--cdl-ct-ls, 0)); text-transform: var(--cdl-ct-del-transform, var(--cdl-ct-transform, none));
+  line-height: 1.4;
+}
+#codela-delivery-eta .cdl-de-eta { font-size: calc(var(--cdl-ct-fs, 13px) + 1px); font-weight: var(--cdl-ct-weight, 500); }
+#codela-delivery-eta .cdl-de-eta strong { font-weight: 700; }
+#codela-delivery-eta .cdl-de-line { font-size: calc(var(--cdl-ct-fs, 13px) - .5px); color: var(--cdl-ct-del-sub, #6b7280); }
+#codela-delivery-eta .cdl-de-line strong { font-weight: 600; color: var(--cdl-ct-del-ink, inherit); }

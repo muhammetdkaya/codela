@@ -19,6 +19,21 @@ class Module extends \Codela\Core\ModuleBase {
         add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ] );
         $priority = function_exists( 'codela_conversion_tools_priority' ) ? codela_conversion_tools_priority( 'urgency-badge' ) : 25;
         add_action( 'woocommerce_single_product_summary', [ $this, 'render' ], $priority );
+        add_filter( 'woocommerce_get_stock_html', [ $this, 'maybe_hide_stock_html' ], 10, 2 );
+    }
+
+    /**
+     * When the scarcity badge is shown on the main product, WooCommerce's own
+     * "3 in stock" line says the same thing a second time; drop it there.
+     */
+    public function maybe_hide_stock_html( $html, $product ) {
+        if ( ! function_exists( 'is_product' ) || ! is_product() || ! is_object( $product ) ) {
+            return $html;
+        }
+        if ( (int) $product->get_id() !== (int) get_queried_object_id() ) {
+            return $html;
+        }
+        return '' !== $this->scarcity_text( $this->get_settings(), $product ) ? '' : $html;
     }
 
     protected function defaults(): array {
@@ -91,6 +106,15 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     private function render_scarcity( array $s, $product ): string {
+        $text = $this->scarcity_text( $s, $product );
+        if ( '' === $text ) {
+            return '';
+        }
+        return '<div class="cdl-ub-item cdl-ub-scarcity">' . $this->flame_icon() . '<span class="cdl-ub-text">' . $text . '</span></div>';
+    }
+
+    /** Escaped scarcity message with the quantity in <strong>, or '' when not shown. */
+    private function scarcity_text( array $s, $product ): string {
         if ( empty( $s['stock_enable'] ) ) {
             return '';
         }
@@ -107,13 +131,10 @@ class Module extends \Codela\Core\ModuleBase {
             return '';
         }
 
-        if ( ! empty( $s['hide_exact'] ) ) {
-            $text = str_replace( '{qty}', __( 'a few', 'codela-commerce-toolkit' ), (string) $s['stock_msg'] );
-        } else {
-            $text = str_replace( '{qty}', number_format_i18n( $qty ), (string) $s['stock_msg'] );
-        }
-
-        return '<div class="cdl-ub-item cdl-ub-scarcity">' . $this->flame_icon() . '<span class="cdl-ub-text">' . esc_html( $text ) . '</span></div>';
+        $value  = ! empty( $s['hide_exact'] ) ? __( 'a few', 'codela-commerce-toolkit' ) : number_format_i18n( $qty );
+        $marker = '@@CDLUBQTY@@';
+        $text   = esc_html( str_replace( '{qty}', $marker, (string) $s['stock_msg'] ) );
+        return str_replace( $marker, '<strong>' . esc_html( $value ) . '</strong>', $text );
     }
 
     private function render_timer( array $s ): string {
