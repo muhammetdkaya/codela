@@ -124,12 +124,12 @@ add_action( 'before_woocommerce_init', function() {
          */
         \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
             'custom_order_tables',
-            __FILE__,
+            CODELA_PLUGIN_FILE,
             true
         );
         \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
             'cart_checkout_blocks',
-            __FILE__,
+            CODELA_PLUGIN_FILE,
             true
         );
     }
@@ -199,7 +199,7 @@ spl_autoload_register( function( $class ) {
 require_once CODELA_PLUGIN_DIR . 'includes/identity/bootstrap.php';
 
 // Aktivasyon & Deaktivasyon
-register_activation_hook( __FILE__, function() {
+register_activation_hook( CODELA_PLUGIN_FILE, function() {
     require_once CODELA_PLUGIN_DIR . 'core/class-activator.php';
     Codela\Core\Activator::activate();
     if ( class_exists( '\\Codela\\Identity\\IdentityAudit' ) ) {
@@ -207,7 +207,7 @@ register_activation_hook( __FILE__, function() {
     }
 } );
 
-register_deactivation_hook( __FILE__, function( $network_wide = false ) {
+register_deactivation_hook( CODELA_PLUGIN_FILE, function( $network_wide = false ) {
     require_once CODELA_PLUGIN_DIR . 'core/class-deactivator.php';
     Codela\Core\Deactivator::deactivate( (bool) $network_wide );
 } );
@@ -287,7 +287,7 @@ function codela_uninstall_cleanup() {
     require_once CODELA_PLUGIN_DIR . 'includes/uninstall-cleanup.php';
     if ( function_exists( 'codela_cleanup_all_data' ) ) codela_cleanup_all_data();
 }
-register_uninstall_hook( __FILE__, 'codela_uninstall_cleanup' );
+register_uninstall_hook( CODELA_PLUGIN_FILE, 'codela_uninstall_cleanup' );
 
 // Boot the plugin
 if ( ! function_exists( 'codela_suite' ) ) {
