@@ -8,6 +8,7 @@ import json
 import os
 import ssl
 import sys
+import urllib.parse
 import urllib.request
 
 
@@ -37,6 +38,8 @@ def main():
         print('FTPS connection and certificate: verified.')
         root = ftp.pwd().rstrip('/')
         print('Login root entry count: ' + str(len(names)))
+        print('Login root plugin entry present: ' + str('codela-commerce-toolkit.php' in names))
+        print('Login root WordPress directory present: ' + str('wp-content' in names))
         # Inspect only conventional Codela website paths, never parent folders
         # or another domain. No configuration file contents are read.
         candidates = ['', 'public_html', 'htdocs', 'www', 'codela.dev',
