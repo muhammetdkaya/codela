@@ -22158,3 +22158,6 @@ msgstr "Otomasyon ve bildirimler"
 #, php-format
 msgid "%1$d/%2$d active"
 msgstr "%1$d/%2$d aktif"
+
+msgid "Quick actions"
+msgstr "Hızlı işlemler"

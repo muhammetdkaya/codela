@@ -670,6 +670,15 @@
     return adminI18n.saving || 'Saving...';
   }
 
+  // The SPA router lives in a separate jQuery ready block below; it reaches the
+  // module-save lock only through this bridge (the vars above are block-local).
+  window.codelaModuleSaveState = {
+    isPending: function(){ return codelaModulePending; },
+    revision: function(){ return codelaModuleRevision; },
+    savingMessage: codelaModuleSavingMessage,
+    afterSave: function(fn){ codelaModuleAfterSave = fn; }
+  };
+
   function codelaSetModulePending(pending, $source){
     codelaModulePending = pending;
     if(pending){
@@ -2144,13 +2153,20 @@ jQuery(function($){
     // Groups are not toggled manually: the current page decides which group
     // is expanded (server-side on load, updateSidebarActive on SPA navigation).
 
+    function moduleSave() {
+      return window.codelaModuleSaveState || {
+        isPending: function(){ return false; }, revision: function(){ return 0; },
+        savingMessage: function(){ return ''; }, afterSave: function(){}
+      };
+    }
+
     function loadView(view, tab, pushHistory, extraParams, fallbackUrl) {
-      if(codelaModulePending){
-        codelaModuleAfterSave = function(){ loadView(view, tab, pushHistory, extraParams, fallbackUrl); };
+      if(moduleSave().isPending()){
+        moduleSave().afterSave(function(){ loadView(view, tab, pushHistory, extraParams, fallbackUrl); });
         return;
       }
       var requestSeq = ++navSeq;
-      var moduleRevision = codelaModuleRevision;
+      var moduleRevision = moduleSave().revision();
       if (currentNavRequest && currentNavRequest.readyState !== 4) {
         currentNavRequest.abort();
       }
@@ -2206,7 +2222,7 @@ jQuery(function($){
           if (requestSeq !== navSeq) return;
           // A navigation started before the save may contain stale switches.
           // Fetch again after saving instead of replacing the confirmed state.
-          if(codelaModulePending || moduleRevision !== codelaModuleRevision){
+          if(moduleSave().isPending() || moduleRevision !== moduleSave().revision()){
             loadView(view, tab, pushHistory, extraParams, fallbackUrl);
             return;
           }
@@ -2311,8 +2327,8 @@ jQuery(function($){
     }
 
     function navigateToUrl(href, pushHistory) {
-      if(codelaModulePending){
-        toast(codelaModuleSavingMessage());
+      if(moduleSave().isPending()){
+        toast(moduleSave().savingMessage());
         return;
       }
       href = String(href || '');

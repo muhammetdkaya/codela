@@ -185,7 +185,7 @@ if ( empty( $codela_card_stats ) ) {
                 <div class="cdl-module-bulk-panel cdl-quick-card" data-codela-bulk-card>
                     <div class="cdl-qc-head">
                         <span class="cdl-qc-icon" aria-hidden="true"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( 'zap' ) : '' ); ?></span>
-                        <span class="cdl-qc-title"><?php esc_html_e( 'QUICK ACTIONS', 'codela-commerce-toolkit' ); ?></span>
+                        <span class="cdl-qc-title"><?php esc_html_e( 'Quick actions', 'codela-commerce-toolkit' ); ?></span>
                     </div>
                     <p class="cdl-qc-desc"><?php esc_html_e( 'Unavailable, locked, or disabled modules are skipped automatically.', 'codela-commerce-toolkit' ); ?></p>
                     <div class="cdl-qc-actions">
