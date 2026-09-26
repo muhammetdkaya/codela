@@ -1,6 +1,7 @@
 /* CODELA FOR WOOCOMMERCE — Modules Page (Glassmorphism) */
 :root {
     --cdl-module-card-height: 222px;
+    --cdl-module-active-green: rgba(48, 209, 88, 0.82);
 }
 
 .codela-filters { display: flex; align-items: center; gap: 10px; margin: 0 0 22px; flex-wrap: wrap; }
@@ -190,8 +191,13 @@
 .codela-modules-grid > .codela-module-card.is-active {
     order: 1;
     grid-column: 1 / -1;
+    max-width: 340px;
     height: auto;
     min-height: 152px;
+}
+.codela-modules-grid.is-list > .codela-module-card.is-active { max-width: none; }
+@media (max-width: 782px) {
+    .codela-modules-grid > .codela-module-card.is-active { max-width: none; }
 }
 .codela-modules-grid > .codela-module-card:not(.is-active) { order: 2; }
 .codela-module-card.is-soon { opacity: 0.5; pointer-events: none; filter: grayscale(1); }
@@ -272,10 +278,13 @@
 }
 .codela-module-card.is-active .wmc-icon,
 .codela-module-card.is-active.cdl-has-detail:hover .wmc-icon {
-    background: #16875a !important;
-    border-color: #16875a !important;
+    background: var(--cdl-module-active-green) !important;
+    border-color: var(--cdl-module-active-green) !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(22,135,90,0.18) !important;
+    box-shadow: 0 4px 12px rgba(48,209,88,0.18) !important;
+}
+.codela-modules-grid .codela-switch input:checked + .codela-slider {
+    background: var(--cdl-module-active-green);
 }
 
 /* Kilitli/Pasif kartlarda ikona hover işlemi uygulama */

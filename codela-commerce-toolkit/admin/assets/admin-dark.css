@@ -1154,8 +1154,8 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         }
         html.codela-theme-dark .codela-module-card.is-active .wmc-icon,
         body.codela-theme-dark .codela-module-card.is-active .wmc-icon {
-            background: #16875a !important;
-            border-color: #16875a !important;
+            background: var(--cdl-module-active-green) !important;
+            border-color: var(--cdl-module-active-green) !important;
             color: #fff !important;
         }
 
