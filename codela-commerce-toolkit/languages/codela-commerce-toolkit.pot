@@ -19532,3 +19532,6 @@ msgstr ""
 
 msgid "Quick actions"
 msgstr ""
+
+msgid "Rounded · light neutral surface"
+msgstr ""

@@ -22161,3 +22161,6 @@ msgstr "%1$d/%2$d aktif"
 
 msgid "Quick actions"
 msgstr "Hızlı işlemler"
+
+msgid "Rounded · light neutral surface"
+msgstr "Yuvarlak · açık nötr yüzey"

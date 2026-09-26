@@ -7,7 +7,7 @@ $placement = (array) $ct['placement'];
 
 $lang_cards = [
     'editorial' => [ 'title' => __( 'Editorial', 'codela-commerce-toolkit' ), 'ref' => __( 'Monochrome · borderless · uppercase', 'codela-commerce-toolkit' ) ],
-    'soft'      => [ 'title' => __( 'Soft', 'codela-commerce-toolkit' ),      'ref' => __( 'Rounded · light surface · warm accent', 'codela-commerce-toolkit' ) ],
+    'soft'      => [ 'title' => __( 'Soft', 'codela-commerce-toolkit' ),      'ref' => __( 'Rounded · light neutral surface', 'codela-commerce-toolkit' ) ],
     'line'      => [ 'title' => __( 'Line', 'codela-commerce-toolkit' ),      'ref' => __( 'Thin outline · compact · neutral', 'codela-commerce-toolkit' ) ],
     'bold'      => [ 'title' => __( 'Contrast', 'codela-commerce-toolkit' ),  'ref' => __( 'Solid blocks · high contrast', 'codela-commerce-toolkit' ) ],
 ];
