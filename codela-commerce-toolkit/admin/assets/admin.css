@@ -385,6 +385,37 @@ body.codela-theme-light #wpwrap {
 .cdl-sidebar-child.is-active { opacity: 1; font-weight: 700 !important; color: var(--accent) !important; background: transparent !important; border-color: transparent !important; }
 .cdl-sidebar-child.cdl-child-active-module { opacity: 1; }
 
+/* Group header: link + separate chevron toggle (single-open accordion) */
+.cdl-settings-sidebar-group-parent { margin: 2px 0; }
+.cdl-sidebar-parent-row { position: relative; }
+.cdl-sidebar-parent-row .cdl-sidebar-parent { padding-right: 36px; }
+.cdl-sidebar-group-toggle {
+    position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+    width: 26px; height: 26px; padding: 0; margin: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 6px; background: transparent;
+    color: var(--text-3); cursor: pointer;
+}
+.cdl-sidebar-group-toggle:hover { background: rgba(0,0,0,0.06); color: var(--text); }
+.cdl-sidebar-group-toggle:focus { outline: none; }
+.cdl-sidebar-group-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cdl-sidebar-group-toggle .cdl-sidebar-arrow { width: 16px; height: 16px; opacity: 1 !important; color: inherit !important; transition: transform 0.2s; }
+.cdl-settings-sidebar-group-parent.is-open .cdl-sidebar-group-toggle,
+.cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-group-toggle { color: var(--accent); }
+/* Header is the active page (group's shared settings) */
+.cdl-settings-sidebar-group-parent .cdl-sidebar-parent.is-active,
+.cdl-settings-sidebar-group-parent.is-open .cdl-sidebar-parent.is-active,
+.cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent.is-active { background: var(--accent) !important; color: #ffffff !important; }
+.cdl-settings-sidebar-group-parent .cdl-sidebar-parent.is-active .cdl-settings-sidebar-icon,
+.cdl-settings-sidebar-group-parent.is-open .cdl-sidebar-parent.is-active .cdl-settings-sidebar-icon,
+.cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent.is-active .cdl-settings-sidebar-icon { color: #ffffff !important; }
+.cdl-settings-sidebar-group-parent .cdl-sidebar-parent.is-active + .cdl-sidebar-group-toggle { color: #ffffff; }
+.cdl-settings-sidebar-group-parent .cdl-sidebar-parent.is-active + .cdl-sidebar-group-toggle:hover { background: rgba(255,255,255,0.18); }
+@media (prefers-reduced-motion: reduce) {
+    .cdl-sidebar-group-toggle .cdl-sidebar-arrow,
+    .cdl-sidebar-children { transition: none !important; }
+}
+
 .cdl-sidebar-region-badge { flex-shrink: 0; font-size: 9px; font-weight: 700; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; line-height: 1.4; }
 .cdl-sidebar-region-badge.is-on  { background: rgba(52,199,89,0.15); color: #15803d; }
 .cdl-sidebar-region-badge.is-off { background: rgba(0,0,0,0.07); color: var(--text-muted, #888); }

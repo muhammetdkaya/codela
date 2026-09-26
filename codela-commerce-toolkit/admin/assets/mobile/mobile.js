@@ -93,13 +93,15 @@
 
         // Clone sidebar groups
         $sb.find('.cdl-settings-sidebar-group, .cdl-settings-sidebar-footer-link').each(function() {
-            $body.append($(this).clone(true));
+            var $clone = $(this).clone(true);
+            $clone.find('[id^="cdl-sidebar-children-"]').removeAttr('id');
+            $clone.find('.cdl-sidebar-group-toggle').removeAttr('aria-controls');
+            $body.append($clone);
         });
 
         // Popup item click → proxy to real sidebar item → close
         $body.find('a.cdl-settings-sidebar-item, .cdl-settings-sidebar-item[data-filter], .cdl-sidebar-child-link').off('click.cdlSbPopup').on('click.cdlSbPopup', function(e) {
             if ($(e.target).closest('label, input, button').length) return;
-            if ($(this).is('.cdl-sidebar-parent')) return;
             e.preventDefault();
             var href       = $(this).attr('href') || '';
             var dataFilter = $(this).attr('data-filter') || '';
@@ -114,13 +116,17 @@
             }
         });
 
-        // Accordion parents inside popup
-        $body.find('.cdl-sidebar-parent').off('click.cdlSbPopup').on('click.cdlSbPopup', function(e) {
+        // Accordion chevrons inside popup (single-open, same as desktop)
+        $body.find('.cdl-sidebar-group-toggle').off('click.cdlSbPopup').on('click.cdlSbPopup', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            var $group = $(this).closest('.cdl-settings-sidebar-group-parent');
-            $group.toggleClass('is-open');
-            $(this).attr('aria-expanded', $group.hasClass('is-open') ? 'true' : 'false');
+            var $btn   = $(this);
+            var $group = $btn.closest('.cdl-settings-sidebar-group-parent');
+            var open   = !$group.hasClass('is-open');
+            var $siblings = $group.siblings('.cdl-settings-sidebar-group-parent').removeClass('is-open');
+            $siblings.find('.cdl-sidebar-group-toggle').attr('aria-expanded', 'false');
+            $group.toggleClass('is-open', open);
+            $btn.attr('aria-expanded', open ? 'true' : 'false');
         });
 
         $overlay.css({ display: 'flex', pointerEvents: 'all' });

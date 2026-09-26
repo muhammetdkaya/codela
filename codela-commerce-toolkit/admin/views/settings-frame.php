@@ -274,24 +274,33 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                         ?>
                         <?php if ( $has_children ) :
                             $parent_has_settings = function_exists( 'codela_module_view_exists' ) && codela_module_view_exists( $slug, 'settings' );
+                            // Group header always opens a page: the parent's shared settings when
+                            // it has them, otherwise the first child. The chevron only toggles.
                             $parent_link         = $parent_has_settings ? $slug : array_key_first( $child_tabs[ $slug ] );
-                            $group_active        = $child_active || $current_tab === $slug;
+                            $parent_active       = $parent_has_settings && $current_tab === $slug;
+                            $group_active        = $child_active || $parent_active;
+                            $group_children_id   = 'cdl-sidebar-children-' . $slug;
                         ?>
                             <div class="cdl-settings-sidebar-group-parent <?php echo esc_attr( $group_active ? 'is-child-active is-open' : '' ); ?>" data-group="<?php echo esc_attr( $slug ); ?>">
-                                <a href="<?php echo esc_url( _wpc_settings_tab_url( $parent_link ) ); ?>"
-                                   class="cdl-settings-sidebar-item cdl-sidebar-parent" aria-expanded="<?php echo esc_attr( $group_active ? 'true' : 'false' ); ?>">
-                                    <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( $sidebar_icon ) ); ?></span>
-                                    <span class="cdl-settings-sidebar-text"><?php echo esc_html( $sidebar_title ); ?></span>
-                                    <svg class="cdl-sidebar-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                                </a>
-                                <div class="cdl-sidebar-children">
-                                    <?php if ( $parent_has_settings ) : ?>
-                                        <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $current_tab === $slug ? 'is-active' : '' ); ?>">
-                                            <a class="cdl-sidebar-child-link" href="<?php echo esc_url( _wpc_settings_tab_url( $slug ) ); ?>">
-                                                <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Shared settings', 'codela-commerce-toolkit' ); ?></span>
-                                            </a>
-                                        </div>
-                                    <?php endif; ?>
+                                <div class="cdl-sidebar-parent-row">
+                                    <a href="<?php echo esc_url( _wpc_settings_tab_url( $parent_link ) ); ?>"
+                                       class="cdl-settings-sidebar-item cdl-sidebar-parent <?php echo esc_attr( $parent_active ? 'is-active' : '' ); ?>"
+                                       data-has-settings="<?php echo esc_attr( $parent_has_settings ? '1' : '0' ); ?>"
+                                       <?php if ( $parent_active ) : ?>aria-current="page"<?php endif; ?>>
+                                        <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( $sidebar_icon ) ); ?></span>
+                                        <span class="cdl-settings-sidebar-text"><?php echo esc_html( $sidebar_title ); ?></span>
+                                    </a>
+                                    <button type="button" class="cdl-sidebar-group-toggle"
+                                            aria-controls="<?php echo esc_attr( $group_children_id ); ?>"
+                                            aria-expanded="<?php echo esc_attr( $group_active ? 'true' : 'false' ); ?>"
+                                            aria-label="<?php
+                                            /* translators: %s: module group name. */
+                                            echo esc_attr( sprintf( __( 'Show or hide %s pages', 'codela-commerce-toolkit' ), $sidebar_title ) );
+                                            ?>">
+                                        <svg class="cdl-sidebar-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                                    </button>
+                                </div>
+                                <div class="cdl-sidebar-children" id="<?php echo esc_attr( $group_children_id ); ?>">
                                     <?php foreach ( $child_tabs[ $slug ] as $child_slug => $child_mod ) :
                                         $child_title   = _wpc_module_settings_title( $child_slug, $child_mod );
                                         $region_locked = ! empty( $child_mod['region_locked'] );
