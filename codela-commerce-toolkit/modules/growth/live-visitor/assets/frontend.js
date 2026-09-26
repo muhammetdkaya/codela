@@ -43,7 +43,6 @@
     container.innerHTML = buildHtml(count);
     if (firstDisplay) {
       container.style.opacity = '0';
-      container.style.display = 'block';
       container.hidden = false;
       window.setTimeout(function () { container.style.transition = 'opacity .4s'; container.style.opacity = '1'; }, 30);
     }
@@ -60,9 +59,23 @@
       .catch(function () {});
   }
 
+  // Placement is chosen per widget in the settings. When the urgency badges land
+  // right next to this counter, join their row so all pills wrap as one group
+  // with a single gap; otherwise the counter stays where it was placed.
+  function joinUrgencyRow() {
+    var next = container.nextElementSibling;
+    var prev = container.previousElementSibling;
+    if (next && next.id === 'codela-urgency-badge') {
+      next.insertBefore(container, next.firstChild);
+    } else if (prev && prev.id === 'codela-urgency-badge') {
+      prev.appendChild(container);
+    }
+  }
+
   function init() {
     container = document.getElementById('codela-live-visitor-container');
     if (!container) return;
+    joinUrgencyRow();
     ping();
     intervalId = window.setInterval(function () {
       if (!document.body.contains(container)) {

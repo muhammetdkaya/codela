@@ -1,8 +1,15 @@
 /* Live Visitor Counter — structure only; skin comes from Conversion Tools
    tokens (see modules/growth/assets/conversion-tools.css). */
-#codela-live-visitor-container { margin-bottom: var(--cdl-ct-gap, 8px); clear: both; font-family: inherit; }
+/* Inline-level so the live pill shares one row with the urgency pills whenever
+   both are placed on the same anchor; on its own it simply sits on its line. */
+#codela-live-visitor-container {
+  display: inline-flex; vertical-align: top; max-width: 100%;
+  margin: 0 var(--cdl-ct-gap, 8px) var(--cdl-ct-stack, 14px) 0; font-family: inherit;
+}
+#codela-live-visitor-container[hidden] { display: none !important; }
+#codela-urgency-badge > #codela-live-visitor-container { margin: 0; }
 #codela-live-visitor-container.cdl-lv-hide-mobile { display: none !important; }
-@media (min-width: 769px) { #codela-live-visitor-container.cdl-lv-hide-mobile { display: block !important; } }
+@media (min-width: 769px) { #codela-live-visitor-container.cdl-lv-hide-mobile:not([hidden]) { display: inline-flex !important; } }
 
 .cdl-lv {
   display: inline-flex; align-items: center; gap: 8px; line-height: 1.3;
@@ -11,7 +18,7 @@
   color: var(--cdl-ct-live-ink, #6b7280); background: var(--cdl-ct-live-bg, transparent);
   border: var(--cdl-ct-border, 0); border-radius: var(--cdl-ct-radius, 20px); padding: var(--cdl-ct-pad, 0);
 }
-.cdl-lv-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--cdl-ct-live-dot, #10b981); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cdl-ct-live-dot, #10b981) 22%, transparent); animation: var(--cdl-ct-live-anim, none) 2s infinite; }
+.cdl-lv-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--cdl-ct-live-dot, #10b981); box-shadow: 0 0 0 var(--cdl-ct-live-halo, 3px) color-mix(in srgb, var(--cdl-ct-live-dot, #10b981) 22%, transparent); animation: var(--cdl-ct-live-anim, none) 2s infinite; }
 .cdl-lv-text strong { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) { .cdl-lv-dot { animation: none !important; } }

@@ -3,7 +3,8 @@
    One compact strip: icon beside label, hairline dividers between items,
    2 × 2 on phones. Reads as reassurance, not as four competing buttons. */
 #codela-trust-badges {
-  margin: 12px 0 16px; clear: both; font-family: inherit;
+  margin: 0 0 var(--cdl-ct-stack, 14px); clear: both; font-family: inherit;
+  max-width: var(--cdl-ct-max, 36rem); box-sizing: border-box;
   display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0;
   background: var(--cdl-ct-tr-bg, #fff); border: var(--cdl-ct-tr-bd, 1px solid #e5e7eb);
   border-radius: var(--cdl-ct-radius, 10px); overflow: hidden;

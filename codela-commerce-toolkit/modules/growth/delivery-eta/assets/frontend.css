@@ -3,7 +3,8 @@
    Layout: icon mark + two lines. The arrival date leads (what shoppers look
    for); the cut-off line underneath explains how to get it. */
 #codela-delivery-eta {
-  margin: 12px 0 16px; clear: both; font-family: inherit;
+  margin: 0 0 var(--cdl-ct-stack, 14px); clear: both; font-family: inherit;
+  max-width: var(--cdl-ct-max, 36rem); box-sizing: border-box;
   display: flex; align-items: flex-start; gap: 12px;
   background: var(--cdl-ct-del-bg, #fff); border: var(--cdl-ct-del-bd, 1px solid #e5e7eb);
   border-radius: var(--cdl-ct-radius, 10px); padding: var(--cdl-ct-del-pad, 12px 14px);
