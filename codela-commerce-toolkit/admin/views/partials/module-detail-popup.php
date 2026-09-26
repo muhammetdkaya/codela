@@ -13,8 +13,10 @@ $popup_i18n = [
     'close'         => __( 'Close',                   'codela-commerce-toolkit' ),
     'parentOff'     => __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ),
     'selectChildren'=> __( 'Select the sub-modules you want to enable.', 'codela-commerce-toolkit' ),
-    'enableChildren'=> __( 'Enable all sub-modules', 'codela-commerce-toolkit' ),
-    'disableChildren'=> __( 'Disable all sub-modules', 'codela-commerce-toolkit' ),
+    'enableChildren'=> __( 'Enable all', 'codela-commerce-toolkit' ),
+    'disableChildren'=> __( 'Disable all', 'codela-commerce-toolkit' ),
+    'setupRequired' => __( 'Setup required', 'codela-commerce-toolkit' ),
+    'error'         => __( 'Error', 'codela-commerce-toolkit' ),
     'settingsBase'  => admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' ),
 ];
 // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
@@ -34,7 +36,10 @@ $popup_i18n = [
         </div>
         <p id="cdl-mdp-desc"></p>
         <div id="cdl-mdp-children">
-            <div class="cdl-mdp-section-label"><?php esc_html_e( 'Sub-modules', 'codela-commerce-toolkit' ); ?></div>
+            <div class="cdl-mdp-section-head">
+                <div class="cdl-mdp-section-label"><?php esc_html_e( 'Sub-modules', 'codela-commerce-toolkit' ); ?></div>
+                <span id="cdl-mdp-bulk-slot"></span>
+            </div>
             <div id="cdl-mdp-children-list"></div>
         </div>
         <div id="cdl-mdp-footer">
@@ -49,7 +54,10 @@ $popup_i18n = [
 .cdl-mdp-overlay-wrap.is-open #cdl-mdp-card { transform: scale(1) translateY(0); }
 #cdl-mdp-header { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 36px 24px 24px; border-bottom: 1px solid #f1f5f9; text-align: center; }
 #cdl-mdp-header-content { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
-#cdl-mdp-icon { display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: #0866fe; color: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 16px; flex-shrink: 0; margin-bottom: 4px; box-shadow: 0 6px 16px rgba(0,0,0,0.06); }
+#cdl-mdp-icon { display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: #f1f5f9; color: #64748b; border: 1px solid rgba(15,23,42,0.08); border-radius: 16px; flex-shrink: 0; margin-bottom: 4px; box-shadow: none; transition: background-color .25s ease, border-color .25s ease, color .25s ease, box-shadow .25s ease; }
+#cdl-mdp-icon[data-state="active"] { background: var(--cdl-module-active-green, rgba(48,209,88,0.82)); border-color: var(--cdl-module-active-green, rgba(48,209,88,0.82)); color: #fff; box-shadow: 0 6px 16px rgba(48,209,88,0.2); }
+#cdl-mdp-icon[data-state="setup"] { background: #d99a20; border-color: #d99a20; color: #fff; box-shadow: 0 6px 16px rgba(217,154,32,0.2); }
+@media (prefers-reduced-motion: reduce) { #cdl-mdp-icon { transition: none; } }
 #cdl-mdp-icon svg { width: 30px; height: 30px; color: inherit; }
 #cdl-mdp-title { margin: 0; font-size: 20px; font-weight: 700; color: #0f172a; line-height: 1.2; }
 #cdl-mdp-badges { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 2px; }
@@ -57,7 +65,13 @@ $popup_i18n = [
 #cdl-mdp-close:hover { background: #e2e8f0; color: #ef4444; }
 #cdl-mdp-desc { margin: 0; padding: 20px 24px 0; font-size: 13.5px; line-height: 1.6; color: #64748b; text-align: center; }
 #cdl-mdp-children { padding: 20px 24px 0; }
-.cdl-mdp-section-label { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #94a3b8; margin-bottom: 8px; }
+.cdl-mdp-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.cdl-mdp-section-label { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #94a3b8; }
+.cdl-mdp-bulk { background: none; border: 0; padding: 2px 0; margin: 0; font-size: 12px; font-weight: 600; color: #0866fe; cursor: pointer; }
+.cdl-mdp-bulk:hover { text-decoration: underline; }
+.cdl-mdp-bulk:focus-visible { outline: 2px solid #0866fe; outline-offset: 2px; border-radius: 4px; }
+.cdl-mdp-bulk:disabled { color: #94a3b8; cursor: not-allowed; text-decoration: none; }
+#cdl-mdp-children-list .cdl-group-hint { margin: 0 0 8px; }
 #cdl-mdp-children-list { display: flex; flex-direction: column; gap: 6px; }
 .cdl-mdp-child-row { display: flex; align-items: center; gap: 9px; padding: 10px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
 .cdl-mdp-child-name { flex: 1; font-size: 13px; font-weight: 600; color: #0f172a; }
@@ -96,6 +110,7 @@ $popup_i18n = [
         var $overlay = $('.cdl-mdp-overlay-wrap').last();
         if (!$overlay.length) return;
 
+        $overlay.attr('data-slug', data.slug || '');
         $overlay.find('#cdl-mdp-icon').html(srcCard ? $(srcCard).find('.wmc-icon').html() : '');
         $overlay.find('#cdl-mdp-title').text(data.title || '');
         $overlay.find('#cdl-mdp-desc').text(data.subtitle || '');
@@ -111,15 +126,13 @@ $popup_i18n = [
                 .text(data.active ? popupI18n.selectChildren : popupI18n.parentOff)
                 .toggle(!data.active || !data.children.some(function(c){ return c.active; }));
             $childList.append($hint);
-            var $bulk = $('<div class="cdl-group-actions"></div>').appendTo($childList);
-            [true, false].forEach(function(enable){
-                $('<button type="button" class="button cdl-group-toggle-children"></button>')
-                    .attr('data-group-slug', data.slug).attr('data-active', enable ? '1' : '0')
+            $overlay.find('#cdl-mdp-bulk-slot').empty().append(
+                $('<button type="button" class="cdl-group-toggle-children cdl-mdp-bulk"></button>')
+                    .attr('data-group-slug', data.slug)
                     .attr('data-parent-paused', data.active ? '0' : '1').prop('disabled', !data.active)
-                    .text(enable ? popupI18n.enableChildren : popupI18n.disableChildren).appendTo($bulk);
-            });
+            );
             $.each(data.children, function(index, c) {
-                var cfg    = c.page ? '<a href="' + popupI18n.settingsBase + c.slug + '" class="cdl-mdp-child-config"' + (c.active ? '' : ' style="display:none"') + ' data-codela-stop-click>' + popupI18n.config + ' →</a>' : '';
+                var cfg    = c.page ? '<a href="' + popupI18n.settingsBase + c.slug + '" class="cdl-mdp-child-config"' + (c.active ? '' : ' style="display:none"') + ' data-codela-stop-click>' + popupI18n.configure + ' →</a>' : '';
                 var toggle = (!c.disabled) ? '<label class="codela-switch' + (c.paused ? ' cdl-module-paused' : '') + '" style="transform:scale(.78);transform-origin:right center;" data-codela-stop-click><input class="codela-module-toggle" type="checkbox" data-slug="' + c.slug + '" data-parent-paused="' + (c.paused ? '1' : '0') + '"' + (c.selected ? ' checked' : '') + (c.paused ? ' disabled' : '') + '><span class="codela-slider"></span></label>' : '';
                 var rowClass = 'cdl-mdp-child-row';
                 $childList.append('<div class="' + rowClass + '"><span class="cdl-mdp-child-name">' + c.title + '</span>' + cfg + toggle + '</div>');
@@ -132,16 +145,53 @@ $popup_i18n = [
         }
 
         var $btnCfg = $overlay.find('#cdl-mdp-btn-configure');
-        if (data.active && data.has_page && !data.is_group) {
+        var showCfg = !!(data.active && data.has_page && !data.is_group);
+        if (showCfg) {
             $btnCfg.attr('href', data.settings_url).css('display', 'inline-flex');
         } else {
             $btnCfg.hide();
         }
+        $overlay.find('#cdl-mdp-footer').toggle(showCfg);
+
+        syncPopupState();
 
         $overlay.css({ display: 'flex', pointerEvents: 'all' });
         $overlay[0].offsetWidth; 
         $overlay.addClass('is-open');
     }
+
+    // Mirror the source card's state (icon colour, badge, bulk action) and keep
+    // it in sync while sub-modules are switched inside the popup.
+    function syncPopupState() {
+        var $overlay = $('.cdl-mdp-overlay-wrap').last();
+        var slug = String($overlay.attr('data-slug') || '');
+        if (!slug) return;
+        var $card = $('.codela-module-card').filter(function(){ return String($(this).data('slug')) === slug; }).first();
+        if (!$card.length) return;
+
+        var state = 'off';
+        if ($card.hasClass('is-disabled')) state = 'error';
+        else if ($card.hasClass('is-awaiting-setup')) state = 'setup';
+        else if ($card.hasClass('is-active')) state = 'active';
+        $overlay.find('#cdl-mdp-icon').attr('data-state', state);
+
+        var $badges = $overlay.find('#cdl-mdp-badges').empty();
+        if (state === 'setup') $('<span class="codela-badge codela-badge-setup"></span>').text(popupI18n.setupRequired).appendTo($badges);
+        if (state === 'error') $('<span class="codela-badge codela-badge-error"></span>').text(popupI18n.error).appendTo($badges);
+
+        var info = {};
+        try { info = JSON.parse($card.attr('data-module-info') || '{}') || {}; } catch (err) {}
+        var available = (info.children || []).filter(function(c){ return !c.disabled; });
+        var allOn = available.length > 0 && available.every(function(c){ return c.selected; });
+        var $bulk = $overlay.find('.cdl-mdp-bulk');
+        $bulk.attr('data-active', allOn ? '0' : '1')
+            .text(allOn ? popupI18n.disableChildren : popupI18n.enableChildren)
+            .toggle(available.length > 1);
+    }
+
+    $(document).off('codela:modules-synced.cdlPopup').on('codela:modules-synced.cdlPopup', function(){
+        if ($('.cdl-mdp-overlay-wrap').last().hasClass('is-open')) syncPopupState();
+    });
 
     function closeCodelaPopup() {
         var $overlay = $('.cdl-mdp-overlay-wrap');

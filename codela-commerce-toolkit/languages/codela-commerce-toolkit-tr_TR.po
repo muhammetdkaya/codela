@@ -22128,3 +22128,11 @@ msgstr "Bu gruptaki kullanılabilir tüm alt modüllerin seçimleri değiştiril
 
 msgid "Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation."
 msgstr "Ödeme, sözleşmeler, PDF, bildirimler, kargo takibi, destek ve otomasyon için ücretsiz WooCommerce araçları."
+
+#: admin/views/partials/module-detail-popup.php
+msgid "Enable all"
+msgstr "Tümünü aç"
+
+#: admin/views/partials/module-detail-popup.php
+msgid "Disable all"
+msgstr "Tümünü kapat"

@@ -19499,3 +19499,11 @@ msgstr ""
 
 msgid "Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation."
 msgstr ""
+
+#: admin/views/partials/module-detail-popup.php
+msgid "Enable all"
+msgstr ""
+
+#: admin/views/partials/module-detail-popup.php
+msgid "Disable all"
+msgstr ""

@@ -792,6 +792,7 @@
         $wrap.find('.cdl-submodule-inactive-banner').first().addClass('cdl-parent-off-banner').text(adminI18n.parentModuleOff || 'Main module is off. Your sub-module selections are preserved.');
       }
     });
+    $(document).trigger('codela:modules-synced', [activeSlugs, selectedSlugs, pausedSlugs]);
   }
 
   $(document).on('codela:page-init codela:view-loaded', function(){
@@ -852,8 +853,10 @@
   $(document).on('click', '.cdl-group-toggle-children', function(e){
     e.preventDefault();
     if(codelaModulePending || this.disabled) return;
-    if(!window.confirm(adminI18n.changeAllChildren || 'Change all available sub-module selections in this group?')) return;
-    codelaSaveModule($(this), $(this).attr('data-group-slug'), $(this).attr('data-active') === '1' ? 1 : 0, 'children');
+    var enableAll = $(this).attr('data-active') === '1';
+    // Turning everything on is easy to undo; only ask before switching all off.
+    if(!enableAll && !window.confirm(adminI18n.changeAllChildren || 'Change all available sub-module selections in this group?')) return;
+    codelaSaveModule($(this), $(this).attr('data-group-slug'), enableAll ? 1 : 0, 'children');
   });
 
   $(document).on('click', '.cdl-submodule-enable-btn', function(e){
