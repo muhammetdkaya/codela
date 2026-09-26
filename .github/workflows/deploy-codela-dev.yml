@@ -54,7 +54,7 @@ jobs:
         run: |
           LATEST=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           if [ "$LATEST" = "$GITHUB_SHA" ]; then echo 'current=true' >> "$GITHUB_OUTPUT"; else echo 'current=false' >> "$GITHUB_OUTPUT"; fi
-      - name: Upload and verify only the authorized Codela directory
+      - name: Verify public mapping, then deploy only the authorized Codela directory
         if: steps.head.outputs.current == 'true'
         env:
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
