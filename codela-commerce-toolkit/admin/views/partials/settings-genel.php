@@ -217,8 +217,8 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
         <div class="cdl-modal-body" style="padding-top: 16px; display: flex; flex-direction: column; gap: 10px;">
 
             <div style="display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:12px; border:1px solid rgba(0,0,0,0.07); background:#f8fafc;">
-                <div style="width:38px; height:38px; border-radius:10px; background:rgba(8,102,254,0.1); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0866fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                <div style="width:38px; height:38px; border-radius:10px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                 </div>
                 <div style="flex:1; min-width:0;">
                     <strong style="display:block; font-size:13px; font-weight:600; margin-bottom:3px;"><?php esc_html_e( 'Fill Missing', 'codela-commerce-toolkit' ); ?></strong>

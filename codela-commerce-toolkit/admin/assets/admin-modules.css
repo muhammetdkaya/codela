@@ -1,7 +1,7 @@
 /* CODELA FOR WOOCOMMERCE — Modules Page (Glassmorphism) */
 :root {
     --cdl-module-card-height: 222px;
-    --cdl-module-active-green: rgba(48, 209, 88, 0.82);
+    --cdl-module-active-green: #34c759;
 }
 
 .codela-filters { display: flex; align-items: center; gap: 10px; margin: 0 0 22px; flex-wrap: wrap; }
@@ -196,14 +196,14 @@
 
 .wmc-icon { grid-area: icon; width: 42px; height: 42px; min-width: 0; border-radius: var(--r-sm); background: rgba(248,250,252,0.8); border: 1px solid rgba(226,232,240,0.76); display: flex; align-items: center; justify-content: center; color: var(--text-2); font-size: 20px; align-self: start; }
 .wmc-badges { grid-area: badges; min-width: 0; display: flex; align-items: flex-start; justify-content: flex-end; gap: 4px; flex-wrap: nowrap; }
-.codela-badge, .codela-cat-badge { background: rgba(248,250,252,0.78); border-radius: var(--r-full); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 8px; white-space: nowrap; display: inline-block; border: 1px solid rgba(226,232,240,0.58); }
+.codela-badge, .codela-cat-badge { background: rgba(248,250,252,0.78); border-radius: var(--r-full); font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; padding: 3px 9px; white-space: nowrap; display: inline-block; border: 1px solid rgba(226,232,240,0.58); }
 .codela-badge-active { background: rgba(48,209,88,0.12); color: #166534; border: 1px solid rgba(48,209,88,0.28); }
 .codela-badge-passive { background: rgba(255,255,255,0.3); color: var(--text-3); border: 1px solid rgba(255,255,255,0.3); }
-.codela-badge-free { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(0,113,227,0.2); }
+.codela-badge-free { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(56,88,233,0.2); }
 .codela-badge-pro { background: var(--purple-soft); color: var(--purple); border: 1px solid rgba(191,90,242,0.2); }
 .wmc-content { grid-area: body; display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: hidden; }
 .wmc-content h3 { font-size: 14px !important; font-weight: 700 !important; color: var(--text) !important; margin: 0 !important; }
-.wmc-desc { font-size: 12px; color: var(--text-2); line-height: 1.4; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wmc-desc { flex-shrink: 0; font-size: 12px; color: var(--text-2); line-height: 1.4; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wmc-err { margin-top: 6px; padding: 8px 10px; border-radius: var(--r-xs); background: var(--red-soft); border: 1px solid rgba(255,69,58,0.2); font-size: 11px; color: #991b1b; line-height: 1.4; }
 .wmc-footer { grid-area: foot; min-width: 0; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(226,232,240,0.56); margin-top: auto; }
 .wmc-actions { min-width: 0; flex: 1 1 auto; display: flex; align-items: center; gap: 8px; }
@@ -252,8 +252,8 @@
     transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
 }
 .codela-module-card.is-active {
-    border-color: rgba(8,102,254,0.15) !important;
-    box-shadow: 0 8px 24px rgba(8,102,254,0.04) !important;
+    border-color: rgba(56,88,233,0.15) !important;
+    box-shadow: 0 8px 24px rgba(56,88,233,0.04) !important;
 }
 
 /* ── İKON HOVER EFEKTİ (Apple Tarzı Dolgulu Vurgu) ── */
@@ -262,10 +262,10 @@
 }
 
 .codela-module-card.cdl-has-detail:hover .wmc-icon {
-    background: #0866fe !important;
+    background: var(--accent) !important;
     color: #ffffff !important;
-    border-color: #0866fe !important;
-    box-shadow: 0 4px 12px rgba(8,102,254,0.3) !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 4px 12px rgba(56,88,233,0.3) !important;
     transform: none;
 }
 .codela-module-card.is-active .wmc-icon,
@@ -288,7 +288,7 @@
     background: #d99a20;
 }
 .codela-badge-setup { background: rgba(217,154,32,.12); border-color: rgba(217,154,32,.30); color: #80520a; }
-.codela-module-card.is-awaiting-setup .cdl-group-hint { color: #80520a; }
+.codela-module-card.is-awaiting-setup .fw2b__cap { color: #80520a; }
 
 /* Kilitli/Pasif kartlarda ikona hover işlemi uygulama */
 .codela-module-card.is-soon:hover .wmc-icon,
@@ -309,9 +309,10 @@
 .fw2b__cap {
     flex: 0 0 auto;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
-    color: var(--text-3);
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 .subseg {

@@ -250,15 +250,15 @@ foreach ( $tasks as $task ) {
 $manage_modules = function_exists('codela_get_manage_modules') ? codela_get_manage_modules() : [];
 $brain_manage_groups = [
     'customer-operations' => [
-        'label' => __( 'CUSTOMER OPERATIONS', 'codela-commerce-toolkit' ),
+        'label' => __( 'Customer operations', 'codela-commerce-toolkit' ),
         'slugs' => [ 'helpdesk', 'cargo-tracking', 'fraud', 'quote-pdf', 'eft-notify', 'live-visitor' ],
     ],
     'reminders' => [
-        'label' => __( 'REMINDERS', 'codela-commerce-toolkit' ),
+        'label' => __( 'Reminders', 'codela-commerce-toolkit' ),
         'slugs' => [ 'cart-recovery', 'payment-reminder', 'delay-monitor', 'review-request' ],
     ],
     'automation-notifications' => [
-        'label' => __( 'AUTOMATION & NOTIFICATIONS', 'codela-commerce-toolkit' ),
+        'label' => __( 'Automation & notifications', 'codela-commerce-toolkit' ),
         'slugs' => [ 'webhooks', 'notifications', 'email', 'sms', 'whatsapp' ],
     ],
 ];
@@ -459,7 +459,7 @@ $total_urgent = array_sum( $counts );
         
         <div class="cdl-settings-sidebar">
             <div class="cdl-settings-sidebar-group">
-                <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'OVERVIEW', 'codela-commerce-toolkit' ); ?></span>
+                <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'Overview', 'codela-commerce-toolkit' ); ?></span>
                 <a href="<?php echo esc_url( codela_get_brain_tab_url( 'inbox' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( $current_tab === 'inbox' ? 'is-active' : '' ); ?>">
                     <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( 'inbox' ) : '' ); ?></span>
                     <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Codela Brain', 'codela-commerce-toolkit' ); ?></span>

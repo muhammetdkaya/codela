@@ -163,7 +163,7 @@ if ( empty( $codela_card_stats ) ) {
 
         <div class="cdl-settings-sidebar">
             <div class="cdl-settings-sidebar-group">
-                <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'FILTER', 'codela-commerce-toolkit' ); ?></span>
+                <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'Filter', 'codela-commerce-toolkit' ); ?></span>
                 <a href="#" class="cdl-settings-sidebar-item is-active" data-filter="all">
                     <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( 'list' ) : '' ); ?></span>
                     <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'All', 'codela-commerce-toolkit' ); ?></span>
@@ -305,20 +305,21 @@ if ( empty( $codela_card_stats ) ) {
                 <div class="wmc-content">
                     <h3><?php echo esc_html( $codela_display_meta['title'] ); ?></h3>
                     <span class="wmc-desc"><?php echo esc_html( $codela_display_meta['subtitle'] ?? '' ); ?></span>
-                    <?php if ( $codela_is_group ) : ?>
-                        <p class="cdl-group-hint" data-group-slug="<?php echo esc_attr( $codela_slug ); ?>" data-children="<?php echo esc_attr( implode( ',', array_column( $codela_popup_children, 'slug' ) ) ); ?>" <?php if ( ! $codela_needs_setup ) echo 'style="display:none"'; ?>>
-                            <?php esc_html_e( 'Main module is on, but no sub-modules are active. Choose one to start.', 'codela-commerce-toolkit' ); ?>
-                        </p>
-                    <?php endif; ?>
                     <?php if ( $codela_is_group && count( $codela_popup_children ) > 0 ) : ?>
-                        <div class="fw2b" aria-label="<?php
-                            /* translators: %d: number of sub-modules. */
-                            echo esc_attr( sprintf( __( '%d sub-modules', 'codela-commerce-toolkit' ), (int) count( $codela_popup_children ) ) );
-                        ?>">
-                            <span class="fw2b__cap"><?php
-                            /* translators: %d: number of sub-modules. */
-                            printf( esc_html__( '%d sub-modules', 'codela-commerce-toolkit' ), (int) count( $codela_popup_children ) );
-                            ?></span>
+                        <?php
+                        $codela_children_total  = count( $codela_popup_children );
+                        $codela_children_active = 0;
+                        foreach ( $codela_popup_children as $codela_child_info ) {
+                            if ( ! empty( $codela_child_info['active'] ) && empty( $codela_child_info['disabled'] ) ) {
+                                $codela_children_active++;
+                            }
+                        }
+                        /* translators: 1: active sub-module count, 2: total sub-module count. */
+                        $codela_children_tpl = __( '%1$d/%2$d active', 'codela-commerce-toolkit' );
+                        $codela_children_cap = sprintf( $codela_children_tpl, $codela_children_active, $codela_children_total );
+                        ?>
+                        <div class="fw2b" aria-label="<?php echo esc_attr( $codela_children_cap ); ?>">
+                            <span class="fw2b__cap" data-template="<?php echo esc_attr( $codela_children_tpl ); ?>"><?php echo esc_html( $codela_children_cap ); ?></span>
                             <span class="subseg" aria-hidden="true">
                                 <?php foreach ( $codela_popup_children as $codela_child_info ) : ?>
                                     <?php
@@ -363,13 +364,10 @@ if ( empty( $codela_card_stats ) ) {
                                 </label>
                             <?php if ( $codela_has_settings ) : ?>
                                 <a href="<?php echo esc_url( $codela_settings_url ); ?>"
-                                   class="codela-action-link" style="color:#0866fe;" data-codela-stop-click><?php esc_html_e( 'Configure', 'codela-commerce-toolkit' ); ?> →</a>
+                                   class="codela-action-link" data-codela-stop-click><?php esc_html_e( 'Configure', 'codela-commerce-toolkit' ); ?> →</a>
                             <?php endif; ?>
                         <?php endif; ?>
                     </div>
-                    <?php if ( $codela_is_woo ) : ?>
-                        <span class="codela-cat-badge">🛒 WooCommerce</span>
-                    <?php endif; ?>
                 </div>
 
             </div>

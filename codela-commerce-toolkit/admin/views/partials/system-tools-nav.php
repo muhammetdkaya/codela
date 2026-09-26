@@ -25,7 +25,7 @@ $debug_url = function_exists( 'codela_get_brain_tab_url' )
     );
 ?>
 <div class="cdl-settings-sidebar-group">
-    <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'SYSTEM TOOLS', 'codela-commerce-toolkit' ); ?></span>
+    <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'System tools', 'codela-commerce-toolkit' ); ?></span>
     <a href="<?php echo esc_url( $debug_url ); ?>"
        class="cdl-settings-sidebar-item <?php echo esc_attr( ( $current_view === 'brain' && $current_tab === 'debug-log' ) ? 'is-active' : '' ); ?>">
         <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( 'terminal' ) : '' ); ?></span>

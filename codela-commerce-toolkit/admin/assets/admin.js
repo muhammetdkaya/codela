@@ -97,7 +97,7 @@
       var $config = $actions.find('.codela-action-link').first();
       if(active && info.has_page && !info.is_group){
         if(!$config.length){
-          $config = $('<a class="codela-action-link" style="color:#0866fe;" data-codela-stop-click></a>').appendTo($actions);
+          $config = $('<a class="codela-action-link" data-codela-stop-click></a>').appendTo($actions);
         }
         $config.attr('href', info.settings_url || '#').text((adminI18n.configure || 'Configure') + ' \u2192');
       }
@@ -737,6 +737,13 @@
         var childInfo = (info.children || []).filter(function(child){ return child.slug === childSlug; })[0];
         if(childInfo) $segment.find('.cdl-tip__text').text(childInfo.title + ' - ' + (active ? adminI18n.active : adminI18n.inactive));
       });
+      var $cap = $card.find('.fw2b__cap');
+      if($cap.length && $cap.attr('data-template')){
+        var childTotal = $card.find('[data-child-slug]').length;
+        var childActive = $card.find('[data-child-slug]').filter(function(){ return activeSlugs.indexOf(String($(this).attr('data-child-slug'))) !== -1; }).length;
+        var capText = String($cap.attr('data-template')).replace('%1$d', childActive).replace('%2$d', childTotal);
+        $cap.text(capText).closest('.fw2b').attr('aria-label', capText);
+      }
       var needsSetup = !!info.is_group && activeSlugs.indexOf(String($card.data('slug') || '')) !== -1 &&
         (info.children || []).filter(function(child){ return !child.settings_only; }).length > 0 &&
         !(info.children || []).some(function(child){ return activeSlugs.indexOf(child.slug) !== -1; });

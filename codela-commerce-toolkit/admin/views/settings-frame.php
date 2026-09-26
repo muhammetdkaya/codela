@@ -243,7 +243,7 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
 
         <div class="cdl-settings-sidebar">
             <div class="cdl-settings-sidebar-group">
-                <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'SYSTEM', 'codela-commerce-toolkit' ); ?></span>
+                <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'System', 'codela-commerce-toolkit' ); ?></span>
                 <a href="<?php echo esc_url( _wpc_settings_tab_url( 'genel' ) ); ?>"
                    class="cdl-settings-sidebar-item <?php echo esc_attr( $current_tab === 'genel' ? 'is-active' : '' ); ?>">
                     <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'settings' ) ); ?></span>
@@ -258,7 +258,7 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
 
             <?php if ( ! empty( $module_tabs ) ) : ?>
                 <div class="cdl-settings-sidebar-group">
-                    <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'ACTIVE MODULES', 'codela-commerce-toolkit' ); ?></span>
+                    <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'Active modules', 'codela-commerce-toolkit' ); ?></span>
 
                     <?php foreach ( $module_tabs as $slug => $mod ) : ?>
                         <?php

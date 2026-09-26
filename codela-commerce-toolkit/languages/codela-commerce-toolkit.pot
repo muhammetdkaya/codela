@@ -19507,3 +19507,25 @@ msgstr ""
 #: admin/views/partials/module-detail-popup.php
 msgid "Disable all"
 msgstr ""
+
+msgid "Active modules"
+msgstr ""
+
+msgid "System tools"
+msgstr ""
+
+msgid "Overview"
+msgstr ""
+
+msgid "Customer operations"
+msgstr ""
+
+msgid "Reminders"
+msgstr ""
+
+msgid "Automation & notifications"
+msgstr ""
+
+#, php-format
+msgid "%1$d/%2$d active"
+msgstr ""

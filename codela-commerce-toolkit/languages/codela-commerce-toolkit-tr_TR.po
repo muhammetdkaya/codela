@@ -22136,3 +22136,25 @@ msgstr "Tümünü aç"
 #: admin/views/partials/module-detail-popup.php
 msgid "Disable all"
 msgstr "Tümünü kapat"
+
+msgid "Active modules"
+msgstr "Etkin modüller"
+
+msgid "System tools"
+msgstr "Sistem araçları"
+
+msgid "Overview"
+msgstr "Genel bakış"
+
+msgid "Customer operations"
+msgstr "Müşteri işlemleri"
+
+msgid "Reminders"
+msgstr "Hatırlatıcılar"
+
+msgid "Automation & notifications"
+msgstr "Otomasyon ve bildirimler"
+
+#, php-format
+msgid "%1$d/%2$d active"
+msgstr "%1$d/%2$d aktif"
