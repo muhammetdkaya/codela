@@ -90,16 +90,7 @@
       .toggleClass('is-active', !!active)
       .attr('data-active', active ? '1' : '0')
       .data('active', active ? 1 : 0);
-
-    var activeLabel = adminI18n.active || 'Active';
-    var inactiveLabel = adminI18n.inactive || 'Inactive';
-    var $status = $card.find('.wmc-badges .codela-badge-active, .wmc-badges .codela-badge-passive').first();
-    if($status.length){
-      $status
-        .removeClass('codela-badge-active codela-badge-passive')
-        .addClass(active ? 'codela-badge-active' : 'codela-badge-passive')
-        .text(active ? activeLabel : inactiveLabel);
-    }
+    $card.find('.wmc-icon').attr('aria-label', active ? (adminI18n.active || 'Active') : (adminI18n.inactive || 'Inactive'));
 
     var $actions = $card.find('.wmc-actions').first();
     if($actions.length){
@@ -768,7 +759,8 @@
       var active = activeSlugs.indexOf(group) !== -1;
       var children = String($hint.attr('data-children') || '').split(',');
       var hasSelection = children.some(function(slug){ return selectedSlugs.indexOf(slug) !== -1; });
-      $hint.text(!active ? adminI18n.parentModuleOff : adminI18n.selectSubmodules).toggle(!active || !hasSelection);
+      $hint.text(!active ? adminI18n.parentModuleOff : adminI18n.selectSubmodules)
+        .toggle($hint.closest('.codela-module-card').length ? active && !hasSelection : !active || !hasSelection);
     });
     $('#cdl-submodule-settings-wrap').each(function(){
       var $wrap = $(this), slug = String($wrap.data('slug') || '');

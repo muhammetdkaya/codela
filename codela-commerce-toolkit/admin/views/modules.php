@@ -75,8 +75,8 @@ usort( $codela_modules, function( $codela_left, $codela_right ) {
     $codela_left_group  = $codela_left['is_err'] ? 2 : ( $codela_left['is_dev'] ? 1 : 0 );
     $codela_right_group = $codela_right['is_err'] ? 2 : ( $codela_right['is_dev'] ? 1 : 0 );
     if ( $codela_left_group !== $codela_right_group ) return $codela_left_group <=> $codela_right_group;
-    if ( $codela_left['child_count'] !== $codela_right['child_count'] ) return $codela_right['child_count'] <=> $codela_left['child_count'];
     if ( $codela_left['is_active'] !== $codela_right['is_active'] ) return $codela_left['is_active'] ? -1 : 1;
+    if ( $codela_left['child_count'] !== $codela_right['child_count'] ) return $codela_right['child_count'] <=> $codela_left['child_count'];
     return strcmp(
         strtolower( codela_module_display_meta( $codela_left['slug'], $codela_left['mod'] )['title'] ),
         strtolower( codela_module_display_meta( $codela_right['slug'], $codela_right['mod'] )['title'] )
@@ -269,15 +269,11 @@ if ( empty( $codela_card_stats ) ) {
                  data-active="<?php echo esc_attr( $codela_is_active ? '1' : '0' ); ?>"
                  data-module-info="<?php echo esc_attr( $codela_popup_json ); ?>">
 
-                <div class="wmc-icon"><?php echo wp_kses_post( codela_render_icon( $codela_display_meta['icon'] ) ); ?></div>
+                <div class="wmc-icon" aria-label="<?php echo esc_attr( $codela_is_active ? __( 'Active', 'codela-commerce-toolkit' ) : __( 'Inactive', 'codela-commerce-toolkit' ) ); ?>"><?php echo wp_kses_post( codela_render_icon( $codela_display_meta['icon'] ) ); ?></div>
 
                 <div class="wmc-badges">
                     <?php if ( $codela_is_disabled ) : ?>
                         <span class="codela-badge codela-badge-error"><?php esc_html_e( 'Error', 'codela-commerce-toolkit' ); ?></span>
-                    <?php elseif ( $codela_is_active ) : ?>
-                        <span class="codela-badge codela-badge-active"><?php esc_html_e( 'Active', 'codela-commerce-toolkit' ); ?></span>
-                    <?php else : ?>
-                        <span class="codela-badge codela-badge-passive"><?php esc_html_e( 'Inactive', 'codela-commerce-toolkit' ); ?></span>
                     <?php endif; ?>
                 </div>
 
@@ -285,8 +281,8 @@ if ( empty( $codela_card_stats ) ) {
                     <h3><?php echo esc_html( $codela_display_meta['title'] ); ?></h3>
                     <span class="wmc-desc"><?php echo esc_html( $codela_display_meta['subtitle'] ?? '' ); ?></span>
                     <?php if ( $codela_is_group ) : ?>
-                        <p class="cdl-group-hint" data-group-slug="<?php echo esc_attr( $codela_slug ); ?>" data-children="<?php echo esc_attr( implode( ',', array_column( $codela_popup_children, 'slug' ) ) ); ?>" <?php if ( $codela_is_active && array_filter( $codela_popup_children, static function( $child ) { return $child['selected']; } ) ) echo 'style="display:none"'; ?>>
-                            <?php echo esc_html( $codela_is_active ? __( 'Select the sub-modules you want to enable.', 'codela-commerce-toolkit' ) : __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ) ); ?>
+                        <p class="cdl-group-hint" data-group-slug="<?php echo esc_attr( $codela_slug ); ?>" data-children="<?php echo esc_attr( implode( ',', array_column( $codela_popup_children, 'slug' ) ) ); ?>" <?php if ( ! $codela_is_active || array_filter( $codela_popup_children, static function( $child ) { return $child['selected']; } ) ) echo 'style="display:none"'; ?>>
+                            <?php esc_html_e( 'Select the sub-modules you want to enable.', 'codela-commerce-toolkit' ); ?>
                         </p>
                     <?php endif; ?>
                     <?php if ( $codela_is_group && count( $codela_popup_children ) > 0 ) : ?>

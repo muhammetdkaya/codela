@@ -2,9 +2,6 @@
 <?php
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $popup_i18n = [
-    'free'          => __( 'Free',                    'codela-commerce-toolkit' ),
-    'active'        => __( 'Active',                  'codela-commerce-toolkit' ),
-    'inactive'      => __( 'Inactive',                'codela-commerce-toolkit' ),
     'justNow'       => __( 'Just now',                'codela-commerce-toolkit' ),
     'minAgo'        => __( 'min ago',                 'codela-commerce-toolkit' ),
     'hrAgo'         => __( 'hr ago',                  'codela-commerce-toolkit' ),
@@ -95,8 +92,6 @@ $popup_i18n = [
         if (e.key === 'Escape') closeCodelaPopup();
     });
 
-    function getBadge(cls, label) { return '<span class="codela-badge ' + cls + '">' + label + '</span>'; }
-
     function openCodelaPopup(data, srcCard) {
         var $overlay = $('.cdl-mdp-overlay-wrap').last();
         if (!$overlay.length) return;
@@ -105,9 +100,7 @@ $popup_i18n = [
         $overlay.find('#cdl-mdp-title').text(data.title || '');
         $overlay.find('#cdl-mdp-desc').text(data.subtitle || '');
         
-        var b = getBadge('codela-badge-free', popupI18n.free);
-        b += getBadge(data.active ? 'codela-badge-active' : 'codela-badge-passive', data.active ? popupI18n.active : popupI18n.inactive);
-        $overlay.find('#cdl-mdp-badges').html(b);
+        $overlay.find('#cdl-mdp-badges').empty();
 
         var $childWrap = $overlay.find('#cdl-mdp-children');
         var $childList = $overlay.find('#cdl-mdp-children-list').empty();

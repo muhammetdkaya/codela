@@ -186,6 +186,14 @@
     background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(245,247,251,0.90) 100%);
     box-shadow: 0 1px 2px rgba(15,23,42,0.03), 0 12px 26px -20px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.94);
 }
+.codela-modules-grid > .cdl-module-bulk-panel { order: 0; }
+.codela-modules-grid > .codela-module-card.is-active {
+    order: 1;
+    grid-column: 1 / -1;
+    height: auto;
+    min-height: 152px;
+}
+.codela-modules-grid > .codela-module-card:not(.is-active) { order: 2; }
 .codela-module-card.is-soon { opacity: 0.5; pointer-events: none; filter: grayscale(1); }
 
 .wmc-icon { grid-area: icon; width: 42px; height: 42px; min-width: 0; border-radius: var(--r-sm); background: rgba(248,250,252,0.8); border: 1px solid rgba(226,232,240,0.76); display: flex; align-items: center; justify-content: center; color: var(--text-2); font-size: 20px; align-self: start; }
@@ -261,6 +269,13 @@
     border-color: #0866fe !important;
     box-shadow: 0 4px 12px rgba(8,102,254,0.3) !important;
     transform: none;
+}
+.codela-module-card.is-active .wmc-icon,
+.codela-module-card.is-active.cdl-has-detail:hover .wmc-icon {
+    background: #16875a !important;
+    border-color: #16875a !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(22,135,90,0.18) !important;
 }
 
 /* Kilitli/Pasif kartlarda ikona hover işlemi uygulama */
