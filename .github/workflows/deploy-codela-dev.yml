@@ -31,22 +31,14 @@ jobs:
           node --check codela-commerce-toolkit/admin/assets/mobile/mobile.js
           python3 -m py_compile tools/deploy-codela-dev.py
           python3 tools/test-deploy-codela-dev.py
-  plugin-check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: wordpress/plugin-check-action@v1
-        with:
-          build-dir: './codela-commerce-toolkit'
-          include-experimental: false
-          strict: true
   deploy:
-    needs: [validate, plugin-check]
+    needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Skip a superseded source revision
         id: head
         env:

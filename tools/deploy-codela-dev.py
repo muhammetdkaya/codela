@@ -47,6 +47,14 @@ def bootstrap(source, commit):
             "require CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php';\n").encode()
 
 
+def css_changes():
+    """Only tracked CSS edits qualify; PHP and JavaScript use full releases."""
+    changed = subprocess.check_output(
+        ['git', 'diff', '--name-only', '-z', 'HEAD^', 'HEAD', '--', str(SOURCE)]
+    ).decode().split('\0')
+    return [p for p in changed if p]
+
+
 def main():
     commit = os.environ.get('GITHUB_SHA', '')
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
@@ -64,6 +72,11 @@ def main():
         package[relative] = path.read_bytes()
     if MAIN not in package or 'core/class-codela.php' not in package:
         raise RuntimeError('Invalid plugin package')
+    changes = css_changes()
+    parent_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD^']).decode().strip()
+    if not changes:
+        print('No plugin files changed; live release retained.', flush=True)
+        return 0
     entry = bootstrap(package[MAIN].decode('utf-8-sig'), commit)
     backup = Path(os.environ['RUNNER_TEMP']) / 'codela-rollback'
     backup.mkdir(exist_ok=True)
@@ -119,6 +132,96 @@ def main():
             # Only this run's freshly-created random probe is removed.
             ftp.delete(remote(probe))
         print('Public URL and FTPS target mapping verified.', flush=True)
+        stage = 'inspect CSS-only update'
+        if old_entry is not None and 0 < len(changes) <= 20 and all(
+            p.startswith(str(SOURCE) + '/') and p.endswith('.css') and
+            p[len(str(SOURCE)) + 1:] in package for p in changes
+        ):
+            match = re.search(rb"CODELA_PLUGIN_DIR', __DIR__ \. '/releases/([0-9a-f]{40})/'", old_entry)
+            if match:
+                base = match.group(1).decode()
+                prefix = 'releases/' + base
+                previous_manifest = get(prefix + '/deployment-manifest.json')
+                record = json.loads(previous_manifest)
+                if (record.get('commit') == base and record.get('site') == SITE and
+                        record.get('asset_revision', base) == parent_commit):
+                    relative_changes = [p[len(str(SOURCE)) + 1:] for p in changes]
+                    originals = {}
+                    eligible = True
+                    for path in relative_changes:
+                        before = subprocess.check_output(['git', 'show', 'HEAD^:' + str(SOURCE / path)])
+                        actual = get(prefix + '/' + path)
+                        if actual != before or record.get('files', {}).get(path) != hashlib.sha256(actual).hexdigest():
+                            eligible = False
+                            break
+                        originals[path] = actual
+                    if eligible:
+                        # Backups are retained server-side and in the private
+                        # Actions artifact; only known CSS paths are replaced.
+                        stage = 'back up changed CSS'
+                        backup_prefix = prefix + '/asset-backups/' + commit
+                        try:
+                            ftp.mkd(remote(prefix + '/asset-backups'))
+                        except ftplib.error_perm:
+                            ftp.cwd(remote(prefix + '/asset-backups'))
+                            ftp.cwd(root or '/')
+                        ftp.mkd(remote(backup_prefix))
+                        for path, old_css in originals.items():
+                            target = backup / 'previous-css' / path
+                            target.parent.mkdir(parents=True, exist_ok=True)
+                            target.write_bytes(old_css)
+                            directory = backup_prefix
+                            for part in path.split('/')[:-1]:
+                                directory += '/' + part
+                                try:
+                                    ftp.mkd(remote(directory))
+                                except ftplib.error_perm:
+                                    ftp.cwd(remote(directory))
+                                    ftp.cwd(root or '/')
+                            put(backup_prefix + '/' + path, old_css)
+                        put(backup_prefix + '/previous-manifest.json', previous_manifest)
+                        switched_css = []
+                        try:
+                            stage = 'switch changed CSS'
+                            if get(MAIN) != old_entry:
+                                raise RuntimeError('Bootstrap changed during CSS update')
+                            for path in relative_changes:
+                                new_css = package[path]
+                                tmp = prefix + '/' + path + '.next-' + commit[:12]
+                                put(tmp, new_css)
+                                ftp.rename(remote(tmp), remote(prefix + '/' + path))
+                                switched_css.append(path)
+                                if get(prefix + '/' + path) != new_css:
+                                    raise RuntimeError('CSS switch readback mismatch')
+                                record['files'][path] = hashlib.sha256(new_css).hexdigest()
+                            record['asset_revision'] = commit
+                            updated_manifest = json.dumps(record, sort_keys=True).encode()
+                            put(prefix + '/deployment-manifest-next.json', updated_manifest)
+                            ftp.rename(remote(prefix + '/deployment-manifest-next.json'), remote(prefix + '/deployment-manifest.json'))
+                            if read_url(PUBLIC + prefix + '/deployment-manifest.json?check=' + commit) != updated_manifest:
+                                raise RuntimeError('CSS manifest public check failed')
+                            wp = json.loads(read_url(SITE + '/wp-json/?codela_deploy_check=' + commit[:12]))
+                            if 'wp/v2' not in wp.get('namespaces', []):
+                                raise RuntimeError('WordPress REST health check failed')
+                            (backup / 'deployment.json').write_text(json.dumps({'asset_revision': commit, 'base_commit': base, 'files': relative_changes}))
+                            print(f'CSS-only update {commit}: {len(relative_changes)} files verified; previous CSS retained.', flush=True)
+                            return 0
+                        except Exception:
+                            try:
+                                for path in reversed(switched_css):
+                                    tmp = prefix + '/' + path + '.rollback-' + commit[:12]
+                                    put(tmp, originals[path])
+                                    ftp.rename(remote(tmp), remote(prefix + '/' + path))
+                                    if get(prefix + '/' + path) != originals[path]:
+                                        raise RuntimeError('CSS rollback readback mismatch')
+                                put(prefix + '/deployment-manifest-rollback.json', previous_manifest)
+                                ftp.rename(remote(prefix + '/deployment-manifest-rollback.json'), remote(prefix + '/deployment-manifest.json'))
+                                print('Previous CSS and manifest restored.', flush=True)
+                            except Exception:
+                                print('CSS ROLLBACK FAILED: administrator attention required.', flush=True)
+                            raise
+        # A revision that touches PHP or JS, or a mismatch in the live CSS,
+        # falls back to the immutable full-package deployment.
         stage = 'upload isolated release'
         prefix = 'releases/' + commit
         dirs = {'releases', prefix}

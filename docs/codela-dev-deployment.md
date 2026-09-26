@@ -1,8 +1,10 @@
 # Codela.dev test deployment
 
 Changes to the plugin on `main` trigger `deploy-codela-dev.yml`. PHP lint,
-module tests, JavaScript tests, offline deployment tests and WordPress Plugin
-Check must pass before deployment. Superseded revisions are skipped.
+module tests, JavaScript tests and offline deployment tests must pass before
+deployment. Superseded revisions are skipped. WordPress Plugin Check runs only
+before an explicitly approved WordPress.org plugin release (or when started
+manually); it does not run on regular commits or codela.dev deployments.
 
 The owner-confirmed FTPS host is `server38.shared.spaceship.host`, port 21,
 explicit TLS with certificate verification. Repository secrets `FTP_USERNAME`
@@ -19,6 +21,14 @@ SHA-256 verification. A public manifest is checked before the root plugin
 bootstrap is atomically renamed into place. Previous release directories remain
 untouched. The bootstrap keeps WordPress activation hook identity at the root,
 while assets and runtime code use the immutable release path.
+
+For a CSS-only commit, if the currently deployed asset revision matches the
+previous source and all changed files match the live manifest, only those CSS
+files are staged and switched. Previous CSS and manifest copies are retained
+under the release's `asset-backups/<commit>/` directory and in the private
+rollback artifact. Failed checks restore the previous copies. PHP, JavaScript,
+and nonmatching revisions use a full isolated release instead. Commits with no
+plugin changes require no FTPS transfer.
 
 Public homepage and WordPress REST checks run after switching. On failure the
 previous bootstrap is restored and verified; for a first install only the new

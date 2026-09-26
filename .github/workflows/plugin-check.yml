@@ -1,9 +1,5 @@
 name: Plugin Check
 on:
-  push:
-    paths:
-      - 'codela-commerce-toolkit/**'
-      - '.github/workflows/plugin-check.yml'
   workflow_dispatch:
 permissions:
   contents: read

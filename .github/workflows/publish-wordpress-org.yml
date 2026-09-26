@@ -96,6 +96,13 @@ jobs:
             xargs -0 -n1 php -l >/tmp/php-lint.log
           echo "Release source validation passed."
 
+      - name: WordPress Plugin Check before SVN publication
+        uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: './codela-commerce-toolkit'
+          include-experimental: false
+          strict: true
+
       - name: Install Subversion tools
         shell: bash
         run: |
