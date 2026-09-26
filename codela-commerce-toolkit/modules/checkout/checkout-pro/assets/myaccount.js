@@ -970,6 +970,10 @@
                     $(document.body).trigger('update_checkout');
                 });
             }
+        }, function () {
+            // Address could not be loaded: fall back to the native form.
+            $('body').removeClass('codela-cp-enhanced-ready');
+            $('#codela-cp-billing-form-wrap').show();
         });
     }
 
@@ -1219,6 +1223,9 @@
     }
 
     $(function () {
+        // The checkout fallback timer only reveals the native form when this
+        // script never booted; slow address lookups are handled below.
+        if (document.body) document.body.classList.add('codela-cp-script-alive');
         if (isCheckout) {
             $('form.checkout').off('checkout_place_order.codelaAddressCompleteness')
                 .on('checkout_place_order.codelaAddressCompleteness', guardIncompleteCheckoutAddresses);

@@ -1396,7 +1396,7 @@ class Module extends \Codela\Core\ModuleBase {
         if ( $is_checkout && ! empty( $localized_list ) ) {
             wp_add_inline_script(
                 'codela-cp-myaccount',
-                'window.setTimeout(function(){var w=document.getElementById("codela-cp-billing-form-wrap");var m=document.getElementById("codela-cp-address-manager");if(w&&m&&!document.body.classList.contains("codela-cp-enhanced-ready")){w.style.display="block";}},1800);',
+                'window.setTimeout(function(){var b=document.body,w=document.getElementById("codela-cp-billing-form-wrap"),m=document.getElementById("codela-cp-address-manager");if(w&&m&&!b.classList.contains("codela-cp-script-alive")&&!b.classList.contains("codela-cp-enhanced-ready")){w.style.display="block";}},4000);',
                 'after'
             );
         }
@@ -1940,6 +1940,13 @@ class Module extends \Codela\Core\ModuleBase {
             }
         }
 
+        if ( $has_saved_addresses ) {
+            // Critical rule printed inline, right before the form: themes and
+            // optimisation plugins often defer stylesheets, which made the
+            // native form flash on first paint. Without JavaScript it stays.
+            echo '<style id="codela-cp-first-paint">#codela-cp-billing-form-wrap.codela-cp-native-billing-fallback{display:none}</style>';
+            echo '<noscript><style>#codela-cp-billing-form-wrap.codela-cp-native-billing-fallback{display:block!important}</style></noscript>';
+        }
         echo '<div id="codela-cp-billing-form-wrap"' . ( $has_saved_addresses ? ' class="codela-cp-native-billing-fallback"' : '' ) . '>';
         echo '<div class="woocommerce-billing-fields__field-wrapper codela-modern-fields">';
     }

@@ -1692,3 +1692,201 @@ body.codela-my-account-layout .codela-maa-card.is-incomplete {
     border-color: var(--cdl-sf-warning);
     background: var(--cdl-sf-warning-soft);
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   Theme isolation — address drawer, address picker and summary cards.
+
+   Themes style bare `button`, `input`, `select` and `label` elements with
+   selectors that outrank plain classes (padding, min sizes, white button
+   text, underline-only inputs, uppercase labels). Inside Codela's own
+   dialogs everything is scoped to the dialog IDs and the properties themes
+   commonly override are set explicitly, so the drawer looks the same on
+   every theme. The theme keeps its own look everywhere else.
+   ════════════════════════════════════════════════════════════════════ */
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-drawer,
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-drawer * {
+    box-sizing: border-box;
+    font-family: inherit;
+}
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-drawer__title {
+    margin: 0 !important;
+    padding: 0;
+    font-size: 1rem !important;
+    line-height: 1.3;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    color: var(--wcp-text, #0f172a);
+}
+
+/* Close button: fixed 32px circle, dark icon. */
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-close-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    max-width: 32px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: rgba(15, 23, 42, .06) !important;
+    box-shadow: none !important;
+    color: #334155 !important;
+    line-height: 1 !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    cursor: pointer;
+}
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-close-btn:hover {
+    background: rgba(15, 23, 42, .1) !important;
+    color: #0f172a !important;
+}
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-close-btn svg {
+    display: block !important;
+    width: 16px !important;
+    height: 16px !important;
+    stroke: currentColor !important;
+    fill: none !important;
+}
+
+/* Labels */
+#codela-maa-overlay .codela-maa-form-group label {
+    display: block;
+    margin: 0 0 5px;
+    padding: 0;
+    font-size: .66rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--wcp-text-2, #475569);
+}
+
+/* Fields: one boxed style for text inputs and selects alike. */
+#codela-maa-overlay .codela-maa-form-group :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+    display: block;
+    width: 100% !important;
+    max-width: 100%;
+    height: auto !important;
+    min-height: 44px;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border: 1.5px solid var(--wcp-border, #e2e8f0) !important;
+    border-radius: var(--wcp-r-sm, 8px) !important;
+    background-color: var(--wcp-bg, #f8fafc) !important;
+    background-image: none;
+    box-shadow: none !important;
+    outline: none;
+    color: var(--wcp-text, #0f172a) !important;
+    font-size: .875rem !important;
+    font-weight: 400;
+    line-height: 1.4 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+}
+#codela-maa-overlay .codela-maa-form-group select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 36px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 12px center !important;
+    background-size: 12px 12px !important;
+}
+#codela-maa-overlay .codela-maa-form-group :is(input, select, textarea):focus {
+    border-color: var(--wcp-navy, #0f172a) !important;
+    background-color: #fff !important;
+    box-shadow: 0 0 0 3px var(--wcp-navy-ring, rgba(15, 23, 42, .12)) !important;
+}
+#codela-maa-overlay .codela-maa-form-group.has-error :is(input, select) {
+    border-color: #dc2626 !important;
+    background-color: #fff7f7 !important;
+}
+
+/* Buttons inside the dialogs: no theme caps, padding or sizes. */
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) :is(.codela-maa-btn, .codela-maa-type-btn, .codela-maa-icon-btn) {
+    min-width: 0;
+    height: auto;
+    min-height: 40px;
+    margin: 0;
+    box-shadow: none;
+    font-size: .85rem;
+    line-height: 1.2 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+}
+#codela-maa-overlay .codela-maa-type-btn {
+    padding: 10px !important;
+    border: 1.5px solid var(--wcp-border, #e2e8f0) !important;
+    border-radius: var(--wcp-r-sm, 8px) !important;
+    background: var(--wcp-bg, #f8fafc) !important;
+    color: var(--wcp-text-2, #475569) !important;
+}
+#codela-maa-overlay .codela-maa-type-btn.is-active {
+    border-color: var(--wcp-navy, #0f172a) !important;
+    background: var(--wcp-navy-light, #eef2ff) !important;
+    color: var(--wcp-navy, #0f172a) !important;
+}
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-btn {
+    padding: 10px 16px !important;
+    border-radius: var(--wcp-r-sm, 8px) !important;
+}
+
+/* Summary cards on the checkout page: keep the button in sentence case. */
+#codela-checkout-address-overview .codela-checkout-address-summary__change {
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    padding: 7px 12px !important;
+    border: 1px solid var(--codela-cp-card-border, #dcdcde) !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    box-shadow: none;
+    color: #111827 !important;
+    font-size: 13px !important;
+    font-weight: 650;
+    line-height: 1 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+}
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) :is(.codela-maa-btn, .codela-maa-type-btn, .codela-maa-icon-btn) {
+    min-width: 0 !important;
+    min-height: 40px !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+    font-weight: 600 !important;
+}
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-btn--primary {
+    border: 0 !important;
+    background: var(--wcp-navy, #0f172a) !important;
+    color: #fff !important;
+}
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-btn--primary:hover {
+    background: var(--wcp-navy-mid, #1e293b) !important;
+    color: #fff !important;
+}
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-btn--ghost {
+    border: 1.5px solid var(--wcp-border, #e2e8f0) !important;
+    background: transparent !important;
+    color: var(--wcp-text-2, #475569) !important;
+}
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-btn--danger {
+    border: 1.5px solid #fca5a5 !important;
+    background: transparent !important;
+    color: var(--wcp-red, #dc2626) !important;
+}
+:is(#codela-maa-overlay, #codela-maa-picker-overlay) .codela-maa-btn:disabled {
+    opacity: .55;
+    cursor: default;
+}
+#codela-checkout-address-overview .codela-checkout-address-summary__change {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 36px !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+}
