@@ -50,7 +50,7 @@ $popup_i18n = [
 
 <?php codela_enqueue_inline_style( 'codela-inline-style-70c64c932a', codela_capture_output( static function() { ?>.cdl-mdp-overlay-wrap { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 99999; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.25s ease; pointer-events: none; }
 .cdl-mdp-overlay-wrap.is-open { opacity: 1; pointer-events: all; }
-#cdl-mdp-card { background: #ffffff; border-radius: 20px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); transform: scale(0.95) translateY(15px); transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); display: flex; flex-direction: column; }
+#cdl-mdp-card { background: #ffffff; border-radius: 20px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); padding-bottom: 24px; box-sizing: border-box; transform: scale(0.95) translateY(15px); transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); display: flex; flex-direction: column; }
 .cdl-mdp-overlay-wrap.is-open #cdl-mdp-card { transform: scale(1) translateY(0); }
 #cdl-mdp-header { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 36px 24px 24px; border-bottom: 1px solid #f1f5f9; text-align: center; }
 #cdl-mdp-header-content { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
@@ -77,7 +77,7 @@ $popup_i18n = [
 .cdl-mdp-child-name { flex: 1; font-size: 13px; font-weight: 600; color: #0f172a; }
 .cdl-mdp-child-config { font-size: 11px; font-weight: 600; color: var(--accent, #3858e9); text-decoration: none; white-space: nowrap; }
 .cdl-mdp-child-config:hover { text-decoration: underline; }
-#cdl-mdp-footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 20px 24px; border-top: 1px solid #e2e8f0; margin-top: 20px; }
+#cdl-mdp-footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 20px 24px 0; border-top: 1px solid #e2e8f0; margin-top: 20px; }
 #cdl-mdp-footer:empty { display: none; }
 @media screen and (max-width: 782px) { .cdl-mdp-overlay-wrap { padding: 16px !important; box-sizing: border-box !important; } }<?php } )  ); ?>
 
