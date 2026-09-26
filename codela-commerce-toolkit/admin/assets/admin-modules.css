@@ -190,14 +190,6 @@
 .codela-modules-grid > .cdl-module-bulk-panel { order: 0; }
 .codela-modules-grid > .codela-module-card.is-active {
     order: 1;
-    grid-column: 1 / -1;
-    max-width: 340px;
-    height: auto;
-    min-height: 152px;
-}
-.codela-modules-grid.is-list > .codela-module-card.is-active { max-width: none; }
-@media (max-width: 782px) {
-    .codela-modules-grid > .codela-module-card.is-active { max-width: none; }
 }
 .codela-modules-grid > .codela-module-card:not(.is-active) { order: 2; }
 .codela-module-card.is-soon { opacity: 0.5; pointer-events: none; filter: grayscale(1); }

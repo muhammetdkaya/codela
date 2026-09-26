@@ -143,8 +143,15 @@ def main():
                 prefix = 'releases/' + base
                 previous_manifest = get(prefix + '/deployment-manifest.json')
                 record = json.loads(previous_manifest)
-                if (record.get('commit') == base and record.get('site') == SITE and
-                        record.get('asset_revision', base) == parent_commit):
+                asset_revision = record.get('asset_revision', base)
+                same_previous_source = asset_revision == parent_commit or (
+                    isinstance(asset_revision, str) and re.fullmatch(r'[0-9a-f]{40}', asset_revision) and
+                    subprocess.run(
+                        ['git', 'diff', '--quiet', asset_revision, parent_commit, '--', str(SOURCE)],
+                        check=False,
+                    ).returncode == 0
+                )
+                if (record.get('commit') == base and record.get('site') == SITE and same_previous_source):
                     relative_changes = [p[len(str(SOURCE)) + 1:] for p in changes]
                     originals = {}
                     eligible = True
