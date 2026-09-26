@@ -22105,6 +22105,18 @@ msgstr "Ana modül kapalı. Alt modül seçimleriniz korunuyor."
 msgid "Select the sub-modules you want to enable."
 msgstr "Etkinleştirmek istediğiniz alt modülleri seçin."
 
+msgid "Main module on; no sub-modules active"
+msgstr "Ana modül açık; etkin alt modül yok"
+
+msgid "Main module is on, but no sub-modules are active. Choose one to start."
+msgstr "Ana modül açık ancak çalışan alt modül yok. Başlamak için bir alt modül seçin."
+
+msgid "Setup required"
+msgstr "Kurulum gerekli"
+
+msgid "Shared settings"
+msgstr "Ortak ayarlar"
+
 msgid "Enable all sub-modules"
 msgstr "Tüm alt modülleri aç"
 

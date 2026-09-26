@@ -278,6 +278,17 @@
 .codela-modules-grid .codela-switch input:checked + .codela-slider {
     background: var(--cdl-module-active-green);
 }
+.codela-module-card.is-awaiting-setup .wmc-icon,
+.codela-module-card.is-awaiting-setup.cdl-has-detail:hover .wmc-icon {
+    background: #d99a20 !important;
+    border-color: #d99a20 !important;
+    box-shadow: 0 4px 12px rgba(217,154,32,0.17) !important;
+}
+.codela-module-card.is-awaiting-setup .codela-switch input:checked + .codela-slider {
+    background: #d99a20;
+}
+.codela-badge-setup { background: rgba(217,154,32,.12); border-color: rgba(217,154,32,.30); color: #80520a; }
+.codela-module-card.is-awaiting-setup .cdl-group-hint { color: #80520a; }
 
 /* Kilitli/Pasif kartlarda ikona hover işlemi uygulama */
 .codela-module-card.is-soon:hover .wmc-icon,

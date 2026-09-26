@@ -737,6 +737,16 @@
         var childInfo = (info.children || []).filter(function(child){ return child.slug === childSlug; })[0];
         if(childInfo) $segment.find('.cdl-tip__text').text(childInfo.title + ' - ' + (active ? adminI18n.active : adminI18n.inactive));
       });
+      var needsSetup = !!info.is_group && activeSlugs.indexOf(String($card.data('slug') || '')) !== -1 &&
+        (info.children || []).filter(function(child){ return !child.settings_only; }).length > 0 &&
+        !(info.children || []).some(function(child){ return activeSlugs.indexOf(child.slug) !== -1; });
+      $card.toggleClass('is-awaiting-setup', needsSetup);
+      $card.find('.wmc-icon').attr('aria-label', needsSetup ? (adminI18n.setupRequiredDetail || 'Main module on; no sub-modules active') :
+        ($card.hasClass('is-active') ? (adminI18n.active || 'Active') : (adminI18n.inactive || 'Inactive')));
+      var $setupBadge = $card.find('.codela-badge-setup');
+      if(needsSetup && !$setupBadge.length){
+        $('<span class="codela-badge codela-badge-setup"></span>').text(adminI18n.setupRequired || 'Setup required').prependTo($card.find('.wmc-badges'));
+      }else if(!needsSetup){ $setupBadge.remove(); }
     });
     $('.codela-module-toggle').each(function(){
       var $toggle = $(this), slug = String($toggle.data('slug') || '');
@@ -758,9 +768,9 @@
       var $hint = $(this), group = String($hint.attr('data-group-slug'));
       var active = activeSlugs.indexOf(group) !== -1;
       var children = String($hint.attr('data-children') || '').split(',');
-      var hasSelection = children.some(function(slug){ return selectedSlugs.indexOf(slug) !== -1; });
-      $hint.text(!active ? adminI18n.parentModuleOff : adminI18n.selectSubmodules)
-        .toggle($hint.closest('.codela-module-card').length ? active && !hasSelection : !active || !hasSelection);
+      var hasRunningChild = children.some(function(slug){ return activeSlugs.indexOf(slug) !== -1; });
+      $hint.text(!active ? adminI18n.parentModuleOff : (adminI18n.setupRequiredDetail || 'Main module on; no sub-modules active.'))
+        .toggle($hint.closest('.codela-module-card').length ? active && !hasRunningChild : !active || !hasRunningChild);
     });
     $('#cdl-submodule-settings-wrap').each(function(){
       var $wrap = $(this), slug = String($wrap.data('slug') || '');
@@ -2119,6 +2129,13 @@ jQuery(function($){
       $(document).trigger('codela:tab-change');
     }
 
+    $page.on('click', 'a.cdl-sidebar-parent', function(e){
+      e.preventDefault();
+      var $group = $(this).closest('.cdl-settings-sidebar-group-parent');
+      $group.toggleClass('is-open');
+      $(this).attr('aria-expanded', $group.hasClass('is-open') ? 'true' : 'false');
+    });
+
     function loadView(view, tab, pushHistory, extraParams, fallbackUrl) {
       if(codelaModulePending){
         codelaModuleAfterSave = function(){ loadView(view, tab, pushHistory, extraParams, fallbackUrl); };
@@ -2356,6 +2373,12 @@ jQuery(function($){
     $page.on('click', 'a[href]', function(e){
       // A label's default action must reach its checkbox, not the SPA router.
       if ($(e.target).closest('label, input, button').length) return;
+      if ($(this).is('.codela-action-link')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        navigateToUrl(this.href, true);
+        return;
+      }
       // Primary navigation and settings sidebar must remain functional even
       // when admin-ajax.php cannot render a view (or JavaScript is disabled).
       if ($(this).is('.codela-primary-nav__link, a.cdl-settings-sidebar-item, a.cdl-sidebar-child-link')) return;

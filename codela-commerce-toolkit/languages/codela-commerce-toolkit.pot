@@ -19476,6 +19476,18 @@ msgstr ""
 msgid "Select the sub-modules you want to enable."
 msgstr ""
 
+msgid "Main module on; no sub-modules active"
+msgstr ""
+
+msgid "Main module is on, but no sub-modules are active. Choose one to start."
+msgstr ""
+
+msgid "Setup required"
+msgstr ""
+
+msgid "Shared settings"
+msgstr ""
+
 msgid "Enable all sub-modules"
 msgstr ""
 

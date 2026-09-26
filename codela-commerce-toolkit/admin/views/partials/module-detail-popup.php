@@ -109,7 +109,7 @@ $popup_i18n = [
             var $hint = $('<p class="cdl-group-hint"></p>').attr('data-group-slug', data.slug)
                 .attr('data-children', data.children.map(function(c){ return c.slug; }).join(','))
                 .text(data.active ? popupI18n.selectChildren : popupI18n.parentOff)
-                .toggle(!data.active || !data.children.some(function(c){ return c.selected; }));
+                .toggle(!data.active || !data.children.some(function(c){ return c.active; }));
             $childList.append($hint);
             var $bulk = $('<div class="cdl-group-actions"></div>').appendTo($childList);
             [true, false].forEach(function(enable){
@@ -148,4 +148,13 @@ $popup_i18n = [
         $overlay.removeClass('is-open').css('pointerEvents', 'none');
         setTimeout(function() { $overlay.hide(); }, 250);
     }
+
+    $(document).off('click.cdlPopupConfig').on('click.cdlPopupConfig', '.cdl-mdp-child-config, #cdl-mdp-btn-configure', function(e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var url = this.href;
+        closeCodelaPopup();
+        if (typeof window.codelaNavigateToUrl === 'function') window.codelaNavigateToUrl(url, true);
+        else window.location.assign(url);
+    });
 });<?php } )  ); ?>

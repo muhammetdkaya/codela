@@ -99,6 +99,7 @@
         // Popup item click → proxy to real sidebar item → close
         $body.find('a.cdl-settings-sidebar-item, .cdl-settings-sidebar-item[data-filter], .cdl-sidebar-child-link').off('click.cdlSbPopup').on('click.cdlSbPopup', function(e) {
             if ($(e.target).closest('label, input, button').length) return;
+            if ($(this).is('.cdl-sidebar-parent')) return;
             e.preventDefault();
             var href       = $(this).attr('href') || '';
             var dataFilter = $(this).attr('data-filter') || '';
@@ -108,14 +109,18 @@
                 var $real = $sb.find('.cdl-settings-sidebar-item[data-filter="' + dataFilter + '"]');
                 if ($real.length) $real.trigger('click');
             } else if (href && href !== '#') {
-                window.location.href = href;
+                if (typeof window.codelaNavigateToUrl === 'function') window.codelaNavigateToUrl(href, true);
+                else window.location.href = href;
             }
         });
 
         // Accordion parents inside popup
         $body.find('.cdl-sidebar-parent').off('click.cdlSbPopup').on('click.cdlSbPopup', function(e) {
+            e.preventDefault();
             e.stopPropagation();
-            $(this).closest('.cdl-settings-sidebar-group-parent').toggleClass('is-open');
+            var $group = $(this).closest('.cdl-settings-sidebar-group-parent');
+            $group.toggleClass('is-open');
+            $(this).attr('aria-expanded', $group.hasClass('is-open') ? 'true' : 'false');
         });
 
         $overlay.css({ display: 'flex', pointerEvents: 'all' });

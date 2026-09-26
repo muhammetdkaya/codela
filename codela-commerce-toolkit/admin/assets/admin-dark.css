@@ -949,9 +949,9 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
 
             html.codela-theme-dark .cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent,
             body.codela-theme-dark .cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent {
-                background: var(--cdl-dark-active) !important;
-                border-color: var(--cdl-dark-active-border) !important;
-                color: #ffffff !important;
+                background: transparent !important;
+                border-color: transparent !important;
+                color: oklch(0.72 0.14 250) !important;
             }
 
     html.codela-theme-dark .cdl-sidebar-child,
@@ -1156,6 +1156,12 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         body.codela-theme-dark .codela-module-card.is-active .wmc-icon {
             background: var(--cdl-module-active-green) !important;
             border-color: var(--cdl-module-active-green) !important;
+            color: #fff !important;
+        }
+        html.codela-theme-dark .codela-module-card.is-awaiting-setup .wmc-icon,
+        body.codela-theme-dark .codela-module-card.is-awaiting-setup .wmc-icon {
+            background: #d99a20 !important;
+            border-color: #d99a20 !important;
             color: #fff !important;
         }
 

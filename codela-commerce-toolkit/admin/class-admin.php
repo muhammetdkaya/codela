@@ -213,6 +213,8 @@ class Admin {
                 'saving'             => __( 'Saving...', 'codela-commerce-toolkit' ),
                 'parentModuleOff'    => __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ),
                 'selectSubmodules'   => __( 'Select the sub-modules you want to enable.', 'codela-commerce-toolkit' ),
+                'setupRequired'      => __( 'Setup required', 'codela-commerce-toolkit' ),
+                'setupRequiredDetail'=> __( 'Main module is on, but no sub-modules are active. Choose one to start.', 'codela-commerce-toolkit' ),
                 'enableAllChildren'  => __( 'Enable all sub-modules', 'codela-commerce-toolkit' ),
                 'disableAllChildren' => __( 'Disable all sub-modules', 'codela-commerce-toolkit' ),
                 'changeAllChildren'  => __( 'Change all available sub-module selections in this group?', 'codela-commerce-toolkit' ),

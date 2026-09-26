@@ -377,11 +377,11 @@ body.codela-theme-light #wpwrap {
 .cdl-settings-sidebar-group-parent.is-open .cdl-sidebar-parent { color: var(--accent) !important; }
 .cdl-settings-sidebar-group-parent.is-open .cdl-sidebar-parent .cdl-settings-sidebar-icon { color: var(--accent) !important; }
 .cdl-settings-sidebar-group-parent.is-child-active { background: var(--accent-soft) !important; }
-.cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent { color: #fff !important; font-weight: 700 !important; background: var(--accent); border-radius: var(--r-full); }
-.cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent .cdl-settings-sidebar-icon { color: #fff !important; background: transparent !important; border: none !important; box-shadow: none !important; width: 18px; height: 18px; border-radius: 0; }
-.cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-arrow { opacity: 0.8; color: #fff !important; }
+.cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent { color: var(--accent) !important; font-weight: 650 !important; background: transparent; }
+.cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-parent .cdl-settings-sidebar-icon { color: var(--accent) !important; background: transparent !important; border: none !important; box-shadow: none !important; width: 18px; height: 18px; border-radius: 0; }
+.cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-arrow { opacity: 0.8; color: var(--accent) !important; }
 .cdl-settings-sidebar-group-parent.is-child-active .cdl-sidebar-children { max-height: 620px; opacity: 1; visibility: visible; transition: max-height 200ms ease, opacity 160ms ease; }
-.cdl-sidebar-child { padding-left: 35px !important; min-height: 28px !important; padding-top: 2px !important; padding-bottom: 2px !important; padding-right: 6px !important; color: var(--text) !important; opacity: 0.55; background: transparent !important; border-color: transparent !important; }
+.cdl-sidebar-child { padding-left: 35px !important; min-height: 28px !important; padding-top: 2px !important; padding-bottom: 2px !important; padding-right: 6px !important; color: var(--text) !important; opacity: 1; background: transparent !important; border-color: transparent !important; }
 .cdl-sidebar-child:hover { opacity: 1; color: var(--accent) !important; background: transparent !important; border-color: transparent !important; }
 .cdl-sidebar-child.is-active { opacity: 1; font-weight: 700 !important; color: var(--accent) !important; background: transparent !important; border-color: transparent !important; }
 .cdl-sidebar-child.cdl-child-active-module { opacity: 1; }

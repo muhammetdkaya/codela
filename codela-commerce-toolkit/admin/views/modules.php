@@ -69,6 +69,9 @@ foreach ( $codela_registry as $codela_slug => $codela_module ) {
         'is_dev'      => ! empty( $codela_module['dev_disabled'] ) || ( ( $codela_module['type'] ?? '' ) === 'dev' ),
         'is_err'      => ( function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $codela_slug ) ),
         'child_count' => codela_visible_child_module_count( $codela_module, $codela_registry ),
+        'needs_setup' => $codela_is_active && ! empty( $codela_module['group'] ) && ! array_filter( (array) ( $codela_module['children'] ?? [] ), static function( $child_slug ) {
+            return codela_is_module_active( sanitize_key( $child_slug ) );
+        } ),
     ];
 }
 usort( $codela_modules, function( $codela_left, $codela_right ) {
@@ -204,6 +207,7 @@ if ( empty( $codela_card_stats ) ) {
 
                 $codela_is_disabled    = function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $codela_slug );
                 $codela_is_active      = $codela_module_row['is_active'];
+                $codela_needs_setup    = $codela_module_row['needs_setup'];
                 $codela_disabled_map   = function_exists( 'codela_get_disabled_modules' ) ? codela_get_disabled_modules() : [];
                 $codela_disabled_info  = $codela_disabled_map[ $codela_slug ] ?? null;
                 $codela_is_dev_passive = ! empty( $codela_module['dev_disabled'] ) || ( ( $codela_module['type'] ?? '' ) === 'dev' );
@@ -241,21 +245,39 @@ if ( empty( $codela_card_stats ) ) {
                     }
                 }
 
+                $codela_settings_tab = $codela_slug;
+                if ( ! codela_module_view_exists( $codela_slug, 'settings' ) && $codela_is_group ) {
+                    $codela_landing = sanitize_key( (string) ( $codela_module['settings_landing'] ?? '' ) );
+                    if ( $codela_landing && codela_module_view_exists( $codela_landing, 'settings' ) ) {
+                        $codela_settings_tab = $codela_landing;
+                    } else {
+                        foreach ( (array) $codela_module['children'] as $codela_child_slug ) {
+                            if ( codela_module_view_exists( $codela_child_slug, 'settings' ) ) {
+                                $codela_settings_tab = sanitize_key( $codela_child_slug );
+                                break;
+                            }
+                        }
+                    }
+                }
+                $codela_settings_url = admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $codela_settings_tab );
+                $codela_has_settings = codela_module_view_exists( $codela_settings_tab, 'settings' );
+
                 $codela_popup_json = wp_json_encode( [
                     'slug'         => $codela_slug,
                     'title'        => $codela_display_meta['title'],
                     'subtitle'     => $codela_display_meta['subtitle'] ?? '',
                     'active'       => $codela_is_active,
                     'is_group'     => $codela_is_group,
-                    'has_page'     => ! empty( $codela_module['page'] ),
+                    'has_page'     => $codela_has_settings,
                     'stat_total'   => $codela_stat_total,
                     'stat_last'    => $codela_stat_last,
                     'children'     => $codela_popup_children,
-                    'settings_url' => admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $codela_slug ),
+                    'settings_url' => $codela_settings_url,
                 ] );
 
                 $codela_card_class = 'codela-module-card';
                 if ( $codela_is_active )                        $codela_card_class .= ' is-active';
+                if ( $codela_needs_setup )                      $codela_card_class .= ' is-awaiting-setup';
                 if ( $codela_is_disabled )                      $codela_card_class .= ' is-disabled';
                 if ( $codela_is_dev_passive ) $codela_card_class .= ' is-soon';
                 if ( ! $codela_is_dev_passive ) $codela_card_class .= ' cdl-has-detail';
@@ -269,9 +291,12 @@ if ( empty( $codela_card_stats ) ) {
                  data-active="<?php echo esc_attr( $codela_is_active ? '1' : '0' ); ?>"
                  data-module-info="<?php echo esc_attr( $codela_popup_json ); ?>">
 
-                <div class="wmc-icon" aria-label="<?php echo esc_attr( $codela_is_active ? __( 'Active', 'codela-commerce-toolkit' ) : __( 'Inactive', 'codela-commerce-toolkit' ) ); ?>"><?php echo wp_kses_post( codela_render_icon( $codela_display_meta['icon'] ) ); ?></div>
+                <div class="wmc-icon" aria-label="<?php echo esc_attr( $codela_needs_setup ? __( 'Main module on; no sub-modules active', 'codela-commerce-toolkit' ) : ( $codela_is_active ? __( 'Active', 'codela-commerce-toolkit' ) : __( 'Inactive', 'codela-commerce-toolkit' ) ) ); ?>"><?php echo wp_kses_post( codela_render_icon( $codela_display_meta['icon'] ) ); ?></div>
 
                 <div class="wmc-badges">
+                    <?php if ( $codela_needs_setup ) : ?>
+                        <span class="codela-badge codela-badge-setup"><?php esc_html_e( 'Setup required', 'codela-commerce-toolkit' ); ?></span>
+                    <?php endif; ?>
                     <?php if ( $codela_is_disabled ) : ?>
                         <span class="codela-badge codela-badge-error"><?php esc_html_e( 'Error', 'codela-commerce-toolkit' ); ?></span>
                     <?php endif; ?>
@@ -281,8 +306,8 @@ if ( empty( $codela_card_stats ) ) {
                     <h3><?php echo esc_html( $codela_display_meta['title'] ); ?></h3>
                     <span class="wmc-desc"><?php echo esc_html( $codela_display_meta['subtitle'] ?? '' ); ?></span>
                     <?php if ( $codela_is_group ) : ?>
-                        <p class="cdl-group-hint" data-group-slug="<?php echo esc_attr( $codela_slug ); ?>" data-children="<?php echo esc_attr( implode( ',', array_column( $codela_popup_children, 'slug' ) ) ); ?>" <?php if ( ! $codela_is_active || array_filter( $codela_popup_children, static function( $child ) { return $child['selected']; } ) ) echo 'style="display:none"'; ?>>
-                            <?php esc_html_e( 'Select the sub-modules you want to enable.', 'codela-commerce-toolkit' ); ?>
+                        <p class="cdl-group-hint" data-group-slug="<?php echo esc_attr( $codela_slug ); ?>" data-children="<?php echo esc_attr( implode( ',', array_column( $codela_popup_children, 'slug' ) ) ); ?>" <?php if ( ! $codela_needs_setup ) echo 'style="display:none"'; ?>>
+                            <?php esc_html_e( 'Main module is on, but no sub-modules are active. Choose one to start.', 'codela-commerce-toolkit' ); ?>
                         </p>
                     <?php endif; ?>
                     <?php if ( $codela_is_group && count( $codela_popup_children ) > 0 ) : ?>
@@ -336,8 +361,8 @@ if ( empty( $codela_card_stats ) ) {
                                     <input class="codela-module-toggle" type="checkbox" data-slug="<?php echo esc_attr( $codela_slug ); ?>" <?php checked( $codela_is_active ); ?> />
                                     <span class="codela-slider"></span>
                                 </label>
-                            <?php if ( ! empty( $codela_module['page'] ) ) : ?>
-                                <a href="<?php echo esc_url( admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $codela_slug ) ); ?>"
+                            <?php if ( $codela_has_settings ) : ?>
+                                <a href="<?php echo esc_url( $codela_settings_url ); ?>"
                                    class="codela-action-link" style="color:#0866fe;" data-codela-stop-click><?php esc_html_e( 'Configure', 'codela-commerce-toolkit' ); ?> →</a>
                             <?php endif; ?>
                         <?php endif; ?>

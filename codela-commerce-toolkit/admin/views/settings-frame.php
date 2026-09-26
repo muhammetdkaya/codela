@@ -148,13 +148,6 @@ if ( ! in_array( $current_tab, $valid_tabs, true ) ) {
     $current_tab = 'genel';
 }
 
-if ( isset( $module_tabs[ $current_tab ], $child_tabs[ $current_tab ] ) ) {
-    $settings_landing = sanitize_key( (string) ( $module_tabs[ $current_tab ]['settings_landing'] ?? '' ) );
-    if ( '' !== $settings_landing && isset( $child_tabs[ $current_tab ][ $settings_landing ] ) ) {
-        $current_tab = $settings_landing;
-    }
-}
-
 function _wpc_settings_tab_url( $tab ) {
     return function_exists( 'codela_suite_admin_url' ) ? codela_suite_admin_url( 'settings', [ 'tab' => $tab ] ) : admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $tab );
 }
@@ -280,32 +273,30 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                         }
                         ?>
                         <?php if ( $has_children ) :
-                            $settings_landing    = sanitize_key( (string) ( $mod['settings_landing'] ?? '' ) );
-                            $has_valid_landing   = '' !== $settings_landing && isset( $child_tabs[ $slug ][ $settings_landing ] );
-                            $parent_has_settings = ! empty( $mod['class'] ) && ! $has_valid_landing;
-                            $parent_link         = $has_valid_landing ? $settings_landing : ( $parent_has_settings ? $slug : array_key_first( $child_tabs[ $slug ] ) );
-                            $group_active = $child_active || ( $parent_has_settings && $current_tab === $slug );
+                            $parent_has_settings = function_exists( 'codela_module_view_exists' ) && codela_module_view_exists( $slug, 'settings' );
+                            $parent_link         = $parent_has_settings ? $slug : array_key_first( $child_tabs[ $slug ] );
+                            $group_active        = $child_active || $current_tab === $slug;
                         ?>
                             <div class="cdl-settings-sidebar-group-parent <?php echo esc_attr( $group_active ? 'is-child-active is-open' : '' ); ?>" data-group="<?php echo esc_attr( $slug ); ?>">
                                 <a href="<?php echo esc_url( _wpc_settings_tab_url( $parent_link ) ); ?>"
-                                   class="cdl-settings-sidebar-item cdl-sidebar-parent">
+                                   class="cdl-settings-sidebar-item cdl-sidebar-parent" aria-expanded="<?php echo esc_attr( $group_active ? 'true' : 'false' ); ?>">
                                     <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( $sidebar_icon ) ); ?></span>
                                     <span class="cdl-settings-sidebar-text"><?php echo esc_html( $sidebar_title ); ?></span>
                                     <svg class="cdl-sidebar-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                                 </a>
                                 <div class="cdl-sidebar-children">
-                                    <?php if ( ! codela_is_module_active( $slug ) ) : ?>
-                                        <p class="cdl-group-hint" data-group-slug="<?php echo esc_attr( $slug ); ?>" data-children="<?php echo esc_attr( implode( ',', array_keys( $child_tabs[ $slug ] ) ) ); ?>"><?php esc_html_e( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ); ?></p>
+                                    <?php if ( $parent_has_settings ) : ?>
+                                        <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $current_tab === $slug ? 'is-active' : '' ); ?>">
+                                            <a class="cdl-sidebar-child-link" href="<?php echo esc_url( _wpc_settings_tab_url( $slug ) ); ?>">
+                                                <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Shared settings', 'codela-commerce-toolkit' ); ?></span>
+                                            </a>
+                                        </div>
                                     <?php endif; ?>
                                     <?php foreach ( $child_tabs[ $slug ] as $child_slug => $child_mod ) :
                                         $child_title   = _wpc_module_settings_title( $child_slug, $child_mod );
-                                        $child_settings_only = ! empty( $child_mod['settings_only'] );
-                                        $child_active  = $child_settings_only || codela_is_module_active( $child_slug );
-                                        $child_selected = \Codela\Core\ModuleRegistry::instance()->is_selected( $child_slug );
-                                        $child_paused = ! \Codela\Core\ModuleRegistry::instance()->parent_is_active( $child_slug );
                                         $region_locked = ! empty( $child_mod['region_locked'] );
                                     ?>
-                                    <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $current_tab === $child_slug ? 'is-active' : '' ); ?> <?php echo esc_attr( ( $child_active || $region_locked ) ? 'cdl-child-active-module' : '' ); ?>">
+                                    <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $current_tab === $child_slug ? 'is-active' : '' ); ?>">
                                         <a class="cdl-sidebar-child-link" href="<?php echo esc_url( _wpc_settings_tab_url( $child_slug ) ); ?>">
                                         <span class="cdl-settings-sidebar-text"><?php echo esc_html( $child_title ); ?></span>
                                         </a>
@@ -323,19 +314,6 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                                                   ?>">
                                                 <?php echo esc_html( $locked_region ); ?>
                                             </span>
-                                        <?php endif; ?>
-                                        <?php if ( ! $child_settings_only ) : ?>
-                                            <label class="cdl-submodule-toggle <?php echo esc_attr( ( ! $is_region_on ? 'is-disabled ' : '' ) . ( $child_paused ? 'cdl-module-paused' : '' ) ); ?>" title="<?php echo esc_attr( $child_paused ? __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ) : $child_title ); ?>" data-codela-stop-click>
-                                                <input type="checkbox" class="codela-module-toggle"
-                                                       aria-label="<?php echo esc_attr( $child_title ); ?>"
-                                                       data-slug="<?php echo esc_attr( $child_slug ); ?>"
-                                                       data-parent-paused="<?php echo esc_attr( $child_paused ? '1' : '0' ); ?>"
-                                                       data-module-locked="<?php echo esc_attr( ! $is_region_on ? '1' : '0' ); ?>"
-                                                       <?php checked( $child_selected && $is_region_on ); ?>
-                                                       <?php disabled( ! $is_region_on || $child_paused ); ?>>
-                                                <span class="cdl-submodule-track"></span>
-                                                <span class="cdl-submodule-thumb"></span>
-                                            </label>
                                         <?php endif; ?>
                                     </div>
                                     <?php endforeach; ?>
