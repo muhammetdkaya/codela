@@ -2377,9 +2377,10 @@ jQuery(function($){
         navigateToUrl(this.href, true);
         return;
       }
-      // Primary navigation and settings sidebar must remain functional even
-      // when admin-ajax.php cannot render a view (or JavaScript is disabled).
-      if ($(this).is('.codela-primary-nav__link, a.cdl-settings-sidebar-item, a.cdl-sidebar-child-link')) return;
+      // Primary navigation and the settings sidebar use the SPA router below.
+      // If admin-ajax.php cannot render a view, loadView() falls back to a
+      // normal page load of the requested URL (openRequestedPage), and without
+      // JavaScript these remain plain links.
       // Record panel filter tabs, trash link and pagination are handled by the
       // partial record updater (no skeleton flash). Let those clicks fall
       // through to that document-level handler instead of full SPA nav.
