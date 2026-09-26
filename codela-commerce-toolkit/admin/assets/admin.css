@@ -6598,7 +6598,9 @@ body.codela-theme-dark .cdl-skeleton {
     gap: 10px;
 }
 
-.cdl-design-card { justify-content: space-between; }
+.cdl-design-card { justify-content: flex-start; align-items: flex-start; }
+.cdl-design-card .cdl-select-card__body { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; }
+.cdl-design-card .cdl-design-title { font-weight: 600; }
 .cdl-design-card.is-active .cdl-design-title { color: var(--accent); }
 .cdl-design-title { font-size: 13px; font-weight: 600; color: var(--cdl-color-dark); }
 

@@ -23,9 +23,24 @@ if ( ! function_exists( 'codela_conversion_tools_option_key' ) ) {
 }
 
 if ( ! function_exists( 'codela_conversion_tools_langs' ) ) {
-    /** Allowed design languages. Order = display order. */
+    /** Allowed looks. Order = display order. */
     function codela_conversion_tools_langs(): array {
-        return [ 'editorial', 'soft', 'line', 'bold' ];
+        return [ 'calm', 'campaign' ];
+    }
+}
+
+if ( ! function_exists( 'codela_conversion_tools_normalize_lang' ) ) {
+    /**
+     * Map a stored/posted value onto the current looks. The four former design
+     * languages collapse into two: Editorial/Soft/Line → calm, Bold → campaign.
+     */
+    function codela_conversion_tools_normalize_lang( $value ): string {
+        $value  = sanitize_key( (string) $value );
+        $legacy = [ 'editorial' => 'calm', 'soft' => 'calm', 'line' => 'calm', 'bold' => 'campaign' ];
+        if ( isset( $legacy[ $value ] ) ) {
+            $value = $legacy[ $value ];
+        }
+        return in_array( $value, codela_conversion_tools_langs(), true ) ? $value : 'calm';
     }
 }
 
@@ -60,7 +75,7 @@ if ( ! function_exists( 'codela_conversion_tools_anchors' ) ) {
 if ( ! function_exists( 'codela_conversion_tools_defaults' ) ) {
     function codela_conversion_tools_defaults(): array {
         return [
-            'design_language' => 'editorial',
+            'design_language' => 'calm',
             'placement'       => [
                 'live-visitor'  => 'beforecart',
                 'urgency-badge' => 'beforecart',
@@ -81,10 +96,7 @@ if ( ! function_exists( 'codela_conversion_tools_settings' ) ) {
             : get_option( codela_conversion_tools_option_key(), [] );
         $raw = is_array( $raw ) ? $raw : [];
 
-        $lang = isset( $raw['design_language'] ) ? sanitize_key( (string) $raw['design_language'] ) : '';
-        if ( ! in_array( $lang, codela_conversion_tools_langs(), true ) ) {
-            $lang = $defaults['design_language'];
-        }
+        $lang = codela_conversion_tools_normalize_lang( $raw['design_language'] ?? $defaults['design_language'] );
 
         $anchor_keys = array_keys( codela_conversion_tools_anchors() );
         $placement   = $defaults['placement'];

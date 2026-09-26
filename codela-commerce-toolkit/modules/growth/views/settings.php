@@ -6,10 +6,8 @@ $lang      = (string) $ct['design_language'];
 $placement = (array) $ct['placement'];
 
 $lang_cards = [
-    'editorial' => [ 'title' => __( 'Editorial', 'codela-commerce-toolkit' ), 'ref' => __( 'Monochrome · borderless · uppercase', 'codela-commerce-toolkit' ) ],
-    'soft'      => [ 'title' => __( 'Soft', 'codela-commerce-toolkit' ),      'ref' => __( 'Rounded · light neutral surface', 'codela-commerce-toolkit' ) ],
-    'line'      => [ 'title' => __( 'Line', 'codela-commerce-toolkit' ),      'ref' => __( 'Thin outline · compact · neutral', 'codela-commerce-toolkit' ) ],
-    'bold'      => [ 'title' => __( 'Contrast', 'codela-commerce-toolkit' ),  'ref' => __( 'Solid blocks · high contrast', 'codela-commerce-toolkit' ) ],
+    'calm'     => [ 'title' => __( 'Calm', 'codela-commerce-toolkit' ),     'ref' => __( 'Everyday. Quiet, neutral, blends into your theme.', 'codela-commerce-toolkit' ) ],
+    'campaign' => [ 'title' => __( 'Campaign', 'codela-commerce-toolkit' ), 'ref' => __( 'Sale periods. Solid blocks that stand out.', 'codela-commerce-toolkit' ) ],
 ];
 
 $widget_labels = [
@@ -36,8 +34,8 @@ $widgets = codela_conversion_tools_widgets();
                 <div class="cdl-card-head-row">
                     <span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( 'zap' ) ); ?></span>
                     <div class="cdl-card-head-text">
-                        <h3><?php esc_html_e( 'Design language', 'codela-commerce-toolkit' ); ?></h3>
-                        <span class="cdl-sub"><?php esc_html_e( 'One look, applied to all four conversion widgets so they read as a single block.', 'codela-commerce-toolkit' ); ?></span>
+                        <h3><?php esc_html_e( 'Look', 'codela-commerce-toolkit' ); ?></h3>
+                        <span class="cdl-sub"><?php esc_html_e( 'Font, text colour and corner style come from your theme. Choose how much the widgets should stand out.', 'codela-commerce-toolkit' ); ?></span>
                     </div>
                 </div>
             </div>

@@ -19535,3 +19535,18 @@ msgstr ""
 
 msgid "Rounded · light neutral surface"
 msgstr ""
+
+msgid "Look"
+msgstr ""
+
+msgid "Calm"
+msgstr ""
+
+msgid "Everyday. Quiet, neutral, blends into your theme."
+msgstr ""
+
+msgid "Sale periods. Solid blocks that stand out."
+msgstr ""
+
+msgid "Font, text colour and corner style come from your theme. Choose how much the widgets should stand out."
+msgstr ""

@@ -33,11 +33,7 @@ class Module extends \Codela\Core\ModuleBase {
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
 
-        $langs = codela_conversion_tools_langs();
-        $lang  = sanitize_key( wp_unslash( $_POST['design_language'] ?? 'editorial' ) );
-        if ( ! in_array( $lang, $langs, true ) ) {
-            $lang = 'editorial';
-        }
+        $lang = codela_conversion_tools_normalize_lang( wp_unslash( $_POST['design_language'] ?? 'calm' ) );
 
         $anchor_keys = array_keys( codela_conversion_tools_anchors() );
         $defaults    = codela_conversion_tools_defaults();
@@ -88,6 +84,10 @@ class Module extends \Codela\Core\ModuleBase {
         $file     = $base_dir . '/assets/conversion-tools.css';
         if ( file_exists( $file ) ) {
             wp_enqueue_style( 'codela-conversion-tools', $base_url . 'assets/conversion-tools.css', [], filemtime( $file ) );
+        }
+        $js = $base_dir . '/assets/conversion-tools.js';
+        if ( file_exists( $js ) ) {
+            wp_enqueue_script( 'codela-conversion-tools', $base_url . 'assets/conversion-tools.js', [], filemtime( $js ), true );
         }
     }
 }

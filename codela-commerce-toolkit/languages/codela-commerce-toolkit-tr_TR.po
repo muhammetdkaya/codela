@@ -22164,3 +22164,18 @@ msgstr "Hızlı işlemler"
 
 msgid "Rounded · light neutral surface"
 msgstr "Yuvarlak · açık nötr yüzey"
+
+msgid "Look"
+msgstr "Görünüm"
+
+msgid "Calm"
+msgstr "Sakin"
+
+msgid "Everyday. Quiet, neutral, blends into your theme."
+msgstr "Her gün için. Sade, nötr, temanıza uyum sağlar."
+
+msgid "Sale periods. Solid blocks that stand out."
+msgstr "İndirim dönemleri için. Öne çıkan dolu bloklar."
+
+msgid "Font, text colour and corner style come from your theme. Choose how much the widgets should stand out."
+msgstr "Yazı tipi, yazı rengi ve köşe yapısı temanızdan alınır. Widget'ların ne kadar öne çıkacağını seçin."

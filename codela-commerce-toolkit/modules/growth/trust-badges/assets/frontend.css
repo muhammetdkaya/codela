@@ -7,7 +7,7 @@
   max-width: var(--cdl-ct-max, 36rem); box-sizing: border-box;
   display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0;
   background: var(--cdl-ct-tr-bg, #fff); border: var(--cdl-ct-tr-bd, 1px solid #e5e7eb);
-  border-radius: var(--cdl-ct-radius, 10px); overflow: hidden;
+  border-radius: var(--cdl-ct-box-radius, var(--cdl-ct-radius, 10px)); overflow: hidden;
   color: var(--cdl-ct-tr-ink, #374151);
   --cdl-tb-divider: color-mix(in srgb, currentColor 13%, transparent);
 }

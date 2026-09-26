@@ -1,42 +1,29 @@
 /*
- * Conversion Tools — shared design-language tokens (single source of truth).
+ * Conversion Tools — shared look tokens (single source of truth).
  *
- * Applied to <body class="cdl-ct cdl-ct--{lang}"> on product pages and to the
- * admin preview root. Each child widget consumes these custom properties via
- * var() and keeps a fallback so it still renders if this layer is absent.
+ * Applied to <body class="cdl-ct cdl-ct--{look}"> on product pages. Each child
+ * widget consumes these custom properties via var() and keeps a fallback so it
+ * still renders if this layer is absent.
  *
- * Languages: editorial (default) · soft · line · bold.
+ * Looks: calm (default, everyday) · campaign (sale periods).
+ * Corner style is taken from the theme's add-to-cart button at runtime
+ * (assets/conversion-tools.js sets --cdl-ct-radius / --cdl-ct-box-radius).
  */
 
-/* ── Shared rhythm (every language) ──
+/* ── Shared rhythm (both looks) ──
    --cdl-ct-stack: space under each widget, whatever anchor it is placed on.
    --cdl-ct-max:   width cap for the boxed widgets so, in wide summary columns,
                    they line up with the pills and the add-to-cart row instead
                    of stretching edge to edge. */
 .cdl-ct{ --cdl-ct-stack:14px; --cdl-ct-max:36rem; }
 
-/* Palette (all languages, Apple direction): cool neutrals, meaning carried by
+/* Palette (both looks, Apple direction): cool neutrals, meaning carried by
    text/icon colour rather than filled pills.
      ink #1d1d1f · secondary #6e6e73 · surface #f5f5f7 · hairline #e3e3e8
      live #34c759 · delivery #1f7a35 · urgency #b64400 */
 
-/* ── 01 · Editorial — monochrome, borderless, uppercase ── */
-.cdl-ct--editorial{
-  --cdl-ct-radius:0; --cdl-ct-pad:0; --cdl-ct-border:0;
-  --cdl-ct-ico:15px; --cdl-ct-fs:12px; --cdl-ct-weight:500; --cdl-ct-ls:.08em; --cdl-ct-transform:uppercase;
-  --cdl-ct-gap:18px;
-  --cdl-ct-live-dot:#34c759; --cdl-ct-live-ink:currentColor; --cdl-ct-live-bg:transparent; --cdl-ct-live-anim:none;
-  --cdl-ct-scar-bg:transparent; --cdl-ct-scar-ink:#b64400; --cdl-ct-scar-bd:transparent; --cdl-ct-scar-ico:#b64400;
-  --cdl-ct-timer-bg:transparent; --cdl-ct-timer-ink:currentColor; --cdl-ct-timer-bd:transparent; --cdl-ct-timer-ico:currentColor; --cdl-ct-flame-anim:none;
-  --cdl-ct-del-bg:transparent; --cdl-ct-del-bd:0; --cdl-ct-del-pad:0; --cdl-ct-del-ink:currentColor; --cdl-ct-del-ico:#1f7a35; --cdl-ct-del-sub:currentColor;
-  --cdl-ct-tr-bg:transparent; --cdl-ct-tr-bd:0; --cdl-ct-tr-pad:4px 12px; --cdl-ct-tr-ico:currentColor; --cdl-ct-tr-ink:currentColor; --cdl-ct-tr-fs:12px; --cdl-ct-tr-wt:500;
-  --cdl-ct-del-mark:18px; --cdl-ct-del-mark-bg:transparent;
-  /* Long delivery sentences stay sentence case; short labels keep the caps. */
-  --cdl-ct-del-transform:none; --cdl-ct-del-ls:0; --cdl-ct-live-halo:0;
-}
-
-/* ── 02 · Soft — rounded, light neutral surface ── */
-.cdl-ct--soft{
+/* ── Calm — everyday: quiet, neutral surfaces ── */
+.cdl-ct--calm{
   --cdl-ct-radius:14px; --cdl-ct-pad:8px 14px; --cdl-ct-border:1px solid #e3e3e8;
   --cdl-ct-ico:17px; --cdl-ct-fs:13px; --cdl-ct-weight:500; --cdl-ct-ls:0; --cdl-ct-transform:none;
   --cdl-ct-gap:8px;
@@ -48,21 +35,8 @@
   --cdl-ct-tr-bg:#ffffff; --cdl-ct-tr-bd:1px solid #e3e3e8; --cdl-ct-tr-pad:11px 10px; --cdl-ct-tr-ico:#6e6e73; --cdl-ct-tr-ink:#1d1d1f; --cdl-ct-tr-fs:13px; --cdl-ct-tr-wt:500;
 }
 
-/* ── 03 · Line — hairline outlines, compact, neutral ── */
-.cdl-ct--line{
-  --cdl-ct-radius:7px; --cdl-ct-pad:6px 11px; --cdl-ct-border:1px solid #d2d2d7;
-  --cdl-ct-ico:16px; --cdl-ct-fs:12.5px; --cdl-ct-weight:500; --cdl-ct-ls:0; --cdl-ct-transform:none;
-  --cdl-ct-gap:8px;
-  --cdl-ct-live-dot:#34c759; --cdl-ct-live-ink:#1d1d1f; --cdl-ct-live-bg:transparent; --cdl-ct-live-anim:none;
-  --cdl-ct-scar-bg:transparent; --cdl-ct-scar-ink:#b64400; --cdl-ct-scar-bd:#d2d2d7; --cdl-ct-scar-ico:#b64400;
-  --cdl-ct-timer-bg:transparent; --cdl-ct-timer-ink:#1d1d1f; --cdl-ct-timer-bd:#d2d2d7; --cdl-ct-timer-ico:#6e6e73; --cdl-ct-flame-anim:none;
-  --cdl-ct-del-bg:transparent; --cdl-ct-del-bd:1px solid #d2d2d7; --cdl-ct-del-pad:10px 12px; --cdl-ct-del-ink:#1d1d1f; --cdl-ct-del-ico:#1f7a35;
-  --cdl-ct-del-mark:30px; --cdl-ct-del-mark-bg:transparent; --cdl-ct-del-sub:#6e6e73;
-  --cdl-ct-tr-bg:transparent; --cdl-ct-tr-bd:1px solid #d2d2d7; --cdl-ct-tr-pad:10px 10px; --cdl-ct-tr-ico:#6e6e73; --cdl-ct-tr-ink:#1d1d1f; --cdl-ct-tr-fs:12.5px; --cdl-ct-tr-wt:500;
-}
-
-/* ── 04 · Bold — campaign: solid fills, high contrast, uppercase, animated ── */
-.cdl-ct--bold{
+/* ── Campaign — sale periods: solid fills, high contrast, uppercase ── */
+.cdl-ct--campaign{
   --cdl-ct-radius:8px; --cdl-ct-pad:9px 14px; --cdl-ct-border:0;
   --cdl-ct-ico:18px; --cdl-ct-fs:13px; --cdl-ct-weight:700; --cdl-ct-ls:.02em; --cdl-ct-transform:uppercase;
   --cdl-ct-gap:8px;
@@ -79,27 +53,15 @@
 
 /* ── Delivery + trust as one service panel ─────────────────────────
    When the trust strip sits directly under the delivery estimate (the default
-   placement), they join into a single card. Editorial has no boxes, so it
-   keeps its open layout. */
-.cdl-ct:not(.cdl-ct--editorial) #codela-delivery-eta:has(+ #codela-trust-badges) {
+   placement), they join into a single card. */
+.cdl-ct #codela-delivery-eta:has(+ #codela-trust-badges) {
   margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
 }
-.cdl-ct:not(.cdl-ct--editorial) #codela-delivery-eta + #codela-trust-badges {
+.cdl-ct #codela-delivery-eta + #codela-trust-badges {
   margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0;
 }
 
-/* ── Editorial-only layout ──────────────────────────────────────────
-   No boxes: the trust strip keeps only its hairline dividers, and the
-   add-to-cart → widget gap is tightened to match the compact rhythm. */
-.cdl-ct--editorial #codela-trust-badges { overflow: visible; }
-.cdl-ct--editorial #codela-trust-badges .cdl-tb-item { justify-content: flex-start; }
-.cdl-ct--editorial #codela-trust-badges .cdl-tb-label { letter-spacing: .04em; white-space: nowrap; }
-.cdl-ct--editorial #codela-trust-badges .cdl-tb-item:first-child { padding-left: 0; }
-@media (max-width: 768px) {
-  .cdl-ct--editorial #codela-trust-badges .cdl-tb-item:nth-child(odd) { padding-left: 0; }
-}
-.cdl-ct--editorial #codela-delivery-eta { gap: 8px; }
-/* Consistent breathing room below the add-to-cart button (all languages),
+/* Consistent breathing room below the add-to-cart button (both looks),
    whichever widget falls first. High specificity so it beats the theme's own
    `.single-product div.product form.cart` rule. */
 .cdl-ct.single-product div.product form.cart { margin-bottom: 20px; }
