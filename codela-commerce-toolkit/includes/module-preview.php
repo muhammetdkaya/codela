@@ -127,83 +127,32 @@ if ( ! function_exists( 'codela_module_preview_sample_product' ) ) {
     }
 }
 
-if ( ! function_exists( 'codela_module_preview_growth' ) ) {
+if ( ! function_exists( 'codela_module_preview_document' ) ) {
     /**
-     * Conversion Tools: a sample product summary with every widget rendered by
-     * its own module code, placed on the anchors chosen in the settings.
+     * Feature-card preview document: one card per sub-module with its name,
+     * a one-line purpose, an On/Off chip and the widget itself — no mock
+     * product page. Enabled features come first; switched-off ones are dimmed.
+     *
+     * @param array  $features [ [ 'slug', 'markup' ] ]
+     * @param string[] $stylesheets Absolute URLs.
+     * @param string $extra_head Extra <head> markup (tokens, config scripts).
+     * @param string $extra_body Extra scripts before </body>.
      */
-    function codela_module_preview_growth(): string {
-        $ct        = function_exists( 'codela_conversion_tools_settings' ) ? codela_conversion_tools_settings() : [ 'placement' => [] ];
-        $placement = (array) ( $ct['placement'] ?? [] );
-        $defaults  = [ 'live-visitor' => 'beforecart', 'urgency-badge' => 'beforecart', 'delivery-eta' => 'aftercart', 'trust-badges' => 'aftercart' ];
-
-        $urgency   = codela_module_preview_instance( 'urgency-badge' );
-        $threshold = 3;
-        if ( $urgency && method_exists( $urgency, 'get_settings' ) ) {
-            $us        = (array) $urgency->get_settings();
-            $threshold = max( 1, min( 3, (int) ( $us['stock_threshold'] ?? 3 ) ) );
+    function codela_module_preview_document( array $features, array $stylesheets, string $extra_head = '', string $extra_body = '', string $body_class = '' ): string {
+        $cards = [];
+        foreach ( $features as $f ) {
+            $slug   = (string) $f['slug'];
+            $meta   = function_exists( 'codela_get_module_display_meta' ) ? codela_get_module_display_meta( $slug ) : [];
+            $title  = function_exists( 'codela_clean_module_title' ) ? codela_clean_module_title( (string) ( $meta['title'] ?? $slug ) ) : (string) ( $meta['title'] ?? $slug );
+            $active = function_exists( 'codela_is_module_active' ) && codela_is_module_active( $slug );
+            $cards[] = [
+                'title'    => $title,
+                'subtitle' => (string) ( $meta['subtitle'] ?? '' ),
+                'active'   => $active,
+                'markup'   => (string) $f['markup'],
+            ];
         }
-        $product = codela_module_preview_sample_product( $threshold );
-
-        $markup = [];
-        $live   = codela_module_preview_instance( 'live-visitor' );
-        $markup['live-visitor']  = ( $live && method_exists( $live, 'preview_markup' ) ) ? $live->preview_markup( 4 ) : '';
-        $markup['urgency-badge'] = ( $urgency && $product && method_exists( $urgency, 'render_markup' ) ) ? $urgency->render_markup( $product ) : '';
-        $delivery = codela_module_preview_instance( 'delivery-eta' );
-        $markup['delivery-eta']  = ( $delivery && method_exists( $delivery, 'render_markup' ) ) ? $delivery->render_markup() : '';
-        $trust    = codela_module_preview_instance( 'trust-badges' );
-        $markup['trust-badges']  = ( $trust && method_exists( $trust, 'render_markup' ) ) ? $trust->render_markup() : '';
-
-        $anchors = [ 'afterprice' => '', 'afterexcerpt' => '', 'beforecart' => '', 'aftercart' => '', 'aftermeta' => '' ];
-        foreach ( [ 'live-visitor', 'urgency-badge', 'delivery-eta', 'trust-badges' ] as $w ) {
-            $anchor = (string) ( $placement[ $w ] ?? $defaults[ $w ] );
-            $anchor = isset( $anchors[ $anchor ] ) ? $anchor : $defaults[ $w ];
-            $anchors[ $anchor ] .= $markup[ $w ];
-        }
-        // Same behaviour as the storefront script: a live counter placed right
-        // next to the urgency badges joins their row.
-        foreach ( $anchors as $key => $html ) {
-            if ( '' !== $markup['live-visitor'] && '' !== $markup['urgency-badge']
-                && false !== strpos( $html, $markup['live-visitor'] . $markup['urgency-badge'] ) ) {
-                $open   = '<div id="codela-urgency-badge" class="cdl-ub cdl-ct-w">';
-                $joined = str_replace( $open, $open . $markup['live-visitor'], $markup['urgency-badge'] );
-                $anchors[ $key ] = str_replace( $markup['live-visitor'] . $markup['urgency-badge'], $joined, $html );
-            }
-        }
-
-        $base  = CODELA_PLUGIN_URL . 'modules/growth/';
-        $dir   = CODELA_PLUGIN_DIR . 'modules/growth/';
-        $css   = [ 'assets/conversion-tools.css', 'live-visitor/assets/frontend.css', 'urgency-badge/assets/frontend.css', 'delivery-eta/assets/frontend.css', 'trust-badges/assets/frontend.css' ];
-        $links = '';
-        foreach ( $css as $file ) {
-            if ( file_exists( $dir . $file ) ) {
-                $links .= '<link rel="stylesheet" href="' . esc_url( $base . $file . '?ver=' . filemtime( $dir . $file ) ) . '">' . "\n";
-            }
-        }
-
-        // Theme fit: manual values from the shared design; automatic mode uses
-        // the neutral sample button below as the "theme" button.
-        $tokens = '';
-        if ( function_exists( 'codela_storefront_design' ) ) {
-            $design = codela_storefront_design();
-            if ( 'manual' === $design['fit'] ) {
-                $corner = codela_storefront_corners()[ $design['corner'] ];
-                $font   = codela_storefront_fonts()[ $design['font'] ];
-                $tokens = 'body.cdl-ct{--cdl-ct-radius:' . $corner['radius'] . ';--cdl-ct-box-radius:' . $corner['box'] . ';'
-                    . ( 'inherit' !== $font['family'] ? '--cdl-ct-font:' . $font['family'] . ';' : '' ) . '}';
-            } else {
-                $tokens = 'body.cdl-ct{--cdl-ct-radius:8px;--cdl-ct-box-radius:8px}';
-            }
-        }
-
-        $scripts = '';
-        if ( $urgency && method_exists( $urgency, 'script_config' ) && file_exists( $dir . 'urgency-badge/assets/frontend.js' ) ) {
-            $scripts .= '<script>window.CodelaUrgencyBadge=' . wp_json_encode( $urgency->script_config() ) . ';</script>';
-            $scripts .= '<script src="' . esc_url( $base . 'urgency-badge/assets/frontend.js?ver=' . filemtime( $dir . 'urgency-badge/assets/frontend.js' ) ) . '"></script>';
-        }
-
-        $price = $product ? wc_format_sale_price( wc_price( 1299 ), wc_price( 999 ) ) : '';
-        $empty = '' === implode( '', $markup );
+        usort( $cards, static fn( $x, $y ) => (int) $y['active'] - (int) $x['active'] );
 
         ob_start();
         ?><!doctype html>
@@ -212,53 +161,118 @@ if ( ! function_exists( 'codela_module_preview_growth' ) ) {
 <meta charset="<?php echo esc_attr( get_option( 'blog_charset' ) ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<?php echo $links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>
+<?php foreach ( $stylesheets as $href ) : ?>
+<link rel="stylesheet" href="<?php echo esc_url( $href ); ?>">
+<?php endforeach; ?>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;background:#fff}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#1d1d1f;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
-.pv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;max-width:980px;margin:0 auto;padding:32px 28px 40px}
-.pv-media{aspect-ratio:1/1;border-radius:4px;background:linear-gradient(145deg,#efece6,#e2ddd3);display:flex;align-items:center;justify-content:center}
-.pv-media svg{width:34%;height:auto;opacity:.35}
-.pv-title{margin:0 0 6px;font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
-.pv-price{margin:0 0 14px;font-size:20px;color:#1d1d1f}
-.pv-price del{color:#86868b;margin-right:6px;font-size:17px}
-.pv-price ins{text-decoration:none}
-.pv-excerpt{margin:0 0 18px;color:#6e6e73}
-.pv-cart{display:flex;gap:10px;margin:0 0 20px}
-.pv-qty{width:64px;height:46px;border:1px solid #d2d2d7;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#1d1d1f}
-.pv-btn{height:46px;padding:0 26px;border:0;border-radius:8px;background:#1d1d1f;color:#fff;font:inherit;font-weight:600}
-.pv-meta{margin:6px 0 0;padding-top:14px;border-top:1px solid #e3e3e8;color:#6e6e73;font-size:13px}
-.pv-empty{padding:40px;text-align:center;color:#6e6e73}
+html,body{margin:0;background:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#1d1d1f;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.ft-list{display:flex;flex-direction:column;gap:12px;padding:2px}
+.ft{border:1px solid #e3e3e8;border-radius:14px;background:#fff;overflow:hidden}
+.ft-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 14px 10px}
+.ft-title{margin:0;font-size:14px;font-weight:650;line-height:1.3}
+.ft-sub{margin:2px 0 0;color:#6e6e73;font-size:12.5px;line-height:1.45}
+.ft-chip{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.4}
+.ft-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ft-chip--on{background:#eaf7ee;color:#1f7a35}
+.ft-chip--off{background:#f2f2f5;color:#6e6e73}
+.ft-stage{padding:16px 16px 4px;border-top:1px solid #efeff2;background:#fbfbfd}
+.ft-stage-inner{max-width:520px}
+.ft.is-off .ft-stage-inner{opacity:.55;filter:grayscale(.35)}
+.ft-empty{margin:0 0 12px;color:#86868b;font-size:12.5px}
 .screen-reader-text{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media (max-width:700px){.pv{grid-template-columns:1fr;gap:20px;padding:16px 16px 28px}.pv-title{font-size:23px}}
-<?php echo $tokens; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- generated from whitelisted values. ?>
 </style>
+<?php echo $extra_head; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from whitelisted values by the caller. ?>
 </head>
-<body class="cdl-ct cdl-ct--calm single-product">
-<?php if ( $empty ) : ?>
-<div class="pv-empty"><?php esc_html_e( 'No widget is producing output with the current settings.', 'codela-commerce-toolkit' ); ?></div>
-<?php else : ?>
-<div class="pv">
-    <div class="pv-media" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="1.2"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></div>
-    <div class="pv-summary">
-        <h1 class="pv-title"><?php echo esc_html( $product ? $product->get_name() : '' ); ?></h1>
-        <p class="pv-price"><?php echo wp_kses_post( $price ); ?></p>
-        <?php echo $anchors['afterprice']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- module markup, escaped by the modules. ?>
-        <p class="pv-excerpt"><?php esc_html_e( '100% linen, relaxed fit summer shirt.', 'codela-commerce-toolkit' ); ?></p>
-        <?php echo $anchors['afterexcerpt']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- module markup. ?>
-        <?php echo $anchors['beforecart']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- module markup. ?>
-        <div class="pv-cart"><span class="pv-qty">1</span><button type="button" class="pv-btn single_add_to_cart_button"><?php esc_html_e( 'Add to cart', 'codela-commerce-toolkit' ); ?></button></div>
-        <?php echo $anchors['aftercart']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- module markup. ?>
-        <p class="pv-meta"><?php esc_html_e( 'Category: Shirts', 'codela-commerce-toolkit' ); ?></p>
-        <?php echo $anchors['aftermeta']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- module markup. ?>
-    </div>
+<body class="<?php echo esc_attr( $body_class ); ?>">
+<div class="ft-list">
+<?php foreach ( $cards as $c ) : ?>
+    <section class="ft<?php echo $c['active'] ? '' : ' is-off'; ?>">
+        <div class="ft-head">
+            <div>
+                <h3 class="ft-title"><?php echo esc_html( $c['title'] ); ?></h3>
+                <?php if ( '' !== $c['subtitle'] ) : ?><p class="ft-sub"><?php echo esc_html( $c['subtitle'] ); ?></p><?php endif; ?>
+            </div>
+            <span class="ft-chip <?php echo $c['active'] ? 'ft-chip--on' : 'ft-chip--off'; ?>"><?php echo esc_html( $c['active'] ? __( 'On', 'codela-commerce-toolkit' ) : __( 'Off', 'codela-commerce-toolkit' ) ); ?></span>
+        </div>
+        <div class="ft-stage"><div class="ft-stage-inner">
+            <?php if ( '' !== trim( $c['markup'] ) ) : ?>
+                <?php echo $c['markup']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- module markup, escaped by the modules. ?>
+            <?php else : ?>
+                <p class="ft-empty"><?php esc_html_e( 'Nothing to show with the current settings.', 'codela-commerce-toolkit' ); ?></p>
+            <?php endif; ?>
+        </div></div>
+    </section>
+<?php endforeach; ?>
 </div>
-<?php endif; ?>
-<?php echo $scripts; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>
+<?php echo $extra_body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by the caller. ?>
+<script>
+/* Let the admin size the iframe to this content (sandboxed: postMessage only). */
+(function(){
+  function send(){ parent.postMessage({ codelaPreviewHeight: Math.ceil(document.documentElement.scrollHeight) }, '*'); }
+  window.addEventListener('load', send);
+  if (window.ResizeObserver) new ResizeObserver(send).observe(document.body);
+  send();
+})();
+</script>
 </body>
 </html>
 <?php
         return (string) ob_get_clean();
+    }
+}
+
+if ( ! function_exists( 'codela_module_preview_growth' ) ) {
+    /** Conversion Tools: one feature card per widget, rendered by the widget's own code. */
+    function codela_module_preview_growth(): string {
+        $urgency   = codela_module_preview_instance( 'urgency-badge' );
+        $threshold = 3;
+        if ( $urgency && method_exists( $urgency, 'get_settings' ) ) {
+            $us        = (array) $urgency->get_settings();
+            $threshold = max( 1, min( 3, (int) ( $us['stock_threshold'] ?? 3 ) ) );
+        }
+        $product  = codela_module_preview_sample_product( $threshold );
+        $live     = codela_module_preview_instance( 'live-visitor' );
+        $delivery = codela_module_preview_instance( 'delivery-eta' );
+        $trust    = codela_module_preview_instance( 'trust-badges' );
+
+        $features = [
+            [ 'slug' => 'live-visitor',  'markup' => ( $live && method_exists( $live, 'preview_markup' ) ) ? $live->preview_markup( 4 ) : '' ],
+            [ 'slug' => 'delivery-eta',  'markup' => ( $delivery && method_exists( $delivery, 'render_markup' ) ) ? $delivery->render_markup() : '' ],
+            [ 'slug' => 'urgency-badge', 'markup' => ( $urgency && $product && method_exists( $urgency, 'render_markup' ) ) ? $urgency->render_markup( $product ) : '' ],
+            [ 'slug' => 'trust-badges',  'markup' => ( $trust && method_exists( $trust, 'render_markup' ) ) ? $trust->render_markup() : '' ],
+        ];
+
+        $base = CODELA_PLUGIN_URL . 'modules/growth/';
+        $dir  = CODELA_PLUGIN_DIR . 'modules/growth/';
+        $css  = [];
+        foreach ( [ 'assets/conversion-tools.css', 'live-visitor/assets/frontend.css', 'urgency-badge/assets/frontend.css', 'delivery-eta/assets/frontend.css', 'trust-badges/assets/frontend.css' ] as $file ) {
+            if ( file_exists( $dir . $file ) ) {
+                $css[] = $base . $file . '?ver=' . filemtime( $dir . $file );
+            }
+        }
+
+        // Theme fit: manual values from the shared design, neutral 8px otherwise.
+        $tokens = 'body.cdl-ct{--cdl-ct-radius:8px;--cdl-ct-box-radius:8px}';
+        if ( function_exists( 'codela_storefront_design' ) ) {
+            $design = codela_storefront_design();
+            if ( 'manual' === $design['fit'] ) {
+                $corner = codela_storefront_corners()[ $design['corner'] ];
+                $font   = codela_storefront_fonts()[ $design['font'] ];
+                $tokens = 'body.cdl-ct{--cdl-ct-radius:' . $corner['radius'] . ';--cdl-ct-box-radius:' . $corner['box'] . ';'
+                    . ( 'inherit' !== $font['family'] ? '--cdl-ct-font:' . $font['family'] . ';' : '' ) . '}';
+            }
+        }
+        // Widgets carry storefront spacing; inside a card they sit flush.
+        $head = '<style>' . $tokens . ' .ft-stage-inner>div{margin-top:0}</style>';
+
+        $body = '';
+        if ( $urgency && method_exists( $urgency, 'script_config' ) && file_exists( $dir . 'urgency-badge/assets/frontend.js' ) ) {
+            $body .= '<script>window.CodelaUrgencyBadge=' . wp_json_encode( $urgency->script_config() ) . ';</script>';
+            $body .= '<script src="' . esc_url( $base . 'urgency-badge/assets/frontend.js?ver=' . filemtime( $dir . 'urgency-badge/assets/frontend.js' ) ) . '"></script>';
+        }
+
+        return codela_module_preview_document( $features, $css, $head, $body, 'cdl-ct cdl-ct--calm' );
     }
 }

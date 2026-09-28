@@ -22274,3 +22274,9 @@ msgstr "Aç"
 
 msgid "Add to cart"
 msgstr "Sepete ekle"
+
+msgid "Nothing to show with the current settings."
+msgstr "Mevcut ayarlarla gösterilecek bir şey yok."
+
+msgid "Each feature as your customers see it, drawn by the module with your current settings."
+msgstr "Her özellik, müşterilerinizin göreceği şekilde; modül tarafından mevcut ayarlarınızla çiziliyor."

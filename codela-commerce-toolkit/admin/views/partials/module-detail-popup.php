@@ -41,16 +41,8 @@ $popup_i18n = [
             <button type="button" role="tab" class="cdl-mdp-tab" data-pane="preview" aria-selected="false"><?php echo esc_html_x( 'Preview', 'module popup tab', 'codela-commerce-toolkit' ); ?></button>
         </div>
         <div id="cdl-mdp-preview" hidden>
-            <div class="cdl-mdp-pv-bar">
-                <span class="cdl-mdp-pv-note"><?php esc_html_e( 'Sample product, rendered by the module with your current settings.', 'codela-commerce-toolkit' ); ?></span>
-                <div class="cdl-mdp-pv-devices" role="group" aria-label="<?php esc_attr_e( 'Device', 'codela-commerce-toolkit' ); ?>">
-                    <button type="button" class="cdl-mdp-pv-device is-active" data-device="desktop" aria-pressed="true"><?php esc_html_e( 'Desktop', 'codela-commerce-toolkit' ); ?></button>
-                    <button type="button" class="cdl-mdp-pv-device" data-device="phone" aria-pressed="false"><?php esc_html_e( 'Phone', 'codela-commerce-toolkit' ); ?></button>
-                </div>
-            </div>
-            <div class="cdl-mdp-pv-stage" data-device="desktop">
-                <iframe id="cdl-mdp-pv-frame" title="<?php esc_attr_e( 'Module preview', 'codela-commerce-toolkit' ); ?>" sandbox="allow-scripts"></iframe>
-            </div>
+            <p class="cdl-mdp-pv-note"><?php esc_html_e( 'Each feature as your customers see it, drawn by the module with your current settings.', 'codela-commerce-toolkit' ); ?></p>
+            <iframe id="cdl-mdp-pv-frame" title="<?php esc_attr_e( 'Module preview', 'codela-commerce-toolkit' ); ?>" sandbox="allow-scripts"></iframe>
             <div class="cdl-mdp-pv-cta" hidden>
                 <span><?php esc_html_e( 'This module is off. Turn it on to show this on your product pages.', 'codela-commerce-toolkit' ); ?></span>
                 <button type="button" class="cdl-mdp-pv-enable"><?php esc_html_e( 'Turn on', 'codela-commerce-toolkit' ); ?></button>
@@ -78,25 +70,17 @@ $popup_i18n = [
 .cdl-mdp-tabs[hidden] { display: none; }
 .cdl-mdp-tab { flex: 1; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: #64748b; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cdl-mdp-tab.is-active { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
-.cdl-mdp-tab:focus-visible, .cdl-mdp-pv-device:focus-visible { outline: 2px solid var(--accent, #3858e9); outline-offset: 1px; }
-#cdl-mdp-card.is-preview { max-width: 940px; }
+.cdl-mdp-tab:focus-visible { outline: 2px solid var(--accent, #3858e9); outline-offset: 1px; }
+#cdl-mdp-card.is-preview { max-width: 640px; }
 #cdl-mdp-card.is-preview #cdl-mdp-desc, #cdl-mdp-card.is-preview #cdl-mdp-children, #cdl-mdp-card.is-preview #cdl-mdp-footer { display: none !important; }
 #cdl-mdp-preview { padding: 16px 24px 0; }
 #cdl-mdp-preview[hidden] { display: none; }
-.cdl-mdp-pv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.cdl-mdp-pv-note { color: #64748b; font-size: 12px; }
-.cdl-mdp-pv-devices { display: inline-flex; gap: 2px; padding: 3px; background: #f1f5f9; border-radius: 9px; flex-shrink: 0; }
-.cdl-mdp-pv-device { padding: 5px 12px; border: 0; border-radius: 7px; background: transparent; color: #64748b; font-size: 12px; font-weight: 600; cursor: pointer; }
-.cdl-mdp-pv-device.is-active { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
-.cdl-mdp-pv-stage { display: flex; justify-content: center; padding: 14px; background: #f5f5f7; border: 1px solid #e3e3e8; border-radius: 14px; }
-.cdl-mdp-pv-stage iframe { display: block; width: 100%; height: min(560px, 58vh); border: 0; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.08); transition: width .25s ease; }
-.cdl-mdp-pv-stage[data-device="phone"] iframe { width: 390px; max-width: 100%; height: min(680px, 62vh); border-radius: 22px; box-shadow: 0 0 0 8px #1d1d1f, 0 10px 30px rgba(15,23,42,.18); }
-.cdl-mdp-pv-stage[data-device="phone"] { padding: 24px 14px; }
+.cdl-mdp-pv-note { margin: 0 0 12px; color: #64748b; font-size: 12px; line-height: 1.45; }
+#cdl-mdp-pv-frame { display: block; width: 100%; height: 320px; border: 0; background: transparent; }
 .cdl-mdp-pv-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 12px 14px; border: 1px solid #fde68a; border-radius: 12px; background: #fffbeb; color: #78350f; font-size: 13px; }
 .cdl-mdp-pv-cta[hidden] { display: none; }
 .cdl-mdp-pv-enable { flex-shrink: 0; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--accent, #3858e9); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
-@media (max-width: 640px) { .cdl-mdp-pv-note { display: none; } .cdl-mdp-pv-bar { justify-content: flex-end; } }
-@media (prefers-reduced-motion: reduce) { #cdl-mdp-card, .cdl-mdp-pv-stage iframe { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #cdl-mdp-card { transition: none; } }
 #cdl-mdp-header { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 36px 24px 24px; border-bottom: 1px solid #f1f5f9; text-align: center; }
 #cdl-mdp-header-content { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
 #cdl-mdp-icon { display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: #f1f5f9; color: #64748b; border: 1px solid rgba(15,23,42,0.08); border-radius: 16px; flex-shrink: 0; margin-bottom: 4px; box-shadow: none; transition: background-color .25s ease, border-color .25s ease, color .25s ease, box-shadow .25s ease; }
@@ -168,18 +152,18 @@ $popup_i18n = [
         }
     }
 
-    function setDevice(device) {
-        var $overlay = $('.cdl-mdp-overlay-wrap').last();
-        $overlay.find('.cdl-mdp-pv-stage').attr('data-device', device);
-        $overlay.find('.cdl-mdp-pv-device').each(function(){
-            var on = $(this).attr('data-device') === device;
-            $(this).toggleClass('is-active', on).attr('aria-pressed', on ? 'true' : 'false');
-        });
-    }
+    // The sandboxed preview reports its content height; size the frame to it.
+    $(window).off('message.cdlPreview').on('message.cdlPreview', function(ev){
+        var d = ev.originalEvent && ev.originalEvent.data;
+        if (!d || typeof d.codelaPreviewHeight !== 'number') return;
+        var frame = document.getElementById('cdl-mdp-pv-frame');
+        if (frame && ev.originalEvent.source === frame.contentWindow) {
+            frame.style.height = Math.max(120, Math.min(4000, d.codelaPreviewHeight)) + 'px';
+        }
+    });
 
     $(document)
         .off('click.cdlPopupTabs').on('click.cdlPopupTabs', '.cdl-mdp-tab', function(){ showPane($(this).attr('data-pane')); })
-        .off('click.cdlPopupDevice').on('click.cdlPopupDevice', '.cdl-mdp-pv-device', function(){ setDevice($(this).attr('data-device')); })
         .off('click.cdlCardPreview').on('click.cdlCardPreview', '.cdl-card-preview', function(e){
             e.preventDefault();
             var card = $(this).closest('.codela-module-card')[0];
@@ -197,8 +181,7 @@ $popup_i18n = [
         var hasPreview = !!data.preview_url;
         $overlay.attr('data-preview-url', data.preview_url || '');
         $overlay.find('#cdl-mdp-tabs').prop('hidden', !hasPreview);
-        $overlay.find('#cdl-mdp-pv-frame').removeAttr('src');
-        setDevice('desktop');
+        $overlay.find('#cdl-mdp-pv-frame').removeAttr('src').css('height', '');
         showPane(hasPreview && mode === 'preview' ? 'preview' : 'overview');
 
         $overlay.attr('data-slug', data.slug || '');

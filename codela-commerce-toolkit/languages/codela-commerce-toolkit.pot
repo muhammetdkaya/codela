@@ -19645,3 +19645,9 @@ msgstr ""
 
 msgid "Add to cart"
 msgstr ""
+
+msgid "Nothing to show with the current settings."
+msgstr ""
+
+msgid "Each feature as your customers see it, drawn by the module with your current settings."
+msgstr ""
