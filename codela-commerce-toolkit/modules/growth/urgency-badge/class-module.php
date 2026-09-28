@@ -94,15 +94,33 @@ class Module extends \Codela\Core\ModuleBase {
             return;
         }
 
-        $parts = '';
-        $parts .= $this->render_scarcity( $s, $product );
-        $parts .= $this->render_timer( $s );
+        echo $this->render_markup( $product ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- parts are pre-escaped below.
+    }
 
-        if ( '' === $parts ) {
-            return;
-        }
+    /**
+     * Badge markup for a product ('' when nothing applies). Shared by the
+     * storefront and the admin module preview so both show the same output.
+     */
+    public function render_markup( $product ): string {
+        $s     = $this->get_settings();
+        $parts = $this->render_scarcity( $s, $product ) . $this->render_timer( $s );
+        return '' === $parts ? '' : '<div id="codela-urgency-badge" class="cdl-ub cdl-ct-w">' . $parts . '</div>';
+    }
 
-        echo '<div id="codela-urgency-badge" class="cdl-ub cdl-ct-w">' . $parts . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- parts are pre-escaped below.
+    /** Settings the countdown script needs (also used by the preview). */
+    public function script_config(): array {
+        return [
+            'units' => [
+                /* translators: short unit — days. */
+                'd' => __( 'd', 'codela-commerce-toolkit' ),
+                /* translators: short unit — hours. */
+                'h' => __( 'h', 'codela-commerce-toolkit' ),
+                /* translators: short unit — minutes. */
+                'm' => __( 'm', 'codela-commerce-toolkit' ),
+                /* translators: short unit — seconds. */
+                's' => __( 's', 'codela-commerce-toolkit' ),
+            ],
+        ];
     }
 
     private function render_scarcity( array $s, $product ): string {
@@ -208,22 +226,7 @@ class Module extends \Codela\Core\ModuleBase {
 
         wp_enqueue_style( 'codela-urgency-badge', $base_url . 'assets/frontend.css', [], filemtime( $base_dir . '/assets/frontend.css' ) );
         wp_enqueue_script( 'codela-urgency-badge', $base_url . 'assets/frontend.js', [], filemtime( $base_dir . '/assets/frontend.js' ), true );
-        wp_localize_script(
-            'codela-urgency-badge',
-            'CodelaUrgencyBadge',
-            [
-                'units' => [
-                    /* translators: short unit — days. */
-                    'd' => __( 'd', 'codela-commerce-toolkit' ),
-                    /* translators: short unit — hours. */
-                    'h' => __( 'h', 'codela-commerce-toolkit' ),
-                    /* translators: short unit — minutes. */
-                    'm' => __( 'm', 'codela-commerce-toolkit' ),
-                    /* translators: short unit — seconds. */
-                    's' => __( 's', 'codela-commerce-toolkit' ),
-                ],
-            ]
-        );
+        wp_localize_script( 'codela-urgency-badge', 'CodelaUrgencyBadge', $this->script_config() );
     }
 
     private function enqueue_style_only() {

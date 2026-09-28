@@ -211,6 +211,12 @@
 .wmc-footer .codela-cat-badge { flex: 0 0 auto; max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
 .codela-action-link { min-width: 0; max-width: 96px; overflow: hidden; text-overflow: ellipsis; display: inline-block; font-size: 12px !important; font-weight: 600 !important; color: var(--accent) !important; white-space: nowrap; text-decoration: none; }
 .codela-module-card[data-active="0"] .codela-action-link { visibility: hidden; pointer-events: none; }
+/* Preview: quiet secondary action at the end of the card footer. Visible
+   for switched-off modules too; that is when a preview helps most. */
+.cdl-card-preview { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.cdl-card-preview:hover { background: var(--accent-soft); color: var(--accent); }
+.cdl-card-preview:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cdl-card-preview svg { flex-shrink: 0; }
 .codela-buy-btn { font-size: 12px; font-weight: 600; color: var(--purple) !important; padding: 5px 10px; border: 1px solid rgba(191,90,242,0.2); border-radius: var(--r-xs); background: var(--purple-soft); transition: background-color var(--dur), border-color var(--dur), color var(--dur); white-space: nowrap; text-decoration: none; }
 .codela-buy-btn:hover { background: rgba(191,90,242,0.15); }
 

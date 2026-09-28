@@ -19601,3 +19601,47 @@ msgstr ""
 
 msgid "Enhance the product gallery and add a sticky cart bar on phones. The rest of the page keeps your theme."
 msgstr ""
+
+msgid "Linen shirt"
+msgstr ""
+
+msgid "100% linen, relaxed fit summer shirt."
+msgstr ""
+
+msgid "Category: Shirts"
+msgstr ""
+
+msgid "No widget is producing output with the current settings."
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgctxt "module popup tab"
+msgid "Preview"
+msgstr ""
+
+#, php-format
+msgid "Preview %s"
+msgstr ""
+
+msgid "Sample product, rendered by the module with your current settings."
+msgstr ""
+
+msgid "Device"
+msgstr ""
+
+msgid "Desktop"
+msgstr ""
+
+msgid "Module preview"
+msgstr ""
+
+msgid "This module is off. Turn it on to show this on your product pages."
+msgstr ""
+
+msgid "Turn on"
+msgstr ""
+
+msgid "Add to cart"
+msgstr ""

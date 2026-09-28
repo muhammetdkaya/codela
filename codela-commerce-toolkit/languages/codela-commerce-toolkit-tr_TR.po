@@ -22230,3 +22230,47 @@ msgstr "Yalnızca ürün galerisi değişir; ürün sayfasının geri kalanı te
 
 msgid "Enhance the product gallery and add a sticky cart bar on phones. The rest of the page keeps your theme."
 msgstr "Ürün galerisini geliştirir ve telefonlarda yapışkan sepet çubuğu ekler. Sayfanın geri kalanı temanızda kalır."
+
+msgid "Linen shirt"
+msgstr "Keten gömlek"
+
+msgid "100% linen, relaxed fit summer shirt."
+msgstr "Yüzde yüz keten, rahat kesim yazlık gömlek."
+
+msgid "Category: Shirts"
+msgstr "Kategori: Gömlek"
+
+msgid "No widget is producing output with the current settings."
+msgstr "Mevcut ayarlarla hiçbir widget görüntülenmiyor."
+
+msgid "Preview"
+msgstr "Önizle"
+
+msgctxt "module popup tab"
+msgid "Preview"
+msgstr "Önizleme"
+
+#, php-format
+msgid "Preview %s"
+msgstr "%s önizlemesi"
+
+msgid "Sample product, rendered by the module with your current settings."
+msgstr "Örnek ürün; modül, mevcut ayarlarınızla çiziyor."
+
+msgid "Device"
+msgstr "Cihaz"
+
+msgid "Desktop"
+msgstr "Masaüstü"
+
+msgid "Module preview"
+msgstr "Modül önizlemesi"
+
+msgid "This module is off. Turn it on to show this on your product pages."
+msgstr "Bu modül kapalı. Ürün sayfalarınızda görünmesi için açın."
+
+msgid "Turn on"
+msgstr "Aç"
+
+msgid "Add to cart"
+msgstr "Sepete ekle"

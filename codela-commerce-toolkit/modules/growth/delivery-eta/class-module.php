@@ -250,12 +250,14 @@ class Module extends \Codela\Core\ModuleBase {
             return;
         }
 
-        $s     = $this->get_settings();
-        $info  = $this->compute_delivery( time(), $s );
+        echo $this->render_markup(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_state returns pre-escaped markup.
+    }
 
-        echo '<div id="codela-delivery-eta" class="cdl-de cdl-ct-w">';
-        echo $this->render_state( $s, $info ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_state returns pre-escaped markup.
-        echo '</div>';
+    /** Delivery card markup; shared by the storefront and the admin preview. */
+    public function render_markup(): string {
+        $s    = $this->get_settings();
+        $info = $this->compute_delivery( time(), $s );
+        return '<div id="codela-delivery-eta" class="cdl-de cdl-ct-w">' . $this->render_state( $s, $info ) . '</div>';
     }
 
     /**

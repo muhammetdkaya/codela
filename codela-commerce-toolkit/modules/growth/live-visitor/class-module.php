@@ -289,6 +289,18 @@ class Module extends \Codela\Core\ModuleBase {
 
     // ─── Frontend ────────────────────────────────────────────────
 
+    /**
+     * Static counter markup for the admin preview — the same structure the
+     * frontend script builds from the counter text ('{n}' = viewer count).
+     */
+    public function preview_markup( int $count ): string {
+        $s     = $this->get_settings();
+        $text  = sanitize_text_field( (string) ( $s['counter_text'] ?? '' ) );
+        $parts = explode( '{n}', $text, 2 );
+        $html  = esc_html( $parts[0] ) . '<strong>' . esc_html( number_format_i18n( $count ) ) . '</strong>' . esc_html( $parts[1] ?? '' );
+        return '<div id="codela-live-visitor-container"><div class="cdl-lv cdl-ct-w"><span class="cdl-lv-dot" aria-hidden="true"></span><span class="cdl-lv-text">' . $html . '</span></div></div>';
+    }
+
     public function render_counter_container() {
         if ( ! function_exists( 'is_product' ) || ! is_product() ) { return; }
         $s            = $this->get_settings();

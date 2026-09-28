@@ -117,7 +117,11 @@ class Module extends \Codela\Core\ModuleBase {
         if ( ! function_exists( 'is_product' ) || ! is_product() ) {
             return;
         }
+        echo $this->render_markup(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- items built from esc_html/esc_url/esc_attr and controlled inline SVGs.
+    }
 
+    /** Badge strip markup ('' when empty); shared by the storefront and the admin preview. */
+    public function render_markup(): string {
         $s      = $this->get_settings();
         $badges = ( isset( $s['badges'] ) && is_array( $s['badges'] ) ) ? $s['badges'] : [];
         $icons  = self::badge_icons();
@@ -149,10 +153,10 @@ class Module extends \Codela\Core\ModuleBase {
         }
 
         if ( '' === $items ) {
-            return;
+            return '';
         }
 
-        echo '<div id="codela-trust-badges" class="cdl-tb cdl-ct-w">' . $items . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- items built from esc_html/esc_url/esc_attr and controlled inline SVGs.
+        return '<div id="codela-trust-badges" class="cdl-tb cdl-ct-w">' . $items . '</div>';
     }
 
     public function enqueue_assets() {
