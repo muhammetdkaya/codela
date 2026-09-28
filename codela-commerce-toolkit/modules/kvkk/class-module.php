@@ -5557,7 +5557,7 @@ codela_enqueue_inline_script(
 
     /** Actual Blocks agreement documents, resolved against an unsaved sample order. */
     public function preview_markup( $order ): string {
-        return $this->get_blocks_agreement_documents_html( $this->get_settings(), $this->get_order_context( $order ) );
+        return '<div class="wc-block-checkout">' . $this->get_blocks_agreement_documents_html( $this->get_settings(), $this->get_order_context( $order ) ) . '</div>';
     }
 
 }

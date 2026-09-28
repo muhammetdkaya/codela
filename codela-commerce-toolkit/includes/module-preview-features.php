@@ -69,8 +69,10 @@ function codela_module_preview_features( string $slug ): string {
         case 'shipping':
             if ( ! $order || ! $product ) { break; }
             // Valid WooCommerce status with sample carrier metadata; never set an existing ID.
-            $order->set_status( 'processing' );
-            $order->update_meta_data( '_codela_cargo_carrier', 'sample' );
+            $order->set_status( 'completed' );
+            $tracking = codela_module_preview_instance( 'cargo-tracking' );
+            $carriers = $tracking ? $tracking::carriers() : [];
+            $order->update_meta_data( '_codela_cargo_carrier', (string) ( array_key_first( $carriers ) ?? '' ) );
             $order->update_meta_data( '_codela_cargo_tracking_no', 'DEMO-1042' );
             $order->update_meta_data( '_codela_cargo_date', time() );
             $add( 'cargo-tracking', static function( $module ) use ( $order ) { $module->render_my_account_tracking( $order ); return ''; } );
