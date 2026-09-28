@@ -45,6 +45,7 @@ add_filter( 'query', $guard );
 add_filter( 'pre_http_request', static function() { throw new RuntimeException( 'Preview attempted HTTP' ); } );
 add_filter( 'pre_wp_mail', static function() { throw new RuntimeException( 'Preview attempted email' ); } );
 $expected = [
+    'growth' => 'codela-live-visitor-container', 'notifications' => 'nt-mail',
     'shipping' => 'cdl-pb-card', 'checkout' => 'PREVIEW-GIFT-CUSTOM',
     'bank-transfer' => 'cdl-eft-form', 'taksit' => 'PREVIEW-BANK',
     'helpdesk' => 'codela_ticket_type', 'kvkk' => 'PREVIEW-CONTRACT',
@@ -58,7 +59,16 @@ foreach ( $expected as $slug => $marker ) {
     preview_check( str_contains( $html, $marker ), 'Real output missing: ' . $slug );
     preview_check( str_contains( $html, "form-action 'none'" ), 'Missing form isolation: ' . $slug );
     preview_check( str_contains( $html, "connect-src 'none'" ), 'Missing request isolation: ' . $slug );
-    file_put_contents( '/tmp/codela-preview-output/' . $slug . '.html', $html );
+    // Standalone artifacts retain actual CSS/JS for visual inspection without a running server.
+    $standalone = preg_replace_callback( '~<link rel="stylesheet" href="([^"]+)">|<script src="([^"]+)"></script>~', static function( $m ) {
+        $is_css = ! empty( $m[1] );
+        $url = html_entity_decode( $is_css ? $m[1] : $m[2] );
+        if ( 0 !== strpos( $url, CODELA_PLUGIN_URL ) ) { return $m[0]; }
+        $path = CODELA_PLUGIN_DIR . explode( '?', substr( $url, strlen( CODELA_PLUGIN_URL ) ) )[0];
+        if ( ! is_file( $path ) ) { return $m[0]; }
+        return $is_css ? '<style>' . file_get_contents( $path ) . '</style>' : '<script>' . file_get_contents( $path ) . '</script>';
+    }, $html );
+    file_put_contents( '/tmp/codela-preview-output/' . $slug . '.html', $standalone );
     echo "PASS provider $slug\n";
 }
 // Session-bound checkout and pure preview must have identical feature output.
