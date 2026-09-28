@@ -550,4 +550,25 @@ class Module extends \Codela\Core\ModuleBase {
             )
         );
     }
+
+    /** Actual configured alert text, without dispatch or cooldown changes. */
+    public function preview_messages( $product ): array {
+        $s = $this->get_settings();
+        $messages = [];
+        foreach ( [ 'low', 'nostock' ] as $type ) {
+            $data = [ 'product_name' => $product->get_name(), 'product_sku' => 'DEMO-001',
+                'stock_qty' => 'nostock' === $type ? 0 : $product->get_stock_quantity(),
+                'product_url' => 'https://example.com/product/sample', 'shop_name' => get_bloginfo( 'name' ) ];
+            foreach ( [ 'email', 'whatsapp', 'sms' ] as $channel ) {
+                $key = 'email' === $channel ? 'email_body_' : $channel . '_msg_';
+                $messages[] = [ 'channel' => $channel,
+                    'label' => 'nostock' === $type ? __( 'Out of Stock', 'codela-commerce-toolkit' ) : __( 'Low Stock', 'codela-commerce-toolkit' ),
+                    'enabled' => ! empty( $s[ $channel . '_enabled' ] ) && ! empty( $s[ 'nostock' === $type ? 'notify_no_stock' : 'notify_low_stock' ] ),
+                    'subject' => 'email' === $channel ? $this->replace_tokens( (string) $s[ 'email_subject_' . $type ], $data ) : '',
+                    'message' => $this->replace_tokens( (string) ( $s[ $key . $type ] ?? '' ), $data ) ];
+            }
+        }
+        return $messages;
+    }
+
 }

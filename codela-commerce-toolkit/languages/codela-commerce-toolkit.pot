@@ -19663,3 +19663,10 @@ msgstr ""
 
 msgid "To"
 msgstr ""
+
+
+msgid "Real module output with your saved settings and sample data. No records are saved or messages sent."
+msgstr ""
+
+msgid "This module is off. Turn it on to use these features."
+msgstr ""

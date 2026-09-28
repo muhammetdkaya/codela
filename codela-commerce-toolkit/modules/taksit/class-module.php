@@ -639,4 +639,10 @@ class Module extends \Codela\Core\ModuleBase {
 })();<?php
         } );
     }
+
+    /** Render the real installment calculator for an unsaved sample product. */
+    public function preview_markup( $product ): string {
+        return $this->render_table_html( (float) $product->get_price(), $this->get_settings(), 'product', $product );
+    }
+
 }

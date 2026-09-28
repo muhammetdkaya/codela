@@ -162,6 +162,7 @@ if ( ! function_exists( 'codela_module_preview_document' ) ) {
 <meta charset="<?php echo esc_attr( get_option( 'blog_charset' ) ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'">
 <?php foreach ( $stylesheets as $href ) : ?>
 <link rel="stylesheet" href="<?php echo esc_url( $href ); ?>">
 <?php endforeach; ?>
@@ -180,7 +181,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .ft-chip--off{background:#f2f2f5;color:#6e6e73}
 .ft-stage{padding:16px 16px 4px;border-top:1px solid #efeff2;background:#fbfbfd}
 .ft-stage-inner{max-width:520px}
-.ft.is-off .ft-stage-inner{opacity:.55;filter:grayscale(.35)}
+
 .ft-empty{margin:0 0 12px;color:#86868b;font-size:12.5px}
 .screen-reader-text{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
@@ -211,6 +212,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 <script>
 /* Let the admin size the iframe to this content (sandboxed: postMessage only). */
 (function(){
+  // Forms remain visible as the actual feature, but no submission/navigation is possible.
+  document.addEventListener('submit', function(e){ e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  document.addEventListener('click', function(e){
+    var link = e.target.closest('a');
+    if (link) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  document.querySelectorAll('input[type="file"],input[type="submit"],button[type="submit"],form button:not([type])').forEach(function(el){ el.disabled = true; });
   function send(){ parent.postMessage({ codelaPreviewHeight: Math.ceil(document.documentElement.scrollHeight) }, '*'); }
   window.addEventListener('load', send);
   if (window.ResizeObserver) new ResizeObserver(send).observe(document.body);
@@ -284,8 +292,9 @@ if ( ! function_exists( 'codela_module_preview_sample_order' ) ) {
         if ( ! class_exists( 'WC_Order' ) || ! class_exists( 'WC_Order_Item_Product' ) ) {
             return null;
         }
-        $order = new WC_Order();
-        $order->set_id( 1042 );
+        $order = new class extends WC_Order {
+            public function get_order_number() { return '1042'; }
+        };
         $order->set_currency( function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : 'TRY' );
         $order->set_billing_first_name( __( 'Jane', 'codela-commerce-toolkit' ) );
         $order->set_billing_last_name( __( 'Doe', 'codela-commerce-toolkit' ) );
@@ -398,3 +407,6 @@ if ( ! function_exists( 'codela_module_preview_notifications' ) ) {
         return codela_module_preview_document( $features, [], $head );
     }
 }
+
+
+require_once __DIR__ . '/module-preview-features.php';

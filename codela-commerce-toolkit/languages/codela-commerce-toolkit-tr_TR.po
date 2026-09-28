@@ -22192,3 +22192,10 @@ msgstr "Kapıda ödeme"
 
 msgid "To"
 msgstr "Alıcı"
+
+
+msgid "Real module output with your saved settings and sample data. No records are saved or messages sent."
+msgstr "Kaydedilmiş ayarlarınız ve örnek verilerle gerçek modül çıktısı. Kayıt oluşturulmaz, mesaj gönderilmez."
+
+msgid "This module is off. Turn it on to use these features."
+msgstr "Bu modül kapalı. Özelliklerini kullanmak için açın."

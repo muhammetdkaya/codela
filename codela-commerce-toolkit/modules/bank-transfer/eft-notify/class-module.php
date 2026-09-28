@@ -1099,6 +1099,14 @@ class Module extends \Codela\Core\ModuleBase {
             echo '</div>';
         }
 
+        echo $this->render_notification_form( $order, $s ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared escaped renderer.
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+    }
+
+    /** Shared form output; eligibility and duplicate checks remain in the live entry. */
+    public function render_notification_form( $order, array $s ): string {
+        return codela_capture_output( function() use ( $order, $s ) {
+            $order_id = $order->get_id();
         // Render the customer-facing payment notification form.
         echo '<form class="cdl-eft-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" enctype="multipart/form-data">';
         echo '<input type="hidden" name="action"    value="codela_eft_notify_submit">';
@@ -1132,7 +1140,7 @@ class Module extends \Codela\Core\ModuleBase {
            . ' <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>';
 
         echo '</form>';
-        // phpcs:enable WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        } );
     }
 
     public function render_form_in_order_details( $order_id ) {

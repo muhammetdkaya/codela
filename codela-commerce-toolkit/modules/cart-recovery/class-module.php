@@ -3238,4 +3238,24 @@ class Module extends \Codela\Core\ModuleBase {
 
         codela_webhooks_dispatch( 'cart.recovered', $payload );
     }
+
+    /** Sample message content through the real parser; never creates a cart or coupon. */
+    public function preview_messages(): array {
+        $s = $this->get_settings();
+        $coupon = $this->get_coupon_segment_for_total( 999.0, $s );
+        $code = ! empty( $coupon ) ? 'DEMO-COUPON' : '';
+        $tokens = [ '{first_name}' => __( 'Jane', 'codela-commerce-toolkit' ),
+            '{last_name}' => __( 'Doe', 'codela-commerce-toolkit' ),
+            '{recovery_link}' => 'https://example.com/recover', '{shop_name}' => get_bloginfo( 'name' ),
+            '{unsubscribe_url}' => 'https://example.com/unsubscribe', '{coupon_code}' => $code ];
+        $messages = [];
+        foreach ( [ 'email', 'whatsapp', 'sms' ] as $channel ) {
+            $key = 'email' === $channel ? 'email_body' : $channel . '_msg';
+            $messages[] = [ 'channel' => $channel, 'enabled' => ! empty( $s[ $channel . '_enabled' ] ),
+                'subject' => 'email' === $channel ? $this->replace_tokens( $s['email_subject'], $tokens ) : '',
+                'message' => $this->replace_tokens_with_coupon( (string) ( $s[ $key ] ?? '' ), $tokens, $code, 'sms' === $channel ? ' ' : "\n\n" ) ];
+        }
+        return $messages;
+    }
+
 }

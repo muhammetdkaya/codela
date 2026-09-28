@@ -161,6 +161,11 @@ class OrderPanel {
 
     // ── Styles ────────────────────────────────────────────────────────────────
 
+    /** Use the exact customer-panel CSS in the isolated module preview. */
+    public static function render_preview_styles(): void {
+        self::render_styles();
+    }
+
     private static function render_styles(): void {
         static $printed = false;
         if ( $printed ) return;

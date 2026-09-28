@@ -539,4 +539,21 @@ class Module extends \Codela\Core\ModuleBase {
             200
         );
     }
+
+    /** Render stored templates using the real parser, without a send or consent URL write. */
+    public function preview_messages( $order ): array {
+        $s = $this->get_settings();
+        $tokens = $this->build_tokens( $order );
+        $tokens['{review_url}'] = 'https://example.com/product/sample#reviews';
+        $tokens['{product_list}'] = implode( "\n", array_map( static fn( $item ) => $item->get_name() . ' x ' . $item->get_quantity(), $order->get_items() ) );
+        $messages = [];
+        foreach ( [ 'email', 'whatsapp', 'sms' ] as $channel ) {
+            $key = 'email' === $channel ? 'email_body' : $channel . '_msg';
+            $messages[] = [ 'channel' => $channel, 'enabled' => ! empty( $s[ $channel . '_enabled' ] ),
+                'subject' => 'email' === $channel ? $this->replace_tokens( (string) $s['email_subject'], $tokens ) : '',
+                'message' => $this->append_unsubscribe_instruction( $this->replace_tokens( (string) ( $s[ $key ] ?? '' ), $tokens ), 'https://example.com/unsubscribe' ) ];
+        }
+        return $messages;
+    }
+
 }

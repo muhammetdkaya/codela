@@ -126,6 +126,12 @@ class Module extends \Codela\Core\ModuleBase {
             [ 'ajaxUrl' => admin_url( 'admin-ajax.php' ) ]
         );
 
+        $this->render_support_content( $order, (int) $existing_ticket_id, $has_unread, $error_code );
+    }
+
+    /** Pure presentation; live entry retains ownership and ticket lookup checks. */
+    private function render_support_content( $order, int $existing_ticket_id, bool $has_unread, string $error_code ): void {
+        $order_id = $order->get_id();
         echo '<div class="cdl-support-card' . esc_attr( $has_unread ? ' has-unread' : '' ) . '"'
             . ( $existing_ticket_id && $has_unread ? ' data-codela-ticket-read="' . esc_attr( $existing_ticket_id ) . '" data-codela-read-nonce="' . esc_attr( wp_create_nonce( 'codela_helpdesk_read' ) ) . '"' : '' )
             . '>';
@@ -2182,4 +2188,12 @@ class Module extends \Codela\Core\ModuleBase {
         wp_safe_redirect( $this->get_admin_manage_url( $redirect_args ) );
         exit;
     }
+
+    /** New-request form, using sample data and without querying customer tickets. */
+    public function preview_markup( $order ): string {
+        return codela_capture_output( function() use ( $order ) {
+            $this->render_support_content( $order, 0, false, '' );
+        } );
+    }
+
 }

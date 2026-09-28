@@ -41,10 +41,10 @@ $popup_i18n = [
             <button type="button" role="tab" class="cdl-mdp-tab" data-pane="preview" aria-selected="false"><?php echo esc_html_x( 'Preview', 'module popup tab', 'codela-commerce-toolkit' ); ?></button>
         </div>
         <div id="cdl-mdp-preview" hidden>
-            <p class="cdl-mdp-pv-note"><?php esc_html_e( 'Each feature as your customers see it, drawn by the module with your current settings.', 'codela-commerce-toolkit' ); ?></p>
+            <p class="cdl-mdp-pv-note"><?php esc_html_e( 'Real module output with your saved settings and sample data. No records are saved or messages sent.', 'codela-commerce-toolkit' ); ?></p>
             <iframe id="cdl-mdp-pv-frame" title="<?php esc_attr_e( 'Module preview', 'codela-commerce-toolkit' ); ?>" sandbox="allow-scripts"></iframe>
             <div class="cdl-mdp-pv-cta" hidden>
-                <span><?php esc_html_e( 'This module is off. Turn it on to show this on your product pages.', 'codela-commerce-toolkit' ); ?></span>
+                <span><?php esc_html_e( 'This module is off. Turn it on to use these features.', 'codela-commerce-toolkit' ); ?></span>
                 <button type="button" class="cdl-mdp-pv-enable"><?php esc_html_e( 'Turn on', 'codela-commerce-toolkit' ); ?></button>
             </div>
         </div>

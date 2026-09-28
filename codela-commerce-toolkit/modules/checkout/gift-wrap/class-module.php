@@ -73,14 +73,20 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     public function render_custom_checkout_box() {
+        $wrap_val = '' !== sanitize_text_field( wp_unslash( $_POST['codela_gift_wrap'] ?? '' ) ) ? 1 : (WC()->session ? (WC()->session->get('codela_gift_wrap') === 'yes' ? 1 : 0) : 0); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies nonce before firing this hook.
+        $note_val = isset( $_POST['codela_gift_note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['codela_gift_note'] ) ) : (WC()->session ? WC()->session->get('codela_gift_note') : ''); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies nonce before firing this hook.
+
+        echo $this->render_markup( (bool) $wrap_val, (string) $note_val ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared escaped renderer.
+    }
+
+    /** Shared checkout output, with no session reads or writes. */
+    public function render_markup( bool $wrap_val = false, string $note_val = '' ): string {
+        return codela_capture_output( function() use ( $wrap_val, $note_val ) {
         $s = $this->get_settings();
         $price_text = '';
         if ( ! empty( $s['fee_enabled'] ) && (float) $s['fee_amount'] > 0 ) {
             $price_text = '+' . wp_strip_all_tags( wc_price( $s['fee_amount'] ) );
         }
-
-        $wrap_val = '' !== sanitize_text_field( wp_unslash( $_POST['codela_gift_wrap'] ?? '' ) ) ? 1 : (WC()->session ? (WC()->session->get('codela_gift_wrap') === 'yes' ? 1 : 0) : 0); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies nonce before firing this hook.
-        $note_val = isset( $_POST['codela_gift_note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['codela_gift_note'] ) ) : (WC()->session ? WC()->session->get('codela_gift_note') : ''); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies nonce before firing this hook.
 
         // Same card anatomy as the checkout address summaries (icon cell with a
         // hairline, title + detail, action on the right) and the same switch as
@@ -106,6 +112,7 @@ class Module extends \Codela\Core\ModuleBase {
             echo '</div>';
         }
         echo '</div>';
+        } );
     }
 
     public function capture_checkout_state( $post_data ) {
@@ -334,8 +341,14 @@ class Module extends \Codela\Core\ModuleBase {
         if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) return;
         codela_enqueue_inline_style( 'codela-gift-wrap', self::checkout_css() );
         add_action( 'wp_footer', function() {
-            ?>
-<?php codela_enqueue_inline_script( 'codela-inline-script-3420f78095', codela_capture_output( static function() { ?>(function(){
+            codela_enqueue_inline_script( 'codela-inline-script-3420f78095', $this->checkout_script() );
+        }, 99 );
+    }
+
+    /** Shared DOM behavior; without WooCommerce checkout scripts it only toggles the note. */
+    public function checkout_script(): string {
+        return <<<'JS'
+(function(){
   'use strict';
   function isChecked(){
     var cb = document.getElementById('codela_gift_wrap');
@@ -360,9 +373,8 @@ class Module extends \Codela\Core\ModuleBase {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
-})();<?php } )  ); ?>
-            <?php
-        }, 99 );
+})();
+JS;
     }
 
     /** Checkout card styles: mirror the address summary cards and consent switch. */
@@ -514,4 +526,8 @@ class Module extends \Codela\Core\ModuleBase {
             }
         }
     }
+
+    /** The same CSS used by the checkout card. */
+    public function preview_styles(): string { return self::checkout_css(); }
+
 }

@@ -1,0 +1,81 @@
+<?php
+/** Run with wp eval-file in a disposable WordPress + WooCommerce installation. */
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) { exit( 1 ); }
+function preview_check( $ok, string $message ): void {
+    if ( ! $ok ) { throw new RuntimeException( $message ); }
+}
+if ( ! function_exists( 'codela_module_preview_providers' ) ) {
+    require CODELA_PLUGIN_DIR . 'includes/module-preview.php';
+}
+// Exercise disabled modules: obtaining a preview must not activate them.
+$registry = \Codela\Core\ModuleRegistry::instance();
+$registry->set_active( [] );
+// Configure distinctive values to ensure we are seeing saved settings, not demo markup.
+$gift = codela_module_preview_instance( 'gift-wrap' );
+preview_check( (bool) $gift, 'Gift module loads without activation' );
+$s = $gift->get_settings();
+$s['label'] = 'PREVIEW-GIFT-CUSTOM';
+$s['fee_amount'] = 17.5;
+update_option( 'codela_gift_wrap_settings', codela_b64_serialize( $s ) );
+$taksit = codela_module_preview_instance( 'taksit' );
+$s = $taksit->get_settings();
+$s['banks'] = [ 'fixture' => [ 'label' => 'PREVIEW-BANK', 'enabled' => 1, 'rates' => [ 3 => 0, 6 => 10 ] ] ];
+update_option( 'codela_taksit_settings', codela_b64_serialize( $s ) );
+$kvkk = codela_module_preview_instance( 'kvkk' );
+$s = $kvkk->get_settings();
+$s['ms_enabled'] = 1;
+$s['mesafeli_satis'] = 'PREVIEW-CONTRACT {{order_number}}';
+update_option( 'codela_kvkk_settings', codela_b64_serialize( $s ) );
+$sample = codela_module_preview_sample_order();
+preview_check( 0 === $sample->get_id(), 'Sample order must not borrow a real database ID' );
+preview_check( '1042' === $sample->get_order_number(), 'Sample order has a display-only number' );
+$sample->update_meta_data( '_preview_only', 'sample' );
+preview_check( 'sample' === $sample->get_meta( '_preview_only' ), 'Sample metadata stays in memory' );
+
+// Refuse writes and network traffic while rendering; cron/send paths are never invoked.
+$writes = [];
+$guard = static function( $sql ) use ( &$writes ) {
+    if ( preg_match( '/^\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP|TRUNCATE)\b/i', $sql ) ) {
+        $writes[] = $sql;
+        throw new RuntimeException( 'Preview attempted a database write: ' . substr( $sql, 0, 90 ) );
+    }
+    return $sql;
+};
+add_filter( 'query', $guard );
+add_filter( 'pre_http_request', static function() { throw new RuntimeException( 'Preview attempted HTTP' ); } );
+add_filter( 'pre_wp_mail', static function() { throw new RuntimeException( 'Preview attempted email' ); } );
+$expected = [
+    'shipping' => 'cdl-pb-card', 'checkout' => 'PREVIEW-GIFT-CUSTOM',
+    'bank-transfer' => 'cdl-eft-form', 'taksit' => 'PREVIEW-BANK',
+    'helpdesk' => 'codela_ticket_type', 'kvkk' => 'PREVIEW-CONTRACT',
+    'cart-recovery' => 'pv-message', 'review-request' => 'pv-message',
+];
+@mkdir( '/tmp/codela-preview-output' );
+foreach ( $expected as $slug => $marker ) {
+    $providers = codela_module_preview_providers();
+    preview_check( isset( $providers[ $slug ] ), 'Provider missing: ' . $slug );
+    $html = $providers[ $slug ]();
+    preview_check( str_contains( $html, $marker ), 'Real output missing: ' . $slug );
+    preview_check( str_contains( $html, "form-action 'none'" ), 'Missing form isolation: ' . $slug );
+    preview_check( str_contains( $html, "connect-src 'none'" ), 'Missing request isolation: ' . $slug );
+    file_put_contents( '/tmp/codela-preview-output/' . $slug . '.html', $html );
+    echo "PASS provider $slug\n";
+}
+// Session-bound checkout and pure preview must have identical feature output.
+$_POST['codela_gift_wrap'] = '1';
+$_POST['codela_gift_note'] = 'A <b>gift</b>';
+$live = codela_capture_output( static function() use ( $gift ) { $gift->render_custom_checkout_box(); } );
+preview_check( $live === $gift->render_markup( true, 'A gift' ), 'Gift live/preview output drift' );
+unset( $_POST['codela_gift_wrap'], $_POST['codela_gift_note'] );
+// No authorization checks may be bypassed on the live support entry.
+$helpdesk = codela_module_preview_instance( 'helpdesk' );
+$sample->set_customer_id( get_current_user_id() + 1000 );
+$blocked = codela_capture_output( static function() use ( $helpdesk, $sample ) { $helpdesk->render_order_support_box( $sample ); } );
+preview_check( '' === $blocked, 'Live support must retain ownership checks' );
+$eft = codela_module_preview_instance( 'eft-notify' );
+$sample->set_payment_method( 'cod' );
+preview_check( '' === codela_capture_output( static function() use ( $eft, $sample ) { $eft->render_eft_panel_section( $sample ); } ), 'Live EFT must retain eligibility checks' );
+preview_check( [] === $writes, 'Preview wrote to the database' );
+preview_check( [] === $registry->active_slugs(), 'Preview activated a module' );
+remove_filter( 'query', $guard );
+echo "PASS no persistence, network, email, activation; live guards retained\n";

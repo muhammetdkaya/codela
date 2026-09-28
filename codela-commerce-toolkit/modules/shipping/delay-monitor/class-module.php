@@ -656,4 +656,19 @@ class Module extends \Codela\Core\ModuleBase {
         if ( strlen( $p ) === 11 && strpos( $p, '0' ) === 0 ) $p = '90' . substr( $p, 1 );
         return $p;
     }
+
+    /** Customer message templates only: no scan, notes, scheduling or dispatch. */
+    public function preview_messages( $order ): array {
+        $s = $this->get_settings();
+        $tokens = $this->build_tokens( $order, time() - ( max( 1, (int) $s['delay_days'] ) + 1 ) * DAY_IN_SECONDS );
+        $messages = [];
+        foreach ( [ 'email', 'whatsapp', 'sms' ] as $channel ) {
+            $key = 'email' === $channel ? 'email_body' : $channel . '_msg';
+            $messages[] = [ 'channel' => $channel, 'enabled' => ! empty( $s[ $channel . '_enabled' ] ),
+                'subject' => 'email' === $channel ? $this->replace_tokens( (string) $s['email_subject'], $tokens ) : '',
+                'message' => $this->replace_tokens( (string) ( $s[ $key ] ?? '' ), $tokens ) ];
+        }
+        return $messages;
+    }
+
 }
