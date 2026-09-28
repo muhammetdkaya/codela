@@ -34,6 +34,86 @@ class Module extends \Codela\Core\ModuleBase {
         $this->redirect_back( 'codela-email', [ 'updated' => '1' ] );
     }
 
+    /**
+     * Subject and body lines of the admin order summary email. Shared by the
+     * real send and the admin module preview.
+     */
+    public function build_order_summary( $order ): array {
+        $order_id = (int) $order->get_id();
+        $customer_name = trim( $order->get_formatted_billing_full_name() );
+        if ( '' === $customer_name ) {
+            $customer_name = __( 'Unknown customer', 'codela-commerce-toolkit' );
+        }
+
+        $subject = sprintf(
+            /* translators: %d: order id. */
+            __( 'Order Summary #%d', 'codela-commerce-toolkit' ),
+            $order_id
+        );
+
+        $lines   = [];
+        $lines[] = sprintf(
+            /* translators: %d: order id. */
+            __( 'Order ID: #%d', 'codela-commerce-toolkit' ),
+            $order_id
+        );
+        $lines[] = sprintf(
+            /* translators: %s: order status. */
+            __( 'Status: %s', 'codela-commerce-toolkit' ),
+            function_exists( 'codela_get_wc_order_status_name_safe' ) ? codela_get_wc_order_status_name_safe( $order->get_status() ) : $order->get_status()
+        );
+        $lines[] = sprintf(
+            /* translators: %s: customer name. */
+            __( 'Customer: %s', 'codela-commerce-toolkit' ),
+            $customer_name
+        );
+        $lines[] = sprintf(
+            /* translators: %s: customer email. */
+            __( 'Email: %s', 'codela-commerce-toolkit' ),
+            (string) $order->get_billing_email()
+        );
+        $lines[] = sprintf(
+            /* translators: %s: customer phone. */
+            __( 'Phone: %s', 'codela-commerce-toolkit' ),
+            (string) $order->get_billing_phone()
+        );
+        $lines[] = sprintf(
+            /* translators: %s: order total. */
+            __( 'Total: %s', 'codela-commerce-toolkit' ),
+            wp_strip_all_tags( $order->get_formatted_order_total() )
+        );
+        $lines[] = sprintf(
+            /* translators: %s: payment method title. */
+            __( 'Payment Method: %s', 'codela-commerce-toolkit' ),
+            (string) $order->get_payment_method_title()
+        );
+        $lines[] = sprintf(
+            /* translators: %s: created date. */
+            __( 'Created At: %s', 'codela-commerce-toolkit' ),
+            $order->get_date_created() ? $order->get_date_created()->date_i18n( 'Y-m-d H:i' ) : ''
+        );
+
+        $items = [];
+        foreach ( $order->get_items() as $item ) {
+            $items[] = sprintf(
+                /* translators: 1: item quantity, 2: item name. */
+                __( '%1$s x %2$s', 'codela-commerce-toolkit' ),
+                (string) $item->get_quantity(),
+                $item->get_name()
+            );
+        }
+
+        if ( ! empty( $items ) ) {
+            $lines[] = '';
+            $lines[] = __( 'Items:', 'codela-commerce-toolkit' );
+            foreach ( $items as $item_line ) {
+                $lines[] = '- ' . $item_line;
+            }
+        }
+
+        return [ 'subject' => $subject, 'lines' => $lines ];
+    }
+
     public function send_api_message( string $to, string $message, string $subject = '' ) {
         $to      = sanitize_email( $to );
         $message = trim( wp_kses_post( $message ) );
@@ -116,76 +196,9 @@ class Module extends \Codela\Core\ModuleBase {
             );
         }
 
-        $customer_name = trim( $order->get_formatted_billing_full_name() );
-        if ( '' === $customer_name ) {
-            $customer_name = __( 'Unknown customer', 'codela-commerce-toolkit' );
-        }
-
-        $subject = sprintf(
-            /* translators: %d: order id. */
-            __( 'Order Summary #%d', 'codela-commerce-toolkit' ),
-            $order_id
-        );
-
-        $lines   = [];
-        $lines[] = sprintf(
-            /* translators: %d: order id. */
-            __( 'Order ID: #%d', 'codela-commerce-toolkit' ),
-            $order_id
-        );
-        $lines[] = sprintf(
-            /* translators: %s: order status. */
-            __( 'Status: %s', 'codela-commerce-toolkit' ),
-            function_exists( 'codela_get_wc_order_status_name_safe' ) ? codela_get_wc_order_status_name_safe( $order->get_status() ) : $order->get_status()
-        );
-        $lines[] = sprintf(
-            /* translators: %s: customer name. */
-            __( 'Customer: %s', 'codela-commerce-toolkit' ),
-            $customer_name
-        );
-        $lines[] = sprintf(
-            /* translators: %s: customer email. */
-            __( 'Email: %s', 'codela-commerce-toolkit' ),
-            (string) $order->get_billing_email()
-        );
-        $lines[] = sprintf(
-            /* translators: %s: customer phone. */
-            __( 'Phone: %s', 'codela-commerce-toolkit' ),
-            (string) $order->get_billing_phone()
-        );
-        $lines[] = sprintf(
-            /* translators: %s: order total. */
-            __( 'Total: %s', 'codela-commerce-toolkit' ),
-            wp_strip_all_tags( $order->get_formatted_order_total() )
-        );
-        $lines[] = sprintf(
-            /* translators: %s: payment method title. */
-            __( 'Payment Method: %s', 'codela-commerce-toolkit' ),
-            (string) $order->get_payment_method_title()
-        );
-        $lines[] = sprintf(
-            /* translators: %s: created date. */
-            __( 'Created At: %s', 'codela-commerce-toolkit' ),
-            $order->get_date_created() ? $order->get_date_created()->date_i18n( 'Y-m-d H:i' ) : ''
-        );
-
-        $items = [];
-        foreach ( $order->get_items() as $item ) {
-            $items[] = sprintf(
-                /* translators: 1: item quantity, 2: item name. */
-                __( '%1$s x %2$s', 'codela-commerce-toolkit' ),
-                (string) $item->get_quantity(),
-                $item->get_name()
-            );
-        }
-
-        if ( ! empty( $items ) ) {
-            $lines[] = '';
-            $lines[] = __( 'Items:', 'codela-commerce-toolkit' );
-            foreach ( $items as $item_line ) {
-                $lines[] = '- ' . $item_line;
-            }
-        }
+        $summary = $this->build_order_summary( $order );
+        $subject = $summary['subject'];
+        $lines   = $summary['lines'];
 
         $sent = \Codela\Modules\Notifications\Module::notify( [
             'channel'        => 'email',

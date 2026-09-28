@@ -19651,3 +19651,15 @@ msgstr ""
 
 msgid "Each feature as your customers see it, drawn by the module with your current settings."
 msgstr ""
+
+msgid "Jane"
+msgstr ""
+
+msgid "Doe"
+msgstr ""
+
+msgid "Cash on delivery"
+msgstr ""
+
+msgid "To"
+msgstr ""

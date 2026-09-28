@@ -21,6 +21,7 @@ if ( ! function_exists( 'codela_module_preview_providers' ) ) {
     function codela_module_preview_providers(): array {
         $providers = [
             'growth' => 'codela_module_preview_growth',
+            'notifications' => 'codela_module_preview_notifications',
         ];
         return (array) apply_filters( 'codela_module_preview_providers', $providers );
     }
@@ -274,5 +275,126 @@ if ( ! function_exists( 'codela_module_preview_growth' ) ) {
         }
 
         return codela_module_preview_document( $features, $css, $head, $body, 'cdl-ct cdl-ct--calm' );
+    }
+}
+
+if ( ! function_exists( 'codela_module_preview_sample_order' ) ) {
+    /** In-memory sample order (never saved): one item, Turkish-style names via translation. */
+    function codela_module_preview_sample_order() {
+        if ( ! class_exists( 'WC_Order' ) || ! class_exists( 'WC_Order_Item_Product' ) ) {
+            return null;
+        }
+        $order = new WC_Order();
+        $order->set_id( 1042 );
+        $order->set_currency( function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : 'TRY' );
+        $order->set_billing_first_name( __( 'Jane', 'codela-commerce-toolkit' ) );
+        $order->set_billing_last_name( __( 'Doe', 'codela-commerce-toolkit' ) );
+        $order->set_billing_email( 'customer@example.com' );
+        $order->set_billing_phone( '+90 555 000 00 00' );
+        $order->set_payment_method_title( __( 'Cash on delivery', 'codela-commerce-toolkit' ) );
+        $order->set_status( 'processing' );
+        $order->set_date_created( time() );
+        $item = new WC_Order_Item_Product();
+        $item->set_name( __( 'Linen shirt', 'codela-commerce-toolkit' ) );
+        $item->set_quantity( 1 );
+        $item->set_subtotal( '999' );
+        $item->set_total( '999' );
+        $order->add_item( $item );
+        $order->set_total( '999' );
+        return $order;
+    }
+}
+
+if ( ! function_exists( 'codela_module_preview_chat_text' ) ) {
+    /** Escape a message and apply WhatsApp-style *bold* / _italic_ and line breaks. */
+    function codela_module_preview_chat_text( string $text, bool $whatsapp ): string {
+        $html = esc_html( $text );
+        if ( $whatsapp ) {
+            $html = (string) preg_replace( '/\*(\S(?:[^*\n]*\S)?)\*/u', '<strong>$1</strong>', $html );
+            $html = (string) preg_replace( '/(?<![\w])_(\S(?:[^_\n]*\S)?)_(?![\w])/u', '<em>$1</em>', $html );
+        }
+        return nl2br( $html );
+    }
+}
+
+if ( ! function_exists( 'codela_module_preview_notifications' ) ) {
+    /**
+     * Notification Center: one card per channel with the messages it would send
+     * for a sample order, built by the channel's own template parser from the
+     * templates and enabled events in the settings.
+     */
+    function codela_module_preview_notifications(): string {
+        $order    = codela_module_preview_sample_order();
+        $settings = class_exists( '\Codela\Modules\Notifications\Module' ) ? \Codela\Modules\Notifications\Module::get_order_notification_settings() : [];
+        if ( ! $settings ) {
+            $parent = codela_module_preview_instance( 'notifications' );
+            if ( $parent && class_exists( '\Codela\Modules\Notifications\Module' ) ) {
+                $settings = \Codela\Modules\Notifications\Module::get_order_notification_settings();
+            }
+        }
+        $events = class_exists( '\Codela\Modules\Notifications\Module' ) ? \Codela\Modules\Notifications\Module::get_order_notification_event_map() : [];
+        $prefer = [ 'status_processing', 'status_shipped', 'status_completed', 'new_order' ];
+        $time   = function_exists( 'wp_date' ) ? wp_date( 'H:i' ) : gmdate( 'H:i' );
+        $site   = get_bloginfo( 'name' );
+
+        $features = [];
+        foreach ( [ 'whatsapp', 'sms' ] as $channel ) {
+            $inst    = codela_module_preview_instance( $channel );
+            $enabled = (array) ( $settings['enabled_events'][ $channel ] ?? [] );
+            $picked  = array_values( array_slice( array_filter( $prefer, static fn( $e ) => in_array( $e, $enabled, true ) ), 0, 2 ) );
+            if ( ! $picked ) {
+                $picked = [ 'status_processing' ];
+            }
+            $bubbles = '';
+            foreach ( $picked as $event ) {
+                $tpl = (string) ( $settings['templates'][ $channel ][ $event ] ?? '' );
+                if ( '' === trim( $tpl ) || ! $order || ! $inst || ! method_exists( $inst, 'render_template_preview' ) ) {
+                    continue;
+                }
+                $text   = $inst->render_template_preview( $tpl, $order );
+                $label  = (string) ( $events[ $event ]['label'] ?? $event );
+                $to     = (string) ( $events[ $event ]['recipient'] ?? '' );
+                $bubbles .= '<div class="nt-msg"><div class="nt-meta">' . esc_html( $label . ( '' !== $to ? ' · ' . $to : '' ) ) . '</div>'
+                    . '<div class="nt-bubble nt-bubble--' . esc_attr( $channel ) . '">' . codela_module_preview_chat_text( $text, 'whatsapp' === $channel )
+                    . '<span class="nt-time">' . esc_html( $time ) . '</span></div></div>';
+            }
+            $markup = '' === $bubbles ? '' : '<div class="nt-thread nt-thread--' . esc_attr( $channel ) . '">'
+                . ( 'sms' === $channel ? '<div class="nt-sender">' . esc_html( $site ) . '</div>' : '' ) . $bubbles . '</div>';
+            $features[] = [ 'slug' => $channel, 'markup' => $markup ];
+        }
+
+        $email  = codela_module_preview_instance( 'email' );
+        $markup = '';
+        if ( $email && $order && method_exists( $email, 'build_order_summary' ) ) {
+            $summary = $email->build_order_summary( $order );
+            $es      = method_exists( $email, 'get_settings' ) ? (array) $email->get_settings() : [];
+            $to      = (string) ( $es['admin_email'] ?? get_option( 'admin_email' ) );
+            $markup  = '<div class="nt-mail"><div class="nt-mail-head">'
+                . '<div><span>' . esc_html__( 'To', 'codela-commerce-toolkit' ) . '</span>' . esc_html( $to ) . '</div>'
+                . '<div><span>' . esc_html__( 'Subject', 'codela-commerce-toolkit' ) . '</span><strong>' . esc_html( (string) $summary['subject'] ) . '</strong></div>'
+                . '</div><div class="nt-mail-body">' . nl2br( esc_html( implode( "\n", (array) $summary['lines'] ) ) ) . '</div></div>';
+        }
+        $features[] = [ 'slug' => 'email', 'markup' => $markup ];
+
+        $head = '<style>
+.nt-thread{padding:12px;border-radius:12px}
+.nt-thread--whatsapp{background:#efeae2}
+.nt-thread--sms{background:#fff;border:1px solid #efeff2}
+.nt-sender{margin:0 0 8px;text-align:center;color:#6e6e73;font-size:11.5px;font-weight:600}
+.nt-msg+.nt-msg{margin-top:10px}
+.nt-meta{margin:0 0 4px;color:#6e6e73;font-size:11px;font-weight:600}
+.nt-thread--whatsapp .nt-meta{color:#54656f}
+.nt-bubble{position:relative;display:inline-block;max-width:88%;padding:7px 10px 18px;border-radius:10px;font-size:13.5px;line-height:1.45;word-wrap:break-word}
+.nt-bubble--whatsapp{background:#fff;border-top-left-radius:2px;box-shadow:0 1px .5px rgba(11,20,26,.13);color:#111b21}
+.nt-bubble--sms{background:#e9e9eb;border-radius:18px;padding:8px 12px 18px;color:#000}
+.nt-time{position:absolute;right:9px;bottom:3px;color:#667781;font-size:10.5px}
+.nt-mail{border:1px solid #e3e3e8;border-radius:10px;background:#fff;overflow:hidden}
+.nt-mail-head{padding:10px 12px;border-bottom:1px solid #efeff2;font-size:12.5px}
+.nt-mail-head>div+div{margin-top:3px}
+.nt-mail-head span{display:inline-block;min-width:44px;color:#86868b}
+.nt-mail-body{padding:12px;font-size:12.5px;line-height:1.6;color:#1d1d1f}
+</style>';
+
+        return codela_module_preview_document( $features, [], $head );
     }
 }

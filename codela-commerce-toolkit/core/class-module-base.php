@@ -154,6 +154,11 @@ abstract class ModuleBase implements ModuleInterface {
      * @param  object $order    \WC_Order instance.
      * @return string           Rendered message.
      */
+    /** Public entry for previews: the exact text a notification would send. */
+    public function render_template_preview( $template, $order ) {
+        return $this->parse_template( (string) $template, $order );
+    }
+
     protected function parse_template( $template, $order ) {
         static $site_name = null;
         if ( $site_name === null ) {

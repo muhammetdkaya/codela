@@ -309,7 +309,6 @@ msgstr "Yönetici ticketı kapattı"
 #: modules/helpdesk/views/settings.php:40
 msgid "Admin is notified when a customer creates a new support request."
 msgstr "Bir müşteri yeni destek talebi oluşturduğunda yöneticiye bildirim gönderilir."
-"Müşteri yeni destek talebi oluşturduğunda yöneticiye bildirim gönderilir."
 
 #: modules/fraud/views/settings.php:128
 msgid "Admin is notified when a risky order is detected."
@@ -412,7 +411,6 @@ msgstr "Müşterinin ödeme dekontunu form üzerinden yüklemesine izin ver."
 #: modules/checkout/gift-wrap/views/settings.php:103
 msgid "Allow your customers to add a personal gift note to their orders."
 msgstr "Müşterilerinizin siparişlerine kişisel bir hediye notu eklemesine izin verin."
-"Müşterilerinizin siparişlerine özel bir hediye notu eklemesine izin verin."
 
 #: modules/cart-recovery/views/manage.php:150
 msgid "Amount"
@@ -832,8 +830,6 @@ msgstr "WooCommerce e-postalarına kargo takip bloğu ekle"
 #: modules/shipping/cargo-tracking/views/settings.php
 msgid "Appends carrier and tracking number info to WooCommerce order emails."
 msgstr "WooCommerce sipariş e-postalarına kargo firması ve takip numarası bilgisini ekler."
-"WooCommerce sipariş e-postalarına kargo firması ve takip numarası bilgisini "
-"ekler."
 
 #: modules/shipping/cargo-tracking/views/settings.php
 msgid ""
@@ -1593,7 +1589,6 @@ msgstr "E-posta Adresi"
 #: modules/kvkk/class-module.php:107
 msgid "I want to receive campaigns, offers and shopping reminders by email."
 msgstr "Kampanya, teklif ve alışveriş hatırlatmalarını e-posta ile almak istiyorum."
-"E-posta ile kampanya, fırsat ve alışveriş hatırlatmaları almak istiyorum."
 
 #: modules/review-request/views/settings.php:188
 #: modules/shipping/cargo-tracking/views/settings.php:94
@@ -1732,8 +1727,6 @@ msgstr "Excel uyumlu UTF-8 formatında dışa aktarım."
 #: data/module-strings.php:41
 msgid "Export orders in e-Defter XML format for Turkish tax compliance."
 msgstr "Siparişleri Türk vergi mevzuatına uyum için e-Defter XML formatında dışa aktarın."
-"Siparişleri Türkiye vergi uyumluluğu için e-Defter XML formatında dışa "
-"aktarın."
 
 #: modules/notifications/views/manage.php:112
 msgid "External Module"
@@ -2372,7 +2365,6 @@ msgstr "Kaydet"
 #: modules/notifications/sms/views/settings.php:151
 msgid "Keep templates short to stay within SMS character limits."
 msgstr "SMS karakter sınırları içinde kalmak için şablonları kısa tutun."
-"SMS karakter sınırlarını aşmamak için şablonları kısa tutmaya özen gösterin."
 
 #: modules/finance/efatura/class-module.php:113
 msgid "Kurumsal"
@@ -2438,7 +2430,6 @@ msgstr "Twilio paneline giriş yapın ve API bilgilerinizi buraya yapıştırın
 #: modules/notifications/sms/views/settings.php:74
 msgid "Log in to the Twilio panel and paste your SMS API credentials here."
 msgstr "Twilio paneline giriş yapıp SMS API kimlik bilgilerinizi buraya yapıştırın."
-"Twilio paneline giriş yapın ve SMS için API bilgilerinizi buraya yapıştırın."
 
 #: core/settings-handler.php:147
 msgid "Log infrastructure not found"
@@ -2645,7 +2636,6 @@ msgstr "Geciken kargolar için müşterilere otomatik uyarı gönderin."
 #: includes/helpers.php:481
 msgid "Move this order to the preparing stage so the warehouse flow can begin."
 msgstr "Depo akışının başlaması için bu siparişi hazırlanıyor aşamasına taşıyın."
-"Depo akışının başlayabilmesi için bu siparişi hazırlanıyor aşamasına taşıyın."
 
 #: includes/helpers.php:483 includes/helpers.php:491
 msgid "Move to preparing"
@@ -3644,8 +3634,6 @@ msgstr "Siparişlerde sözleşme onayı alındıkça burada listelenecek."
 #: data/module-strings.php:38
 msgid "Recover abandoned carts with automated email and WhatsApp reminders."
 msgstr "Terk edilen sepetleri otomatik e-posta ve WhatsApp hatırlatmalarıyla geri kazanın."
-"Otomatik e-posta ve WhatsApp hatırlatmalarıyla terk edilen sepetleri "
-"kurtarın."
 
 #: includes/helpers.php:2057 modules/cart-recovery/views/manage.php:102
 #: modules/cart-recovery/views/manage.php:178
@@ -3716,7 +3704,6 @@ msgstr "Sipariş durumu değişikliklerini müşteri telefonuna SMS olarak ilet.
 #: modules/notifications/whatsapp/views/settings.php:113
 msgid "Relay order status changes to the customer's phone via WhatsApp."
 msgstr "Sipariş durumu değişikliklerini WhatsApp üzerinden müşterinin telefonuna iletin."
-"Sipariş durumu değişikliklerini müşteri telefonuna WhatsApp üzerinden ilet."
 
 #: modules/bank-transfer/payment-reminder/views/manage.php:132
 msgid "Reminder Process"
@@ -4099,8 +4086,6 @@ msgstr "Skor"
 #: data/module-strings.php:44
 msgid "Score orders for fraud risk based on configurable rules."
 msgstr "Siparişleri yapılandırılabilir kurallara göre dolandırıcılık riskine karşı puanlayın."
-"Siparişleri yapılandırılabilir kurallara göre dolandırıcılık riski için "
-"puanlayın."
 
 #: modules/shipping/cargo-tracking/class-module.php:362
 msgid "Search"
@@ -4141,7 +4126,6 @@ msgstr "Güvenlik doğrulaması başarısız."
 #: modules/bank-transfer/payment-reminder/class-module.php:128
 msgid "Security verification failed. Please refresh the page and try again."
 msgstr "Güvenlik doğrulaması başarısız oldu. Lütfen sayfayı yenileyip tekrar deneyin."
-"Güvenlik doğrulaması başarısız. Lütfen sayfayı yenileyip tekrar deneyin."
 
 #: modules/checkout/checkout-pro/class-module.php:429
 #: modules/finance/efatura/class-module.php:185
@@ -4979,7 +4963,6 @@ msgstr "Bu modül yalnızca site bölgesi \"Türkiye\" olduğunda çalışır."
 #: modules/checkout/address/views/settings.php:38
 msgid "This module only works when the site region is set to Turkey (TR)."
 msgstr "Bu modül yalnızca site bölgesi Türkiye (TR) olarak ayarlandığında çalışır."
-"Bu modül yalnızca site bölgesi Türkiye (TR) olarak ayarlandığında çalışır."
 
 #: admin/class-admin.php:240
 msgid ""
@@ -5320,7 +5303,6 @@ msgstr "Ayarları kaydettikten sonra test SMS göndererek bağlantıyı doğrula
 #: modules/notifications/whatsapp/views/settings.php:131
 msgid "Verify the connection by sending a test message after saving settings."
 msgstr "Ayarları kaydettikten sonra bir test mesajı göndererek bağlantıyı doğrulayın."
-"Ayarları kaydettikten sonra test mesajı göndererek bağlantıyı doğrulayın."
 
 #: modules/notifications/email/views/settings.php:99
 msgid "Verify your WordPress email infrastructure by sending a test email."
@@ -5585,7 +5567,6 @@ msgstr "Bu siparişe ait resmî e-fatura / fatura belgesini indirebilirsiniz."
 #: modules/notifications/whatsapp/views/settings.php:152
 msgid "You can test these templates freely while using Twilio Sandbox."
 msgstr "Twilio Sandbox kullanırken bu şablonları serbestçe test edebilirsiniz."
-"Twilio Sandbox kullanırken bu şablonları istediğiniz gibi test edebilirsiniz."
 
 #: modules/bank-transfer/payment-reminder/class-module.php:123
 msgid "You do not have permission for this action."
@@ -5627,7 +5608,6 @@ msgstr "Yanıtınız"
 #: modules/notifications/sms/views/settings.php:99
 msgid "Your Twilio Sandbox number or approved alphanumeric sender ID."
 msgstr "Twilio Sandbox numaranız veya onaylı alfanümerik gönderici kimliğiniz."
-"Twilio Sandbox numaranız veya onaylanmış kurumsal başlığınız (Alphanumeric)."
 
 #: modules/notifications/whatsapp/views/settings.php:100
 msgid "Your Twilio Sandbox or verified business number."
@@ -5972,7 +5952,6 @@ msgstr "*Stokta Yok!*\\n{product_name} artık stokta yok.\\nSKU: {product_sku}"
 #: modules/finance/quote-pdf/class-module.php:179
 msgid "✅ Talebiniz alındı. Fiyatlandırma sonrası buradan takip edebilirsiniz."
 msgstr "✅ Talebiniz alındı. Fiyatlandırma sonrası buradan takip edebilirsiniz."
-"✅ Talebiniz alındı. Fiyatlandırma sonrası buradan takip edebilirsiniz."
 
 #: core/preset-handler.php:378
 #, python-format
@@ -6097,8 +6076,6 @@ msgstr "Kargo takibi, gönderim bildirimleri ve teslimat gecikme izleme."
 #: modules/shipping/stock-alert/module.php
 msgid "Notify customers when out-of-stock products become available."
 msgstr "Stokta olmayan ürünler tekrar geldiğinde müşterileri bilgilendirin."
-"Stokta olmayan ürünler tekrar satışa çıktığında müşterilere bildirim "
-"gönderin."
 
 #: modules/shipping/delay-monitor/module.php
 msgid "Cargo Delay Monitor"
@@ -6107,7 +6084,6 @@ msgstr "Kargo Gecikmesi"
 #: modules/shipping/delay-monitor/module.php
 msgid "Monitors and alerts for delivery delays after shipping."
 msgstr "Kargoya verildikten sonra teslimat gecikmelerini izler ve uyarır."
-"Kargoya verildikten sonra teslimat gecikmelerini izler ve uyarı gönderir."
 
 #: modules/notifications/module.php
 msgid "Notification Center"
@@ -6136,7 +6112,6 @@ msgstr "WhatsApp Bildirimleri"
 #: modules/notifications/whatsapp/module.php
 msgid "Send order notifications and alerts via WhatsApp Business API."
 msgstr "Sipariş bildirimlerini ve uyarılarını WhatsApp Business API ile gönderin."
-"WhatsApp Business API üzerinden sipariş bildirimleri ve uyarılar gönderin."
 
 #: modules/notifications/sms/module.php
 msgid "Send order notifications via SMS."
@@ -6153,8 +6128,6 @@ msgstr "EFT/havale bildirim formu ve otomatik ödeme hatırlatmaları."
 #: modules/bank-transfer/payment-reminder/module.php
 msgid "Automatically remind customers with pending bank transfer orders."
 msgstr "Bekleyen havale/EFT siparişi olan müşterilere otomatik hatırlatma gönderin."
-"Bekleyen banka havalesi siparişleri olan müşterileri otomatik olarak "
-"hatırlatın."
 
 #: modules/bank-transfer/eft-notify/module.php
 msgid "Bank Transfer Notification Form"
@@ -6170,7 +6143,6 @@ msgstr ""
 #: modules/cart-recovery/module.php
 msgid "Capture abandoned carts and send automated recovery emails."
 msgstr "Terk edilen sepetleri yakalayıp otomatik geri kazanım e-postaları gönderin."
-"Terk edilen sepetleri yakalayın ve otomatik kurtarma e-postaları gönderin."
 
 #: modules/kvkk/module.php
 msgid "Privacy Consent"
@@ -6358,7 +6330,6 @@ msgstr "Siparişinizi Takip Edin"
 
 msgid "Enter your order number and email address to track your shipment."
 msgstr "Gönderinizi takip etmek için sipariş numaranızı ve e-posta adresinizi girin."
-"Gönderinizi takip etmek için sipariş numaranızı ve e-posta adresinizi girin."
 
 msgid "Order Number"
 msgstr "Sipariş Numarası"
@@ -7376,7 +7347,6 @@ msgstr "Gecikme izleyicisi geciken bir gönderi tespit ettiğinde çalışır."
 
 msgid "Runs when the fraud check marks an order as risky."
 msgstr "Dolandırıcılık kontrolü bir siparişi riskli olarak işaretlediğinde çalışır."
-"Dolandırıcılık kontrolü bir siparişi riskli olarak işaretlediğinde çalışır."
 
 #: modules/bank-transfer/eft-notify/views/settings.php
 msgid "SMS"
@@ -8010,7 +7980,6 @@ msgstr "Yalnızca öneri"
 #: admin/views/partials/settings-genel.php
 msgid "Decide how far Codela Brain is allowed to go without asking you first."
 msgstr "Codela Brain'in size sormadan ne kadar ileri gidebileceğine karar verin."
-"Codela Brain'in önce size sormadan ne kadar ilerleyebileceğini belirleyin."
 
 #: admin/views/partials/settings-genel.php
 msgid "Global permission"
@@ -8160,7 +8129,6 @@ msgstr "Modül açıkken kurtarma cron görevi her 15 dakikada bir çalışmalı
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Cart Recovery has tracked carts but no recent recovery send evidence."
 msgstr "Sepet Kurtarma sepetleri izliyor ancak yakın zamanda kurtarma gönderimi kanıtı yok."
-"Sepet Kurtarma sepetleri izliyor ancak yakın zamanda gönderim kanıtı yok."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Cart Recovery has an active scheduler and recent runtime evidence."
@@ -8202,7 +8170,6 @@ msgstr ""
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Payment Reminder is enabled but no reminder delivery channel is active."
 msgstr "Ödeme Hatırlatıcı etkin ancak aktif bir hatırlatma gönderim kanalı yok."
-"Ödeme Hatırlatma açık ancak hiçbir hatırlatma teslimat kanalı aktif değil."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Payment Reminder is enabled but its hourly scheduler is not registered."
@@ -8211,8 +8178,6 @@ msgstr "Ödeme Hatırlatma açık ancak saatlik zamanlayıcısı kayıtlı deği
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Payment Reminder has unpaid orders but no recent send evidence."
 msgstr "Ödeme Hatırlatıcı'da ödenmemiş siparişler var ancak yakın zamanda gönderim kanıtı yok."
-"Ödeme Hatırlatma için ödenmemiş siparişler var ancak yakın gönderim kanıtı "
-"yok."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Payment Reminder has an active scheduler and recent send evidence."
@@ -8260,7 +8225,6 @@ msgstr ""
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Cargo Tracking has carrier profiles and recent tracking activity."
 msgstr "Kargo Takibi'nde kargo firması profilleri ve yakın zamanda takip etkinliği var."
-"Kargo Takibi kargo firması profillerine ve yakın takip aktivitesine sahip."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid ""
@@ -8308,7 +8272,6 @@ msgstr ""
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Cargo Delay Monitor has an active scheduler and recent scan evidence."
 msgstr "Kargo Gecikme İzleyici'nin aktif bir zamanlayıcısı ve yakın zamanda tarama kanıtı var."
-"Kargo Gecikme İzleyici aktif zamanlayıcıya ve yakın tarama kanıtına sahip."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid ""
@@ -8599,7 +8562,6 @@ msgstr "Yorum İsteği açık ancak günlük zamanlayıcısı kayıtlı değil."
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Review Request has completed orders but no recent send evidence."
 msgstr "Değerlendirme Talebi'nde tamamlanmış siparişler var ancak yakın zamanda gönderim kanıtı yok."
-"Yorum İsteği için tamamlanmış siparişler var ancak yakın gönderim kanıtı yok."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Review Request has an active scheduler and recent send evidence."
@@ -8664,7 +8626,6 @@ msgstr "Canlı Ziyaretçi kurulu ancak modül ayarlarında şu anda kapalı."
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Live Visitor is enabled but WordPress REST routing is not available."
 msgstr "Canlı Ziyaretçi etkin ancak WordPress REST yönlendirmesi kullanılamıyor."
-"Canlı Ziyaretçi açık ancak WordPress REST yönlendirmesi kullanılamıyor."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Live Visitor has recent visitor ping evidence."
@@ -8703,24 +8664,18 @@ msgstr ""
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Marketplace Sync is enabled but no CSV source URL is configured."
 msgstr "Pazaryeri Senkronizasyonu etkin ancak yapılandırılmış bir CSV kaynak URL'si yok."
-"Pazaryeri Senkronizasyonu açık ancak CSV kaynak URL’si yapılandırılmamış."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Marketplace Sync is enabled but its hourly scheduler is not registered."
 msgstr "Pazaryeri Senkronizasyonu etkin ancak saatlik zamanlayıcısı kayıtlı değil."
-"Pazaryeri Senkronizasyonu açık ancak saatlik zamanlayıcısı kayıtlı değil."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Marketplace Sync has an active scheduler and recent sync evidence."
 msgstr "Pazaryeri Senkronizasyonu'nun aktif bir zamanlayıcısı ve yakın zamanda senkronizasyon kanıtı var."
-"Pazaryeri Senkronizasyonu aktif zamanlayıcıya ve yakın senkronizasyon "
-"kanıtına sahip."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Marketplace Sync is configured, but no recent sync evidence exists yet."
 msgstr "Pazaryeri Senkronizasyonu yapılandırılmış ancak henüz yakın zamanda senkronizasyon kanıtı yok."
-"Pazaryeri Senkronizasyonu yapılandırılmış, ancak henüz yakın senkronizasyon "
-"kanıtı yok."
 
 #: modules/system/codela-brain/class-health-engine.php
 #, php-format
@@ -9113,8 +9068,6 @@ msgstr "Brain çalışma anında bir karar olayı kaydetti."
 #: modules/system/codela-brain/class-autopilot-engine.php
 msgid "Brain saw the module recover and cleared the previous safe fix state."
 msgstr "Brain modülün düzeldiğini gördü ve önceki güvenli düzeltme durumunu temizledi."
-"Brain modülün düzeldiğini gördü ve önceki güvenli düzeltme durumunu "
-"temizledi."
 
 #: modules/system/codela-brain/class-autopilot-engine.php
 msgid "Brain does not have a safe fix playbook for this module yet."
@@ -9417,8 +9370,6 @@ msgstr "Ödeme Hatırlat"
 
 msgid "Runs when an unpaid order reaches the configured payment reminder time."
 msgstr "Ödenmemiş bir sipariş yapılandırılan ödeme hatırlatma zamanına ulaştığında çalışır."
-"Ödenmemiş bir sipariş ayarlanan ödeme hatırlatma zamanına ulaştığında "
-"çalışır."
 
 msgid "Quote request was created"
 msgstr "Teklif Oluştu"
@@ -9781,8 +9732,6 @@ msgstr[0] "%d ödenmemiş siparişin ödeme hatırlatma zamanı gelmiş."
 #: modules/system/codela-brain/class-health-engine.php
 msgid "Payment Reminder has due unpaid orders but no recent send evidence."
 msgstr "Ödeme Hatırlatıcı'da vadesi gelmiş ödenmemiş siparişler var ancak yakın zamanda gönderim kanıtı yok."
-"Ödeme Hatırlatma için zamanı gelmiş ödenmemiş sipariş var, ancak yakın "
-"zamanda gönderim kaydı yok."
 
 #: modules/system/codela-brain/class-health-engine.php
 msgid ""
@@ -9869,7 +9818,6 @@ msgstr "Bugünün öncelikli sinyallerini kontrol edin."
 #: modules/system/codela-brain/views/panel.php
 msgid "Review the task list below for the next operational action."
 msgstr "Bir sonraki operasyonel işlem için aşağıdaki görev listesini inceleyin."
-"Sonraki operasyonel aksiyon için aşağıdaki görev listesini kontrol edin."
 
 #: modules/bank-transfer/payment-reminder/class-module.php
 msgid "Payment reminder could not be delivered through any enabled channel."
@@ -9910,7 +9858,6 @@ msgstr "Sıfırlama modu"
 #: modules/bank-transfer/payment-reminder/bridge.php
 msgid "This action fully resets reminder progress for the linked order."
 msgstr "Bu işlem, bağlı siparişin hatırlatma ilerlemesini tamamen sıfırlar."
-"Bu aksiyon bağlı sipariş için hatırlatma ilerlemesini tamamen sıfırlar."
 
 #: modules/bank-transfer/payment-reminder/views/manage.php
 msgid "Last sent: %s"
@@ -10109,7 +10056,6 @@ msgstr "Talepler müşteri aksiyonu bekliyor"
 #: modules/system/codela-brain/providers/class-helpdesk-advisory-provider.php:426
 msgid "Answered or approved requests are waiting for the customer's next step."
 msgstr "Yanıtlanan veya onaylanan talepler müşterinin bir sonraki adımını bekliyor."
-"Yanıtlanmış veya onaylanmış talepler müşterinin sonraki adımını bekliyor."
 
 #: modules/system/codela-brain/providers/class-helpdesk-advisory-provider.php:427
 msgid ""
@@ -10304,8 +10250,6 @@ msgstr "CSV dosyası çok büyük. Maksimum boyut %d MB."
 
 msgid "A CSV sync is already running. Please try again in a few minutes."
 msgstr "Zaten çalışan bir CSV senkronizasyonu var. Lütfen birkaç dakika sonra tekrar deneyin."
-"Bir CSV senkronizasyonu zaten çalışıyor. Lütfen birkaç dakika sonra tekrar "
-"deneyin."
 
 msgid "WooCommerce is inactive."
 msgstr "WooCommerce etkin değil."
@@ -10347,8 +10291,6 @@ msgstr "CSV stok senkronizasyonu aksiyonu geçerli bir hedef durum gerektirir."
 
 msgid "CSV stock sync state changed to %s by canvas automation."
 msgstr "CSV stok senkronizasyonu durumu, canvas otomasyonu tarafından %s olarak değiştirildi."
-"CSV stok senkronizasyonu durumu canvas otomasyonu tarafından %s olarak "
-"değiştirildi."
 
 msgid "CSV stock sync state action requires a target state."
 msgstr "CSV stok senkronizasyonu durum aksiyonu hedef durum gerektirir."
@@ -10358,13 +10300,9 @@ msgstr "CSV stok senkronizasyonu akışı %s olarak değiştirildi."
 
 msgid "CSV stock sync run action requires a saved CSV URL in module settings."
 msgstr "CSV stok senkronizasyonu çalıştırma işlemi, modül ayarlarında kayıtlı bir CSV URL'si gerektirir."
-"CSV stok senkronizasyonu çalıştırma aksiyonu modül ayarlarında kayıtlı bir "
-"CSV URL'si gerektirir."
 
 msgid "CSV stock sync run action returned an invalid processing result."
 msgstr "CSV stok senkronizasyonu çalıştırma işlemi geçersiz bir işleme sonucu döndürdü."
-"CSV stok senkronizasyonu çalıştırma aksiyonu geçersiz bir işleme sonucu "
-"döndürdü."
 
 msgid "Manual CSV stock sync completed"
 msgstr "Manuel CSV stok senkronizasyonu tamamlandı"
@@ -10391,16 +10329,12 @@ msgstr "CSV Stok Senkronizasyonu Durumunu Ayarla"
 
 msgid "Pause or reactivate the CSV stock sync flow from the automation canvas."
 msgstr "CSV stok senkronizasyonu akışını otomasyon canvas'ından duraklatın veya yeniden etkinleştirin."
-"Otomasyon canvas üzerinden CSV stok senkronizasyonu akışını duraklatın veya "
-"yeniden etkinleştirin."
 
 msgid "Choose a CSV stock sync state"
 msgstr "CSV stok senkronizasyonu durumu seçin"
 
 msgid "Choose whether the CSV stock sync cron flow should run or stay paused."
 msgstr "CSV stok senkronizasyonu cron akışının çalışmasını mı yoksa duraklatılmış mı kalacağını seçin."
-"CSV stok senkronizasyonu cron akışının çalışacağını veya duraklatılacağını "
-"seçin."
 
 msgid "Run CSV Stock Sync Now"
 msgstr "CSV Stok Senkronizasyonunu Şimdi Çalıştır"
@@ -10414,8 +10348,6 @@ msgstr ""
 
 msgid "Upload a CSV file to instantly update product stock and regular prices."
 msgstr "Ürün stoğunu ve normal fiyatları anında güncellemek için bir CSV dosyası yükleyin."
-"Ürün stoklarını ve normal fiyatlarını anında güncellemek için bir CSV "
-"dosyası yükleyin."
 
 msgid "CSV Feed URL"
 msgstr "CSV Akış URL'si"
@@ -10469,8 +10401,6 @@ msgstr "Kurtarılan ürünlerin hiçbiri şu anda mevcut değil."
 
 msgid "Cart prices may have changed since this recovery link was created."
 msgstr "Bu kurtarma bağlantısı oluşturulduğundan beri sepet fiyatları değişmiş olabilir."
-"Bu kurtarma bağlantısı oluşturulduktan sonra sepet fiyatları değişmiş "
-"olabilir."
 
 msgid "Restore your cart"
 msgstr "Sepetinizi geri yükleyin"
@@ -10480,7 +10410,6 @@ msgstr "Email adresi bu kurtarma bağlantısıyla eşleşmiyor."
 
 msgid "To protect your cart, enter the email address used at checkout."
 msgstr "Sepetinizi korumak için ödeme sırasında kullanılan e-posta adresini girin."
-"Sepetinizi korumak için ödeme sırasında kullanılan email adresini girin."
 
 msgid "Email address"
 msgstr "Email adresi"
@@ -10663,14 +10592,10 @@ msgstr "Fatura PDF Linki"
 #: codex-added
 msgid "Attach and deliver externally generated invoice PDF links for orders."
 msgstr "Siparişler için harici oluşturulan fatura PDF bağlantılarını ekleyip iletin."
-"Harici oluşturulan fatura PDF linklerini siparişlere ekleyin ve müşterilere "
-"ulaştırın."
 
 #: codex-added
 msgid "Controls whether invoice PDF links are exposed by this module."
 msgstr "Fatura PDF bağlantılarının bu modül tarafından gösterilip gösterilmeyeceğini denetler."
-"Fatura PDF linklerinin bu modül tarafından gösterilip gösterilmeyeceğini "
-"kontrol eder."
 
 #: codex-added
 msgid "Allowed PDF Hosts"
@@ -10679,8 +10604,6 @@ msgstr "İzinli PDF Alan Adları"
 #: codex-added
 msgid "Optional host allow-list for externally generated invoice PDF URLs."
 msgstr "Harici oluşturulan fatura PDF URL'leri için isteğe bağlı sunucu (host) izin listesi."
-"Harici oluşturulan fatura PDF URL'leri için isteğe bağlı alan adı izin "
-"listesi."
 
 #: codex-added
 msgid ""
@@ -10768,7 +10691,6 @@ msgstr "Başka bir ödeme bildirimi göndermeden önce lütfen bekleyin."
 #: codex-added
 msgid "Too many payment notification attempts. Please try again later."
 msgstr "Çok fazla ödeme bildirimi denemesi. Lütfen daha sonra tekrar deneyin."
-"Çok fazla ödeme bildirimi denemesi yapıldı. Lütfen daha sonra tekrar deneyin."
 
 #: codex-added
 msgid "The receipt file could not be uploaded."
@@ -11108,8 +11030,6 @@ msgstr ""
 #: admin/views/brain.php:196
 msgid "Enable the recommended starter set or open Modules to choose manually."
 msgstr "Önerilen başlangıç setini etkinleştirin veya elle seçmek için Modüller'i açın."
-"Önerilen başlangıç setini etkinleştirin veya manuel seçim için Modüller "
-"ekranını açın."
 
 #: admin/views/brain.php:197 admin/views/brain.php:200
 msgid "Onboarding"
@@ -11317,8 +11237,6 @@ msgstr "Şablon Yönetimi"
 #: admin/views/partials/settings-genel.php:163
 msgid "Fill empty fields, load region defaults or clear all templates."
 msgstr "Boş alanları doldurun, bölge varsayılanlarını yükleyin veya tüm şablonları temizleyin."
-"Boş alanları doldurun, bölge varsayılanlarını yükleyin veya tüm şablonları "
-"temizleyin."
 
 #: admin/views/partials/settings-genel.php:169
 msgid "Not loaded"
@@ -11363,7 +11281,6 @@ msgstr ""
 #: admin/views/partials/settings-genel.php:283
 msgid "Clears all template fields. Templates will be empty until filled again."
 msgstr "Tüm şablon alanlarını temizler. Şablonlar tekrar doldurulana kadar boş kalır."
-"Tüm şablon alanlarını temizler. Tekrar doldurana kadar şablonlar boş kalır."
 
 #: data/module-strings.php:34 includes/module-i18n.php:134
 #: modules/notifications/order-notifications/module.php:5
@@ -11621,8 +11538,6 @@ msgstr "Kara Listedeki Telefonlar"
 #: modules/fraud/views/settings.php:171
 msgid "One phone number per line; formatting characters are ignored."
 msgstr "Her satıra bir telefon numarası; biçimlendirme karakterleri yok sayılır."
-"Satır başına bir telefon numarası girin; biçimlendirme karakterleri yok "
-"sayılır."
 
 #: modules/fraud/class-module.php:396
 msgid "Order matched the admin blacklist"
@@ -11862,7 +11777,6 @@ msgstr[0] "%d modül devre dışı"
 #: includes/admin-ui.php:222
 msgid "One or more modules failed to load. Check the modules page."
 msgstr "Bir veya daha fazla modül yüklenemedi. Modüller sayfasını kontrol edin."
-"Bir veya daha fazla modül yüklenemedi. Modüller sayfasını kontrol edin."
 
 #: includes/admin-ui.php:346
 #, php-format
@@ -12021,8 +11935,6 @@ msgstr "Fatura PDF"
 #: includes/module-i18n.php:80
 msgid "Store and share externally generated invoice PDF links for orders."
 msgstr "Siparişler için harici oluşturulan fatura PDF bağlantılarını saklayın ve paylaşın."
-"Siparişler için harici oluşturulan fatura PDF bağlantılarını saklayın ve "
-"paylaşın."
 
 #: includes/module-i18n.php:89
 msgid "Documents & Reports"
@@ -12031,7 +11943,6 @@ msgstr "Belgeler ve Raporlar"
 #: includes/module-i18n.php:90
 msgid "Invoice PDF links, accounting CSV export and quote/PDF management."
 msgstr "Fatura PDF bağlantıları, muhasebe CSV dışa aktarımı ve teklif/PDF yönetimi."
-"Fatura PDF bağlantıları, muhasebe CSV dışa aktarımı ve teklif/PDF yönetimi."
 
 #: modules/webhooks/views/manage.php:527
 msgid "Total Logs"
@@ -12081,8 +11992,6 @@ msgstr "Ödeme hatırlatmaları"
 #: includes/consent-center.php:141
 msgid "Optional reminders about pending manual or bank-transfer payments."
 msgstr "Bekleyen manuel veya havale/EFT ödemeleri hakkında isteğe bağlı hatırlatmalar."
-"Bekleyen manuel veya banka havalesi ödemeleri için isteğe bağlı "
-"hatırlatmalar."
 
 #: includes/consent-center.php:148
 msgid "Stock alerts"
@@ -12111,7 +12020,6 @@ msgstr "Canlı ziyaretçi ölçümü"
 #: includes/consent-center.php:163
 msgid "Measurement used for live visitor indicators and social proof counters."
 msgstr "Canlı ziyaretçi göstergeleri ve sosyal kanıt sayaçları için kullanılan ölçüm."
-"Canlı ziyaretçi göstergeleri ve sosyal kanıt sayaçları için kullanılan ölçüm."
 
 #: includes/consent-center.php:169
 msgid "Social proof features"
@@ -12140,8 +12048,6 @@ msgstr "Dinamik teklifler"
 #: includes/consent-center.php:184
 msgid "Personalized offers, coupons or campaigns based on customer behavior."
 msgstr "Müşteri davranışına dayalı kişiselleştirilmiş teklifler, kuponlar veya kampanyalar."
-"Müşteri davranışına göre kişiselleştirilmiş teklifler, kuponlar veya "
-"kampanyalar."
 
 #: includes/consent-center.php:190
 msgid "AI-assisted personalization"
@@ -12150,8 +12056,6 @@ msgstr "Yapay zeka destekli kişiselleştirme"
 #: includes/consent-center.php:191
 msgid "AI-assisted segmentation or personalization using customer behavior."
 msgstr "Müşteri davranışını kullanarak yapay zekâ destekli segmentasyon veya kişiselleştirme."
-"Müşteri davranışını kullanan yapay zeka destekli segmentasyon veya "
-"kişiselleştirme."
 
 #: includes/consent-center.php:197
 msgid "Third-party marketing sharing"
@@ -12369,14 +12273,10 @@ msgstr "En fazla 3 görsel"
 #: admin/views/partials/settings-genel.php
 msgid "Control safe technical fixes and which Brain alerts reach your inbox."
 msgstr "Güvenli teknik düzeltmeleri ve hangi Brain uyarılarının gelen kutunuza ulaşacağını denetleyin."
-"Güvenli teknik düzeltmeleri ve hangi Brain uyarılarının gelen kutunuza "
-"ulaşacağını yönetin."
 
 #: admin/views/partials/settings-genel.php
 msgid "Decide how much Codela Brain helps and which alerts it emails you."
 msgstr "Codela Brain'in ne kadar yardım edeceğine ve hangi uyarıları size e-postayla göndereceğine karar verin."
-"Codela Brain'in ne kadar yardım edeceğine ve size hangi uyarıları e-postayla "
-"göndereceğine karar verin."
 
 #: admin/views/partials/settings-genel.php
 msgid "Safe technical fixes"
@@ -22280,3 +22180,15 @@ msgstr "Mevcut ayarlarla gösterilecek bir şey yok."
 
 msgid "Each feature as your customers see it, drawn by the module with your current settings."
 msgstr "Her özellik, müşterilerinizin göreceği şekilde; modül tarafından mevcut ayarlarınızla çiziliyor."
+
+msgid "Jane"
+msgstr "Ayşe"
+
+msgid "Doe"
+msgstr "Yılmaz"
+
+msgid "Cash on delivery"
+msgstr "Kapıda ödeme"
+
+msgid "To"
+msgstr "Alıcı"
