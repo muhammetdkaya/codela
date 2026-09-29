@@ -148,7 +148,7 @@ if ( ! function_exists( 'codela_module_preview_document' ) ) {
      * @param string $extra_body Extra scripts before </body>.
      */
     function codela_module_preview_document( array $features, array $stylesheets, string $extra_head = '', string $extra_body = '', string $body_class = '' ): string {
-        $requested_feature = sanitize_key( wp_unslash( $_GET['feature'] ?? '' ) );
+        $requested_feature = sanitize_key( wp_unslash( $_GET['feature'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only feature selection in a sandboxed preview.
         if ( $requested_feature ) {
             $features = array_values( array_filter( $features, static fn( $feature ) => $feature['slug'] === $requested_feature ) );
         }
@@ -181,7 +181,7 @@ if ( ! function_exists( 'codela_module_preview_document' ) ) {
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'">
 <?php foreach ( $stylesheets as $href ) : ?>
-<link rel="stylesheet" href="<?php echo esc_url( $href ); ?>">
+<link rel="stylesheet" href="<?php echo esc_url( $href ); // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet -- Standalone sandboxed iframe document. ?>">
 <?php endforeach; ?>
 <style>
 *{box-sizing:border-box}
@@ -286,7 +286,7 @@ if ( ! function_exists( 'codela_module_preview_growth' ) ) {
         $body = '';
         if ( $urgency && method_exists( $urgency, 'script_config' ) && file_exists( $dir . 'urgency-badge/assets/frontend.js' ) ) {
             $body .= '<script>window.CodelaUrgencyBadge=' . wp_json_encode( $urgency->script_config() ) . ';</script>';
-            $body .= '<script src="' . esc_url( $base . 'urgency-badge/assets/frontend.js?ver=' . filemtime( $dir . 'urgency-badge/assets/frontend.js' ) ) . '"></script>';
+            $body .= '<script src="' . esc_url( $base . 'urgency-badge/assets/frontend.js?ver=' . filemtime( $dir . 'urgency-badge/assets/frontend.js' ) ) . '"></script>'; // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Standalone sandboxed iframe document.
         }
 
         return codela_module_preview_document( $features, $css, $head, $body, 'cdl-ct cdl-ct--calm' );
