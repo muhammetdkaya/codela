@@ -56,6 +56,11 @@ $expected = [
 ];
 // Every sub-module card must be present and non-empty for every module.
 $registry_all = \Codela\Core\ModuleRegistry::instance()->all();
+foreach ( $registry_all as $registered_slug => $registered ) {
+    if ( empty( $registered['parent'] ) && empty( $registered['settings_only'] ) ) {
+        preview_check( isset( $expected[ $registered_slug ] ), 'Top-level preview coverage missing: ' . $registered_slug );
+    }
+}
 @mkdir( '/tmp/codela-preview-output' );
 foreach ( $expected as $slug => $marker ) {
     $providers = codela_module_preview_providers();
@@ -82,7 +87,9 @@ foreach ( $expected as $slug => $marker ) {
         preview_check( (bool) preg_match( '~<section class="ft[^"]*" data-slug="' . preg_quote( $kid, '~' ) . '">(.*?)</section>~s', $html, $card ), 'Card missing: ' . $slug . '/' . $kid );
         preview_check( ! str_contains( $card[1], 'class="ft-empty"' ), 'Card empty: ' . $slug . '/' . $kid );
     }
-    echo "PASS provider $slug\n";
+    $switches = substr_count( $html, 'class="ft-switch"' );
+    preview_check( count( $kids ) === $switches, 'Only child modules may have preview switches: ' . $slug );
+    echo "PASS provider $slug, " . count( $kids ?: [ $slug ] ) . " feature cards\n";
 }
 // Session-bound checkout and pure preview must have identical feature output.
 $_POST['codela_gift_wrap'] = '1';
@@ -106,3 +113,4 @@ remove_filter( 'query', $guard );
 remove_filter( 'pre_http_request', $no_http );
 remove_filter( 'pre_wp_mail', $no_mail );
 echo "PASS no persistence, network, email, activation; live guards retained\n";
+

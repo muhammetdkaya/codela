@@ -704,6 +704,7 @@
       codelaModuleAfterSave = null;
       if(afterSave) afterSave();
     }
+    $(document).trigger('codela:module-saving', [pending]);
   }
 
   // Capture before SPA handlers (which run below the document) and before
@@ -2676,3 +2677,4 @@ jQuery(function($){
   })();
 
 });
+

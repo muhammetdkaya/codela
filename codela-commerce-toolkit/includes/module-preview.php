@@ -131,8 +131,8 @@ if ( ! function_exists( 'codela_module_preview_sample_product' ) ) {
 if ( ! function_exists( 'codela_module_preview_document' ) ) {
     /**
      * Feature-card preview document: one card per sub-module with its name,
-     * a one-line purpose, an On/Off chip and the widget itself — no mock
-     * product page. Enabled features come first; switched-off ones are dimmed.
+     * a one-line purpose, a child-module switch and the widget itself.
+     * Single modules show only their output; feature order stays stable.
      *
      * @param array  $features [ [ 'slug', 'markup' ] ]
      * @param string[] $stylesheets Absolute URLs.
@@ -146,15 +146,19 @@ if ( ! function_exists( 'codela_module_preview_document' ) ) {
             $meta   = function_exists( 'codela_get_module_display_meta' ) ? codela_get_module_display_meta( $slug ) : [];
             $title  = function_exists( 'codela_clean_module_title' ) ? codela_clean_module_title( (string) ( $meta['title'] ?? $slug ) ) : (string) ( $meta['title'] ?? $slug );
             $active = function_exists( 'codela_is_module_active' ) && codela_is_module_active( $slug );
+            $config = \Codela\Core\ModuleRegistry::instance()->get( $slug ) ?? [];
             $cards[] = [
                 'slug'     => $slug,
                 'title'    => $title,
                 'subtitle' => (string) ( $meta['subtitle'] ?? '' ),
                 'active'   => $active,
+                'child'    => ! empty( $config['parent'] ) && empty( $config['settings_only'] ),
+                'page'     => ! empty( $config['page'] ),
                 'markup'   => (string) $f['markup'],
             ];
         }
-        usort( $cards, static fn( $x, $y ) => (int) $y['active'] - (int) $x['active'] );
+        // Keep feature positions stable as switches change.
+        $single = 1 === count( $cards ) && ! $cards[0]['child'];
 
         ob_start();
         ?><!doctype html>
@@ -183,7 +187,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .ft-switch:focus-visible{outline:2px solid #3858e9;outline-offset:2px}
 .ft-switch[disabled]{cursor:default;opacity:.45}
 .ft-switch.is-busy{opacity:.6;cursor:progress}
-.ft.is-off .ft-stage-inner{opacity:.5;filter:grayscale(.4);transition:opacity .2s}
+/* Disabled features still show their full output so the preview is readable. */
+.ft-list--single .ft-head{display:none}
+.ft-list--single .ft-stage{border-top:0}
+.ft-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.ft-config{padding:0;border:0;background:none;color:#3858e9;font:inherit;font-size:11px;cursor:pointer}
+.ft-config[hidden]{display:none}
+@media(max-width:420px){.ft-head{flex-wrap:wrap}.ft-actions{margin-left:auto}}
 .ft-stage{padding:16px 16px 4px;border-top:1px solid #efeff2;background:#fbfbfd}
 .ft-stage-inner{max-width:520px}
 
@@ -193,7 +203,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 <?php echo $extra_head; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from whitelisted values by the caller. ?>
 </head>
 <body class="<?php echo esc_attr( $body_class ); ?>">
-<div class="ft-list">
+<div class="ft-list<?php echo $single ? ' ft-list--single' : ''; ?>">
 <?php foreach ( $cards as $c ) : ?>
     <section class="ft<?php echo $c['active'] ? '' : ' is-off'; ?>" data-slug="<?php echo esc_attr( $c['slug'] ); ?>">
         <div class="ft-head">
@@ -201,7 +211,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
                 <h3 class="ft-title"><?php echo esc_html( $c['title'] ); ?></h3>
                 <?php if ( '' !== $c['subtitle'] ) : ?><p class="ft-sub"><?php echo esc_html( $c['subtitle'] ); ?></p><?php endif; ?>
             </div>
-            <button type="button" class="ft-switch" role="switch" data-slug="<?php echo esc_attr( $c['slug'] ); ?>" aria-checked="<?php echo $c['active'] ? 'true' : 'false'; ?>" aria-label="<?php echo esc_attr( $c['title'] ); ?>"><span></span></button>
+            <?php if ( $c['child'] ) : ?>
+            <div class="ft-actions">
+                <?php if ( $c['page'] ) : ?><button type="button" class="ft-config" data-slug="<?php echo esc_attr( $c['slug'] ); ?>" hidden><?php esc_html_e( 'Configure', 'codela-commerce-toolkit' ); ?></button><?php endif; ?>
+                <button type="button" class="ft-switch" role="switch" data-slug="<?php echo esc_attr( $c['slug'] ); ?>" aria-checked="<?php echo $c['active'] ? 'true' : 'false'; ?>" aria-label="<?php echo esc_attr( $c['title'] ); ?>" disabled><span></span></button>
+            </div>
+            <?php endif; ?>
         </div>
         <div class="ft-stage"><div class="ft-stage-inner">
             <?php if ( '' !== trim( $c['markup'] ) ) : ?>
@@ -219,6 +234,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 (function(){
   // On/off switches: the admin runs the real module toggle and reports back.
   document.addEventListener('click', function(e){
+    var cfg = e.target.closest('.ft-config');
+    if (cfg && !cfg.hidden) { parent.postMessage({ codelaPreviewConfigure: cfg.getAttribute('data-slug') }, '*'); return; }
     var sw = e.target.closest('.ft-switch');
     if (!sw || sw.disabled || sw.classList.contains('is-busy')) return;
     sw.classList.add('is-busy');
@@ -231,10 +248,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
     document.querySelectorAll('.ft').forEach(function(card){
       var slug = card.getAttribute('data-slug'), sw = card.querySelector('.ft-switch');
       if (!(slug in st.items)) return;
+      var cfg = card.querySelector('.ft-config');
+      if (cfg) cfg.hidden = !(st.configurable || {})[slug];
+      if (!sw) return;
       var on = !!st.items[slug];
       sw.classList.remove('is-busy');
       sw.setAttribute('aria-checked', on ? 'true' : 'false');
-      sw.disabled = !!st.locked;
+      sw.disabled = !!st.locked || !!(st.disabled || {})[slug];
       card.classList.toggle('is-off', !on || !!st.locked);
     });
   });
@@ -439,3 +459,4 @@ if ( ! function_exists( 'codela_module_preview_notifications' ) ) {
 
 
 require_once __DIR__ . '/module-preview-features.php';
+

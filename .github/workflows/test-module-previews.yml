@@ -3,6 +3,9 @@ on:
   push:
     paths:
       - 'codela-commerce-toolkit/includes/module-preview*.php'
+      - 'codela-commerce-toolkit/admin/views/partials/module-detail-popup.php'
+      - 'codela-commerce-toolkit/admin/assets/admin.js'
+      - 'tools/test-module-popup.*'
       - 'codela-commerce-toolkit/includes/order-panel.php'
       - 'codela-commerce-toolkit/modules/**/class-module.php'
       - 'tools/test-module-previews.php'
@@ -48,9 +51,12 @@ jobs:
         run: |
           npm install --prefix /tmp/codela-preview-browser playwright@1.56.1 --no-audit --no-fund
           node tools/test-module-previews-ui.cjs
+          php /tmp/wp eval-file "$GITHUB_WORKSPACE/tools/test-module-popup.php" --path=/tmp/codela-wp --user=preview
+          node tools/test-module-popup.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: module-preview-html
           path: /tmp/codela-preview-output/
           if-no-files-found: ignore
+

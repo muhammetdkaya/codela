@@ -24,17 +24,19 @@ function codela_module_preview_capture_feature( callable $render, string &$head 
 /** A neutral container for real template output; this is not a simulated mail client. */
 function codela_module_preview_messages( array $messages ): string {
     $html = '';
+    $first = true;
     $names = [ 'email' => __( 'Email', 'codela-commerce-toolkit' ), 'whatsapp' => 'WhatsApp', 'sms' => 'SMS' ];
     foreach ( $messages as $message ) {
         if ( '' === trim( (string) ( $message['message'] ?? '' ) ) ) { continue; }
         $channel = (string) $message['channel'];
         $label = $names[ $channel ] ?? $channel;
         if ( ! empty( $message['label'] ) ) { $label .= ' · ' . $message['label']; }
-        $html .= '<details class="pv-message"' . ( ! empty( $message['enabled'] ) ? ' open' : '' ) . '><summary>'
+        $html .= '<details class="pv-message"' . ( $first || ! empty( $message['enabled'] ) ? ' open' : '' ) . '><summary>'
             . esc_html( $label ) . ' <span>' . esc_html( ! empty( $message['enabled'] ) ? __( 'On', 'codela-commerce-toolkit' ) : __( 'Off', 'codela-commerce-toolkit' ) ) . '</span></summary>';
         if ( ! empty( $message['subject'] ) ) {
             $html .= '<strong class="pv-subject">' . esc_html( wp_strip_all_tags( $message['subject'] ) ) . '</strong>';
         }
+        $first = false;
         $html .= '<div class="pv-message-body">' . ( 'email' === $channel
             ? wp_kses_post( wpautop( $message['message'] ) )
             : codela_module_preview_chat_text( $message['message'], 'whatsapp' === $channel ) ) . '</div></details>';
@@ -211,3 +213,4 @@ function codela_module_preview_features( string $slug ): string {
     $GLOBALS['product'] = $previous_product;
     return codela_module_preview_document( $features, $styles, $head, $body, $body_class );
 }
+
