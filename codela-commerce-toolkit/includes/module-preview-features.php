@@ -52,7 +52,10 @@ function codela_module_preview_features( string $slug ): string {
     $body_class = '';
     $add = static function( string $child, callable $render ) use ( &$features, &$head ): void {
         $module = codela_module_preview_instance( $child );
-        $markup = $module ? codela_module_preview_capture_feature( static function() use ( $module, $render ) { echo $render( $module ); }, $head ) : '';
+        $markup = $module ? codela_module_preview_capture_feature( static function() use ( $module, $render ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Module preview renderers return escaped WooCommerce markup and in-memory sample data.
+            echo $render( $module );
+        }, $head ) : '';
         $features[] = [ 'slug' => $child, 'markup' => $markup ];
     };
     $css = static function( string $path ) use ( &$styles ): void {
@@ -62,14 +65,14 @@ function codela_module_preview_features( string $slug ): string {
     };
     $script = static function( string $path ) use ( &$body ): void {
         if ( file_exists( CODELA_PLUGIN_DIR . $path ) ) {
-            $body .= '<script src="' . esc_url( CODELA_PLUGIN_URL . $path . '?ver=' . filemtime( CODELA_PLUGIN_DIR . $path ) ) . '"></script>';
+            $body .= '<script src="' . esc_url( CODELA_PLUGIN_URL . $path . '?ver=' . filemtime( CODELA_PLUGIN_DIR . $path ) ) . '"></script>'; // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Standalone sandboxed iframe document, not a WordPress page enqueue.
         }
     };
     $order = codela_module_preview_sample_order();
     $product = codela_module_preview_sample_product();
     // WooCommerce template helpers (quantity input, price) read the global product.
     $previous_product   = $GLOBALS['product'] ?? null;
-    $GLOBALS['product'] = $product;
+    $GLOBALS['product'] = $product; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WooCommerce template helpers require this established global.
 
     switch ( $slug ) {
         case 'store-appearance':
@@ -221,7 +224,7 @@ function codela_module_preview_features( string $slug ): string {
             $add( $slug, static fn( $module ) => codela_module_preview_messages( $module->preview_messages() ) );
             break;
     }
-    $GLOBALS['product'] = $previous_product;
+    $GLOBALS['product'] = $previous_product; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Restore the WooCommerce global after the in-memory preview.
     return codela_module_preview_document( $features, $styles, $head, $body, $body_class );
 }
 
