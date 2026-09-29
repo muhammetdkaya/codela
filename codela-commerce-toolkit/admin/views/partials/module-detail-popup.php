@@ -36,18 +36,6 @@ $popup_i18n = [
                 <div id="cdl-mdp-badges"></div>
             </div>
         </div>
-        <div id="cdl-mdp-tabs" class="cdl-mdp-tabs" role="tablist" hidden>
-            <button type="button" role="tab" class="cdl-mdp-tab is-active" data-pane="overview" aria-selected="true"><?php esc_html_e( 'Overview', 'codela-commerce-toolkit' ); ?></button>
-            <button type="button" role="tab" class="cdl-mdp-tab" data-pane="preview" aria-selected="false"><?php echo esc_html_x( 'Preview', 'module popup tab', 'codela-commerce-toolkit' ); ?></button>
-        </div>
-        <div id="cdl-mdp-preview" hidden>
-            <p class="cdl-mdp-pv-note"><?php esc_html_e( 'Real module output with your saved settings and sample data. No records are saved or messages sent.', 'codela-commerce-toolkit' ); ?></p>
-            <iframe id="cdl-mdp-pv-frame" title="<?php esc_attr_e( 'Module preview', 'codela-commerce-toolkit' ); ?>" sandbox="allow-scripts"></iframe>
-            <div class="cdl-mdp-pv-cta" hidden>
-                <span><?php esc_html_e( 'This module is off. Turn it on to use these features.', 'codela-commerce-toolkit' ); ?></span>
-                <button type="button" class="cdl-mdp-pv-enable"><?php esc_html_e( 'Turn on', 'codela-commerce-toolkit' ); ?></button>
-            </div>
-        </div>
         <p id="cdl-mdp-desc"></p>
         <div id="cdl-mdp-children">
             <div class="cdl-mdp-section-head">
@@ -55,6 +43,14 @@ $popup_i18n = [
                 <span id="cdl-mdp-bulk-slot"></span>
             </div>
             <div id="cdl-mdp-children-list"></div>
+        </div>
+        <div id="cdl-mdp-preview" hidden>
+            <div class="cdl-mdp-pv-cta" hidden>
+                <span><?php esc_html_e( 'This module is off. Turn it on to use these features.', 'codela-commerce-toolkit' ); ?></span>
+                <button type="button" class="cdl-mdp-pv-enable"><?php esc_html_e( 'Turn on', 'codela-commerce-toolkit' ); ?></button>
+            </div>
+            <iframe id="cdl-mdp-pv-frame" title="<?php esc_attr_e( 'Module preview', 'codela-commerce-toolkit' ); ?>" sandbox="allow-scripts"></iframe>
+            <p class="cdl-mdp-pv-note"><?php esc_html_e( 'Real module output with your saved settings and sample data. No records are saved or messages sent.', 'codela-commerce-toolkit' ); ?></p>
         </div>
         <div id="cdl-mdp-footer">
             <a id="cdl-mdp-btn-configure" href="#" class="button button-primary" style="display:none;"><?php esc_html_e( 'Configure', 'codela-commerce-toolkit' ); ?> →</a>
@@ -66,18 +62,16 @@ $popup_i18n = [
 .cdl-mdp-overlay-wrap.is-open { opacity: 1; pointer-events: all; }
 #cdl-mdp-card { background: #ffffff; border-radius: 20px; width: 100%; max-width: 460px; transition: max-width .25s ease; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); padding-bottom: 24px; box-sizing: border-box; transform: scale(0.95) translateY(15px); transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); display: flex; flex-direction: column; }
 .cdl-mdp-overlay-wrap.is-open #cdl-mdp-card { transform: scale(1) translateY(0); }
-.cdl-mdp-tabs { display: flex; gap: 4px; margin: 14px 24px 0; padding: 3px; background: #f1f5f9; border-radius: 10px; }
-.cdl-mdp-tabs[hidden] { display: none; }
-.cdl-mdp-tab { flex: 1; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: #64748b; font-size: 13px; font-weight: 600; cursor: pointer; }
-.cdl-mdp-tab.is-active { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
-.cdl-mdp-tab:focus-visible { outline: 2px solid var(--accent, #3858e9); outline-offset: 1px; }
-#cdl-mdp-card.is-preview { max-width: 640px; }
-#cdl-mdp-card.is-preview #cdl-mdp-desc, #cdl-mdp-card.is-preview #cdl-mdp-children, #cdl-mdp-card.is-preview #cdl-mdp-footer { display: none !important; }
-#cdl-mdp-preview { padding: 16px 24px 0; }
+/* One screen: each feature card carries its own switch and preview; the
+   plain child list stays in the DOM as the control source but is hidden. */
+#cdl-mdp-card.has-preview { max-width: 640px; }
+#cdl-mdp-card.has-preview #cdl-mdp-children-list { display: none !important; }
+#cdl-mdp-card.has-preview #cdl-mdp-children .cdl-mdp-section-head { margin-bottom: 0; }
+#cdl-mdp-preview { padding: 12px 24px 0; }
 #cdl-mdp-preview[hidden] { display: none; }
-.cdl-mdp-pv-note { margin: 0 0 12px; color: #64748b; font-size: 12px; line-height: 1.45; }
+.cdl-mdp-pv-note { margin: 10px 0 0; color: #94a3b8; font-size: 11.5px; line-height: 1.45; text-align: center; }
 #cdl-mdp-pv-frame { display: block; width: 100%; height: 320px; border: 0; background: transparent; }
-.cdl-mdp-pv-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 12px 14px; border: 1px solid #fde68a; border-radius: 12px; background: #fffbeb; color: #78350f; font-size: 13px; }
+.cdl-mdp-pv-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid #fde68a; border-radius: 12px; background: #fffbeb; color: #78350f; font-size: 13px; }
 .cdl-mdp-pv-cta[hidden] { display: none; }
 .cdl-mdp-pv-enable { flex-shrink: 0; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--accent, #3858e9); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { #cdl-mdp-card { transition: none; } }
@@ -135,40 +129,53 @@ $popup_i18n = [
         if (e.key === 'Escape') closeCodelaPopup();
     });
 
-    function showPane(pane) {
+    // Feature states for the preview switches, read from the synced card.
+    function previewStates() {
         var $overlay = $('.cdl-mdp-overlay-wrap').last();
-        var preview = pane === 'preview';
-        $overlay.find('#cdl-mdp-card').toggleClass('is-preview', preview);
-        $overlay.find('#cdl-mdp-preview').prop('hidden', !preview);
-        $overlay.find('.cdl-mdp-tab').each(function(){
-            var on = $(this).attr('data-pane') === pane;
-            $(this).toggleClass('is-active', on).attr('aria-selected', on ? 'true' : 'false');
-        });
-        if (preview) {
-            var $frame = $overlay.find('#cdl-mdp-pv-frame');
-            var url = String($overlay.attr('data-preview-url') || '');
-            // Load once per opening; the iframe keeps storefront CSS away from the admin.
-            if (url && $frame.attr('src') !== url) $frame.attr('src', url);
+        var slug = String($overlay.attr('data-slug') || '');
+        var $card = $('.codela-module-card').filter(function(){ return String($(this).data('slug')) === slug; }).first();
+        var info = {};
+        try { info = JSON.parse($card.attr('data-module-info') || '{}') || {}; } catch (err) {}
+        var parentOn = $card.hasClass('is-active');
+        var items = {};
+        if (info.is_group) {
+            (info.children || []).forEach(function(c){ items[c.slug] = !!c.selected; });
+        } else {
+            items[slug] = parentOn;
         }
+        // Sub-module switches are locked while the main module is off.
+        return { items: items, locked: !!info.is_group && !parentOn };
+    }
+    function sendPreviewStates() {
+        var frame = document.getElementById('cdl-mdp-pv-frame');
+        if (frame && frame.contentWindow && frame.getAttribute('src')) {
+            frame.contentWindow.postMessage({ codelaPreviewStates: previewStates() }, '*');
+        }
+    }
+    function previewToggle(featureSlug) {
+        var $overlay = $('.cdl-mdp-overlay-wrap').last();
+        var slug = String($overlay.attr('data-slug') || '');
+        var $t = $overlay.find('#cdl-mdp-children-list .codela-module-toggle').filter(function(){ return String($(this).attr('data-slug')) === featureSlug; }).first();
+        if (!$t.length && featureSlug === slug) {
+            $t = $('.codela-module-card').filter(function(){ return String($(this).data('slug')) === slug; }).find('.codela-module-toggle').first();
+        }
+        if ($t.length && !$t.prop('disabled')) { $t.trigger('click'); } else { sendPreviewStates(); }
     }
 
     // The sandboxed preview reports its content height; size the frame to it.
     $(window).off('message.cdlPreview').on('message.cdlPreview', function(ev){
         var d = ev.originalEvent && ev.originalEvent.data;
-        if (!d || typeof d.codelaPreviewHeight !== 'number') return;
         var frame = document.getElementById('cdl-mdp-pv-frame');
-        if (frame && ev.originalEvent.source === frame.contentWindow) {
+        if (!d || !frame || ev.originalEvent.source !== frame.contentWindow) return;
+        if (typeof d.codelaPreviewHeight === 'number') {
             frame.style.height = Math.max(120, Math.min(4000, d.codelaPreviewHeight)) + 'px';
         }
+        if (d.codelaPreviewReady) sendPreviewStates();
+        if (typeof d.codelaPreviewToggle === 'string') previewToggle(d.codelaPreviewToggle);
+        if (d.codelaPreviewEscape) closeCodelaPopup();
     });
 
     $(document)
-        .off('click.cdlPopupTabs').on('click.cdlPopupTabs', '.cdl-mdp-tab', function(){ showPane($(this).attr('data-pane')); })
-        .off('click.cdlCardPreview').on('click.cdlCardPreview', '.cdl-card-preview', function(e){
-            e.preventDefault();
-            var card = $(this).closest('.codela-module-card')[0];
-            try { openCodelaPopup(JSON.parse($(card).attr('data-module-info')), card, 'preview'); } catch(err) {}
-        })
         .off('click.cdlPreviewEnable').on('click.cdlPreviewEnable', '.cdl-mdp-pv-enable', function(){
             var slug = String($('.cdl-mdp-overlay-wrap').last().attr('data-slug') || '');
             var $toggle = $('.codela-module-card').filter(function(){ return String($(this).data('slug')) === slug; }).find('.codela-module-toggle').first();
@@ -179,10 +186,10 @@ $popup_i18n = [
         var $overlay = $('.cdl-mdp-overlay-wrap').last();
         if (!$overlay.length) return;
         var hasPreview = !!data.preview_url;
-        $overlay.attr('data-preview-url', data.preview_url || '');
-        $overlay.find('#cdl-mdp-tabs').prop('hidden', !hasPreview);
-        $overlay.find('#cdl-mdp-pv-frame').removeAttr('src').css('height', '');
-        showPane(hasPreview && mode === 'preview' ? 'preview' : 'overview');
+        $overlay.find('#cdl-mdp-card').toggleClass('has-preview', hasPreview);
+        $overlay.find('#cdl-mdp-preview').prop('hidden', !hasPreview);
+        var $frame = $overlay.find('#cdl-mdp-pv-frame').removeAttr('src').css('height', '');
+        if (hasPreview) $frame.attr('src', data.preview_url);
 
         $overlay.attr('data-slug', data.slug || '');
         $overlay.find('#cdl-mdp-icon').html(srcCard ? $(srcCard).find('.wmc-icon').html() : '');
@@ -266,7 +273,7 @@ $popup_i18n = [
     }
 
     $(document).off('codela:modules-synced.cdlPopup').on('codela:modules-synced.cdlPopup', function(){
-        if ($('.cdl-mdp-overlay-wrap').last().hasClass('is-open')) syncPopupState();
+        if ($('.cdl-mdp-overlay-wrap').last().hasClass('is-open')) { syncPopupState(); sendPreviewStates(); }
     });
 
     function closeCodelaPopup() {

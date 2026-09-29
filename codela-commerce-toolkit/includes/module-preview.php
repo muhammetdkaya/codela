@@ -147,6 +147,7 @@ if ( ! function_exists( 'codela_module_preview_document' ) ) {
             $title  = function_exists( 'codela_clean_module_title' ) ? codela_clean_module_title( (string) ( $meta['title'] ?? $slug ) ) : (string) ( $meta['title'] ?? $slug );
             $active = function_exists( 'codela_is_module_active' ) && codela_is_module_active( $slug );
             $cards[] = [
+                'slug'     => $slug,
                 'title'    => $title,
                 'subtitle' => (string) ( $meta['subtitle'] ?? '' ),
                 'active'   => $active,
@@ -175,10 +176,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .ft-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 14px 10px}
 .ft-title{margin:0;font-size:14px;font-weight:650;line-height:1.3}
 .ft-sub{margin:2px 0 0;color:#6e6e73;font-size:12.5px;line-height:1.45}
-.ft-chip{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.4}
-.ft-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.ft-chip--on{background:#eaf7ee;color:#1f7a35}
-.ft-chip--off{background:#f2f2f5;color:#6e6e73}
+.ft-switch{position:relative;flex-shrink:0;width:40px;height:24px;margin:0;padding:0;border:0;border-radius:999px;background:#d1d1d6;cursor:pointer;transition:background .2s}
+.ft-switch span{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .2s}
+.ft-switch[aria-checked="true"]{background:#34c759}
+.ft-switch[aria-checked="true"] span{left:19px}
+.ft-switch:focus-visible{outline:2px solid #3858e9;outline-offset:2px}
+.ft-switch[disabled]{cursor:default;opacity:.45}
+.ft-switch.is-busy{opacity:.6;cursor:progress}
+.ft.is-off .ft-stage-inner{opacity:.5;filter:grayscale(.4);transition:opacity .2s}
 .ft-stage{padding:16px 16px 4px;border-top:1px solid #efeff2;background:#fbfbfd}
 .ft-stage-inner{max-width:520px}
 
@@ -190,13 +195,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 <body class="<?php echo esc_attr( $body_class ); ?>">
 <div class="ft-list">
 <?php foreach ( $cards as $c ) : ?>
-    <section class="ft<?php echo $c['active'] ? '' : ' is-off'; ?>">
+    <section class="ft<?php echo $c['active'] ? '' : ' is-off'; ?>" data-slug="<?php echo esc_attr( $c['slug'] ); ?>">
         <div class="ft-head">
             <div>
                 <h3 class="ft-title"><?php echo esc_html( $c['title'] ); ?></h3>
                 <?php if ( '' !== $c['subtitle'] ) : ?><p class="ft-sub"><?php echo esc_html( $c['subtitle'] ); ?></p><?php endif; ?>
             </div>
-            <span class="ft-chip <?php echo $c['active'] ? 'ft-chip--on' : 'ft-chip--off'; ?>"><?php echo esc_html( $c['active'] ? __( 'On', 'codela-commerce-toolkit' ) : __( 'Off', 'codela-commerce-toolkit' ) ); ?></span>
+            <button type="button" class="ft-switch" role="switch" data-slug="<?php echo esc_attr( $c['slug'] ); ?>" aria-checked="<?php echo $c['active'] ? 'true' : 'false'; ?>" aria-label="<?php echo esc_attr( $c['title'] ); ?>"><span></span></button>
         </div>
         <div class="ft-stage"><div class="ft-stage-inner">
             <?php if ( '' !== trim( $c['markup'] ) ) : ?>
@@ -212,6 +217,30 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 <script>
 /* Let the admin size the iframe to this content (sandboxed: postMessage only). */
 (function(){
+  // On/off switches: the admin runs the real module toggle and reports back.
+  document.addEventListener('click', function(e){
+    var sw = e.target.closest('.ft-switch');
+    if (!sw || sw.disabled || sw.classList.contains('is-busy')) return;
+    sw.classList.add('is-busy');
+    parent.postMessage({ codelaPreviewToggle: sw.getAttribute('data-slug') }, '*');
+  });
+  window.addEventListener('message', function(e){
+    var d = e.data || {};
+    if (e.source !== parent || !d.codelaPreviewStates) return;
+    var st = d.codelaPreviewStates;
+    document.querySelectorAll('.ft').forEach(function(card){
+      var slug = card.getAttribute('data-slug'), sw = card.querySelector('.ft-switch');
+      if (!(slug in st.items)) return;
+      var on = !!st.items[slug];
+      sw.classList.remove('is-busy');
+      sw.setAttribute('aria-checked', on ? 'true' : 'false');
+      sw.disabled = !!st.locked;
+      card.classList.toggle('is-off', !on || !!st.locked);
+    });
+  });
+  // Focus may sit inside this frame after a click: let Escape still close the dialog.
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') parent.postMessage({ codelaPreviewEscape: true }, '*'); });
+  parent.postMessage({ codelaPreviewReady: true }, '*');
   // Forms remain visible as the actual feature, but no submission/navigation is possible.
   document.addEventListener('submit', function(e){ e.preventDefault(); e.stopImmediatePropagation(); }, true);
   document.addEventListener('click', function(e){

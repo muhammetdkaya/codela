@@ -368,12 +368,6 @@ if ( empty( $codela_card_stats ) ) {
                                    class="codela-action-link" data-codela-stop-click><?php esc_html_e( 'Configure', 'codela-commerce-toolkit' ); ?> →</a>
                             <?php endif; ?>
                         <?php endif; ?>
-                        <?php if ( function_exists( 'codela_module_has_preview' ) && codela_module_has_preview( (string) $codela_slug ) ) : ?>
-                            <button type="button" class="cdl-card-preview" data-codela-stop-click aria-label="<?php echo esc_attr( sprintf( /* translators: %s: module name. */ __( 'Preview %s', 'codela-commerce-toolkit' ), $codela_display_meta['title'] ?? '' ) ); ?>">
-                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-                                <span><?php esc_html_e( 'Preview', 'codela-commerce-toolkit' ); ?></span>
-                            </button>
-                        <?php endif; ?>
                     </div>
                 </div>
 
