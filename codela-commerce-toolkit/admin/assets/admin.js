@@ -2401,6 +2401,13 @@ jQuery(function($){
       if ($(this).is('.codela-action-link')) {
         e.preventDefault();
         e.stopImmediatePropagation();
+        // A group waiting for its first sub-module has nothing to configure yet:
+        // open its dialog, where the sub-modules are chosen.
+        var $setupCard = $(this).closest('.codela-module-card.is-awaiting-setup.cdl-has-detail');
+        if ($setupCard.length) {
+          $(document).trigger('codela:open-module-detail', [$setupCard[0]]);
+          return;
+        }
         navigateToUrl(this.href, true);
         return;
       }

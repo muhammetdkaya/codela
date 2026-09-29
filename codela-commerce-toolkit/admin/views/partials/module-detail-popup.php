@@ -236,6 +236,10 @@ $popup_i18n = [
             } catch(err) { console.error('Codela: Invalid module data', err); }
         });
 
+    $(document).off('codela:open-module-detail.cdlPopup').on('codela:open-module-detail.cdlPopup', function(e, card){
+        try { openCodelaPopup(JSON.parse($(card).attr('data-module-info')), card); } catch(err) {}
+    });
+
     $(document)
         .off('click.cdlPopupClose')
         .on('click.cdlPopupClose', '#cdl-mdp-close, .cdl-mdp-overlay-wrap', function(e) {

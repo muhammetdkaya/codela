@@ -37,6 +37,42 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
+    /**
+     * Messages that still equal the built-in English defaults follow the
+     * store's region defaults (e.g. Turkish on a TR store). Texts the merchant
+     * wrote are never touched; nothing is written back.
+     */
+    public function get_settings(): array {
+        $s        = parent::get_settings();
+        $defaults = $this->defaults();
+        $english  = [
+            'msg_before' => 'Order within {cutoff} to ship {ship}!',
+            'msg_after'  => 'Your order ships {ship}.',
+            'msg_eta'    => 'Estimated delivery: {eta}',
+        ];
+        foreach ( $english as $key => $text ) {
+            if ( isset( $s[ $key ] ) && $text === (string) $s[ $key ] && $text !== (string) ( $defaults[ $key ] ?? $text ) ) {
+                $s[ $key ] = (string) $defaults[ $key ];
+            }
+        }
+        return $s;
+    }
+
+    /**
+     * Turkish dative suffix for a clock time, following how it is read aloud:
+     * 16:00 "on altı" -> 'ya, 17:00 "on yedi" -> 'ye, 18:00 "on sekiz" -> 'e,
+     * 15:30 "otuz" -> 'a. The last spoken word is the minutes when they are
+     * not zero, otherwise the hour.
+     */
+    public static function tr_time_dative( string $time ): string {
+        [ $h, $m ] = array_map( 'intval', array_pad( explode( ':', $time ), 2, '0' ) );
+        $n     = 0 !== $m ? $m : $h;
+        $ones  = [ 1 => "'e", 2 => "'ye", 3 => "'e", 4 => "'e", 5 => "'e", 6 => "'ya", 7 => "'ye", 8 => "'e", 9 => "'a" ];
+        $tens  = [ 0 => "'a", 10 => "'a", 20 => "'ye", 30 => "'a", 40 => "'a", 50 => "'ye" ];
+        $digit = $n % 10;
+        return 0 !== $digit ? $ones[ $digit ] : ( $tens[ $n - $digit ] ?? "'a" );
+    }
+
     public function handle_save_settings(): void {
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
@@ -269,6 +305,10 @@ class Module extends \Codela\Core\ModuleBase {
         $ship_label = $this->day_label( $info['ship'], $info['now'] );
 
         $msg  = $info['before_cutoff'] ? (string) $s['msg_before'] : (string) $s['msg_after'];
+        // Turkish: fix a typed suffix after {cutoff} to match the actual time.
+        if ( function_exists( 'codela_get_site_region' ) && 'TR' === codela_get_site_region() ) {
+            $msg = (string) preg_replace( "/\{cutoff\}['’]y?[ae](?![a-zçğıöşü])/u", '{cutoff}' . self::tr_time_dative( $cutoff_str ), $msg );
+        }
         $line = $this->emphasise( $msg, '{ship}', $ship_label, [ '{cutoff}' => $cutoff_str, '{timer}' => '' ] );
 
         // The arrival date is what shoppers look for, so it leads; the cut-off

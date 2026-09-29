@@ -858,3 +858,40 @@ if ( ! function_exists( 'codela_render_pagination' ) ) {
         echo '</div>';
     }
 }
+
+if ( ! function_exists( 'codela_redirect_to_group_child' ) ) {
+    /**
+     * Group modules without shared settings open the settings of their first
+     * active sub-module (the first sub-module when none is active yet), instead
+     * of always the first one — which showed "Module disabled" when it was off.
+     *
+     * @param string   $parent   Parent module slug (reads its registered children).
+     * @param string[] $fallback Child order used when the registry has none.
+     */
+    function codela_redirect_to_group_child( string $parent, array $fallback = [] ): void {
+        $children = $fallback;
+        if ( class_exists( '\Codela\Core\ModuleRegistry' ) ) {
+            $config = \Codela\Core\ModuleRegistry::instance()->get( $parent );
+            if ( ! empty( $config['children'] ) && is_array( $config['children'] ) ) {
+                $children = array_values( $config['children'] );
+            }
+        }
+        $target = (string) ( $children[0] ?? '' );
+        foreach ( $children as $child ) {
+            if ( function_exists( 'codela_is_module_active' ) && codela_is_module_active( (string) $child ) ) {
+                $target = (string) $child;
+                break;
+            }
+        }
+        if ( '' === $target ) {
+            return;
+        }
+        $url = function_exists( 'codela_suite_admin_url' )
+            ? codela_suite_admin_url( 'settings', [ 'tab' => $target ] )
+            : admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $target );
+        if ( wp_safe_redirect( $url ) ) {
+            exit;
+        }
+    }
+}
+
