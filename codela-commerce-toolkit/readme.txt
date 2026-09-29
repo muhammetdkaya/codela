@@ -20,20 +20,20 @@ Choose only the tools your store needs. Every module is disabled by default, and
 
 = Included tools (all free) =
 
-* **Agreements and consent:** Add configurable distance-sales and pre-information agreements to checkout, record customer choices with order-specific document snapshots, provide archived PDFs, and integrate with WordPress personal-data tools.
-* **Notifications and activity:** Send administrator emails through WordPress, configure supported WooCommerce event templates, and review delivery results.
-* **Shipment tracking:** Add a carrier and tracking number to an order, show shipment details in My Account, and send only the shipment updates you enable.
-* **Stock alerts:** Notify store administrators when products reach low-stock or out-of-stock conditions.
-* **Bank transfer notifications:** Let customers submit EFT or wire-transfer details from an order and let administrators review each notification.
-* **Order protection:** Apply configurable rules and flag matching orders for manual review.
-* **Order-linked support:** Keep customer and administrator messages attached to the related WooCommerce order.
-* **Payment plans:** Display configurable installment and payment-plan tables on product, cart, and checkout pages.
-* **Gift wrap and notes:** Offer an optional gift-wrap fee and let customers attach a gift note during checkout.
-* **Regional addresses:** Add province, district, and neighborhood selectors to Turkish WooCommerce checkout and customer address forms.
-* **Live visitor counter:** Show a configurable real-time visitor indicator on product pages.
-* **Flowboard automation:** Connect supported Codela events to internal actions or administrator-configured HTTPS webhooks.
-* **Guided setup:** Use Codela Brain to find enabled modules that still need configuration.
-* **Store Appearance:** Give product details and customer account areas one consistent visual language while keeping each surface optional. Product galleries can stay with the theme, use a full-width swipe layout, or use an editorial image flow while WooCommerce retains product, variation, lightbox, and extension-hook behavior.
+* 📜 **Agreements and consent:** Add configurable distance-sales and pre-information agreements to checkout, record customer choices with order-specific document snapshots, provide archived PDFs, and integrate with WordPress personal-data tools.
+* 🔔 **Notifications and activity:** Send administrator emails through WordPress, configure supported WooCommerce event templates, and review delivery results.
+* 📦 **Shipment tracking:** Add a carrier and tracking number to an order, show shipment details in My Account, and send only the shipment updates you enable.
+* 📉 **Stock alerts:** Notify store administrators when products reach low-stock or out-of-stock conditions.
+* 🏦 **Bank transfer notifications:** Let customers submit EFT or wire-transfer details from an order and let administrators review each notification.
+* 🛡️ **Order protection:** Apply configurable rules and flag matching orders for manual review.
+* 💬 **Order-linked support:** Keep customer and administrator messages attached to the related WooCommerce order.
+* 💳 **Payment plans:** Display configurable installment and payment-plan tables on product, cart, and checkout pages.
+* 🎁 **Gift wrap and notes:** Offer an optional gift-wrap fee and let customers attach a gift note during checkout.
+* 📍 **Regional addresses:** Add province, district, and neighborhood selectors to Turkish WooCommerce checkout and customer address forms.
+* 👀 **Live visitor counter:** Show a configurable real-time visitor indicator on product pages.
+* ⚡ **Flowboard automation:** Connect supported Codela events to internal actions or administrator-configured HTTPS webhooks.
+* 🧭 **Guided setup:** Use Codela Brain to find enabled modules that still need configuration.
+* 👤 **Customer Portal:** Give My Account and order pages a clean, app-like layout with a latest-order card and clear navigation, and add a full-width swipe gallery and a sticky mobile cart bar to product pages. Each part is optional; the rest of the product page stays with your theme, and WooCommerce keeps product data, variations, lightbox and extension hooks.
 
 = Designed for controlled setup =
 
@@ -55,7 +55,7 @@ The unified edition includes WhatsApp and SMS delivery, advanced checkout, PDF d
 4. Open **Codela > Modules** and enable only the modules you want to use.
 5. Open each enabled module's settings and complete its configuration.
 
-To use an optional storefront layout, enable **Store Appearance** under **Codela > Modules**, then open **Codela > Settings > Store Appearance**. My Account can use the theme or Codela appearance independently. For product galleries, choose the theme/WooCommerce output, the recommended full-width swipe layout, or the editorial image flow.
+To use the optional customer area layout, enable **Customer Portal** under **Codela > Modules**, then open **Codela > Settings > Customer Portal**. My Account can use the theme or Codela layout; product galleries can stay with the theme or use the full-width swipe gallery.
 
 WhatsApp delivery requires a Twilio account with valid WhatsApp credentials; Twilio may charge usage fees. Other modules can be used without Twilio.
 
@@ -83,11 +83,11 @@ No. Built-in carriers are tracking URL templates. Saving or displaying a trackin
 
 = Can I keep my theme's WooCommerce product and My Account designs? =
 
-Yes. Store Appearance is optional, and each surface defaults to the active theme. Product details and My Account can be switched independently. Disable the module at any time to return immediately to the WooCommerce appearance supplied by your theme; saved Codela preferences are retained for later use.
+Yes. Customer Portal is optional, and each part defaults to the active theme. My Account and the product gallery can be switched independently, and Codela does not restyle the rest of the product page. Disable the module at any time to return immediately to your theme's WooCommerce appearance; saved Codela preferences are retained for later use.
 
 = Which product gallery layouts are available? =
 
-**Theme / WooCommerce** leaves the active theme's gallery presentation untouched. **Full-width swipe** provides a mobile-first horizontal gallery, while **Editorial flow** places the essential purchase information after the first image and continues the remaining images below it. The setting does not replace WooCommerce product data, variation selection, zoom/lightbox ownership, or extension hooks. Stores can return to the theme option at any time.
+**Theme / WooCommerce** leaves the active theme's gallery untouched. **Full-width swipe** turns the standard WooCommerce gallery into a mobile-first horizontal gallery with arrows and an image counter; if a theme or page builder does not use the standard gallery, the theme's own gallery stays in place. The setting does not replace WooCommerce product data, variation selection, zoom/lightbox ownership or extension hooks. Stores that used the retired editorial flow are moved to the swipe gallery automatically.
 
 == Screenshots ==
 
@@ -133,7 +133,9 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 = 1.0.9 =
 * Redesigned module controls and previews with a separate feature preview panel, complete sample previews and more stable popup navigation.
 * Fixed main and sub-module switch feedback, active states, setup navigation and first active sub-module routing.
-* Refined the customer account and product presentation, including mobile cart controls and responsive layouts.
+* Renamed Store Appearance to Customer Portal; My Account is its main surface.
+* Product pages are no longer restyled: only the optional swipe gallery and the sticky mobile cart bar remain, and the sticky bar follows the theme's add-to-cart button. The editorial gallery flow was retired; stores using it move to the swipe gallery automatically.
+* Refined the customer account presentation, including mobile controls and responsive layouts.
 * Improved Turkish interface text and delivery estimate wording based on the store region.
 
 = 1.0.8 =
