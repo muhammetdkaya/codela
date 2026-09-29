@@ -2,7 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 
 return [
-	'name'        => 'Store Appearance',
+	'name'        => 'Customer Portal',
 	'desc'        => 'Choose the optional Codela presentation for WooCommerce product and customer areas.',
 	'icon'        => 'template',
 	'type'        => 'starter',

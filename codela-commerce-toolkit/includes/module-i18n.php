@@ -181,8 +181,8 @@ function codela_get_module_i18n( string $slug ) : array {
 			];
 		case 'store-appearance':
 			return [
-				'name' => __( 'Store Appearance', 'codela-commerce-toolkit' ),
-				'desc' => __( 'Choose the optional Codela presentation for WooCommerce product and customer areas.', 'codela-commerce-toolkit' ),
+				'name' => __( 'Customer Portal', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Codela layout for My Account, order pages and the product gallery.', 'codela-commerce-toolkit' ),
 			];
 		case 'taksit':
 			return [

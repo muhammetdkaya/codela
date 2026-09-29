@@ -19682,3 +19682,9 @@ msgstr ""
 
 msgid "My Account and product page"
 msgstr ""
+
+msgid "Customer Portal"
+msgstr ""
+
+msgid "Codela layout for My Account, order pages and the product gallery."
+msgstr ""

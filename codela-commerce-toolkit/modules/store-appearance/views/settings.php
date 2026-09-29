@@ -53,7 +53,7 @@ $codela_store_appearance_product_label = $codela_store_appearance_product_labels
 			<div class="cdl-card-head-row">
 				<span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( 'template' ) ); ?></span>
 				<div class="cdl-card-head-text">
-					<h3><?php esc_html_e( 'Store Appearance', 'codela-commerce-toolkit' ); ?></h3>
+					<h3><?php esc_html_e( 'Customer Portal', 'codela-commerce-toolkit' ); ?></h3>
 					<span class="cdl-sub"><?php esc_html_e( 'Choose where the optional Codela presentation is used.', 'codela-commerce-toolkit' ); ?></span>
 				</div>
 			</div>
@@ -307,7 +307,7 @@ $codela_store_appearance_product_label = $codela_store_appearance_product_labels
 	<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'codela_save_module_settings' ) ); ?>">
 	<input type="hidden" name="action" value="codela_save_module_settings">
 	<input type="hidden" name="codela_module_slug" value="store-appearance">
-	<p><strong><?php esc_html_e( 'Store Appearance', 'codela-commerce-toolkit' ); ?></strong></p>
+	<p><strong><?php esc_html_e( 'Customer Portal', 'codela-commerce-toolkit' ); ?></strong></p>
 	<p>
 		<label for="cdl-store-appearance-product-mode-fallback"><?php esc_html_e( 'Product gallery layout', 'codela-commerce-toolkit' ); ?></label><br>
 		<select id="cdl-store-appearance-product-mode-fallback" name="product_gallery_mode">

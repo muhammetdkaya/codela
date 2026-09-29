@@ -22238,3 +22238,9 @@ msgstr "Örnek veridir. Burada yapılan değişiklikler kaydedilmez."
 
 msgid "My Account and product page"
 msgstr "Hesabım ve ürün sayfası"
+
+msgid "Customer Portal"
+msgstr "Müşteri Paneli"
+
+msgid "Codela layout for My Account, order pages and the product gallery."
+msgstr "Hesabım, sipariş sayfaları ve ürün galerisi için Codela görünümü."
