@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, privacy, contracts, shipment tracking, automation
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -119,6 +119,9 @@ license texts and source references are included in
 
 == Upgrade Notice ==
 
+= 1.0.9 =
+Improves module setup and previews, fixes switch and navigation behavior, and refines storefront controls. All modules remain free.
+
 = 1.0.8 =
 All included modules are free. Removes the licensing SDK, paid feature locks and upgrade prompts while retaining saved settings and module selections.
 
@@ -126,6 +129,12 @@ All included modules are free. Removes the licensing SDK, paid feature locks and
 Recommended update: fixes false automatic module deactivation when Zend OPcache is unavailable or not started and safely restores modules affected by that exact error.
 
 == Changelog ==
+
+= 1.0.9 =
+* Redesigned module controls and previews with a separate feature preview panel, complete sample previews and more stable popup navigation.
+* Fixed main and sub-module switch feedback, active states, setup navigation and first active sub-module routing.
+* Refined the customer account and product presentation, including mobile cart controls and responsive layouts.
+* Improved Turkish interface text and delivery estimate wording based on the store region.
 
 = 1.0.8 =
 * Removed Freemius SDK, paid-plan gates, plan badges and upgrade prompts.
