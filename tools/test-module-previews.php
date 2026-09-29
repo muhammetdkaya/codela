@@ -70,14 +70,15 @@ foreach ( $expected as $slug => $marker ) {
     preview_check( str_contains( $html, "form-action 'none'" ), 'Missing form isolation: ' . $slug );
     preview_check( str_contains( $html, "connect-src 'none'" ), 'Missing request isolation: ' . $slug );
     // Standalone artifacts retain actual CSS/JS for visual inspection without a running server.
-    $standalone = preg_replace_callback( '~<link rel="stylesheet" href="([^"]+)">|<script src="([^"]+)"></script>~', static function( $m ) {
+    $inline_assets = static fn( $document ) => preg_replace_callback( '~<link rel="stylesheet" href="([^"]+)">|<script src="([^"]+)"></script>~', static function( $m ) {
         $is_css = ! empty( $m[1] );
         $url = html_entity_decode( $is_css ? $m[1] : $m[2] );
         if ( 0 !== strpos( $url, CODELA_PLUGIN_URL ) ) { return $m[0]; }
         $path = CODELA_PLUGIN_DIR . explode( '?', substr( $url, strlen( CODELA_PLUGIN_URL ) ) )[0];
         if ( ! is_file( $path ) ) { return $m[0]; }
         return $is_css ? '<style>' . file_get_contents( $path ) . '</style>' : '<script>' . file_get_contents( $path ) . '</script>';
-    }, $html );
+    }, $document );
+    $standalone = $inline_assets( $html );
     file_put_contents( '/tmp/codela-preview-output/' . $slug . '.html', $standalone );
     $kids = [];
     foreach ( $registry_all as $k => $c ) {
@@ -86,9 +87,15 @@ foreach ( $expected as $slug => $marker ) {
     foreach ( $kids ?: [ $slug ] as $kid ) {
         preview_check( (bool) preg_match( '~<section class="ft[^"]*" data-slug="' . preg_quote( $kid, '~' ) . '">(.*?)</section>~s', $html, $card ), 'Card missing: ' . $slug . '/' . $kid );
         preview_check( ! str_contains( $card[1], 'class="ft-empty"' ), 'Card empty: ' . $slug . '/' . $kid );
+        $_GET['feature'] = $kid;
+        $selected = $providers[ $slug ]();
+        unset( $_GET['feature'] );
+        preview_check( 1 === preg_match_all( '~<section class="ft[^"]*" data-slug="([^"]+)"~', $selected, $selected_cards ), 'Selection must show exactly one feature' );
+        preview_check( $kid === $selected_cards[1][0], 'Selection showed a different feature' );
+        file_put_contents( '/tmp/codela-preview-output/' . $slug . '--' . $kid . '.html', $inline_assets( $selected ) );
     }
     $switches = substr_count( $html, 'class="ft-switch"' );
-    preview_check( count( $kids ) === $switches, 'Only child modules may have preview switches: ' . $slug );
+    preview_check( 0 === $switches, 'Preview must not contain activation controls: ' . $slug );
     echo "PASS provider $slug, " . count( $kids ?: [ $slug ] ) . " feature cards\n";
 }
 // Session-bound checkout and pure preview must have identical feature output.
@@ -113,4 +120,3 @@ remove_filter( 'query', $guard );
 remove_filter( 'pre_http_request', $no_http );
 remove_filter( 'pre_wp_mail', $no_mail );
 echo "PASS no persistence, network, email, activation; live guards retained\n";
-

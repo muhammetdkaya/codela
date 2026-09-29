@@ -22208,3 +22208,30 @@ msgstr "Telefonlarda yapışkan sepet çubuğu"
 
 msgid "Manage Codela triggers, internal deliveries, and bridge-driven automation actions from a single flow workspace."
 msgstr "Codela tetikleyicilerini, dahili gönderimleri ve otomasyon eylemlerini tek bir akış alanından yönetin."
+
+msgid "Customer view"
+msgstr "Müşteri görünümü"
+
+msgid "Administrator view"
+msgstr "Yönetici görünümü"
+
+msgid "Message example"
+msgstr "Mesaj örneği"
+
+msgid "Data output"
+msgstr "Veri çıktısı"
+
+msgid "Automation example"
+msgstr "Otomasyon örneği"
+
+msgid "Product page"
+msgstr "Ürün sayfası"
+
+msgid "Back to sub-modules"
+msgstr "Alt modüllere dön"
+
+msgid "Sample data"
+msgstr "Örnek veri"
+
+msgid "Sample data. No changes are saved."
+msgstr "Örnek veridir. Burada yapılan değişiklikler kaydedilmez."

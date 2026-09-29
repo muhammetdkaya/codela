@@ -101,6 +101,14 @@ if ( ! function_exists( 'codela_module_preview_ajax' ) ) {
             exit;
         }
 
+        $feature = sanitize_key( wp_unslash( $_GET['feature'] ?? '' ) );
+        if ( $feature && $feature !== $slug ) {
+            $config = \Codela\Core\ModuleRegistry::instance()->get( $feature );
+            if ( ! $config || ( $config['parent'] ?? '' ) !== $slug || ! empty( $config['settings_only'] ) ) {
+                status_header( 404 );
+                exit;
+            }
+        }
         nocache_headers();
         header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
         header( 'X-Robots-Tag: noindex' );
@@ -131,7 +139,7 @@ if ( ! function_exists( 'codela_module_preview_sample_product' ) ) {
 if ( ! function_exists( 'codela_module_preview_document' ) ) {
     /**
      * Feature-card preview document: one card per sub-module with its name,
-     * a one-line purpose, a child-module switch and the widget itself.
+     * the widget itself, without module settings or activation controls.
      * Single modules show only their output; feature order stays stable.
      *
      * @param array  $features [ [ 'slug', 'markup' ] ]
@@ -140,6 +148,10 @@ if ( ! function_exists( 'codela_module_preview_document' ) ) {
      * @param string $extra_body Extra scripts before </body>.
      */
     function codela_module_preview_document( array $features, array $stylesheets, string $extra_head = '', string $extra_body = '', string $body_class = '' ): string {
+        $requested_feature = sanitize_key( wp_unslash( $_GET['feature'] ?? '' ) );
+        if ( $requested_feature ) {
+            $features = array_values( array_filter( $features, static fn( $feature ) => $feature['slug'] === $requested_feature ) );
+        }
         $cards = [];
         foreach ( $features as $f ) {
             $slug   = (string) $f['slug'];
@@ -158,7 +170,7 @@ if ( ! function_exists( 'codela_module_preview_document' ) ) {
             ];
         }
         // Keep feature positions stable as switches change.
-        $single = 1 === count( $cards ) && ! $cards[0]['child'];
+        $single = 1 === count( $cards );
 
         ob_start();
         ?><!doctype html>
@@ -175,29 +187,10 @@ if ( ! function_exists( 'codela_module_preview_document' ) ) {
 *{box-sizing:border-box}
 html,body{margin:0;background:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#1d1d1f;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
-.ft-list{display:flex;flex-direction:column;gap:12px;padding:2px}
-.ft{border:1px solid #e3e3e8;border-radius:14px;background:#fff;overflow:hidden}
-.ft-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 14px 10px}
-.ft-title{margin:0;font-size:14px;font-weight:650;line-height:1.3}
-.ft-sub{margin:2px 0 0;color:#6e6e73;font-size:12.5px;line-height:1.45}
-.ft-switch{position:relative;flex-shrink:0;width:40px;height:24px;margin:0;padding:0;border:0;border-radius:999px;background:#d1d1d6;cursor:pointer;transition:background .2s}
-.ft-switch span{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .2s}
-.ft-switch[aria-checked="true"]{background:#34c759}
-.ft-switch[aria-checked="true"] span{left:19px}
-.ft-switch:focus-visible{outline:2px solid #3858e9;outline-offset:2px}
-.ft-switch[disabled]{cursor:default;opacity:.45}
-.ft-switch.is-busy{opacity:.6;cursor:progress}
-/* Disabled features still show their full output so the preview is readable. */
-.ft-list--single .ft-head{display:none}
-.ft-list--single .ft-stage{border-top:0}
-.ft-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
-.ft-config{padding:0;border:0;background:none;color:#3858e9;font:inherit;font-size:11px;cursor:pointer}
-.ft-config[hidden]{display:none}
-.ft-head>div:first-child{min-width:0;flex:1}
-@media(max-width:420px){.ft-actions{flex-direction:column-reverse;align-items:flex-end;gap:6px}}
-.ft-stage{padding:16px 16px 4px;border-top:1px solid #efeff2;background:#fbfbfd}
-.ft-stage-inner{max-width:520px}
-
+.ft-list{display:flex;flex-direction:column;gap:12px;padding:0}
+.ft{background:#fff;overflow:hidden}
+.ft-stage{padding:16px;background:#fff}
+.ft-stage-inner{max-width:100%}
 .ft-empty{margin:0 0 12px;color:#86868b;font-size:12.5px}
 .screen-reader-text{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
@@ -207,18 +200,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 <div class="ft-list<?php echo $single ? ' ft-list--single' : ''; ?>">
 <?php foreach ( $cards as $c ) : ?>
     <section class="ft<?php echo $c['active'] ? '' : ' is-off'; ?>" data-slug="<?php echo esc_attr( $c['slug'] ); ?>">
-        <div class="ft-head">
-            <div>
-                <h3 class="ft-title"><?php echo esc_html( $c['title'] ); ?></h3>
-                <?php if ( '' !== $c['subtitle'] ) : ?><p class="ft-sub"><?php echo esc_html( $c['subtitle'] ); ?></p><?php endif; ?>
-            </div>
-            <?php if ( $c['child'] ) : ?>
-            <div class="ft-actions">
-                <?php if ( $c['page'] ) : ?><button type="button" class="ft-config" data-slug="<?php echo esc_attr( $c['slug'] ); ?>" hidden><?php esc_html_e( 'Configure', 'codela-commerce-toolkit' ); ?></button><?php endif; ?>
-                <button type="button" class="ft-switch" role="switch" data-slug="<?php echo esc_attr( $c['slug'] ); ?>" aria-checked="<?php echo $c['active'] ? 'true' : 'false'; ?>" aria-label="<?php echo esc_attr( $c['title'] ); ?>" disabled><span></span></button>
-            </div>
-            <?php endif; ?>
-        </div>
         <div class="ft-stage"><div class="ft-stage-inner">
             <?php if ( '' !== trim( $c['markup'] ) ) : ?>
                 <?php echo $c['markup']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- module markup, escaped by the modules. ?>
@@ -233,32 +214,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 <script>
 /* Let the admin size the iframe to this content (sandboxed: postMessage only). */
 (function(){
-  // On/off switches: the admin runs the real module toggle and reports back.
-  document.addEventListener('click', function(e){
-    var cfg = e.target.closest('.ft-config');
-    if (cfg && !cfg.hidden) { parent.postMessage({ codelaPreviewConfigure: cfg.getAttribute('data-slug') }, '*'); return; }
-    var sw = e.target.closest('.ft-switch');
-    if (!sw || sw.disabled || sw.classList.contains('is-busy')) return;
-    sw.classList.add('is-busy');
-    parent.postMessage({ codelaPreviewToggle: sw.getAttribute('data-slug') }, '*');
-  });
-  window.addEventListener('message', function(e){
-    var d = e.data || {};
-    if (e.source !== parent || !d.codelaPreviewStates) return;
-    var st = d.codelaPreviewStates;
-    document.querySelectorAll('.ft').forEach(function(card){
-      var slug = card.getAttribute('data-slug'), sw = card.querySelector('.ft-switch');
-      if (!(slug in st.items)) return;
-      var cfg = card.querySelector('.ft-config');
-      if (cfg) cfg.hidden = !(st.configurable || {})[slug];
-      if (!sw) return;
-      var on = !!st.items[slug];
-      sw.classList.remove('is-busy');
-      sw.setAttribute('aria-checked', on ? 'true' : 'false');
-      sw.disabled = !!st.locked || !!(st.disabled || {})[slug];
-      card.classList.toggle('is-off', !on || !!st.locked);
-    });
-  });
   // Focus may sit inside this frame after a click: let Escape still close the dialog.
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') parent.postMessage({ codelaPreviewEscape: true }, '*'); });
   parent.postMessage({ codelaPreviewReady: true }, '*');
@@ -460,4 +415,3 @@ if ( ! function_exists( 'codela_module_preview_notifications' ) ) {
 
 
 require_once __DIR__ . '/module-preview-features.php';
-
