@@ -42,8 +42,10 @@ $guard = static function( $sql ) use ( &$writes ) {
     return $sql;
 };
 add_filter( 'query', $guard );
-add_filter( 'pre_http_request', static function() { throw new RuntimeException( 'Preview attempted HTTP' ); } );
-add_filter( 'pre_wp_mail', static function() { throw new RuntimeException( 'Preview attempted email' ); } );
+$no_http = static function() { throw new RuntimeException( 'Preview attempted HTTP' ); };
+$no_mail = static function() { throw new RuntimeException( 'Preview attempted email' ); };
+add_filter( 'pre_http_request', $no_http );
+add_filter( 'pre_wp_mail', $no_mail );
 $expected = [
     'growth' => 'codela-live-visitor-container', 'notifications' => 'nt-mail',
     'shipping' => 'cdl-pb-card', 'checkout' => 'PREVIEW-GIFT-CUSTOM',
@@ -88,4 +90,8 @@ preview_check( '' === codela_capture_output( static function() use ( $eft, $samp
 preview_check( [] === $writes, 'Preview wrote to the database' );
 preview_check( [] === $registry->active_slugs(), 'Preview activated a module' );
 remove_filter( 'query', $guard );
+// Lift the network/mail guards too: WordPress spawns cron over HTTP on
+// shutdown, which otherwise ends the run with a fatal error (non-zero exit).
+remove_filter( 'pre_http_request', $no_http );
+remove_filter( 'pre_wp_mail', $no_mail );
 echo "PASS no persistence, network, email, activation; live guards retained\n";
