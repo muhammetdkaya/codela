@@ -193,7 +193,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .ft-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .ft-config{padding:0;border:0;background:none;color:#3858e9;font:inherit;font-size:11px;cursor:pointer}
 .ft-config[hidden]{display:none}
-@media(max-width:420px){.ft-head{flex-wrap:wrap}.ft-actions{margin-left:auto}}
+.ft-head>div:first-child{min-width:0;flex:1}
+@media(max-width:420px){.ft-actions{flex-direction:column-reverse;align-items:flex-end;gap:6px}}
 .ft-stage{padding:16px 16px 4px;border-top:1px solid #efeff2;background:#fbfbfd}
 .ft-stage-inner{max-width:520px}
 
