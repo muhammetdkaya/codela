@@ -352,9 +352,14 @@ class Module extends \Codela\Core\ModuleBase {
     public function render_single_quote_button() {
         global $product;
         if ( ! $product || ! $this->is_quote_only( $product ) ) return;
-        $s = $this->get_settings();
+        echo $this->quote_button_markup( $product ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- existing escaped renderer.
+    }
 
-        $this->enqueue_quote_cta_style();
+    /** The real CTA markup, shared by product page and isolated sample preview. */
+    public function quote_button_markup( $product ): string {
+        return codela_capture_output( function() use ( $product ) {
+            $s = $this->get_settings();
+            $this->enqueue_quote_cta_style();
 
         if ( ! is_user_logged_in() ) {
             echo '<div class="cdl-quote-cta cdl-quote-cta--guest">';
@@ -372,6 +377,7 @@ class Module extends \Codela\Core\ModuleBase {
         echo '<button type="submit" class="cdl-quote-cta__btn">' . esc_html( $s['catalog_btn_txt'] ) . '</button>';
         echo '</div>';
         echo '</form>';
+        } );
     }
 
     /**
@@ -978,3 +984,4 @@ codela_enqueue_inline_script(
         exit;
     }
 }
+

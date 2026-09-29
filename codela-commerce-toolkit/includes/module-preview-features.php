@@ -3,7 +3,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 function codela_module_preview_feature_providers( array $providers ): array {
-    foreach ( [ 'shipping', 'checkout', 'bank-transfer', 'taksit', 'helpdesk', 'kvkk', 'cart-recovery', 'review-request' ] as $slug ) {
+    foreach ( [ 'shipping', 'checkout', 'bank-transfer', 'finance', 'fraud', 'taksit', 'helpdesk', 'kvkk', 'cart-recovery', 'review-request' ] as $slug ) {
         $providers[ $slug ] = static fn() => codela_module_preview_features( $slug );
     }
     return $providers;
@@ -87,6 +87,15 @@ function codela_module_preview_features( string $slug ): string {
             }
             $add( 'gift-wrap', static fn( $module ) => $module->render_markup( true ) );
             break;
+        case 'finance':
+            if ( ! $product ) { break; }
+            $add( 'quote-pdf', static fn( $module ) => $module->quote_button_markup( $product ) );
+            break;
+        case 'fraud':
+            if ( ! $order ) { break; }
+            $order->update_meta_data( '_codela_fraud_score', 0 );
+            $add( 'fraud', static fn( $module ) => $module->preview_markup( $order ) );
+            break;
         case 'taksit':
             if ( ! $product ) { break; }
             $add( 'taksit', static fn( $module ) => $module->preview_markup( $product ) );
@@ -104,6 +113,7 @@ function codela_module_preview_features( string $slug ): string {
             $order->set_payment_method( 'bacs' );
             $order->set_status( 'on-hold' );
             $add( 'eft-notify', static fn( $module ) => $module->render_notification_form( $order, $module->get_settings() ) );
+            $add( 'payment-reminder', static fn( $module ) => codela_module_preview_messages( $module->preview_messages( $order ) ) );
             codela_module_preview_capture_feature( static function() {
                 \Codela\Includes\OrderPanel::render_preview_styles();
             }, $head );

@@ -838,8 +838,8 @@ class Module extends \Codela\Core\ModuleBase {
                 $channel_results['email']['skipped_reason'] = 'consent_denied';
             } else {
             $email_to      = $order->get_billing_email();
-            $email_subject = str_replace( array_keys($tokens), array_values($tokens), $s['email_subject'] );
-            $email_body    = str_replace( array_keys($tokens), array_values($tokens), $s['email_body'] );
+            $email_subject = $this->render_reminder_text( $s['email_subject'], $tokens );
+            $email_body    = $this->render_reminder_text( $s['email_body'], $tokens );
 
             if ( $unsubscribe_email_url && strpos( $email_body, '{unsubscribe_url}' ) === false && strpos( $email_body, $unsubscribe_email_url ) === false ) {
                 $email_body .= "\n\n---\n" . sprintf(
@@ -883,7 +883,7 @@ class Module extends \Codela\Core\ModuleBase {
                 );
                 $channel_results['whatsapp']['skipped_reason'] = 'consent_denied';
             } elseif ( class_exists('\Codela\Modules\Notifications\Module') ) {
-            $whatsapp_message = str_replace( array_keys( $whatsapp_tokens ), array_values( $whatsapp_tokens ), $s['whatsapp_msg'] );
+            $whatsapp_message = $this->render_reminder_text( $s['whatsapp_msg'], $whatsapp_tokens );
             if ( $unsubscribe_whatsapp_url && false === strpos( $whatsapp_message, $unsubscribe_whatsapp_url ) ) {
                 $whatsapp_message .= "\n\n" . sprintf(
                     /* translators: %s: purpose-specific unsubscribe URL. */
@@ -922,7 +922,7 @@ class Module extends \Codela\Core\ModuleBase {
                 );
                 $channel_results['sms']['skipped_reason'] = 'consent_denied';
             } elseif ( class_exists('\Codela\Modules\Notifications\Module') ) {
-            $sms_message = str_replace( array_keys( $sms_tokens ), array_values( $sms_tokens ), $s['sms_msg'] );
+            $sms_message = $this->render_reminder_text( $s['sms_msg'], $sms_tokens );
             if ( $unsubscribe_sms_url && false === strpos( $sms_message, $unsubscribe_sms_url ) ) {
                 $sms_message .= "\n\n" . sprintf(
                     /* translators: %s: purpose-specific unsubscribe URL. */
@@ -1307,4 +1307,35 @@ class Module extends \Codela\Core\ModuleBase {
             200
         );
     }
+
+    /** Exact token renderer used by dispatch and the read-only preview. */
+    private function render_reminder_text( string $template, array $tokens ): string {
+        return str_replace( array_keys( $tokens ), array_values( $tokens ), $template );
+    }
+
+    public function preview_messages( $order ): array {
+        $s = $this->get_settings();
+        $step = (array) ( $s['reminders'][0] ?? [] );
+        $tokens = [
+            '{order_id}' => $order->get_order_number(),
+            '{billing_first_name}' => $order->get_billing_first_name(),
+            '{order_total}' => $order->get_formatted_order_total(),
+            '{payment_url}' => 'https://example.com/pay',
+            '{shop_name}' => get_bloginfo( 'name' ),
+            '{reminder_label}' => (string) ( $step['label'] ?? '' ),
+            '{unsubscribe_url}' => 'https://example.com/unsubscribe',
+        ];
+        $messages = [];
+        foreach ( [ 'email', 'whatsapp', 'sms' ] as $channel ) {
+            $key = 'email' === $channel ? 'email_body' : $channel . '_msg';
+            $messages[] = [
+                'channel' => $channel, 'enabled' => ! empty( $s['enabled'] ) && ! empty( $s[ $channel . '_enabled' ] ),
+                'subject' => 'email' === $channel ? $this->render_reminder_text( (string) ( $s['email_subject'] ?? '' ), $tokens ) : '',
+                'message' => $this->render_reminder_text( (string) ( $s[ $key ] ?? '' ), $tokens ),
+            ];
+        }
+        return $messages;
+    }
+
 }
+

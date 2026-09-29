@@ -21,7 +21,7 @@ const fs = require('node:fs');
         await type.selectOption(await type.locator('option').last().getAttribute('value'));
         if (!await page.locator('#codela_ticket_subject option').count()) throw Error('Support subjects missing');
       }
-      if (await page.locator('button[type=submit]:enabled,input[type=file]:enabled').count()) throw Error(file + ' permits a write action');
+      if (await page.locator('button[type=submit]:enabled,input[type=file]:enabled,input[name=codela_fraud_status]:enabled').count()) throw Error(file + ' permits a write action');
       await page.screenshot({ path: '/tmp/codela-preview-output/' + file + '-' + width + '.png', fullPage: true });
       console.log('PASS UI ' + file + ' width=' + width);
     }

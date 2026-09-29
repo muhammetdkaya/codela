@@ -218,7 +218,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
     var link = e.target.closest('a');
     if (link) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
-  document.querySelectorAll('input[type="file"],input[type="submit"],button[type="submit"],form button:not([type])').forEach(function(el){ el.disabled = true; });
+  document.querySelectorAll('input[type="file"],input[type="submit"],button[type="submit"],form button:not([type]),input[name="codela_fraud_status"]').forEach(function(el){ el.disabled = true; });
   function send(){ parent.postMessage({ codelaPreviewHeight: Math.ceil(document.documentElement.scrollHeight) }, '*'); }
   window.addEventListener('load', send);
   if (window.ResizeObserver) new ResizeObserver(send).observe(document.body);

@@ -1318,6 +1318,11 @@ class Module extends \Codela\Core\ModuleBase {
             : ( method_exists( $post_or_order, 'get_id' ) ? $post_or_order->get_id() : (int)($post_or_order->ID ?? 0) );
 
         $order  = function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
+        $this->render_risk_panel( $order, $order_id );
+    }
+
+    /** Real order risk panel; preview supplies an unsaved sample order. */
+    private function render_risk_panel( $order, int $order_id ): void {
 		$score  = $order ? $order->get_meta( self::META_RISK_SCORE, true ) : '';
 		$flags  = $order ? $order->get_meta( self::META_RISK_FLAGS, true ) : [];
 		$status = $order ? $order->get_meta( self::META_RISK_STATUS, true ) : '';
@@ -1462,6 +1467,12 @@ class Module extends \Codela\Core\ModuleBase {
         <?php
     }
 
+    public function preview_markup( $order ): string {
+        return codela_capture_output( function() use ( $order ) {
+            $this->render_risk_panel( $order, 0 );
+        } );
+    }
+
     // GDPR privacy tools integration
 
     public function register_privacy_exporter( array $exporters ): array {
@@ -1582,3 +1593,4 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 }
+

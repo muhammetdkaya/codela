@@ -47,7 +47,7 @@ add_filter( 'pre_wp_mail', static function() { throw new RuntimeException( 'Prev
 $expected = [
     'growth' => 'codela-live-visitor-container', 'notifications' => 'nt-mail',
     'shipping' => 'cdl-pb-card', 'checkout' => 'PREVIEW-GIFT-CUSTOM',
-    'bank-transfer' => 'cdl-eft-form', 'taksit' => 'PREVIEW-BANK',
+    'finance' => 'cdl-quote-cta', 'fraud' => 'cdl-fraud-widget', 'bank-transfer' => 'cdl-eft-form', 'taksit' => 'PREVIEW-BANK',
     'helpdesk' => 'codela_ticket_type', 'kvkk' => 'PREVIEW-CONTRACT',
     'cart-recovery' => 'pv-message', 'review-request' => 'pv-message',
 ];
