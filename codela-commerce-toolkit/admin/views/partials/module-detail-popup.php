@@ -110,6 +110,8 @@ $popup_i18n = [
 .cdl-mdp-child-config:hover { text-decoration: underline; }
 #cdl-mdp-footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 20px 24px 0; border-top: 1px solid #e2e8f0; margin-top: 20px; }
 #cdl-mdp-footer:empty { display: none; }
+.cdl-mdp-overlay-wrap { transition: opacity .15s ease; }
+#cdl-mdp-card, .cdl-mdp-overlay-wrap.is-open #cdl-mdp-card { transform: none; transition: none; }
 #cdl-mdp-card { max-height: min(90vh, 900px); max-height: min(90dvh, 900px); overflow: hidden; padding-bottom: 0; }
 #cdl-mdp-header { flex-shrink: 0; padding: 18px 56px 18px 20px; text-align: left; align-items: stretch; }
 #cdl-mdp-header-content { flex-direction: row; justify-content: flex-start; gap: 12px; }

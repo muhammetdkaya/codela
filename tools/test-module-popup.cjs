@@ -33,7 +33,11 @@ const assert = require('node:assert/strict');
   assert.equal(await frame.locator('.ft-switch:enabled').count(), 4);
   assert.equal(await frame.locator('.ft-stage-inner').first().evaluate(el => getComputedStyle(el).opacity), '1');
   await frame.locator('.ft-switch').first().click();
-  await page.waitForFunction(() => popupToggleCalls.length === 1);
+  try { await page.waitForFunction(() => popupToggleCalls.length === 1, null, { timeout: 5000 }); } catch (error) {
+    console.log('Toggle diagnostic', await page.evaluate(() => ({ calls: popupToggleCalls, slug: document.querySelector('#cdl-mdp-overlay').dataset.slug, open: document.querySelector('#cdl-mdp-overlay').className, controls: [...document.querySelectorAll('#cdl-mdp-children-list input')].map(el => ({slug: el.dataset.slug, disabled: el.disabled, checked: el.checked})) })));
+    await page.screenshot({ path: '/tmp/codela-preview-output/popup-toggle-failure.png' });
+    throw error;
+  }
   assert.equal(await page.evaluate(() => popupToggleCalls.length), 1, 'Child switch must use existing toggle bridge');
   await page.evaluate(() => jQuery(document).trigger('codela:module-saving', [false]));
   await frame.locator('.ft-switch.is-busy').waitFor({ state: 'hidden' });
