@@ -18,12 +18,12 @@ foreach ( [ 'growth', 'shipping', 'fraud', 'bank-transfer' ] as $slug ) {
         'settings_url' => 'http://preview.test/settings/' . $slug,
         'preview_url' => 'http://preview.test/' . $slug . '.html',
     ];
-    $cards .= '<div tabindex="0" class="codela-module-card cdl-has-detail' . ( $children ? ' is-active' : '' ) . '" data-slug="' . esc_attr( $slug ) . '" data-module-info="' . esc_attr( wp_json_encode( $info ) ) . '"><span class="wmc-icon">•</span>' . esc_html( $meta['title'] ) . '<input class="codela-module-toggle" type="checkbox" data-slug="' . esc_attr( $slug ) . '"></div>';
+    $cards .= '<div tabindex="0" class="codela-module-card cdl-has-detail' . ( $children ? ' is-active' : '' ) . '" data-slug="' . esc_attr( $slug ) . '" data-module-info="' . esc_attr( wp_json_encode( $info ) ) . '"><span class="wmc-icon">' . codela_render_icon( $registry[$slug]['icon'] ?? 'box' ) . '</span>' . esc_html( $meta['title'] ) . '<input class="codela-module-toggle" type="checkbox" data-slug="' . esc_attr( $slug ) . '"></div>';
 }
 $popup = codela_capture_output_with_assets( static function() {
     require CODELA_PLUGIN_DIR . 'admin/views/partials/module-detail-popup.php';
 } );
-$html = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><script src="http://preview.test/jquery.js"></script><style>body{margin:0;font:14px Arial}.codela-module-card{padding:12px}.button{padding:8px 12px;text-decoration:none;background:#3858e9;color:#fff;border-radius:6px}</style>';
+$html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script src="http://preview.test/jquery.js"></script><style>body{margin:0;font:14px Arial}.codela-module-card{padding:12px}.button{padding:8px 12px;text-decoration:none;background:#3858e9;color:#fff;border-radius:6px}</style>';
 foreach ( $popup['assets'] as $asset ) {
     if ( 'style' === $asset['type'] ) { $html .= '<style>' . $asset['content'] . '</style>'; }
 }

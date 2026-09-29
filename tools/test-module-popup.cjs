@@ -62,9 +62,8 @@ const assert = require('node:assert/strict');
   // Missing/failed preview reports an error and can be retried without showing stale content.
   slow = '';
   broken = 'fraud.html';
-  await page.clock.install();
   await open('fraud');
-  await page.clock.fastForward(16000);
+  await page.locator('.cdl-mdp-pv-retry').waitFor({ state: 'visible', timeout: 20000 });
   assert.equal(await page.locator('.cdl-mdp-pv-retry').isVisible(), true);
   assert.equal(await page.locator('#cdl-mdp-pv-frame').isVisible(), false);
   broken = '';
@@ -74,7 +73,9 @@ const assert = require('node:assert/strict');
     await page.setViewportSize({ width, height: 780 });
     for (const slug of ['fraud', 'growth']) {
       await open(slug);
-      await ready(slug);
+      const current = await ready(slug);
+      await current.locator('.ft-stage-inner').first().waitFor();
+      await current.locator('body').evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.ok(await page.locator('#cdl-mdp-card').evaluate(el => el.scrollWidth <= el.clientWidth), 'Popup overflow at ' + width);
       assert.ok(await page.locator('#cdl-mdp-preview').evaluate(el => el.getBoundingClientRect().top < innerHeight / 2), 'Preview should start in the first screen');
       await page.screenshot({ path: '/tmp/codela-preview-output/popup-' + slug + '-' + width + '.png' });
