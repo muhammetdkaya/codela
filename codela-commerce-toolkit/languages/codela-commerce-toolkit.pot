@@ -19679,3 +19679,6 @@ msgstr ""
 
 msgid "Manage Codela triggers, internal deliveries, and bridge-driven automation actions from a single flow workspace."
 msgstr ""
+
+msgid "My Account and product page"
+msgstr ""

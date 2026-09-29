@@ -75,8 +75,9 @@ function codela_module_preview_features( string $slug ): string {
         case 'store-appearance':
             // The real swipe gallery (WooCommerce gallery markup enhanced by the
             // storefront script) and the phone sticky cart bar, with sample images.
-            $body_class = 'codela-product-layout codela-product-layout--classic codela-product-gallery--swipe single-product';
+            $body_class = 'codela-my-account-layout codela-account-dashboard-home woocommerce-account woocommerce-page codela-product-layout codela-product-layout--classic codela-product-gallery--swipe single-product';
             $css( 'assets/css/codela-storefront.css' );
+            $css( 'assets/css/codela-my-account.css' );
             $css( 'assets/css/codela-product.css' );
             $tones  = [ [ '#efece6', '#e2ddd3' ], [ '#e6ebef', '#d5dde4' ], [ '#e9efe6', '#d9e2d3' ] ];
             $slides = '';
@@ -86,7 +87,17 @@ function codela_module_preview_features( string $slug ): string {
                 $slides .= '<div data-thumb="' . esc_attr( $src ) . '" class="woocommerce-product-gallery__image"><a href="' . esc_attr( $src ) . '"><img src="' . esc_attr( $src ) . '" alt="" width="600" height="600"></a></div>';
             }
             $product_name = $product ? $product->get_name() : '';
-            $markup  = '<p class="pv-caption">' . esc_html__( 'Swipe gallery', 'codela-commerce-toolkit' ) . '</p>';
+            // My Account comes first: it is the main surface of this module.
+            $markup = '';
+            if ( $order && class_exists( 'Codela\Includes\MyAccountLayout' ) ) {
+                $customer = trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() );
+                $markup  .= '<p class="pv-caption">' . esc_html__( 'My Account', 'codela-commerce-toolkit' ) . '</p>';
+                $markup  .= '<div class="pv-account">' . \Codela\Includes\MyAccountLayout::preview_markup( $order, $customer, (string) $order->get_billing_email() ) . '</div>';
+                // The account fills the phone screen on the storefront (min-height:100vh);
+                // inside the preview that would grow with the frame, so it sits in a phone-sized panel.
+                $head    .= '<style>' . \Codela\Includes\MyAccountLayout::accent_css() . '.pv-account{max-width:390px;border:1px solid #e3e3e8;border-radius:18px;overflow:hidden;background:#fff}.pv-account .woocommerce{min-height:0!important}</style>';
+            }
+            $markup .= '<p class="pv-caption">' . esc_html__( 'Swipe gallery', 'codela-commerce-toolkit' ) . '</p>';
             $markup .= '<div class="product" id="product-0"><div class="woocommerce-product-gallery woocommerce-product-gallery--with-images images"><div class="woocommerce-product-gallery__wrapper">' . $slides . '</div></div><div class="summary entry-summary"></div></div>';
             $markup .= '<p class="pv-caption">' . esc_html__( 'Sticky cart bar on phones', 'codela-commerce-toolkit' ) . '</p>';
             $markup .= '<div class="codela-sticky-cart is-visible pv-static"><div class="codela-sticky-cart__info"><span class="codela-sticky-cart__title">' . esc_html( $product_name ) . '</span><span class="codela-sticky-cart__price">' . wp_kses_post( wc_price( 999 ) ) . '</span></div><button type="button" class="codela-sticky-cart__button">' . esc_html__( 'Add to cart', 'codela-commerce-toolkit' ) . '</button></div>';

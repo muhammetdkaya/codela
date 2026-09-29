@@ -22235,3 +22235,6 @@ msgstr "Örnek veri"
 
 msgid "Sample data. No changes are saved."
 msgstr "Örnek veridir. Burada yapılan değişiklikler kaydedilmez."
+
+msgid "My Account and product page"
+msgstr "Hesabım ve ürün sayfası"

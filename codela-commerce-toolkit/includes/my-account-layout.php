@@ -14,6 +14,49 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class MyAccountLayout {
 
 	/**
+	 * Admin module preview context: a sample customer and order instead of the
+	 * logged-in user. Null outside previews.
+	 *
+	 * @var array{name:string,email:string,order:\WC_Order|null}|null
+	 */
+	private static $preview = null;
+
+	/**
+	 * Module preview: the account home (navigation + dashboard) rendered by the
+	 * same methods as the storefront, for a sample customer and order. Third-
+	 * party account hooks are not fired here.
+	 */
+	public static function preview_markup( $order, string $name, string $email ): string {
+		self::$preview = [ 'name' => $name, 'email' => $email, 'order' => $order ];
+		ob_start();
+		try {
+			echo '<div class="woocommerce">';
+			self::render_account_navigation();
+			echo '<div class="woocommerce-MyAccount-content">';
+			self::render_dashboard();
+			echo '</div></div>';
+		} finally {
+			self::$preview = null;
+		}
+		return (string) ob_get_clean();
+	}
+
+	/** Accent tokens for the account layout (storefront and preview). */
+	public static function accent_css(): string {
+		$palette = StoreAppearance::get_accent_palette();
+		return sprintf(
+			'body.codela-my-account-layout{--cdl-sf-accent:%1$s;--cdl-sf-accent-hover:%2$s;--cdl-sf-accent-ink:%3$s;--cdl-sf-accent-soft:%4$s;--cdl-sf-accent-rgb:%5$s;--cdl-sf-on-accent:%6$s;--cdl-sf-on-accent-hover:%7$s;}',
+			$palette['accent'],
+			$palette['hover'],
+			$palette['ink'],
+			$palette['soft'],
+			$palette['rgb'],
+			$palette['on_accent'],
+			$palette['on_hover']
+		);
+	}
+
+	/**
 	 * Prevent duplicate hook registration.
 	 *
 	 * @var bool
@@ -378,20 +421,7 @@ final class MyAccountLayout {
 			$style_version
 		);
 
-		$palette = StoreAppearance::get_accent_palette();
-		wp_add_inline_style(
-			'codela-storefront',
-			sprintf(
-				'body.codela-my-account-layout{--cdl-sf-accent:%1$s;--cdl-sf-accent-hover:%2$s;--cdl-sf-accent-ink:%3$s;--cdl-sf-accent-soft:%4$s;--cdl-sf-accent-rgb:%5$s;--cdl-sf-on-accent:%6$s;--cdl-sf-on-accent-hover:%7$s;}',
-				$palette['accent'],
-				$palette['hover'],
-				$palette['ink'],
-				$palette['soft'],
-				$palette['rgb'],
-				$palette['on_accent'],
-				$palette['on_hover']
-			)
-		);
+		wp_add_inline_style( 'codela-storefront', self::accent_css() );
 
 		wp_enqueue_script(
 			'codela-my-account',
@@ -630,8 +660,10 @@ final class MyAccountLayout {
 
 		$menu_label = __( 'Account menu', 'codela-commerce-toolkit' );
 
-		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce-owned compatibility hook.
-		do_action( 'woocommerce_before_account_navigation' );
+		if ( null === self::$preview ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce-owned compatibility hook.
+			do_action( 'woocommerce_before_account_navigation' );
+		}
 
 		echo '<div class="cdl-account-navigation">';
 		self::render_account_profile( 'desktop' );
@@ -651,9 +683,9 @@ final class MyAccountLayout {
 			self::render_shell_close_header();
 			self::render_account_profile( 'mobile' );
 
-			$dashboard_user = wp_get_current_user();
-			if ( $dashboard_user && $dashboard_user->exists() ) {
-				$dashboard_order = self::get_relevant_order( (int) $dashboard_user->ID );
+			$dashboard_user = null !== self::$preview ? null : wp_get_current_user();
+			if ( null !== self::$preview || ( $dashboard_user && $dashboard_user->exists() ) ) {
+				$dashboard_order = null !== self::$preview ? self::$preview['order'] : self::get_relevant_order( (int) $dashboard_user->ID );
 				if ( $dashboard_order ) {
 					self::render_compact_order_row( $dashboard_order, self::get_order_action( $dashboard_order ) );
 				}
@@ -695,8 +727,10 @@ final class MyAccountLayout {
 		}
 		echo '</div>';
 
-		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce-owned compatibility hook.
-		do_action( 'woocommerce_after_account_navigation' );
+		if ( null === self::$preview ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce-owned compatibility hook.
+			do_action( 'woocommerce_after_account_navigation' );
+		}
 	}
 
 	/**
@@ -705,15 +739,15 @@ final class MyAccountLayout {
 	 * @return void
 	 */
 	public static function render_dashboard(): void {
-		$current_user = wp_get_current_user();
-		if ( ! $current_user || ! $current_user->exists() ) {
+		$current_user = null !== self::$preview ? null : wp_get_current_user();
+		if ( null === self::$preview && ( ! $current_user || ! $current_user->exists() ) ) {
 			return;
 		}
 
-		$display_name = '' !== trim( (string) $current_user->display_name )
-			? (string) $current_user->display_name
-			: (string) $current_user->user_login;
-		$order        = self::get_relevant_order( (int) $current_user->ID );
+		$display_name = null !== self::$preview
+			? (string) self::$preview['name']
+			: ( '' !== trim( (string) $current_user->display_name ) ? (string) $current_user->display_name : (string) $current_user->user_login );
+		$order        = null !== self::$preview ? self::$preview['order'] : self::get_relevant_order( (int) $current_user->ID );
 		$action       = $order ? self::get_order_action( $order ) : null;
 
 		echo '<section class="cdl-account-dashboard" aria-labelledby="cdl-account-dashboard-title">';
@@ -737,6 +771,10 @@ final class MyAccountLayout {
 		}
 
 		echo '</section>';
+
+		if ( null !== self::$preview ) {
+			return;
+		}
 
 		/**
 		 * Preserve integrations that append content to WooCommerce's dashboard.
@@ -767,6 +805,9 @@ final class MyAccountLayout {
 	 * @return bool
 	 */
 	private static function menu_item_is_active( string $endpoint, string $classes ): bool {
+		if ( null !== self::$preview ) {
+			return 'dashboard' === $endpoint;
+		}
 		$class_list = preg_split( '/\s+/', trim( $classes ) );
 		if ( is_array( $class_list ) && in_array( 'is-active', $class_list, true ) ) {
 			return true;
@@ -979,17 +1020,17 @@ final class MyAccountLayout {
 	 */
 	private static function render_account_profile( string $modifier ): void {
 		$modifier = in_array( $modifier, [ 'desktop', 'mobile' ], true ) ? $modifier : 'desktop';
-		$user     = wp_get_current_user();
-		if ( ! $user || ! $user->exists() ) {
+		$user     = null !== self::$preview ? null : wp_get_current_user();
+		if ( null === self::$preview && ( ! $user || ! $user->exists() ) ) {
 			return;
 		}
 
-		$display_name = '' !== trim( (string) $user->display_name )
-			? (string) $user->display_name
-			: (string) $user->user_login;
-		$email        = sanitize_email( (string) $user->user_email );
+		$display_name = null !== self::$preview
+			? (string) self::$preview['name']
+			: ( '' !== trim( (string) $user->display_name ) ? (string) $user->display_name : (string) $user->user_login );
+		$email        = sanitize_email( null !== self::$preview ? (string) self::$preview['email'] : (string) $user->user_email );
 		$avatar_size  = 'mobile' === $modifier ? 100 : 48;
-		$avatar       = get_avatar(
+		$avatar       = null !== self::$preview ? '' : get_avatar(
 			$user->ID,
 			$avatar_size,
 			'',
@@ -1076,6 +1117,9 @@ final class MyAccountLayout {
 	 * @return bool
 	 */
 	private static function is_account_context(): bool {
+		if ( null !== self::$preview ) {
+			return true;
+		}
 		if ( is_admin() || ! is_user_logged_in() || ! function_exists( 'is_account_page' ) ) {
 			return false;
 		}
@@ -1099,6 +1143,9 @@ final class MyAccountLayout {
 	 * @return bool
 	 */
 	private static function is_dashboard_request(): bool {
+		if ( null !== self::$preview ) {
+			return true;
+		}
 		if ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url() ) {
 			return false;
 		}

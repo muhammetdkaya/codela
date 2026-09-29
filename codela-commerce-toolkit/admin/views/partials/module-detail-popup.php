@@ -25,6 +25,7 @@ $popup_i18n = [
     'data' => __( 'Data output', 'codela-commerce-toolkit' ),
     'flow' => __( 'Automation example', 'codela-commerce-toolkit' ),
     'product' => __( 'Product page', 'codela-commerce-toolkit' ),
+    'accountProduct' => __( 'My Account and product page', 'codela-commerce-toolkit' ),
     'checkout' => __( 'Checkout', 'codela-commerce-toolkit' ),
     'order' => __( 'Order details', 'codela-commerce-toolkit' ),
     'settingsBase'  => admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' ),
@@ -251,7 +252,8 @@ $popup_i18n = [
         if (slug === 'webhooks') return popupI18n.flow;
         if (slug === 'fraud') return popupI18n.admin + ' · ' + popupI18n.order;
         if (['checkout-pro','address','gift-wrap'].indexOf(slug) !== -1) return popupI18n.customer + ' · ' + popupI18n.checkout;
-        if (['live-visitor','delivery-eta','urgency-badge','trust-badges','taksit','store-appearance','quote-pdf'].indexOf(slug) !== -1) return popupI18n.customer + ' · ' + popupI18n.product;
+        if (slug === 'store-appearance') return popupI18n.customer + ' · ' + popupI18n.accountProduct;
+        if (['live-visitor','delivery-eta','urgency-badge','trust-badges','taksit','quote-pdf'].indexOf(slug) !== -1) return popupI18n.customer + ' · ' + popupI18n.product;
         return popupI18n.customer + ' · ' + popupI18n.order;
     }
     function selectPreview(slug, title) {
