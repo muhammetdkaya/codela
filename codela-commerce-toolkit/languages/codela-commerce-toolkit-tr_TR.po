@@ -22199,3 +22199,12 @@ msgstr "Kaydedilmiş ayarlarınız ve örnek verilerle gerçek modül çıktıs�
 
 msgid "This module is off. Turn it on to use these features."
 msgstr "Bu modül kapalı. Özelliklerini kullanmak için açın."
+
+msgid "Swipe gallery"
+msgstr "Kaydırmalı galeri"
+
+msgid "Sticky cart bar on phones"
+msgstr "Telefonlarda yapışkan sepet çubuğu"
+
+msgid "Manage Codela triggers, internal deliveries, and bridge-driven automation actions from a single flow workspace."
+msgstr "Codela tetikleyicilerini, dahili gönderimleri ve otomasyon eylemlerini tek bir akış alanından yönetin."

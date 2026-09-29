@@ -47,9 +47,13 @@ foreach ( $invoice_schema_settings as $field_name => $field_settings ) {
         $schema['fields'][ $field_group ][ $field_name ]['required'] = $effective_required;
     }
 }
-$is_checkout_view = function_exists( 'is_checkout' )
+// $codela_force_checkout_view: set by the admin module preview, which renders
+// the checkout cards outside a checkout request.
+$is_checkout_view = ! empty( $codela_force_checkout_view ) || (
+    function_exists( 'is_checkout' )
     && is_checkout()
-    && ( ! function_exists( 'is_wc_endpoint_url' ) || ! is_wc_endpoint_url() );
+    && ( ! function_exists( 'is_wc_endpoint_url' ) || ! is_wc_endpoint_url() )
+);
 $initial_billing_validation  = is_array( $initial_billing_validation ?? null ) ? $initial_billing_validation : [];
 $initial_shipping_validation = is_array( $initial_shipping_validation ?? null ) ? $initial_shipping_validation : [];
 $codela_initial_validation_status = static function ( array $validation ): array {

@@ -255,8 +255,8 @@ class Module extends \Codela\Core\ModuleBase {
         fputcsv( $out, array_map( [ $this, 'neutralize_csv_formula' ], $row ), ';' );
     }
 
-    private function stream_detail_export( $out, array $statuses, int $from_ts, int $to_ts, bool $include_shipping ): void {
-        $this->write_csv_row( $out, [
+    private function detail_export_header(): array {
+        return [
             'order_id',
             'order_date',
             'customer',
@@ -274,38 +274,87 @@ class Module extends \Codela\Core\ModuleBase {
             'tax_amount',
             'gross_amount',
             'currency',
-        ] );
+        ];
+    }
 
-        $this->each_order( $statuses, $from_ts, $to_ts, function( $order ) use ( $out, $include_shipping ) {
-            $meta = $this->order_export_meta( $order );
+    /** Detail rows for one order (products, then shipping when included). */
+    private function write_detail_order_rows( $out, $order, bool $include_shipping ): void {
+        $meta = $this->order_export_meta( $order );
 
-            foreach ( $order->get_items( 'line_item' ) as $item ) {
-                if ( ! $item instanceof \WC_Order_Item_Product ) {
-                    continue;
-                }
+        foreach ( $order->get_items( 'line_item' ) as $item ) {
+            if ( ! $item instanceof \WC_Order_Item_Product ) {
+                continue;
+            }
 
-                $product = $item->get_product();
+            $product = $item->get_product();
+            $this->write_tax_split_rows( $out, $meta, [
+                'line_type' => 'product',
+                'sku'       => $product ? $product->get_sku() : '',
+                'name'      => $item->get_name(),
+                'qty'       => max( 1, (int) $item->get_quantity() ),
+                'net'       => (float) $item->get_total(),
+            ], $this->get_line_tax_rows( $item ) );
+        }
+
+        if ( $include_shipping ) {
+            foreach ( $order->get_items( 'shipping' ) as $ship ) {
                 $this->write_tax_split_rows( $out, $meta, [
-                    'line_type' => 'product',
-                    'sku'       => $product ? $product->get_sku() : '',
-                    'name'      => $item->get_name(),
-                    'qty'       => max( 1, (int) $item->get_quantity() ),
-                    'net'       => (float) $item->get_total(),
-                ], $this->get_line_tax_rows( $item ) );
+                    'line_type' => 'shipping',
+                    'sku'       => '',
+                    'name'      => $ship->get_name(),
+                    'qty'       => 1,
+                    'net'       => (float) $ship->get_total(),
+                ], $this->get_line_tax_rows( $ship ) );
             }
+        }
+    }
 
-            if ( $include_shipping ) {
-                foreach ( $order->get_items( 'shipping' ) as $ship ) {
-                    $this->write_tax_split_rows( $out, $meta, [
-                        'line_type' => 'shipping',
-                        'sku'       => '',
-                        'name'      => $ship->get_name(),
-                        'qty'       => 1,
-                        'net'       => (float) $ship->get_total(),
-                    ], $this->get_line_tax_rows( $ship ) );
-                }
-            }
+    private function stream_detail_export( $out, array $statuses, int $from_ts, int $to_ts, bool $include_shipping ): void {
+        $this->write_csv_row( $out, $this->detail_export_header() );
+        $this->each_order( $statuses, $from_ts, $to_ts, function( $order ) use ( $out, $include_shipping ) {
+            $this->write_detail_order_rows( $out, $order, $include_shipping );
         } );
+    }
+
+    /**
+     * Module preview: the exact CSV the detail export writes for one order,
+     * as a table. Written to memory only.
+     */
+    public function preview_markup( $order ): string {
+        $out = fopen( 'php://memory', 'w+' );
+        if ( ! $out ) {
+            return '';
+        }
+        $this->write_csv_row( $out, $this->detail_export_header() );
+        $this->write_detail_order_rows( $out, $order, true );
+        rewind( $out );
+        $rows = [];
+        while ( false !== ( $row = fgetcsv( $out, 0, ';' ) ) ) {
+            $rows[] = $row;
+        }
+        fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- memory stream.
+        // The sample order has no database ID; show its display number instead of 0.
+        foreach ( $rows as $i => $row ) {
+            if ( $i > 0 && isset( $row[0] ) && '0' === (string) $row[0] ) {
+                $rows[ $i ][0] = (string) $order->get_order_number();
+            }
+        }
+        if ( count( $rows ) < 2 ) {
+            return '';
+        }
+        $html = '<div class="pv-csv"><table><thead><tr>';
+        foreach ( $rows[0] as $cell ) {
+            $html .= '<th>' . esc_html( (string) $cell ) . '</th>';
+        }
+        $html .= '</tr></thead><tbody>';
+        foreach ( array_slice( $rows, 1 ) as $row ) {
+            $html .= '<tr>';
+            foreach ( $row as $cell ) {
+                $html .= '<td>' . esc_html( (string) $cell ) . '</td>';
+            }
+            $html .= '</tr>';
+        }
+        return $html . '</tbody></table></div>';
     }
 
     private function stream_summary_export( $out, array $statuses, int $from_ts, int $to_ts, bool $include_shipping ): void {

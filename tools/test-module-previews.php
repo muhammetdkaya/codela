@@ -52,7 +52,10 @@ $expected = [
     'finance' => 'cdl-quote-cta', 'fraud' => 'cdl-fraud-widget', 'bank-transfer' => 'cdl-eft-form', 'taksit' => 'PREVIEW-BANK',
     'helpdesk' => 'codela_ticket_type', 'kvkk' => 'PREVIEW-CONTRACT',
     'cart-recovery' => 'pv-message', 'review-request' => 'pv-message',
+    'store-appearance' => 'woocommerce-product-gallery__image', 'marketplace-sync' => 'pv-feed', 'webhooks' => 'pv-node--trigger',
 ];
+// Every sub-module card must be present and non-empty for every module.
+$registry_all = \Codela\Core\ModuleRegistry::instance()->all();
 @mkdir( '/tmp/codela-preview-output' );
 foreach ( $expected as $slug => $marker ) {
     $providers = codela_module_preview_providers();
@@ -71,6 +74,14 @@ foreach ( $expected as $slug => $marker ) {
         return $is_css ? '<style>' . file_get_contents( $path ) . '</style>' : '<script>' . file_get_contents( $path ) . '</script>';
     }, $html );
     file_put_contents( '/tmp/codela-preview-output/' . $slug . '.html', $standalone );
+    $kids = [];
+    foreach ( $registry_all as $k => $c ) {
+        if ( ( $c['parent'] ?? '' ) === $slug && empty( $c['settings_only'] ) ) { $kids[] = $k; }
+    }
+    foreach ( $kids ?: [ $slug ] as $kid ) {
+        preview_check( (bool) preg_match( '~<section class="ft[^"]*" data-slug="' . preg_quote( $kid, '~' ) . '">(.*?)</section>~s', $html, $card ), 'Card missing: ' . $slug . '/' . $kid );
+        preview_check( ! str_contains( $card[1], 'class="ft-empty"' ), 'Card empty: ' . $slug . '/' . $kid );
+    }
     echo "PASS provider $slug\n";
 }
 // Session-bound checkout and pure preview must have identical feature output.

@@ -19670,3 +19670,12 @@ msgstr ""
 
 msgid "This module is off. Turn it on to use these features."
 msgstr ""
+
+msgid "Swipe gallery"
+msgstr ""
+
+msgid "Sticky cart bar on phones"
+msgstr ""
+
+msgid "Manage Codela triggers, internal deliveries, and bridge-driven automation actions from a single flow workspace."
+msgstr ""

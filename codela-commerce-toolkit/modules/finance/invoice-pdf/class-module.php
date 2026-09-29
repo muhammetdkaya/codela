@@ -2168,6 +2168,14 @@ Thank you.', 'codela-commerce-toolkit' ),
         $download_url = $this->customer_download_url( $order );
         if ( '' === $download_url ) return;
 
+        $this->render_invoice_link_block( $download_url );
+    }
+
+    /**
+     * The customer-facing download block (no access checks here — callers gate
+     * it). Shared by My Account and the admin module preview.
+     */
+    public function render_invoice_link_block( string $download_url ): void {
         ?>
         <?php codela_enqueue_inline_style( 'codela-inline-style-39b6639197', codela_capture_output( static function() { ?>.cdl-invoice-frontend { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         .cdl-invoice-desc { font-size: 12px; color: var(--cdl-account-muted,#686868); margin-bottom: 14px; line-height: 1.5; }

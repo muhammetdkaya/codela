@@ -1406,6 +1406,46 @@ class Module extends \Codela\Core\ModuleBase {
 
     //  DATA LAYER
 
+    /**
+     * Module preview: the province → district → neighbourhood selects the
+     * checkout gets, filled from the bundled data. Reads the JSON directly
+     * (load_il_data() caches in a transient, i.e. writes to the database).
+     */
+    public function preview_markup(): string {
+        $map  = $this->load_il_map();
+        $file = $this->get_module_base_dir() . '/data/il/34.json';
+        $il   = file_exists( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
+        if ( ! $map || ! is_array( $il ) || empty( $il['districts'] ) ) {
+            return '';
+        }
+        $districts = (array) $il['districts'];
+        $labels    = function_exists( 'codela_get_address_labels' ) ? (array) codela_get_address_labels() : [];
+        $district_label = (string) ( $labels['region_label'] ?? __( 'District', 'codela-commerce-toolkit' ) );
+        $hood_label     = (string) ( $labels['locality_label'] ?? __( 'Neighborhood', 'codela-commerce-toolkit' ) );
+        $first          = (string) array_key_first( $districts );
+
+        $opt = static function ( array $items, string $selected ): string {
+            $out = '';
+            foreach ( $items as $value => $label ) {
+                $out .= '<option value="' . esc_attr( (string) $value ) . '"' . selected( (string) $value, $selected, false ) . '>' . esc_html( (string) $label ) . '</option>';
+            }
+            return $out;
+        };
+        $names = array_keys( $districts );
+
+        $html  = '<div class="cdl-addr-preview">';
+        $html .= '<label><span>' . esc_html__( 'Province', 'codela-commerce-toolkit' ) . '</span><select disabled>' . $opt( $map, '34' ) . '</select></label>';
+        $html .= '<label><span>' . esc_html( $district_label ) . '</span><select data-cdl-district>' . $opt( array_combine( $names, $names ), $first ) . '</select></label>';
+        $html .= '<label><span>' . esc_html( $hood_label ) . '</span><select data-cdl-hood>' . $opt( array_combine( (array) $districts[ $first ], (array) $districts[ $first ] ), '' ) . '</select></label>';
+        $html .= '</div>';
+        $html .= '<script>(function(){var data=' . wp_json_encode( $districts ) . ';var d=document.querySelector("[data-cdl-district]"),h=document.querySelector("[data-cdl-hood]");if(!d||!h)return;d.addEventListener("change",function(){h.innerHTML="";(data[d.value]||[]).forEach(function(n){var o=document.createElement("option");o.value=o.textContent=n;h.appendChild(o);});});})();</script>';
+        return $html;
+    }
+
+    public static function preview_styles(): string {
+        return '.cdl-addr-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cdl-addr-preview label{display:flex;flex-direction:column;gap:5px;min-width:0}.cdl-addr-preview span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6e6e73}.cdl-addr-preview select{width:100%;min-height:40px;padding:8px 10px;border:1px solid #d2d2d7;border-radius:8px;background:#fff;color:#1d1d1f;font:inherit;font-size:13px}.cdl-addr-preview select:disabled{background:#f5f5f7;color:#1d1d1f;opacity:1}@media(max-width:520px){.cdl-addr-preview{grid-template-columns:1fr}}';
+    }
+
     private function load_il_data( string $il_code ) {
         $il_code = str_pad(
             substr( preg_replace( '/\D+/', '', $il_code ), -2 ),

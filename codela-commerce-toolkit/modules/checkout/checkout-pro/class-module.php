@@ -1842,6 +1842,45 @@ class Module extends \Codela\Core\ModuleBase {
         return $out;
     }
 
+    /**
+     * Module preview: the checkout address summary cards, drawn by the same
+     * template the checkout uses, with one in-memory sample address.
+     */
+    public function preview_markup(): string {
+        $tr    = function_exists( 'codela_get_site_region' ) && 'TR' === codela_get_site_region();
+        $entry = [
+            'id'   => 'preview',
+            'type' => 'individual',
+            'data' => [
+                'first_name'   => __( 'Jane', 'codela-commerce-toolkit' ),
+                'last_name'    => __( 'Doe', 'codela-commerce-toolkit' ),
+                'address_1'    => $tr ? 'Bağdat Cad. No:12' : '12 High Street',
+                'neighborhood' => $tr ? 'Caferağa Mah.' : '',
+                'district'     => $tr ? 'Kadıköy' : 'Camden',
+                'state'        => $tr ? 'İstanbul' : 'London',
+            ],
+        ];
+        $s                           = $this->cfg();
+        $schema                      = $this->checkout_schema( $s );
+        $list                        = [ 'preview' => $entry ];
+        $uid                         = 0;
+        $codela_force_checkout_view  = true;
+        $show_delivery_summary       = true;
+        $billing_id                  = 'preview';
+        $shipping_id                 = 'preview';
+        $initial_billing_summary     = $this->checkout_address_summary_text( $entry, 'billing' );
+        $initial_shipping_summary    = $this->checkout_address_summary_text( $entry, 'shipping' );
+        $initial_billing_validation  = [];
+        $initial_shipping_validation = [];
+
+        ob_start();
+        include __DIR__ . '/views/myaccount.php';
+        $html = (string) ob_get_clean();
+
+        // Only the summary cards; the edit drawer needs the checkout script.
+        return preg_match( '~<div id="codela-checkout-address-overview".*?</section>\s*</section>|<div id="codela-checkout-address-overview".*?</section>\s*</div>~s', $html, $m ) ? $m[0] : '';
+    }
+
     private function checkout_address_summary_text( ?array $entry, string $context ): string {
         if ( ! $entry ) {
             return __( 'No address selected', 'codela-commerce-toolkit' );

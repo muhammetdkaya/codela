@@ -62,6 +62,21 @@ final class ProductLayout {
 		return array_values( array_unique( $classes ) );
 	}
 
+	/** Gallery script settings (storefront and the admin module preview). */
+	public static function gallery_script_config( string $mode, int $product_id = 0 ): array {
+		return [
+			'mode'      => $mode,
+			'productId' => $product_id,
+			'i18n'      => [
+				'galleryLabel'  => __( 'Product gallery', 'codela-commerce-toolkit' ),
+				'previousImage' => __( 'Previous image', 'codela-commerce-toolkit' ),
+				'nextImage'     => __( 'Next image', 'codela-commerce-toolkit' ),
+				/* translators: 1: current image number, 2: total image count. */
+				'imagePosition' => __( 'Image %1$d of %2$d', 'codela-commerce-toolkit' ),
+			],
+		];
+	}
+
 	/**
 	 * Load the scoped storefront assets on an enabled single-product page.
 	 */
@@ -119,17 +134,7 @@ final class ProductLayout {
 				wp_localize_script(
 					'codela-product-gallery',
 					'codelaProductGallery',
-					[
-						'mode'      => $gallery_mode,
-						'productId' => absint( get_queried_object_id() ),
-						'i18n'      => [
-							'galleryLabel'  => __( 'Product gallery', 'codela-commerce-toolkit' ),
-							'previousImage' => __( 'Previous image', 'codela-commerce-toolkit' ),
-							'nextImage'     => __( 'Next image', 'codela-commerce-toolkit' ),
-							/* translators: 1: current image number, 2: total image count. */
-							'imagePosition' => __( 'Image %1$d of %2$d', 'codela-commerce-toolkit' ),
-						],
-					]
+					self::gallery_script_config( $gallery_mode, absint( get_queried_object_id() ) )
 				);
 			}
 		}

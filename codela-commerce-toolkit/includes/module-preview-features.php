@@ -3,7 +3,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 function codela_module_preview_feature_providers( array $providers ): array {
-    foreach ( [ 'shipping', 'checkout', 'bank-transfer', 'finance', 'fraud', 'taksit', 'helpdesk', 'kvkk', 'cart-recovery', 'review-request' ] as $slug ) {
+    foreach ( [ 'store-appearance', 'marketplace-sync', 'webhooks', 'shipping', 'checkout', 'bank-transfer', 'finance', 'fraud', 'taksit', 'helpdesk', 'kvkk', 'cart-recovery', 'review-request' ] as $slug ) {
         $providers[ $slug ] = static fn() => codela_module_preview_features( $slug );
     }
     return $providers;
@@ -47,6 +47,7 @@ function codela_module_preview_features( string $slug ): string {
     $styles = [];
     $head = '<style>.pv-message{border-bottom:1px solid #e3e3e8;padding:10px 0}.pv-message:last-child{border:0}.pv-message summary{cursor:pointer;font-size:12px;font-weight:600}.pv-message summary span{float:right;color:#6e6e73;font-weight:400}.pv-message-body{font-size:13px;line-height:1.6;overflow-wrap:anywhere;padding:8px 0}.pv-message-body p{margin:0 0 8px}.pv-subject{display:block;margin-top:10px;font-size:13px}.ft-stage-inner{max-width:none}.ft-stage{padding-bottom:12px}</style>';
     $body = '';
+    $body_class = '';
     $add = static function( string $child, callable $render ) use ( &$features, &$head ): void {
         $module = codela_module_preview_instance( $child );
         $markup = $module ? codela_module_preview_capture_feature( static function() use ( $module, $render ) { echo $render( $module ); }, $head ) : '';
@@ -64,8 +65,71 @@ function codela_module_preview_features( string $slug ): string {
     };
     $order = codela_module_preview_sample_order();
     $product = codela_module_preview_sample_product();
+    // WooCommerce template helpers (quantity input, price) read the global product.
+    $previous_product   = $GLOBALS['product'] ?? null;
+    $GLOBALS['product'] = $product;
 
     switch ( $slug ) {
+        case 'store-appearance':
+            // The real swipe gallery (WooCommerce gallery markup enhanced by the
+            // storefront script) and the phone sticky cart bar, with sample images.
+            $body_class = 'codela-product-layout codela-product-layout--classic codela-product-gallery--swipe single-product';
+            $css( 'assets/css/codela-storefront.css' );
+            $css( 'assets/css/codela-product.css' );
+            $tones  = [ [ '#efece6', '#e2ddd3' ], [ '#e6ebef', '#d5dde4' ], [ '#e9efe6', '#d9e2d3' ] ];
+            $slides = '';
+            foreach ( $tones as $i => $t ) {
+                $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' . $t[0] . '"/><stop offset="1" stop-color="' . $t[1] . '"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><path d="M228 190l52-22a20 20 0 0 0 40 0l52 22 30 58-44 20v140H242V268l-44-20z" fill="none" stroke="#1d1d1f" stroke-opacity=".35" stroke-width="8" stroke-linejoin="round"/></svg>';
+                $src = 'data:image/svg+xml;base64,' . base64_encode( $svg ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- inline sample image.
+                $slides .= '<div data-thumb="' . esc_attr( $src ) . '" class="woocommerce-product-gallery__image"><a href="' . esc_attr( $src ) . '"><img src="' . esc_attr( $src ) . '" alt="" width="600" height="600"></a></div>';
+            }
+            $product_name = $product ? $product->get_name() : '';
+            $markup  = '<p class="pv-caption">' . esc_html__( 'Swipe gallery', 'codela-commerce-toolkit' ) . '</p>';
+            $markup .= '<div class="product" id="product-0"><div class="woocommerce-product-gallery woocommerce-product-gallery--with-images images"><div class="woocommerce-product-gallery__wrapper">' . $slides . '</div></div><div class="summary entry-summary"></div></div>';
+            $markup .= '<p class="pv-caption">' . esc_html__( 'Sticky cart bar on phones', 'codela-commerce-toolkit' ) . '</p>';
+            $markup .= '<div class="codela-sticky-cart is-visible pv-static"><div class="codela-sticky-cart__info"><span class="codela-sticky-cart__title">' . esc_html( $product_name ) . '</span><span class="codela-sticky-cart__price">' . wp_kses_post( wc_price( 999 ) ) . '</span></div><button type="button" class="codela-sticky-cart__button">' . esc_html__( 'Add to cart', 'codela-commerce-toolkit' ) . '</button></div>';
+            $features[] = [ 'slug' => 'store-appearance', 'markup' => $markup ];
+            $head .= '<style>.pv-caption{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6e6e73}.pv-caption:not(:first-child){margin-top:18px}.ft-stage .product{margin:0}.ft-stage .woocommerce-product-gallery{max-width:360px}.woocommerce-product-gallery__image img{display:block;width:100%;height:auto}.codela-sticky-cart.pv-static{position:static!important;inset:auto!important;transform:none!important;visibility:visible!important;opacity:1!important;display:flex!important;max-width:420px;border:1px solid #e3e3e8!important;border-radius:12px;box-shadow:none!important}</style>';
+            if ( class_exists( '\Codela\Includes\ProductLayout' ) ) {
+                $body .= '<script>window.codelaProductGallery=' . wp_json_encode( \Codela\Includes\ProductLayout::gallery_script_config( 'swipe' ) ) . ';</script>';
+            }
+            $script( 'assets/js/codela-product-gallery.js' );
+            break;
+        case 'marketplace-sync':
+            $add( 'marketplace-sync', static fn( $module ) => $module->preview_markup() );
+            $head .= '<style>.pv-feed{margin:0 0 10px;padding:10px 12px;border-radius:8px;background:#1d1d1f;color:#e5e5ea;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto}.pv-csv{overflow-x:auto;border:1px solid #e3e3e8;border-radius:8px;background:#fff}.pv-csv table{width:100%;border-collapse:collapse;font-size:12.5px}.pv-csv th,.pv-csv td{padding:7px 10px;border-bottom:1px solid #efeff2;text-align:left;white-space:nowrap}.pv-csv th{background:#f5f5f7;color:#6e6e73;font-weight:600}.pv-csv tr:last-child td{border-bottom:0}</style>';
+            break;
+        case 'webhooks':
+            // The built-in flow for a new order, drawn from Flowboard's own event
+            // catalogue and native action matrix.
+            codela_module_preview_instance( 'webhooks' ); // loads the module files without init().
+            $runtime_file = CODELA_PLUGIN_DIR . 'modules/webhooks/includes/class-canvas-runtime.php';
+            if ( ! class_exists( 'Codela\Modules\Webhooks\CanvasRuntime' ) && file_exists( $runtime_file ) ) {
+                require_once $runtime_file;
+            }
+            $events = [];
+            if ( class_exists( '\Codela\Modules\Webhooks\Module' ) ) {
+                foreach ( \Codela\Modules\Webhooks\Module::get_registered_events() as $group ) {
+                    foreach ( (array) ( $group['events'] ?? [] ) as $ev ) {
+                        $events[ (string) $ev['key'] ] = $ev;
+                    }
+                }
+            }
+            $actions = class_exists( '\Codela\Modules\Webhooks\CanvasRuntime' ) ? (array) ( \Codela\Modules\Webhooks\CanvasRuntime::get_native_internal_action_matrix()['order.created'] ?? [] ) : [];
+            $names   = [ 'email' => __( 'Email', 'codela-commerce-toolkit' ), 'whatsapp' => 'WhatsApp', 'sms' => 'SMS' ];
+            $flow = '';
+            if ( isset( $events['order.created'] ) && $actions ) {
+                $flow  = '<div class="pv-flow"><div class="pv-node pv-node--trigger"><small>' . esc_html__( 'Trigger', 'codela-commerce-toolkit' ) . '</small><strong>' . esc_html( (string) $events['order.created']['label'] ) . '</strong></div>';
+                $flow .= '<div class="pv-branch">';
+                foreach ( $actions as $a ) {
+                    $ch    = (string) ( $a['channel'] ?? '' );
+                    $flow .= '<div class="pv-node"><small>' . esc_html__( 'Action', 'codela-commerce-toolkit' ) . '</small><strong>' . esc_html( $names[ $ch ] ?? $ch ) . '</strong></div>';
+                }
+                $flow .= '</div></div><p class="pv-flow-note">' . esc_html( (string) ( $events['order.created']['description'] ?? '' ) ) . '</p>';
+            }
+            $features[] = [ 'slug' => 'webhooks', 'markup' => $flow ];
+            $head .= '<style>.pv-flow{display:flex;align-items:center;gap:26px;flex-wrap:wrap}.pv-node{position:relative;display:flex;flex-direction:column;gap:2px;min-width:120px;padding:9px 12px;border:1px solid #d2d2d7;border-radius:10px;background:#fff}.pv-node small{color:#86868b;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.pv-node strong{font-size:13px}.pv-node--trigger{border-color:#1d1d1f}.pv-node--trigger::after{content:"";position:absolute;right:-27px;top:50%;width:26px;border-top:1.5px solid #c7c7cc}.pv-branch{display:flex;flex-direction:column;gap:8px;padding-left:14px;border-left:1.5px solid #c7c7cc}.pv-flow-note{margin:10px 0 0;color:#6e6e73;font-size:12px}@media(max-width:420px){.pv-flow{flex-direction:column;align-items:stretch}.pv-node--trigger::after{display:none}}</style>';
+            break;
         case 'shipping':
             if ( ! $order || ! $product ) { break; }
             // Valid WooCommerce status with sample carrier metadata; never set an existing ID.
@@ -80,6 +144,13 @@ function codela_module_preview_features( string $slug ): string {
             $add( 'delay-monitor', static fn( $module ) => codela_module_preview_messages( $module->preview_messages( $order ) ) );
             break;
         case 'checkout':
+            $add( 'checkout-pro', static fn( $module ) => $module->preview_markup() );
+            $css( 'modules/checkout/checkout-pro/assets/checkout-pro.css' );
+            $address = codela_module_preview_instance( 'address' );
+            if ( $address ) {
+                $head .= '<style>' . $address::preview_styles() . '</style>';
+            }
+            $add( 'address', static fn( $module ) => $module->preview_markup() );
             $gift = codela_module_preview_instance( 'gift-wrap' );
             if ( $gift ) {
                 $head .= '<style>' . $gift->preview_styles() . '</style>';
@@ -88,7 +159,10 @@ function codela_module_preview_features( string $slug ): string {
             $add( 'gift-wrap', static fn( $module ) => $module->render_markup( true ) );
             break;
         case 'finance':
-            if ( ! $product ) { break; }
+            if ( ! $product || ! $order ) { break; }
+            $add( 'invoice-pdf', static function( $module ) { $module->render_invoice_link_block( '#' ); return ''; } );
+            $add( 'accounting-export', static fn( $module ) => $module->preview_markup( $order ) );
+            $head .= '<style>.pv-csv{overflow-x:auto;border:1px solid #e3e3e8;border-radius:8px;background:#fff}.pv-csv table{border-collapse:collapse;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}.pv-csv th,.pv-csv td{padding:6px 10px;border-bottom:1px solid #efeff2;text-align:left}.pv-csv th{background:#f5f5f7;color:#6e6e73;font-weight:600}.pv-csv tr:last-child td{border-bottom:0}</style>';
             $add( 'quote-pdf', static fn( $module ) => $module->quote_button_markup( $product ) );
             break;
         case 'fraud':
@@ -134,5 +208,6 @@ function codela_module_preview_features( string $slug ): string {
             $add( $slug, static fn( $module ) => codela_module_preview_messages( $module->preview_messages() ) );
             break;
     }
-    return codela_module_preview_document( $features, $styles, $head, $body );
+    $GLOBALS['product'] = $previous_product;
+    return codela_module_preview_document( $features, $styles, $head, $body, $body_class );
 }

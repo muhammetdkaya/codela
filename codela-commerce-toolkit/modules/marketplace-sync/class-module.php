@@ -351,6 +351,36 @@ class Module extends \Codela\Core\ModuleBase {
         delete_option( self::LOCK_KEY );
     }
 
+    /**
+     * Module preview: a sample feed in the configured column names and
+     * delimiter, and the stock/price changes a sync would apply to it.
+     * Nothing is fetched or written.
+     */
+    public function preview_markup(): string {
+        $s     = $this->get_settings();
+        $delim = $this->normalize_delimiter( $s['delimiter'] ?? ';' );
+        $cols  = [ (string) ( $s['sku_col'] ?? 'sku' ), (string) ( $s['stock_col'] ?? 'stock' ), (string) ( $s['price_col'] ?? 'price' ) ];
+        // Decimal comma only when it cannot collide with the delimiter.
+        $feed  = ',' === $delim
+            ? [ [ 'KG-1042', '8', '949.90' ], [ 'KG-2210', '0', '1299.00' ] ]
+            : [ [ 'KG-1042', '8', '949,90' ], [ 'KG-2210', '0', '1.299,00' ] ];
+        $csv   = implode( $delim, $cols ) . "\n";
+        foreach ( $feed as $row ) {
+            $csv .= implode( $delim, $row ) . "\n";
+        }
+        $current = [ 'KG-1042' => [ 12, 999.0 ], 'KG-2210' => [ 3, 1299.0 ] ];
+
+        $html  = '<pre class="pv-feed">' . esc_html( rtrim( $csv ) ) . '</pre>';
+        $html .= '<div class="pv-csv"><table><thead><tr><th>SKU</th><th>' . esc_html__( 'Stock', 'codela-commerce-toolkit' ) . '</th><th>' . esc_html__( 'Price', 'codela-commerce-toolkit' ) . '</th></tr></thead><tbody>';
+        foreach ( $feed as $row ) {
+            [ $old_stock, $old_price ] = $current[ $row[0] ];
+            $new_price = $this->parse_price_value( $row[2] );
+            $html .= '<tr><td>' . esc_html( $row[0] ) . '</td><td>' . esc_html( $old_stock . ' → ' . (int) $row[1] ) . '</td><td>'
+                . esc_html( wp_strip_all_tags( wc_price( $old_price ) ) . ' → ' . wp_strip_all_tags( wc_price( $new_price ) ) ) . '</td></tr>';
+        }
+        return $html . '</tbody></table></div>';
+    }
+
     private function normalize_csv_header( array $header ): array {
         return array_map( static function( $value ) {
             $value = preg_replace( '/^\xEF\xBB\xBF/', '', (string) $value );

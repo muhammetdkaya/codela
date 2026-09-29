@@ -194,6 +194,11 @@ function codela_get_module_i18n( string $slug ) : array {
 				'name' => __( 'WhatsApp Alerts', 'codela-commerce-toolkit' ),
 				'desc' => __( 'Send order notifications and alerts via WhatsApp Business API.', 'codela-commerce-toolkit' ),
 			];
+		case 'webhooks':
+			return [
+				'name' => '', // Product name: keep "Flowboard" untranslated (module.php fallback).
+				'desc' => __( 'Manage Codela triggers, internal deliveries, and bridge-driven automation actions from a single flow workspace.', 'codela-commerce-toolkit' ),
+			];
 		default:
 			return $empty;
 	}
