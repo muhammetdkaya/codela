@@ -145,14 +145,6 @@ if ( is_admin() ) {
 require_once CODELA_PLUGIN_DIR . 'includes/privacy.php';
 
 
-// Show build marker in Plugins screen for easier debugging.
-add_filter( 'plugin_row_meta', function( $links, $file ) {
-    if ( $file === CODELA_PLUGIN_BASENAME && defined( 'CODELA_BUILD' ) ) {
-        $links[] = 'Build: <code>' . esc_html( CODELA_BUILD ) . '</code>';
-    }
-    return $links;
-}, 10, 2 );
-
 // Safe wrapper: avoid PHP 8.1+ deprecations when WordPress core helpers receive null URLs.
 // esc_url()/add_query_arg() eventually call strpos()/str_replace(), which now warn on null.
 if ( ! function_exists( 'codela_esc_url' ) ) {
