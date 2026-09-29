@@ -212,7 +212,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 </div>
 <?php echo $extra_body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by the caller. ?>
 <script>
-/* Let the admin size the iframe to this content (sandboxed: postMessage only). */
+/* Let the admin size the iframe to this content (sandboxed: postMessage only).
+   Measure the body, not the root: the root's scrollHeight never drops below
+   the frame height, so one tall moment (images loading) would stick forever. */
 (function(){
   // Focus may sit inside this frame after a click: let Escape still close the dialog.
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') parent.postMessage({ codelaPreviewEscape: true }, '*'); });
@@ -224,7 +226,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
     if (link) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   document.querySelectorAll('input[type="file"],input[type="submit"],button[type="submit"],form button:not([type]),input[name="codela_fraud_status"]').forEach(function(el){ el.disabled = true; });
-  function send(){ parent.postMessage({ codelaPreviewHeight: Math.ceil(document.documentElement.scrollHeight) }, '*'); }
+  function send(){ parent.postMessage({ codelaPreviewHeight: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); }
   window.addEventListener('load', send);
   if (window.ResizeObserver) new ResizeObserver(send).observe(document.body);
   send();

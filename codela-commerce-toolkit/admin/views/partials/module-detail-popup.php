@@ -169,6 +169,26 @@ $popup_i18n = [
 .cdl-mdp-pv-note{text-align:center;color:#7b8794;font-size:11px;margin:12px 0 0}
 #cdl-mdp-preview-back{display:none;border:0;padding:0;background:none;color:#334155;font:inherit;font-size:12px;cursor:pointer;margin-bottom:16px}
 @media(max-width:700px){#cdl-mdp-card.is-group.has-preview #cdl-mdp-children{display:none}#cdl-mdp-card.is-group.has-preview #cdl-mdp-preview-back{display:inline-flex}#cdl-mdp-card.is-group.has-preview #cdl-mdp-preview{border-left:0;border-top:1px solid #e6e9ed}#cdl-mdp-preview{padding:16px}}
+
+/* ── Polish layer ──────────────────────────────────────────────────
+   Independent scroll areas (list and preview scroll on their own, so the
+   preview surface is always painted to the bottom), an expanding dialog
+   when a preview opens, and calm transitions between features. */
+#cdl-mdp-card,.cdl-mdp-overlay-wrap.is-open #cdl-mdp-card{transition:max-width .38s cubic-bezier(.2,.8,.2,1)}
+#cdl-mdp-content{flex:1 1 auto;min-height:0;overflow:hidden;padding-bottom:0;display:flex}
+#cdl-mdp-children{flex:1 1 100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;transition:flex-basis .38s cubic-bezier(.2,.8,.2,1)}
+#cdl-mdp-card.is-group.has-preview #cdl-mdp-children{flex:0 0 30%}
+#cdl-mdp-preview{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+#cdl-mdp-preview:not([hidden]){animation:cdlPvIn .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cdlPvIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.cdl-mdp-stage{flex-shrink:0;width:100%;transition:opacity .2s ease}
+#cdl-mdp-preview[aria-busy="true"] .cdl-mdp-stage{opacity:.75}
+#cdl-mdp-pv-frame:not([hidden]){animation:cdlPvFade .22s ease both}
+@keyframes cdlPvFade{from{opacity:0}to{opacity:1}}
+#cdl-mdp-card.is-group.has-preview .cdl-mdp-child-row{cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+#cdl-mdp-card.is-group.has-preview .cdl-mdp-child-row:not(.is-preview-selected):hover{border-color:#c5d0dd;background:#fafbfd}
+@media(max-width:700px){#cdl-mdp-card.is-group.has-preview #cdl-mdp-children{flex-basis:auto}}
+@media(prefers-reduced-motion:reduce){#cdl-mdp-card,.cdl-mdp-overlay-wrap.is-open #cdl-mdp-card,#cdl-mdp-children,.cdl-mdp-stage{transition:none}#cdl-mdp-preview:not([hidden]),#cdl-mdp-pv-frame:not([hidden]){animation:none}}
 <?php } )  ); ?>
 
 <?php codela_enqueue_inline_script( 'codela-inline-script-4ecf416033', codela_capture_output( function() use ( $popup_i18n ) { ?>jQuery(function($) {
@@ -179,6 +199,9 @@ $popup_i18n = [
         clearTimeout(previewTimer);
         var $overlay = $('.cdl-mdp-overlay-wrap').last();
         var $old = $overlay.find('#cdl-mdp-pv-frame');
+        // Hold the stage at the previous preview's height while the next one loads.
+        var lastHeight = $old.is(':visible') ? Math.round($old.outerHeight()) : 0;
+        $overlay.find('#cdl-mdp-pv-status').css('min-height', lastHeight > 160 ? lastHeight + 'px' : '');
         // A new browsing context cannot flash the previous module or accept its late messages.
         var $frame = $('<iframe>', { id: 'cdl-mdp-pv-frame', title: $old.attr('title'), sandbox: 'allow-scripts', hidden: true });
         $old.replaceWith($frame);
@@ -234,6 +257,8 @@ $popup_i18n = [
     function selectPreview(slug, title) {
         var $o = $('.cdl-mdp-overlay-wrap').last(), data = $o.data('module') || {};
         if (!data.preview_url) return;
+        var $current = $o.find('.cdl-mdp-child-row.is-preview-selected');
+        if ($current.length && $current.attr('data-child-slug') === slug && $o.find('#cdl-mdp-pv-frame').attr('src')) return;
         if (data.is_group && !(data.children || []).some(function(c){return c.slug === slug;})) return;
         var url = new URL(data.preview_url, window.location.href);
         url.searchParams.set('feature', slug);
@@ -250,6 +275,13 @@ $popup_i18n = [
     }
     $(document).off('click.cdlChildPreview').on('click.cdlChildPreview', '.cdl-mdp-child-preview', function(){
         selectPreview($(this).attr('data-slug'), $(this).closest('.cdl-mdp-child-row').find('.cdl-mdp-child-name').text());
+    });
+    // While a preview is open, the whole row selects its feature; switches and
+    // links inside the row keep their own behaviour.
+    $(document).off('click.cdlRowPreview').on('click.cdlRowPreview', '#cdl-mdp-card.is-group.has-preview .cdl-mdp-child-row', function(e){
+        if ($(e.target).closest('a, label, input, button, .codela-switch').length) return;
+        var slug = $(this).attr('data-child-slug');
+        if (slug) selectPreview(slug, $(this).find('.cdl-mdp-child-name').text());
     });
     $(document).off('click.cdlPreviewBack').on('click.cdlPreviewBack', '#cdl-mdp-preview-back', function(){
         var $o = $('.cdl-mdp-overlay-wrap').last(), $selected = $o.find('.cdl-mdp-child-preview[aria-pressed="true"]');
