@@ -55,6 +55,53 @@ def css_changes():
     return [p for p in changed if p]
 
 
+def remove_tree(ftp, path):
+    """Delete a remote directory tree (files first, then directories)."""
+    for name, facts in list(ftp.mlsd(path)):
+        if name in ('.', '..'):
+            continue
+        child = path.rstrip('/') + '/' + name
+        if facts.get('type') == 'dir':
+            remove_tree(ftp, child)
+        elif facts.get('type') == 'file':
+            ftp.delete(child)
+    ftp.rmd(path)
+
+
+def prune_after_success(ftp, remote, root_names, package, keep):
+    """Best-effort cleanup once the new release is live and healthy.
+
+    - releases/<sha> directories other than `keep` (current + previous, for
+      rollback) are removed; each deploy used to leave one behind.
+    - Plugin files left in the account root by the pre-release deployment
+      layout are removed, but only names that exist at the top level of the
+      plugin package (never unknown files, never the bootstrap or releases/).
+    Failures are reported and never fail the deployment.
+    """
+    removed = []
+    try:
+        for name, facts in ftp.mlsd(remote('releases')):
+            if facts.get('type') == 'dir' and re.fullmatch(r'[0-9a-f]{40}', name) and name not in keep:
+                remove_tree(ftp, remote('releases/' + name))
+                removed.append('releases/' + name)
+    except Exception as exc:  # noqa: BLE001 - cleanup must not fail a healthy deploy
+        print(f'Release pruning skipped: {exc}', flush=True)
+    top_level = {name.split('/')[0] for name in package}
+    stale = sorted((set(root_names) & top_level) - {MAIN, 'releases', '.htaccess', 'index.php', 'index.html', '.ftpquota'})
+    for name in stale:
+        try:
+            if '/' not in next(iter(n for n in package if n.split('/')[0] == name)):
+                ftp.delete(remote(name))
+            else:
+                remove_tree(ftp, remote(name))
+            removed.append(name)
+        except Exception as exc:  # noqa: BLE001
+            print(f'Stale root entry {name} not removed: {exc}', flush=True)
+    if removed:
+        print('Cleaned up: ' + ', '.join(removed), flush=True)
+    return removed
+
+
 def main():
     commit = os.environ.get('GITHUB_SHA', '')
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
@@ -263,7 +310,13 @@ def main():
         wp = json.loads(read_url(SITE + '/wp-json/?codela_deploy_check=' + commit[:12]))
         if 'wp/v2' not in wp.get('namespaces', []):
             raise RuntimeError('WordPress REST health check failed')
-        print(f'Deployed {commit}; {len(package)} files verified. Previous releases retained.', flush=True)
+        print(f'Deployed {commit}; {len(package)} files verified.', flush=True)
+        stage = 'cleanup'
+        previous = None
+        if old_entry is not None:
+            found = re.search(rb"CODELA_PLUGIN_DIR', __DIR__ \. '/releases/([0-9a-f]{40})/'", old_entry)
+            previous = found.group(1).decode() if found else None
+        prune_after_success(ftp, remote, names, package, {commit} | ({previous} if previous else set()))
         print('Plugin activation and authenticated UI tests are not established by FTP deployment.', flush=True)
         (backup / 'deployment.json').write_text(json.dumps({'commit': commit, 'site': SITE, 'previous_bootstrap_saved': old_entry is not None}))
     except Exception as exc:

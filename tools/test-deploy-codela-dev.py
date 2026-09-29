@@ -134,5 +134,87 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(ftp.events, [])
 
 
+
+class TreeFTP:
+    """Directory-aware fake for the post-deploy cleanup."""
+    def __init__(self, paths, fail_on=()):
+        self.paths = set(paths)          # files; directories are implied by their contents
+        self.dirs = {p.rsplit('/', 1)[0] for p in self.paths if '/' in p}
+        for d in list(self.dirs):
+            parts = d.split('/')
+            for i in range(1, len(parts)):
+                self.dirs.add('/'.join(parts[:i]))
+        self.fail_on = set(fail_on)
+
+    def _check(self, path):
+        if path in self.fail_on:
+            raise OSError('denied: ' + path)
+
+    def mlsd(self, path=''):
+        path = path.strip('/')
+        prefix = path + '/' if path else ''
+        out = {}
+        for d in self.dirs:
+            if d.startswith(prefix) and '/' not in d[len(prefix):] and d != path:
+                out[d[len(prefix):]] = {'type': 'dir'}
+        for f in self.paths:
+            if f.startswith(prefix) and '/' not in f[len(prefix):]:
+                out[f[len(prefix):]] = {'type': 'file'}
+        return list(out.items())
+
+    def delete(self, path):
+        self._check(path.strip('/'))
+        self.paths.discard(path.strip('/'))
+
+    def rmd(self, path):
+        path = path.strip('/')
+        self._check(path)
+        if any(p.startswith(path + '/') for p in self.paths | self.dirs):
+            raise OSError('not empty: ' + path)
+        self.dirs.discard(path)
+
+
+class CleanupTests(unittest.TestCase):
+    PREV = 'd' * 40
+    OLD1 = 'e' * 40
+    OLD2 = 'f' * 40
+
+    def tree(self, extra=(), fail_on=()):
+        files = [deploy.MAIN, '.ftpquota', 'notes-from-host.txt']
+        for sha in (SHA, self.PREV, self.OLD1, self.OLD2):
+            files += ['releases/%s/codela-commerce-toolkit.php' % sha, 'releases/%s/includes/a.php' % sha]
+        files += list(extra)
+        return TreeFTP(files, fail_on)
+
+    PACKAGE = {'includes/a.php': b'', 'modules/m/b.php': b'', 'readme.txt': b'', deploy.MAIN: b''}
+
+    def run_cleanup(self, ftp):
+        names = {n for n, f in ftp.mlsd('')}
+        with patch('builtins.print'):
+            return deploy.prune_after_success(ftp, lambda r: r, names, self.PACKAGE, {SHA, self.PREV})
+
+    def test_keeps_current_and_previous_release_only(self):
+        ftp = self.tree()
+        self.run_cleanup(ftp)
+        left = {n for n, f in ftp.mlsd('releases')}
+        self.assertEqual(left, {SHA, self.PREV})
+        self.assertIn('releases/%s/includes/a.php' % SHA, ftp.paths)
+
+    def test_removes_only_packaged_names_from_root(self):
+        ftp = self.tree(extra=['includes/old.php', 'modules/m/old.php', 'readme.txt'])
+        self.run_cleanup(ftp)
+        root = {n for n, f in ftp.mlsd('')}
+        self.assertNotIn('includes', root)
+        self.assertNotIn('modules', root)
+        self.assertNotIn('readme.txt', root)
+        for kept in (deploy.MAIN, 'releases', '.ftpquota', 'notes-from-host.txt'):
+            self.assertIn(kept, root)
+
+    def test_cleanup_failure_never_raises(self):
+        ftp = self.tree(extra=['includes/old.php'], fail_on=['releases/' + self.OLD1, 'includes/old.php'])
+        self.run_cleanup(ftp)  # must not raise
+        self.assertIn(deploy.MAIN, {n for n, f in ftp.mlsd('')})
+
+
 if __name__ == '__main__':
     unittest.main()
