@@ -321,7 +321,7 @@ class Module extends \Codela\Core\ModuleBase {
      * as a table. Written to memory only.
      */
     public function preview_markup( $order ): string {
-        $out = fopen( 'php://memory', 'w+' );
+        $out = fopen( 'php://memory', 'w+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- In-memory stream required by the shared CSV writer; no filesystem access.
         if ( ! $out ) {
             return '';
         }
