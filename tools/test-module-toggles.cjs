@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../codela-commerce-toolkit/admin/assets/admin.js'), 'utf8');
 const code = source.slice(source.indexOf('  /* MODULE TOGGLE */'), source.indexOf('  /* INBOX INLINE ACTIONS */'));
-const handlers = {}, captures = {}, windowEvents = {}, requests = [], messages = [];
+const handlers = {}, captures = {}, windowEvents = {}, requests = [], messages = [], signals = [];
 const parent = { slug: 'parent', checked: false, disabled: false };
 const child = { slug: 'child', checked: false, disabled: false };
 const locked = { slug: 'locked', checked: false, disabled: true };
@@ -17,6 +17,7 @@ const window = { addEventListener: (event, fn) => { windowEvents[event] = fn; },
 class Collection extends Array {
   each(fn) { this.forEach((el, i) => fn.call(el, i, el)); return this; }
   on(event, selector, fn) { handlers[event + ':' + selector] = fn; return this; }
+  trigger(event, args) { signals.push({ event, args }); return this; }
   prop(key, value) { if (arguments.length === 1) return this[0]?.[key]; return this.each(function() { this[key] = value; }); }
   data(key) { return key === 'slug' ? this[0]?.slug : this[0]?.[key]; }
   is(selector) { return selector === ':checked' && !!this[0]?.checked; }
@@ -44,6 +45,8 @@ function click(control) { control.checked = !control.checked; change.call(contro
 function event(target = {}) { return { target, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; } }; }
 click(parent);
 assert.equal(requests.length, 1);
+assert.equal(signals.at(-1).event, 'codela:module-saving');
+assert.equal(signals.at(-1).args[0], true, 'Preview controls must know when a save starts.');
 assert.equal(requests[0].options.data.active, '1');
 assert.equal(parent.checked, false, 'Do not show success before the server responds.');
 assert(controls.every(c => c.disabled), 'Block overlapping active-list writes.');
@@ -70,6 +73,7 @@ assert.equal(parent.disabled, false);
 click(child); requests[2].reject();
 assert.equal(child.checked, false, 'Network failure must not appear successful.');
 assert.equal(child.disabled, false, 'Network failure must release the control lock.');
+assert.equal(signals.at(-1).args[0], false, 'Preview controls must unlock after a failed save.');
 click(child); requests[3].resolve({ success: true, data: { active_slugs: ['parent', 'child'] } });
 click(parent); requests[4].resolve({ success: true, data: { active_slugs: [], selected_slugs: ['child'], paused_slugs: ['child'] } });
 assert.equal(parent.checked, false);
@@ -80,3 +84,4 @@ assert.equal(child.checked, true);
 assert.equal(child.disabled, false, 'Re-enabling the master must unlock the preserved child choice.');
 assert.equal(locked.disabled, true);
 console.log('Module toggle state-machine checks passed.');
+
