@@ -14,6 +14,7 @@ import re
 import ssl
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 import uuid
@@ -55,20 +56,34 @@ def css_changes():
     return [p for p in changed if p]
 
 
-def remove_tree(ftp, path):
-    """Delete a remote directory tree (files first, then directories)."""
+CLEANUP_SECONDS = int(os.environ.get('CODELA_CLEANUP_SECONDS', '300'))
+
+
+class CleanupBudgetExhausted(Exception):
+    """Cleanup ran out of its time budget; the rest waits for the next deploy."""
+
+
+def remove_tree(ftp, path, deadline=None):
+    """Delete a remote directory tree (files first, then directories).
+
+    Every FTP command costs a round trip, so large trees are removed within a
+    time budget: when `deadline` passes, CleanupBudgetExhausted is raised and
+    whatever is left is removed by a later deployment.
+    """
     for name, facts in list(ftp.mlsd(path)):
         if name in ('.', '..'):
             continue
+        if deadline is not None and time.monotonic() > deadline:
+            raise CleanupBudgetExhausted(path)
         child = path.rstrip('/') + '/' + name
         if facts.get('type') == 'dir':
-            remove_tree(ftp, child)
+            remove_tree(ftp, child, deadline)
         elif facts.get('type') == 'file':
             ftp.delete(child)
     ftp.rmd(path)
 
 
-def prune_after_success(ftp, remote, root_names, package, keep):
+def prune_after_success(ftp, remote, root_names, package, keep, budget_seconds=None):
     """Best-effort cleanup once the new release is live and healthy.
 
     - releases/<sha> directories other than `keep` (current + previous, for
@@ -76,14 +91,23 @@ def prune_after_success(ftp, remote, root_names, package, keep):
     - Plugin files left in the account root by the pre-release deployment
       layout are removed, but only names that exist at the top level of the
       plugin package (never unknown files, never the bootstrap or releases/).
-    Failures are reported and never fail the deployment.
+    Failures are reported and never fail the deployment. Work is bounded by
+    `budget_seconds` (default CLEANUP_SECONDS); an unfinished cleanup simply
+    continues on the next deployment, so a job never hits its timeout.
     """
     removed = []
+    budget = CLEANUP_SECONDS if budget_seconds is None else budget_seconds
+    deadline = time.monotonic() + max(0, budget)
     try:
         for name, facts in ftp.mlsd(remote('releases')):
             if facts.get('type') == 'dir' and re.fullmatch(r'[0-9a-f]{40}', name) and name not in keep:
-                remove_tree(ftp, remote('releases/' + name))
+                remove_tree(ftp, remote('releases/' + name), deadline)
                 removed.append('releases/' + name)
+    except CleanupBudgetExhausted:
+        print('Cleanup budget reached; remaining old releases will be removed by the next deployment.', flush=True)
+        if removed:
+            print('Cleaned up: ' + ', '.join(removed), flush=True)
+        return removed
     except Exception as exc:  # noqa: BLE001 - cleanup must not fail a healthy deploy
         print(f'Release pruning skipped: {exc}', flush=True)
     top_level = {name.split('/')[0] for name in package}
@@ -93,8 +117,11 @@ def prune_after_success(ftp, remote, root_names, package, keep):
             if '/' not in next(iter(n for n in package if n.split('/')[0] == name)):
                 ftp.delete(remote(name))
             else:
-                remove_tree(ftp, remote(name))
+                remove_tree(ftp, remote(name), deadline)
             removed.append(name)
+        except CleanupBudgetExhausted:
+            print('Cleanup budget reached; remaining root entries will be removed by the next deployment.', flush=True)
+            break
         except Exception as exc:  # noqa: BLE001
             print(f'Stale root entry {name} not removed: {exc}', flush=True)
     if removed:

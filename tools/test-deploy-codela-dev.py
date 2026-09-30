@@ -210,6 +210,24 @@ class CleanupTests(unittest.TestCase):
         for kept in (deploy.MAIN, 'releases', '.ftpquota', 'notes-from-host.txt'):
             self.assertIn(kept, root)
 
+    def test_budget_stops_cleanup_without_raising(self):
+        ftp = self.tree(extra=['includes/old.php'])
+        names = {n for n, f in ftp.mlsd('')}
+        with patch('builtins.print') as out:
+            deploy.prune_after_success(ftp, lambda r: r, names, self.PACKAGE, {SHA, self.PREV}, budget_seconds=0)
+        self.assertTrue(any('budget' in str(c) for c in out.call_args_list))
+        # Nothing required for the live site was touched.
+        self.assertIn('releases/%s/includes/a.php' % SHA, ftp.paths)
+        self.assertIn(deploy.MAIN, ftp.paths)
+
+    def test_later_run_finishes_what_budget_left(self):
+        ftp = self.tree()
+        names = {n for n, f in ftp.mlsd('')}
+        with patch('builtins.print'):
+            deploy.prune_after_success(ftp, lambda r: r, names, self.PACKAGE, {SHA, self.PREV}, budget_seconds=0)
+            deploy.prune_after_success(ftp, lambda r: r, names, self.PACKAGE, {SHA, self.PREV}, budget_seconds=60)
+        self.assertEqual({n for n, f in ftp.mlsd('releases')}, {SHA, self.PREV})
+
     def test_cleanup_failure_never_raises(self):
         ftp = self.tree(extra=['includes/old.php'], fail_on=['releases/' + self.OLD1, 'includes/old.php'])
         self.run_cleanup(ftp)  # must not raise
