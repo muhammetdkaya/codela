@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, privacy, contracts, shipment tracking, automation
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.0.9
+Stable tag: 1.1.0
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -119,6 +119,9 @@ license texts and source references are included in
 
 == Upgrade Notice ==
 
+= 1.1.0 =
+Corrects the plugin description for Customer Portal and the current product gallery options. No settings change.
+
 = 1.0.9 =
 Improves module setup and previews, fixes switch and navigation behavior, and refines storefront controls. All modules remain free.
 
@@ -129,6 +132,10 @@ All included modules are free. Removes the licensing SDK, paid feature locks and
 Recommended update: fixes false automatic module deactivation when Zend OPcache is unavailable or not started and safely restores modules affected by that exact error.
 
 == Changelog ==
+
+= 1.1.0 =
+* Updated the plugin description: Store Appearance is described as Customer Portal, the retired editorial gallery option is no longer listed, and each module has a list icon.
+* Removed build metadata from the Plugins screen.
 
 = 1.0.9 =
 * Redesigned module controls and previews with a separate feature preview panel, complete sample previews and more stable popup navigation.
