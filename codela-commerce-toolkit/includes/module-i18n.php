@@ -114,6 +114,11 @@ function codela_get_module_i18n( string $slug ) : array {
 				'name' => __( 'Delivery Estimate', 'codela-commerce-toolkit' ),
 				'desc' => __( 'Show dispatch-day message and estimated delivery date on product pages.', 'codela-commerce-toolkit' ),
 			];
+		case 'free-shipping-bar':
+			return [
+				'name' => __( 'Free Shipping Bar', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Shows how much is left for free shipping in the cart and checkout, with a progress bar.', 'codela-commerce-toolkit' ),
+			];
 		case 'trust-badges':
 			return [
 				'name' => __( 'Trust Badges', 'codela-commerce-toolkit' ),

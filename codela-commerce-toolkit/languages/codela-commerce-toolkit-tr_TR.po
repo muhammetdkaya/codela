@@ -22244,3 +22244,75 @@ msgstr "Müşteri Paneli"
 
 msgid "Codela layout for My Account, order pages and the product gallery."
 msgstr "Hesabım, sipariş sayfaları ve ürün galerisi için Codela görünümü."
+
+#, php-format
+msgid "%s left"
+msgstr "%s kaldı"
+
+#, php-format
+msgid "%1$d h %2$d min"
+msgstr "%1$d sa %2$d dk"
+
+#, php-format
+msgid "%d min"
+msgstr "%d dk"
+
+msgid "Placeholders: {cutoff} last order time, {timer} time left, {ship} dispatch day, {eta} delivery date."
+msgstr "Yer tutucular: {cutoff} son sipariş saati, {timer} kalan süre, {ship} kargo günü, {eta} teslim tarihi."
+
+msgid "Countdown to the last order time"
+msgstr "Son sipariş saatine geri sayım"
+
+msgid "Adds the time left, e.g. \"2 h 14 min left\", and updates it live. Use {timer} to place it inside the message yourself."
+msgstr "Kalan süreyi ekler (ör. \"2 sa 14 dk kaldı\") ve canlı günceller. Süreyi mesajın içinde istediğiniz yere koymak için {timer} kullanın."
+
+msgid "Free Shipping Bar"
+msgstr "Ücretsiz Kargo Çubuğu"
+
+msgid "Shows how much is left for free shipping in the cart and checkout, with a progress bar."
+msgstr "Sepette ve ödeme sayfasında ücretsiz kargoya ne kadar kaldığını ilerleme çubuğuyla gösterir."
+
+msgid "Add {remaining} more for free shipping."
+msgstr "Ücretsiz kargo için {remaining} daha ekleyin."
+
+msgid "Your order ships free."
+msgstr "Kargonuz ücretsiz."
+
+msgid "Locations not covered by your other zones"
+msgstr "Diğer bölgelerin kapsamadığı konumlar"
+
+msgid "Free shipping threshold"
+msgstr "Ücretsiz kargo eşiği"
+
+msgid "The bar uses the same amount WooCommerce checks before it offers free shipping."
+msgstr "Çubuk, WooCommerce'in ücretsiz kargo sunmadan önce kontrol ettiği tutarın aynısını kullanır."
+
+msgid "From WooCommerce shipping zones"
+msgstr "WooCommerce kargo bölgelerinden"
+
+msgid "No Free shipping method with a minimum order amount was found. Add one under WooCommerce › Settings › Shipping, or enter an amount below."
+msgstr "Minimum sipariş tutarı olan bir Ücretsiz kargo yöntemi bulunamadı. WooCommerce › Ayarlar › Kargo altından ekleyin ya da aşağıya bir tutar girin."
+
+msgid "Fixed amount"
+msgstr "Sabit tutar"
+
+msgid "Also used when a zone has no Free shipping minimum."
+msgstr "Bir bölgede ücretsiz kargo minimumu yoksa da bu tutar kullanılır."
+
+msgid "Where and what"
+msgstr "Nerede ve ne yazsın"
+
+msgid "Placeholder: {remaining} amount left."
+msgstr "Yer tutucu: {remaining} kalan tutar."
+
+msgid "Cart page"
+msgstr "Sepet sayfası"
+
+msgid "Checkout page"
+msgstr "Ödeme sayfası"
+
+msgid "Below the threshold"
+msgstr "Eşiğin altında"
+
+msgid "Threshold reached"
+msgstr "Eşiğe ulaşıldı"

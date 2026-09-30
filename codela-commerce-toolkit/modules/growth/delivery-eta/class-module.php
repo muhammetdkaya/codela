@@ -34,6 +34,7 @@ class Module extends \Codela\Core\ModuleBase {
             'msg_before'     => (string) ( $rd['msg_before'] ?? 'Order within {cutoff} to ship {ship}!' ),
             'msg_after'      => (string) ( $rd['msg_after'] ?? 'Your order ships {ship}.' ),
             'msg_eta'        => (string) ( $rd['msg_eta'] ?? 'Estimated delivery: {eta}' ),
+            'show_timer'     => 1,
         ];
     }
 
@@ -107,6 +108,7 @@ class Module extends \Codela\Core\ModuleBase {
             'msg_before'     => sanitize_text_field( wp_unslash( $_POST['msg_before'] ?? '' ) ),
             'msg_after'      => sanitize_text_field( wp_unslash( $_POST['msg_after'] ?? '' ) ),
             'msg_eta'        => sanitize_text_field( wp_unslash( $_POST['msg_eta'] ?? '' ) ),
+            'show_timer'     => empty( $_POST['show_timer'] ) ? 0 : 1,
         ];
 
         $this->save_settings( $s );
@@ -309,7 +311,20 @@ class Module extends \Codela\Core\ModuleBase {
         if ( function_exists( 'codela_get_site_region' ) && 'TR' === codela_get_site_region() ) {
             $msg = (string) preg_replace( "/\{cutoff\}['’]y?[ae](?![a-zçğıöşü])/u", '{cutoff}' . self::tr_time_dative( $cutoff_str ), $msg );
         }
-        $line = $this->emphasise( $msg, '{ship}', $ship_label, [ '{cutoff}' => $cutoff_str, '{timer}' => '' ] );
+        $marker = '@@CDLDETIMER@@';
+        $line   = $this->emphasise( $msg, '{ship}', $ship_label, [ '{cutoff}' => $cutoff_str, '{timer}' => $marker ] );
+        $timer  = '';
+        if ( $info['before_cutoff'] && ( false !== strpos( $line, $marker ) || ! empty( $s['show_timer'] ) ) ) {
+            $timer = '<strong class="cdl-de-timer" data-deadline="' . esc_attr( (string) $info['cutoff_ts'] ) . '">'
+                . esc_html( self::timer_label( $info['cutoff_ts'] - $info['now']->getTimestamp() ) ) . '</strong>';
+        }
+        if ( false !== strpos( $line, $marker ) ) {
+            $line = str_replace( $marker, $timer, $line );
+        } elseif ( '' !== $timer ) {
+            /* translators: %s: time left until the last order time, e.g. "2 h 14 min". */
+            $left = esc_html( __( '%s left', 'codela-commerce-toolkit' ) );
+            $line .= ' <span class="cdl-de-left">· ' . str_replace( '%s', $timer, $left ) . '</span>';
+        }
 
         // The arrival date is what shoppers look for, so it leads; the cut-off
         // line explains how to get it.
@@ -317,9 +332,28 @@ class Module extends \Codela\Core\ModuleBase {
         if ( '' !== trim( (string) $s['msg_eta'] ) ) {
             $body .= '<div class="cdl-de-eta">' . $this->emphasise( (string) $s['msg_eta'], '{eta}', $this->eta_label( $info ) ) . '</div>';
         }
+        // With a live countdown, embed the state after the cut-off so the
+        // widget can switch without a reload when the time runs out.
+        $after_attr = '';
+        if ( '' !== $timer && empty( $info['_after'] ) ) {
+            $after      = $this->compute_delivery( $info['cutoff_ts'] + 1, $s );
+            $after['_after'] = true;
+            $after_attr = ' data-after="' . esc_attr( $this->render_state( $s, $after ) ) . '"';
+        }
         $body .= '<div class="cdl-de-line">' . $line . '</div>';
 
-        return '<span class="cdl-de-mark" aria-hidden="true">' . $this->truck_icon() . '</span><div class="cdl-de-body">' . $body . '</div>';
+        return '<span class="cdl-de-mark" aria-hidden="true"' . $after_attr . '>' . $this->truck_icon() . '</span><div class="cdl-de-body">' . $body . '</div>';
+    }
+
+    /** Time left as "2 h 14 min" / "35 min" (translatable units). */
+    public static function timer_label( int $seconds ): string {
+        $minutes = max( 1, (int) ceil( $seconds / 60 ) );
+        if ( $minutes >= 60 ) {
+            /* translators: 1: hours, 2: minutes (time left). */
+            return sprintf( __( '%1$d h %2$d min', 'codela-commerce-toolkit' ), intdiv( $minutes, 60 ), $minutes % 60 );
+        }
+        /* translators: %d: minutes (time left). */
+        return sprintf( __( '%d min', 'codela-commerce-toolkit' ), $minutes );
     }
 
     private function truck_icon(): string {
@@ -340,5 +374,20 @@ class Module extends \Codela\Core\ModuleBase {
             [],
             filemtime( $base_dir . '/assets/frontend.css' )
         );
+
+        if ( ! empty( $this->get_settings()['show_timer'] ) || false !== strpos( (string) $this->get_settings()['msg_before'], '{timer}' ) ) {
+            wp_enqueue_script( 'codela-delivery-eta', $base_url . 'assets/frontend.js', [], filemtime( $base_dir . '/assets/frontend.js' ), true );
+            wp_localize_script( 'codela-delivery-eta', 'CodelaDeliveryEta', self::script_config() );
+        }
+    }
+
+    /** Countdown formats for the storefront script (and the admin preview). */
+    public static function script_config(): array {
+        return [
+            /* translators: 1: hours, 2: minutes (time left). */
+            'hm' => __( '%1$d h %2$d min', 'codela-commerce-toolkit' ),
+            /* translators: %d: minutes (time left). */
+            'm'  => __( '%d min', 'codela-commerce-toolkit' ),
+        ];
     }
 }

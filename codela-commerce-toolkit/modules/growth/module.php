@@ -3,7 +3,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Conversion Tools — group module.
  * Owns the shared design language + product-page placement for its children.
- * Children: live-visitor, delivery-eta, urgency-badge, trust-badges
+ * Children: live-visitor, delivery-eta, urgency-badge, trust-badges, free-shipping-bar
  */
 return [
     'name'        => 'Conversion Tools',
@@ -13,7 +13,7 @@ return [
     'category'    => 'pazarlama',
     'group'       => true,
     'class'       => 'Codela\\Modules\\Growth\\Module',
-    'children'    => [ 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges' ],
+    'children'    => [ 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar' ],
     'woocommerce' => true,
     'version'     => '1.0.0',
     'page'        => 'codela-growth',

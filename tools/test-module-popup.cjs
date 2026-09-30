@@ -34,7 +34,13 @@ const assert = require('node:assert/strict');
   await open('growth');
   assert.equal(await page.locator('#cdl-mdp-preview').isVisible(), false);
   assert.equal(await page.locator('#cdl-mdp-pv-frame').getAttribute('src'), null, 'Group must not load all previews automatically');
-  assert.equal(await page.locator('#cdl-mdp-children-list input').count(), 4);
+  // One switch per sub-module of the group (read from the card, not hard-coded).
+  const growthChildren = await page.evaluate(() => {
+    const info = JSON.parse(document.querySelector('.codela-module-card[data-slug="growth"]').getAttribute('data-module-info'));
+    return (info.children || []).filter(c => !c.disabled).length;
+  });
+  assert.ok(growthChildren >= 4, 'Conversion Tools keeps its sub-modules');
+  assert.equal(await page.locator('#cdl-mdp-children-list input').count(), growthChildren);
   await page.locator('#cdl-mdp-children-list input').first().check();
   assert.equal(await page.evaluate(() => popupToggleCalls.length), 1);
   await select('live-visitor');

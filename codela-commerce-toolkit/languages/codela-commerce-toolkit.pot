@@ -19688,3 +19688,75 @@ msgstr ""
 
 msgid "Codela layout for My Account, order pages and the product gallery."
 msgstr ""
+
+#, php-format
+msgid "%s left"
+msgstr ""
+
+#, php-format
+msgid "%1$d h %2$d min"
+msgstr ""
+
+#, php-format
+msgid "%d min"
+msgstr ""
+
+msgid "Placeholders: {cutoff} last order time, {timer} time left, {ship} dispatch day, {eta} delivery date."
+msgstr ""
+
+msgid "Countdown to the last order time"
+msgstr ""
+
+msgid "Adds the time left, e.g. \"2 h 14 min left\", and updates it live. Use {timer} to place it inside the message yourself."
+msgstr ""
+
+msgid "Free Shipping Bar"
+msgstr ""
+
+msgid "Shows how much is left for free shipping in the cart and checkout, with a progress bar."
+msgstr ""
+
+msgid "Add {remaining} more for free shipping."
+msgstr ""
+
+msgid "Your order ships free."
+msgstr ""
+
+msgid "Locations not covered by your other zones"
+msgstr ""
+
+msgid "Free shipping threshold"
+msgstr ""
+
+msgid "The bar uses the same amount WooCommerce checks before it offers free shipping."
+msgstr ""
+
+msgid "From WooCommerce shipping zones"
+msgstr ""
+
+msgid "No Free shipping method with a minimum order amount was found. Add one under WooCommerce › Settings › Shipping, or enter an amount below."
+msgstr ""
+
+msgid "Fixed amount"
+msgstr ""
+
+msgid "Also used when a zone has no Free shipping minimum."
+msgstr ""
+
+msgid "Where and what"
+msgstr ""
+
+msgid "Placeholder: {remaining} amount left."
+msgstr ""
+
+msgid "Cart page"
+msgstr ""
+
+msgid "Checkout page"
+msgstr ""
+
+msgid "Below the threshold"
+msgstr ""
+
+msgid "Threshold reached"
+msgstr ""

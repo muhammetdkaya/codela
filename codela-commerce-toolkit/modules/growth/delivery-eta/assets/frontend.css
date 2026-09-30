@@ -28,3 +28,5 @@
 #codela-delivery-eta .cdl-de-eta strong { font-weight: 700; }
 #codela-delivery-eta .cdl-de-line { font-size: calc(var(--cdl-ct-fs, 13px) - .5px); color: var(--cdl-ct-del-sub, #6b7280); }
 #codela-delivery-eta .cdl-de-line strong { font-weight: 600; color: var(--cdl-ct-del-ink, inherit); }
+#codela-delivery-eta .cdl-de-timer { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--cdl-ct-del-ink, inherit); }
+#codela-delivery-eta .cdl-de-left { white-space: nowrap; }

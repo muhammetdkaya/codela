@@ -13,6 +13,7 @@ $s = array_merge( [
     'msg_before'     => (string) ( $rd['msg_before'] ?? __( 'Order within {cutoff} to ship {ship}!', 'codela-commerce-toolkit' ) ),
     'msg_after'      => (string) ( $rd['msg_after'] ?? __( 'Your order ships {ship}.', 'codela-commerce-toolkit' ) ),
     'msg_eta'        => (string) ( $rd['msg_eta'] ?? __( 'Estimated delivery: {eta}', 'codela-commerce-toolkit' ) ),
+    'show_timer'     => 1,
 ], is_array( $raw ) ? $raw : [] );
 
 $working = is_array( $s['working_days'] ?? null ) ? array_map( 'intval', $s['working_days'] ) : [];
@@ -128,12 +129,23 @@ $growth_url = function_exists( 'codela_suite_admin_url' )
                     <span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( 'settings' ) ); ?></span>
                     <div class="cdl-card-head-text">
                         <h3><?php esc_html_e( 'Messages', 'codela-commerce-toolkit' ); ?></h3>
-                        <span class="cdl-sub"><?php esc_html_e( 'Placeholders: {cutoff} last order time, {ship} dispatch day, {eta} delivery date.', 'codela-commerce-toolkit' ); ?></span>
+                        <span class="cdl-sub"><?php esc_html_e( 'Placeholders: {cutoff} last order time, {timer} time left, {ship} dispatch day, {eta} delivery date.', 'codela-commerce-toolkit' ); ?></span>
                     </div>
                 </div>
             </div>
             <div class="codela-card-body cdl-p-0">
                 <div class="cdl-list-group">
+
+                    <div class="cdl-list-item">
+                        <div class="cdl-list-info">
+                            <strong><?php esc_html_e( 'Countdown to the last order time', 'codela-commerce-toolkit' ); ?></strong>
+                            <span><?php esc_html_e( 'Adds the time left, e.g. "2 h 14 min left", and updates it live. Use {timer} to place it inside the message yourself.', 'codela-commerce-toolkit' ); ?></span>
+                        </div>
+                        <label class="codela-switch">
+                            <input type="checkbox" name="show_timer" value="1" <?php checked( ! empty( $s['show_timer'] ) ); ?>>
+                            <span class="codela-slider"></span>
+                        </label>
+                    </div>
 
                     <div class="cdl-list-item" style="justify-content:flex-start; gap:14px;">
                         <strong style="flex:0 0 175px; font-size:13px; font-weight:600; color:#0f172a; white-space:nowrap;"><?php esc_html_e( 'Before last order time', 'codela-commerce-toolkit' ); ?></strong>
