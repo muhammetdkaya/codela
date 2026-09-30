@@ -11,3 +11,8 @@
 .cdl-fsb.is-done .cdl-fsb-text { color: #1f7a35; font-weight: 600; }
 .cdl-fsb-slot:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .cdl-fsb-fill { transition: none; } }
+/* Checkout: inside the order summary column, full width of that column. */
+#order_review > .cdl-fsb-slot { clear: both; width: 100%; }
+/* Block cart / checkout: above the block. */
+.cdl-fsb-block:empty { display: none; }
+.cdl-fsb-block .cdl-fsb { margin-bottom: 20px; }

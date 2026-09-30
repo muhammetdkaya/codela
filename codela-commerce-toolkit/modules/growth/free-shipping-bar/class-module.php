@@ -22,8 +22,14 @@ class Module extends \Codela\Core\ModuleBase {
         add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ] );
         // Inside the cart totals block, which WooCommerce re-renders on every cart update.
         add_action( 'woocommerce_before_cart_totals', [ $this, 'render_cart' ] );
-        add_action( 'woocommerce_checkout_before_order_review', [ $this, 'render_checkout' ] );
+        // Inside #order_review (the summary column), so theme column layouts
+        // never squeeze it between floated columns.
+        add_action( 'woocommerce_checkout_order_review', [ $this, 'render_checkout' ], 5 );
         add_filter( 'woocommerce_update_order_review_fragments', [ $this, 'checkout_fragment' ] );
+        // Block-based cart and checkout: above the block, kept current in the
+        // browser from WooCommerce's cart data store (no page reload there).
+        add_filter( 'render_block_woocommerce/cart', [ $this, 'render_block_bar' ], 10, 2 );
+        add_filter( 'render_block_woocommerce/checkout', [ $this, 'render_block_bar' ], 10, 2 );
     }
 
     protected function defaults(): array {
@@ -178,6 +184,41 @@ class Module extends \Codela\Core\ModuleBase {
             $fragments['.cdl-fsb-slot'] = '<div class="cdl-fsb-slot">' . $this->cart_markup( 'checkout' ) . '</div>';
         }
         return $fragments;
+    }
+
+    /** Bar above the block cart / block checkout, with what the live script needs. */
+    public function render_block_bar( $content, $block ) {
+        $is_cart = 'woocommerce/cart' === ( $block['blockName'] ?? '' );
+        $s       = $this->get_settings();
+        if ( empty( $s[ $is_cart ? 'show_cart' : 'show_checkout' ] ) || ! function_exists( 'WC' ) || ! WC()->cart ) {
+            return $content;
+        }
+        $threshold = $this->current_threshold();
+        if ( ! $threshold ) {
+            return $content;
+        }
+        $context = $is_cart ? 'cart' : 'checkout';
+        $bar     = ( ! WC()->cart->is_empty() && WC()->cart->needs_shipping() )
+            ? $this->render_markup( $this->cart_amount( $threshold['ignore_discounts'] ), $threshold['amount'], $context )
+            : '';
+        $config  = [
+            'threshold'       => $threshold['amount'],
+            'ignoreDiscounts' => $threshold['ignore_discounts'],
+            'inclTax'         => WC()->cart->display_prices_including_tax(),
+            'context'         => $context,
+            'progress'        => (string) $s['msg_progress'],
+            'done'            => (string) $s['msg_done'],
+        ];
+        $this->enqueue_block_script();
+        return '<div class="cdl-fsb-block" data-cdl-fsb="' . esc_attr( (string) wp_json_encode( $config ) ) . '">' . $bar . '</div>' . $content;
+    }
+
+    private function enqueue_block_script(): void {
+        $base_dir = $this->get_module_base_dir();
+        $file     = $base_dir . '/assets/blocks.js';
+        if ( file_exists( $file ) ) {
+            wp_enqueue_script( 'codela-free-shipping-bar-blocks', $this->get_module_base_url() . 'assets/blocks.js', [ 'wp-data' ], (string) filemtime( $file ), true );
+        }
     }
 
     public function enqueue_assets() {
