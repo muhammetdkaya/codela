@@ -41,6 +41,39 @@ final class MyAccountLayout {
 		return (string) ob_get_clean();
 	}
 
+	/**
+	 * Account menu for the preview: WooCommerce's list and filter, without the
+	 * payment-methods check. That check asks every payment gateway whether it is
+	 * available, which on a fresh store writes WooCommerce's shipping cache
+	 * version (a database write); a preview must not write anything.
+	 */
+	private static function preview_menu_items(): array {
+		$endpoints = [
+			'orders'          => get_option( 'woocommerce_myaccount_orders_endpoint', 'orders' ),
+			'downloads'       => get_option( 'woocommerce_myaccount_downloads_endpoint', 'downloads' ),
+			'edit-address'    => get_option( 'woocommerce_myaccount_edit_address_endpoint', 'edit-address' ),
+			'edit-account'    => get_option( 'woocommerce_myaccount_edit_account_endpoint', 'edit-account' ),
+			'customer-logout' => get_option( 'woocommerce_logout_endpoint', 'customer-logout' ),
+		];
+		// phpcs:disable WordPress.WP.I18n.TextDomainMismatch -- Same strings as WooCommerce's own account menu.
+		$items = [
+			'dashboard'       => __( 'Dashboard', 'woocommerce' ),
+			'orders'          => __( 'Orders', 'woocommerce' ),
+			'downloads'       => __( 'Downloads', 'woocommerce' ),
+			'edit-address'    => _n( 'Address', 'Addresses', ( 1 + (int) wc_shipping_enabled() ), 'woocommerce' ),
+			'edit-account'    => __( 'Account details', 'woocommerce' ),
+			'customer-logout' => __( 'Log out', 'woocommerce' ),
+		];
+		// phpcs:enable WordPress.WP.I18n.TextDomainMismatch
+		foreach ( $endpoints as $endpoint_id => $endpoint ) {
+			if ( empty( $endpoint ) ) {
+				unset( $items[ $endpoint_id ] );
+			}
+		}
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce-owned filter.
+		return (array) apply_filters( 'woocommerce_account_menu_items', $items, $endpoints );
+	}
+
 	/** Accent tokens for the account layout (storefront and preview). */
 	public static function accent_css(): string {
 		$palette = StoreAppearance::get_accent_palette();
@@ -616,7 +649,7 @@ final class MyAccountLayout {
 			return;
 		}
 
-		$raw_items = wc_get_account_menu_items();
+		$raw_items = null !== self::$preview ? self::preview_menu_items() : wc_get_account_menu_items();
 		if ( ! is_array( $raw_items ) || ! $raw_items ) {
 			return;
 		}
