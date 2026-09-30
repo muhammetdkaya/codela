@@ -1,6 +1,6 @@
-=== Codela Commerce Toolkit ===
+=== Codela – Checkout, Shipment Tracking & WhatsApp Notifications for WooCommerce ===
 Contributors: codela
-Tags: woocommerce, privacy, contracts, shipment tracking, automation
+Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
 Stable tag: 1.1.0
@@ -8,7 +8,7 @@ Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation.
+Checkout, shipment tracking, WhatsApp and SMS notifications, invoices and a customer portal for WooCommerce. Turn on only the modules you need.
 
 == Description ==
 
