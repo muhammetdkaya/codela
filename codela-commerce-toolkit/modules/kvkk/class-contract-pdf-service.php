@@ -2419,6 +2419,7 @@ final class ContractPdfService {
             );
         }
 
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents, WordPress.PHP.NoSilencedErrors.Discouraged -- Short-lived private PDF written with LOCK_EX and verified by length; WP_Filesystem cannot guarantee an exclusive lock and may need credentials during customer requests.
         $written = @file_put_contents( $temporary, $bytes, LOCK_EX );
         if ( strlen( $bytes ) !== $written ) {
             $this->remove_temporary_file( $temporary, $directory );

@@ -396,6 +396,7 @@ final class IdentityAudit {
 		$secret = self::integrity_key();
 		return '' === $secret
 			? ''
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Byte-exact input for the HMAC: wp_json_encode() may alter invalid UTF-8 and would invalidate stored integrity hashes.
 			: hash_hmac( 'sha256', (string) json_encode( $ordered, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), $secret );
 	}
 

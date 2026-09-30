@@ -571,16 +571,18 @@ class Module extends \Codela\Core\ModuleBase {
 
         $index = trailingslashit( $dir ) . 'index.html';
         if ( ! file_exists( $index ) ) {
-            file_put_contents( $index, '' );
+            file_put_contents( $index, '' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Static deny file in the plugin's own upload folder, written during customer requests where WP_Filesystem may need FTP credentials.
         }
 
         $htaccess = trailingslashit( $dir ) . '.htaccess';
         if ( ! file_exists( $htaccess ) ) {
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Static deny file in the plugin's own upload folder, written during customer requests where WP_Filesystem may need FTP credentials.
             file_put_contents( $htaccess, "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n" );
         }
 
         $web_config = trailingslashit( $dir ) . 'web.config';
         if ( ! file_exists( $web_config ) ) {
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Static deny file in the plugin's own upload folder, written during customer requests where WP_Filesystem may need FTP credentials.
             file_put_contents( $web_config, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration><system.webServer><security><authorization><remove users=\"*\" roles=\"\" verbs=\"\" /><add accessType=\"Deny\" users=\"*\" /></authorization></security></system.webServer></configuration>\n" );
         }
 

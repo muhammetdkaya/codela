@@ -215,5 +215,5 @@ function wp_json_encode_compat( $value, int $options = 0 ) : string {
     if ( function_exists( 'wp_json_encode' ) ) {
         return (string) wp_json_encode( $value, $options );
     }
-    return (string) json_encode( $value, $options );
+    return (string) json_encode( $value, $options ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Fallback only when wp_json_encode() is unavailable.
 }

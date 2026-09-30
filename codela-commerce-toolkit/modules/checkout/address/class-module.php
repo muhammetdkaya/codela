@@ -1414,7 +1414,7 @@ class Module extends \Codela\Core\ModuleBase {
     public function preview_markup(): string {
         $map  = $this->load_il_map();
         $file = $this->get_module_base_dir() . '/data/il/34.json';
-        $il   = file_exists( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
+        $il   = file_exists( $file ) ? wp_json_file_decode( $file, [ 'associative' => true ] ) : null;
         if ( ! $map || ! is_array( $il ) || empty( $il['districts'] ) ) {
             return '';
         }
@@ -1468,8 +1468,7 @@ class Module extends \Codela\Core\ModuleBase {
         }
 
         $file    = $this->get_module_base_dir() . '/data/il/' . $il_code . '.json';
-        $raw     = file_exists( $file ) ? file_get_contents( $file ) : false;
-        $decoded = $raw ? json_decode( $raw, true ) : null;
+        $decoded = file_exists( $file ) ? wp_json_file_decode( $file, [ 'associative' => true ] ) : null;
 
         if ( ! is_array( $decoded ) ) {
             return null;
@@ -1486,8 +1485,7 @@ class Module extends \Codela\Core\ModuleBase {
             return $map;
         }
         $file    = $this->get_module_base_dir() . '/data/il-map.json';
-        $raw     = file_exists( $file ) ? file_get_contents( $file ) : false;
-        $decoded = $raw ? json_decode( $raw, true ) : null;
+        $decoded = file_exists( $file ) ? wp_json_file_decode( $file, [ 'associative' => true ] ) : null;
         $map     = is_array( $decoded ) ? $decoded : [];
         return $map;
     }
