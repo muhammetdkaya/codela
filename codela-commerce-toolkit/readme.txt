@@ -12,41 +12,149 @@ Checkout, shipment tracking, WhatsApp and SMS notifications, invoices and a cust
 
 == Description ==
 
-**Completely free: all included modules are available without a subscription, license key, trial period or paid upgrade.**
+**Run checkout, shipping, notifications and the customer experience of your WooCommerce store from one plugin.**
 
-Codela Commerce Toolkit brings everyday WooCommerce operations into one modular workspace: notifications, shipment details, stock warnings, payment notifications, order review, support, and event-based workflows.
+Codela Commerce Toolkit is a modular WooCommerce plugin for every step an order takes, from the cart to the customer's door: a tidier checkout, shipping and order notifications for customers, agreements and communication consent, invoices, and after-sales support. Every module starts switched off; you turn on what you need, and the rest is never loaded.
 
-Choose only the tools your store needs. Every module is disabled by default, and activating the plugin does not automatically send customer messages or webhook data.
+= Modules at a glance =
 
-= Included tools (all free) =
+* 👤 **Customer Portal:** a mobile-friendly layout for My Account and order pages, plus a swipe gallery and a sticky cart bar on product pages
+* 🛒 **Smart Checkout**
+    * 🗂️ **Advanced Checkout:** saved address cards, individual/company billing fields
+    * 📍 **Regional Address Layer:** province, district and neighbourhood selection
+    * 🎁 **Gift Wrap & Note:** wrapping fee and gift message
+* 📈 **Conversion Tools**
+    * 🕒 **Delivery Estimate:** "ships today", delivery date and a live countdown
+    * 🚚 **Free Shipping Bar:** amount left for free shipping, with progress
+    * 👀 **Live Visitor Counter:** real number of people viewing the product
+    * 🔥 **Urgency Badge:** stock-based low-stock notice and campaign countdown
+    * ✅ **Trust Badges:** payment, returns and delivery assurances
+* 🔔 **Notification Center**
+    * ✉️ **Email Notifications:** order summaries and alerts for store managers
+    * 📱 **SMS Notifications:** order messages via Twilio
+    * 📲 **WhatsApp Alerts:** order messages via Twilio
+* 📦 **Shipment Tracking**
+    * 🔎 **Cargo Tracking:** tracking number and carrier tracking link
+    * ⏱️ **Cargo Delay Monitor:** finds shipments past your time limit
+    * 📉 **Stock Alert:** low-stock and out-of-stock notices
+* 🏦 **Payment Collection**
+    * 📥 **Bank Transfer Notification Form:** payment details and receipt from the customer
+    * ⏰ **Payment Reminder:** reminders for unpaid bank transfer orders
+* 📄 **Documents & Reports**
+    * 🧾 **Invoice PDF:** attach invoices to orders and deliver them securely
+    * 📝 **Quote & PDF:** quote requests, quote documents and catalog mode
+    * 📊 **Accounting Export:** Excel-compatible CSV reports
+* 💳 **Payment Plans:** instalment tables on product, cart and checkout pages
+* 🛍️ **Cart Recovery:** reminders and single-use coupons for abandoned carts
+* ⭐ **Review Collector:** product review requests after delivery
+* 📜 **Privacy & Consent:** agreements, PDF archive and communication consent
+* 🛡️ **Order Protection:** flags suspicious orders that match your rules
+* 💬 **Support Inbox:** order-linked customer messaging
+* 🔄 **Stock & Price Sync:** stock and price updates from an external list
+* ⚡ **Flowboard:** visual automation flows driven by store events
 
-* 📜 **Agreements and consent:** Add configurable distance-sales and pre-information agreements to checkout, record customer choices with order-specific document snapshots, provide archived PDFs, and integrate with WordPress personal-data tools.
-* 🔔 **Notifications and activity:** Send administrator emails through WordPress, configure supported WooCommerce event templates, and review delivery results.
-* 📦 **Shipment tracking:** Add a carrier and tracking number to an order, show shipment details in My Account, and send only the shipment updates you enable.
-* 📉 **Stock alerts:** Notify store administrators when products reach low-stock or out-of-stock conditions.
-* 🏦 **Bank transfer notifications:** Let customers submit EFT or wire-transfer details from an order and let administrators review each notification.
-* 🛡️ **Order protection:** Apply configurable rules and flag matching orders for manual review.
-* 💬 **Order-linked support:** Keep customer and administrator messages attached to the related WooCommerce order.
-* 💳 **Payment plans:** Display configurable installment and payment-plan tables on product, cart, and checkout pages.
-* 🎁 **Gift wrap and notes:** Offer an optional gift-wrap fee and let customers attach a gift note during checkout.
-* 📍 **Regional addresses:** Add province, district, and neighborhood selectors to Turkish WooCommerce checkout and customer address forms.
-* 🚚 **Free shipping bar:** Show how much is left for free shipping on the product page, cart and checkout, with a progress bar. The threshold comes from your WooCommerce Free shipping method and the amount is calculated the way WooCommerce decides free shipping; the bar only displays it.
-* 👀 **Live visitor counter:** Show a configurable real-time visitor indicator on product pages.
-* ⚡ **Flowboard automation:** Connect supported Codela events to internal actions or administrator-configured HTTPS webhooks.
-* 🧭 **Guided setup:** Use Codela Brain to find enabled modules that still need configuration.
-* 👤 **Customer Portal:** Give My Account and order pages a clean, app-like layout with a latest-order card and clear navigation, and add a full-width swipe gallery and a sticky mobile cart bar to product pages. Each part is optional; the rest of the product page stays with your theme, and WooCommerce keeps product data, variations, lightbox and extension hooks.
+= Why Codela =
 
-= Designed for controlled setup =
+* **See it before you turn it on.** Every module has a preview on the Modules screen: product page badges, checkout cards, WhatsApp/SMS messages, the email summary and accounting rows are drawn with your own settings and a sample order. Previews never create records or send messages.
+* **Fits your theme.** Codela's storefront components take their corner style and font from your theme (or from your own choice). The rest of the product page stays with your theme; Codela only draws the components it adds.
+* **Ready for Turkey.** Province, district and neighbourhood selection, individual/company billing fields, Turkish agreement templates and a Turkish interface. All fields can also be configured for other countries.
+* **Keep track of setup.** Codela Brain shows which modules are ready to use and what needs attention in your store (pending payment notices, quote requests, support tickets, orders to review) on one screen.
 
-Module settings are kept together under the Codela menu. Features that can contact customers or external endpoints require the relevant module, event, and delivery option to be enabled and configured first.
+= Customer Portal =
 
-Shipment tracking includes region-aware carrier link templates. These are links, not carrier API integrations: the plugin does not query carriers in the background. Administrators can add or replace carrier names and HTTPS tracking URL templates.
+Give customers a My Account area that works like an app on their phone, where they can follow their orders and account details. The latest-order card, order list and details, addresses and account pages share one layout. Depending on the modules you enable, shipment tracking, support tickets, quotes and invoices appear there too.
 
-Codela Commerce Toolkit is translation-ready, includes English and Turkish interface files, and declares compatibility with WooCommerce High-Performance Order Storage (HPOS).
+Product pages get two optional components: a full-width gallery customers can swipe on their phones, and a sticky "Add to cart" bar that appears as the page scrolls. The bar takes the colour and style of your theme's own button. If your theme does not use the standard WooCommerce gallery, the theme's gallery stays in place. My Account and the gallery can be switched on and off independently.
 
-= All modules included at no cost =
+= Smart Checkout =
 
-The unified edition includes WhatsApp and SMS delivery, advanced checkout, PDF documents, cart recovery, payment reminders, review requests and shipping delay monitoring. No license, trial, Freemius account or paid add-on is needed. Third-party messaging services can charge their own usage fees.
+* **Advanced Checkout:** shows saved addresses as summary cards; customers pick or edit them in a dialog. The individual/company choice, company name, tax number and tax office fields and the number of saved addresses are configurable.
+* **Regional Address Layer:** adds province, district and neighbourhood selection to checkout and address forms.
+* **Gift Wrap & Note:** adds a gift wrap option with your fee and saves the customer's gift message with the order.
+
+All three work with both the classic and the block-based WooCommerce checkout.
+
+= Conversion Tools =
+
+Show the information customers need to decide, based on real data:
+
+* **Delivery Estimate:** shows "ships today" and the estimated delivery date from your last order time, working days, holidays and transit time. The time left until the last order time updates as a live countdown.
+* **Free Shipping Bar:** shows how much is left for free shipping, with a progress bar, on the product page, cart and checkout. The threshold is read from your WooCommerce shipping settings and the amount is calculated the way WooCommerce decides free shipping. The bar only displays it; it never changes shipping rates.
+* **Live Visitor Counter:** shows how many real visitors are viewing the product right now. You set the minimum number before it appears.
+* **Urgency Badge:** a "only 3 left" notice based on real stock, and a campaign countdown.
+* **Trust Badges:** short labels for your services such as secure payment, cash on delivery, returns and fast shipping.
+
+Where the components appear on the product page is set under Conversion Tools; how they look is set under General settings › Storefront design.
+
+= Notification Center =
+
+Decide which message goes to whom, and through which channel, for each order event.
+
+* **Email Notifications:** sends order summaries and alerts to store managers through WordPress email.
+* **SMS Notifications** and **WhatsApp Alerts:** send order messages to customers and managers through your Twilio account.
+
+Templates for each event and channel can be personalised with order and customer details, and the delivery log shows which messages were sent.
+
+= Shipment Tracking =
+
+* **Cargo Tracking:** add the carrier and tracking number to an order. Customers reach the tracking link from My Account and from the notification channels you enable; the link opens the carrier's tracking page.
+* **Cargo Delay Monitor:** finds orders that exceed your day limit after shipping, notifies managers and adds an order note. The check is based on the order's shipping details; it does not receive live location data from carriers.
+* **Stock Alert:** notifies managers when products reach low stock or run out.
+
+= Payment Collection and Payment Plans =
+
+* **Bank Transfer Notification Form:** customers send their payment details and receipt from the order; you review the notices in the admin.
+* **Payment Reminder:** sends email, SMS or WhatsApp reminders at the times you set for bank transfer orders awaiting payment.
+* **Payment Plans:** define instalment counts and rates per bank or card and show the calculated amounts on product, cart and checkout pages. The tables are informational; instalment payments are processed by your payment provider.
+
+= Cart Recovery =
+
+Send email, SMS or WhatsApp reminders to customers who did not finish their order, at the times you choose and up to the number you set. Define discount tiers by cart value to create single-use WooCommerce coupons. Messages respect each customer's communication consent, and the retention period of records is configurable.
+
+= Review Collector =
+
+Invite customers to review the products they bought after their order is completed. You set when the first request is sent, the interval between requests and the maximum number of requests, and can limit requests to selected categories.
+
+= Documents & Reports =
+
+* **Invoice PDF:** upload the invoice PDF you prepared to the order, or import it from an HTTPS address you allow. Files are kept in a private location; customers can only download the invoice of their own order from My Account or receive it as an email attachment. Official e-invoice and e-ledger processes stay in your accounting system.
+* **Quote & PDF:** receive quote requests for products and manage their amount and status. Customers follow their quotes in My Account and can print or save a quote document with your company details and validity period as PDF. Catalog mode applies the quote flow to all products, selected products or out-of-stock products, and can hide prices.
+* **Accounting Export:** prepares Excel-compatible CSV reports by date range and order status, either line by line or summarised by day, payment method and tax.
+
+= Privacy & Consent =
+
+Edit the distance sales agreement and the pre-information form for your store; seller, buyer, product and order details are placed into the documents with variables. An order-specific PDF copy of the accepted document is archived and can be attached to the emails you choose.
+
+Manage email, SMS and WhatsApp consent by purpose and channel. Customers change their preferences in My Account, and marketing messages follow them. The module works with WordPress personal data export and erasure tools. For the Turkish İYS registry a separate adapter is required.
+
+Consent checkboxes work with both the classic and the block-based checkout.
+
+= Order Protection =
+
+Define risk thresholds, blocked customer details and trusted customer lists. Orders that match your rules are flagged or moved to the order status you choose, and managers are notified. The final decision stays with you.
+
+= Support Inbox =
+
+Customers open support requests linked to their orders. Your team answers them from a single inbox, and each conversation stays next to its order. Notification channels for new requests and replies can be chosen separately.
+
+= Stock & Price Sync =
+
+Bring stock and price data from your supplier's or your own list into WooCommerce. Upload a CSV file or set an HTTPS address that is checked every hour. Products are matched by SKU and you choose which columns hold stock and price. For manual uploads you see the products that will change and the unmatched rows before you confirm.
+
+= Flowboard =
+
+Connect repeated tasks in a visual flow. Start from order, notification, support and module events, and add conditions and wait steps. For example, add an order note, change the order status, send a notification or post data to an HTTPS address you set. The run log shows which steps ran and which were skipped.
+
+= Requirements and compatibility =
+
+* WordPress 5.9 or later, PHP 8.0 or later, WooCommerce.
+* Compatible with WooCommerce High-Performance Order Storage (HPOS).
+* Cart and checkout components work with classic and block-based pages.
+* Includes English and Turkish interfaces.
+* Connects to external services only when you configure them, for example Twilio for SMS and WhatsApp; those services may charge their own fees.
+* Deactivating or deleting the plugin keeps your Codela settings and records by default.
+
+Completely free: every module is included, with no subscription or licence key. Third-party services you connect, such as Twilio, may charge their own fees.
 
 == Installation ==
 
