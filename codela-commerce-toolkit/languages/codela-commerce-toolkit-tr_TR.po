@@ -22316,3 +22316,31 @@ msgstr "Eşiğin altında"
 
 msgid "Threshold reached"
 msgstr "Eşiğe ulaşıldı"
+
+msgid "Free shipping on orders over {threshold}."
+msgstr "{threshold} ve üzeri siparişlerde kargo ücretsiz."
+
+msgid "Free shipping in WooCommerce"
+msgstr "WooCommerce'te ücretsiz kargo"
+
+msgid "Read from your WooCommerce shipping zones. The bar only shows it; free shipping itself is given by WooCommerce."
+msgstr "WooCommerce kargo bölgelerinizden okunur. Çubuk yalnızca gösterir; ücretsiz kargoyu WooCommerce verir."
+
+#, php-format
+msgid "Free over %s"
+msgstr "%s üzeri ücretsiz"
+
+msgid "What customers see"
+msgstr "Müşterilerin göreceği"
+
+msgid "No free shipping minimum is set in WooCommerce, so the bar is not shown."
+msgstr "WooCommerce'te ücretsiz kargo için minimum tutar tanımlı değil, bu yüzden çubuk gösterilmiyor."
+
+msgid "Add a Free shipping method with \"A minimum order amount\" to a shipping zone. Methods that need a coupon are not used."
+msgstr "Bir kargo bölgesine \"Minimum sipariş tutarı\" koşullu bir Ücretsiz kargo yöntemi ekleyin. Kupon gerektiren yöntemler kullanılmaz."
+
+msgid "Open WooCommerce shipping settings"
+msgstr "WooCommerce kargo ayarlarını aç"
+
+msgid "Position is set with the other widgets under Conversion Tools › Placement."
+msgstr "Konumu, diğer widget'larla birlikte Dönüşüm Araçları › Yerleşim bölümünden ayarlanır."

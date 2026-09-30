@@ -14,5 +14,9 @@
 /* Checkout: inside the order summary column, full width of that column. */
 #order_review > .cdl-fsb-slot { clear: both; width: 100%; }
 /* Block cart / checkout: above the block. */
-.cdl-fsb-block:empty { display: none; }
-.cdl-fsb-block .cdl-fsb { margin-bottom: 20px; }
+.cdl-fsb-live:not(.cdl-fsb-live--product):empty { display: none; }
+.cdl-fsb-live--cart .cdl-fsb, .cdl-fsb-live--checkout .cdl-fsb { margin-bottom: 20px; }
+/* Product page: same card, quieter empty-cart line (no track). */
+.cdl-fsb-live--product .cdl-fsb { margin: 0 0 var(--cdl-ct-stack, 14px); max-width: var(--cdl-ct-max, 36rem); }
+.cdl-fsb.is-empty { padding: 10px 14px; }
+.cdl-fsb-live:empty { display: none; }

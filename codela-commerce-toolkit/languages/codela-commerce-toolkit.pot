@@ -19760,3 +19760,31 @@ msgstr ""
 
 msgid "Threshold reached"
 msgstr ""
+
+msgid "Free shipping on orders over {threshold}."
+msgstr ""
+
+msgid "Free shipping in WooCommerce"
+msgstr ""
+
+msgid "Read from your WooCommerce shipping zones. The bar only shows it; free shipping itself is given by WooCommerce."
+msgstr ""
+
+#, php-format
+msgid "Free over %s"
+msgstr ""
+
+msgid "What customers see"
+msgstr ""
+
+msgid "No free shipping minimum is set in WooCommerce, so the bar is not shown."
+msgstr ""
+
+msgid "Add a Free shipping method with \"A minimum order amount\" to a shipping zone. Methods that need a coupon are not used."
+msgstr ""
+
+msgid "Open WooCommerce shipping settings"
+msgstr ""
+
+msgid "Position is set with the other widgets under Conversion Tools › Placement."
+msgstr ""

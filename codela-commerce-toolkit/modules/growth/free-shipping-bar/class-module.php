@@ -6,13 +6,14 @@ if ( class_exists( __NAMESPACE__ . '\\Module', false ) ) { return; }
 
 /**
  * Free Shipping Bar — "Add ₺150 more for free shipping" with a progress bar
- * in the classic cart and checkout.
+ * on the product page, cart and checkout (classic and block).
  *
- * The threshold is read from WooCommerce's own Free shipping method for the
- * customer's shipping zone (or entered manually), and the cart amount is
- * computed exactly as WooCommerce decides free-shipping eligibility, so the
- * bar never claims free shipping that the checkout then does not give.
- * Cart-dependent, so it is not shown on (often cached) product pages.
+ * Display only: it never changes shipping rates, prices or orders. The
+ * threshold always comes from WooCommerce's own Free shipping method for the
+ * customer's zone, and the cart amount is computed exactly as WooCommerce
+ * decides free-shipping eligibility, so the bar never promises free shipping
+ * that checkout does not give. On product pages (often cached) the bar is
+ * filled in the browser from the visitor's own cart via the Store API.
  */
 class Module extends \Codela\Core\ModuleBase {
 
@@ -20,6 +21,8 @@ class Module extends \Codela\Core\ModuleBase {
 
     public function init() {
         add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ] );
+        $priority = function_exists( 'codela_conversion_tools_priority' ) ? codela_conversion_tools_priority( 'free-shipping-bar' ) : 33;
+        add_action( 'woocommerce_single_product_summary', [ $this, 'render_product' ], $priority );
         // Inside the cart totals block, which WooCommerce re-renders on every cart update.
         add_action( 'woocommerce_before_cart_totals', [ $this, 'render_cart' ] );
         // Inside #order_review (the summary column), so theme column layouts
@@ -34,8 +37,7 @@ class Module extends \Codela\Core\ModuleBase {
 
     protected function defaults(): array {
         return [
-            'threshold_mode' => 'auto',
-            'threshold'      => 0,
+            'show_product'   => 1,
             'show_cart'      => 1,
             'show_checkout'  => 1,
             'msg_progress'   => __( 'Add {remaining} more for free shipping.', 'codela-commerce-toolkit' ),
@@ -47,14 +49,8 @@ class Module extends \Codela\Core\ModuleBase {
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
 
-        $mode      = sanitize_key( wp_unslash( $_POST['threshold_mode'] ?? 'auto' ) );
-        $threshold = function_exists( 'wc_format_decimal' )
-            ? (float) wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['threshold'] ?? '0' ) ) )
-            : (float) sanitize_text_field( wp_unslash( $_POST['threshold'] ?? '0' ) );
-
         $this->save_settings( [
-            'threshold_mode' => in_array( $mode, [ 'auto', 'manual' ], true ) ? $mode : 'auto',
-            'threshold'      => max( 0, $threshold ),
+            'show_product'   => empty( $_POST['show_product'] ) ? 0 : 1,
             'show_cart'      => empty( $_POST['show_cart'] ) ? 0 : 1,
             'show_checkout'  => empty( $_POST['show_checkout'] ) ? 0 : 1,
             'msg_progress'   => sanitize_text_field( wp_unslash( $_POST['msg_progress'] ?? '' ) ),
@@ -71,18 +67,6 @@ class Module extends \Codela\Core\ModuleBase {
      * @return array{amount:float,ignore_discounts:bool}|null
      */
     public function current_threshold(): ?array {
-        $s = $this->get_settings();
-        if ( 'manual' !== $s['threshold_mode'] ) {
-            $auto = $this->zone_threshold();
-            if ( $auto ) {
-                return $auto;
-            }
-        }
-        $manual = (float) $s['threshold'];
-        return $manual > 0 ? [ 'amount' => $manual, 'ignore_discounts' => false ] : null;
-    }
-
-    private function zone_threshold(): ?array {
         if ( ! function_exists( 'WC' ) || ! WC()->cart || ! class_exists( '\WC_Shipping_Zones' ) ) {
             return null;
         }
@@ -91,7 +75,14 @@ class Module extends \Codela\Core\ModuleBase {
         if ( ! $package ) {
             return null;
         }
-        $zone = \WC_Shipping_Zones::get_zone_matching_package( $package );
+        return self::zone_free_shipping( \WC_Shipping_Zones::get_zone_matching_package( $package ) );
+    }
+
+    /**
+     * Free shipping minimum of one zone, or null when the zone has no Free
+     * shipping method that the cart total alone can unlock.
+     */
+    public static function zone_free_shipping( $zone ): ?array {
         foreach ( $zone->get_shipping_methods( true ) as $method ) {
             if ( 'free_shipping' !== $method->id ) {
                 continue;
@@ -186,43 +177,76 @@ class Module extends \Codela\Core\ModuleBase {
         return $fragments;
     }
 
-    /** Bar above the block cart / block checkout, with what the live script needs. */
-    public function render_block_bar( $content, $block ) {
-        $is_cart = 'woocommerce/cart' === ( $block['blockName'] ?? '' );
-        $s       = $this->get_settings();
-        if ( empty( $s[ $is_cart ? 'show_cart' : 'show_checkout' ] ) || ! function_exists( 'WC' ) || ! WC()->cart ) {
-            return $content;
-        }
+    /** Empty-cart line for the product page: "Free shipping on orders over ₺1,500." */
+    public function render_empty( float $threshold ): string {
+        $marker = '@@CDLFSBTHRESHOLD@@';
+        $text   = esc_html( str_replace( '{threshold}', $marker, self::empty_message() ) );
+        $text   = str_replace( $marker, '<strong>' . wp_strip_all_tags( wc_price( $threshold ) ) . '</strong>', $text );
+        return '<div class="cdl-fsb cdl-fsb--product is-empty" role="status"><div class="cdl-fsb-text"><span class="cdl-fsb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg></span><span>' . $text . '</span></div></div>';
+    }
+
+    private static function empty_message(): string {
+        /* translators: {threshold} is replaced with the free shipping minimum, e.g. ₺1,500. */
+        return __( 'Free shipping on orders over {threshold}.', 'codela-commerce-toolkit' );
+    }
+
+    /**
+     * Host element for pages where the cart changes without a reload or the
+     * HTML may be cached: server markup for the first paint, then the browser
+     * keeps it current (block data store, or the Store API on product pages).
+     */
+    private function live_host( string $context ): string {
         $threshold = $this->current_threshold();
-        if ( ! $threshold ) {
-            return $content;
+        if ( ! $threshold || ! function_exists( 'WC' ) || ! WC()->cart ) {
+            return '';
         }
-        $context = $is_cart ? 'cart' : 'checkout';
-        $bar     = ( ! WC()->cart->is_empty() && WC()->cart->needs_shipping() )
-            ? $this->render_markup( $this->cart_amount( $threshold['ignore_discounts'] ), $threshold['amount'], $context )
-            : '';
-        $config  = [
+        $s   = $this->get_settings();
+        $has = ! WC()->cart->is_empty() && WC()->cart->needs_shipping();
+        if ( $has ) {
+            $initial = $this->render_markup( $this->cart_amount( $threshold['ignore_discounts'] ), $threshold['amount'], $context );
+        } else {
+            $initial = 'product' === $context ? $this->render_empty( $threshold['amount'] ) : '';
+        }
+        $config = [
             'threshold'       => $threshold['amount'],
             'ignoreDiscounts' => $threshold['ignore_discounts'],
             'inclTax'         => WC()->cart->display_prices_including_tax(),
             'context'         => $context,
             'progress'        => (string) $s['msg_progress'],
             'done'            => (string) $s['msg_done'],
+            'empty'           => 'product' === $context ? self::empty_message() : '',
+            'emptyThreshold'  => wp_strip_all_tags( wc_price( $threshold['amount'] ) ),
+            'storeApi'        => 'product' === $context ? esc_url_raw( rest_url( 'wc/store/v1/cart' ) ) : '',
         ];
-        $this->enqueue_block_script();
-        return '<div class="cdl-fsb-block" data-cdl-fsb="' . esc_attr( (string) wp_json_encode( $config ) ) . '">' . $bar . '</div>' . $content;
+        $this->enqueue_live_script();
+        return '<div class="cdl-fsb-live cdl-fsb-live--' . esc_attr( $context ) . '" data-cdl-fsb="' . esc_attr( (string) wp_json_encode( $config ) ) . '">' . $initial . '</div>';
     }
 
-    private function enqueue_block_script(): void {
-        $base_dir = $this->get_module_base_dir();
-        $file     = $base_dir . '/assets/blocks.js';
+    /** Bar above the block cart / block checkout. */
+    public function render_block_bar( $content, $block ) {
+        $is_cart = 'woocommerce/cart' === ( $block['blockName'] ?? '' );
+        if ( empty( $this->get_settings()[ $is_cart ? 'show_cart' : 'show_checkout' ] ) ) {
+            return $content;
+        }
+        return $this->live_host( $is_cart ? 'cart' : 'checkout' ) . $content;
+    }
+
+    /** Product page, on the Conversion Tools anchor chosen in the settings. */
+    public function render_product() {
+        if ( ! empty( $this->get_settings()['show_product'] ) && function_exists( 'is_product' ) && is_product() ) {
+            echo $this->live_host( 'product' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in render_markup()/render_empty() and esc_attr() for the config.
+        }
+    }
+
+    private function enqueue_live_script(): void {
+        $file = $this->get_module_base_dir() . '/assets/live.js';
         if ( file_exists( $file ) ) {
-            wp_enqueue_script( 'codela-free-shipping-bar-blocks', $this->get_module_base_url() . 'assets/blocks.js', [ 'wp-data' ], (string) filemtime( $file ), true );
+            wp_enqueue_script( 'codela-free-shipping-bar-live', $this->get_module_base_url() . 'assets/live.js', [], (string) filemtime( $file ), true );
         }
     }
 
     public function enqueue_assets() {
-        if ( ! function_exists( 'is_cart' ) || ! ( is_cart() || is_checkout() ) ) {
+        if ( ! function_exists( 'is_cart' ) || ! ( is_cart() || is_checkout() || ( is_product() && ! empty( $this->get_settings()['show_product'] ) ) ) ) {
             return;
         }
         $base_dir = $this->get_module_base_dir();

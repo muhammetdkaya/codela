@@ -30,7 +30,7 @@ Choose only the tools your store needs. Every module is disabled by default, and
 * 💳 **Payment plans:** Display configurable installment and payment-plan tables on product, cart, and checkout pages.
 * 🎁 **Gift wrap and notes:** Offer an optional gift-wrap fee and let customers attach a gift note during checkout.
 * 📍 **Regional addresses:** Add province, district, and neighborhood selectors to Turkish WooCommerce checkout and customer address forms.
-* 🚚 **Free shipping bar:** Show how much is left for free shipping in the cart and checkout, with a progress bar. The threshold is read from your WooCommerce Free shipping method, and the amount is calculated the way WooCommerce decides free shipping.
+* 🚚 **Free shipping bar:** Show how much is left for free shipping on the product page, cart and checkout, with a progress bar. The threshold comes from your WooCommerce Free shipping method and the amount is calculated the way WooCommerce decides free shipping; the bar only displays it.
 * 👀 **Live visitor counter:** Show a configurable real-time visitor indicator on product pages.
 * ⚡ **Flowboard automation:** Connect supported Codela events to internal actions or administrator-configured HTTPS webhooks.
 * 🧭 **Guided setup:** Use Codela Brain to find enabled modules that still need configuration.
@@ -135,7 +135,7 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 == Changelog ==
 
 = 1.1.0 =
-* New: Free Shipping Bar (Conversion Tools) — "Add ₺150 more for free shipping" with a progress bar in the classic cart and checkout. Uses the WooCommerce Free shipping minimum for the customer's zone (or a fixed amount) and the same cart amount WooCommerce checks, and refreshes with every cart and order-review update.
+* New: Free Shipping Bar (Conversion Tools) — "Add ₺150 more for free shipping" with a progress bar on the product page, cart and checkout (classic and block). Uses the WooCommerce Free shipping minimum for the customer's zone and the same cart amount WooCommerce checks; display only.
 * New: Delivery Estimate shows a live countdown to the last order time ("2 h 14 min left"), or wherever {timer} is placed in the message; when it runs out, the widget switches to the next shipping day without a reload.
 * Updated the plugin description: Store Appearance is described as Customer Portal, the retired editorial gallery option is no longer listed, and each module has a list icon.
 * Removed build metadata from the Plugins screen.

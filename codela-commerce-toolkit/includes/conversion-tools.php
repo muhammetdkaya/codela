@@ -50,7 +50,7 @@ if ( ! function_exists( 'codela_conversion_tools_widgets' ) ) {
      * this order also decides which renders first.
      */
     function codela_conversion_tools_widgets(): array {
-        return [ 'live-visitor', 'urgency-badge', 'delivery-eta', 'trust-badges' ];
+        return [ 'live-visitor', 'urgency-badge', 'free-shipping-bar', 'delivery-eta', 'trust-badges' ];
     }
 }
 
@@ -79,6 +79,7 @@ if ( ! function_exists( 'codela_conversion_tools_defaults' ) ) {
             'placement'       => [
                 'live-visitor'  => 'beforecart',
                 'urgency-badge' => 'beforecart',
+                'free-shipping-bar' => 'aftercart',
                 'delivery-eta'  => 'aftercart',
                 'trust-badges'  => 'aftercart',
             ],
