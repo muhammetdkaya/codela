@@ -12,63 +12,9 @@ Checkout, shipment tracking, WhatsApp and SMS notifications, invoices and a cust
 
 == Description ==
 
-Codela Commerce Toolkit is a modular WooCommerce toolkit for checkout, shipping, notifications, customer accounts and post-purchase operations. Enable only the modules your store needs.
+**Run checkout, shipping, notifications and the customer experience of your WooCommerce store from one plugin.**
 
-* **Checkout & customer experience:** saved address cards, individual/company billing, regional address selection, gift options, a mobile-friendly Customer Portal, swipe gallery and sticky cart bar.
-* **Conversion & shipping:** delivery estimates, free-shipping progress, visitor counter, urgency and trust badges, plus an optional WhatsApp product-contact button.
-* **Notifications & tracking:** email, SMS and WhatsApp order messages, shipment tracking, delay monitoring and stock alerts.
-* **Payments & documents:** bank-transfer notices and reminders, payment-plan tables, invoice PDFs, quotes, accounting exports, cart recovery and review requests.
-* **Store operations:** privacy and consent tools, order protection, support inbox, stock/price sync and Flowboard automations.
-
-Codela supports classic and block-based WooCommerce checkout, HPOS, English and Turkish interfaces, and Turkey-specific province, district and neighbourhood selection.
-
-Completely free: every included module is free. There is no Pro edition, feature lock, subscription or licence key. Optional third-party services such as Twilio may charge their own fees.
-
-== Installation ==
-
-1. Install and activate WooCommerce.
-2. Install Codela Commerce Toolkit from the WordPress plugin directory, or upload its ZIP from **Plugins > Add New Plugin > Upload Plugin**.
-3. Activate Codela Commerce Toolkit.
-4. Open **Codela > Modules** and enable only the modules you want to use.
-5. Open each enabled module's settings and complete its configuration.
-
-To use the optional customer area layout, enable **Customer Portal** under **Codela > Modules**, then open **Codela > Settings > Customer Portal**. My Account can use the theme or Codela layout; product galleries can stay with the theme or use the full-width swipe gallery.
-
-WhatsApp delivery requires a Twilio account with valid WhatsApp credentials; Twilio may charge usage fees. Other modules can be used without Twilio.
-
-== Frequently Asked Questions ==
-
-= Is Codela Commerce Toolkit completely free? =
-
-Yes. All included modules are free. There is no Pro edition, paid feature lock, subscription or trial. Optional external services such as Twilio may charge for their own services; those fees are separate from Codela.
-
-= Does this plugin require WooCommerce? =
-
-Yes. WooCommerce must be installed and active.
-
-= Does the plugin send messages or data immediately after activation? =
-
-No. The related module, event, and delivery option must be enabled first. Twilio messages also require valid credentials, and external Flowboard deliveries require an HTTPS endpoint entered by an administrator.
-
-= Which service sends WhatsApp messages? =
-
-The optional WhatsApp module uses Twilio's WhatsApp API. Enter a Twilio Account SID, authentication token, and an approved WhatsApp sender or sandbox number in the module settings.
-
-= Does shipment tracking connect to carrier APIs? =
-
-No. Built-in carriers are tracking URL templates. Saving or displaying a tracking number does not contact a carrier; a request is made only when someone opens its link. You can add a carrier name and HTTPS tracking URL template in the module settings.
-
-= Can I keep my theme's WooCommerce product and My Account designs? =
-
-Yes. Customer Portal is optional, and each part defaults to the active theme. My Account and the product gallery can be switched independently, and Codela does not restyle the rest of the product page. Disable the module at any time to return immediately to your theme's WooCommerce appearance; saved Codela preferences are retained for later use.
-
-= Which product gallery layouts are available? =
-
-**Theme / WooCommerce** leaves the active theme's gallery untouched. **Full-width swipe** turns the standard WooCommerce gallery into a mobile-first horizontal gallery with arrows and an image counter; if a theme or page builder does not use the standard gallery, the theme's own gallery stays in place. The setting does not replace WooCommerce product data, variation selection, zoom/lightbox ownership or extension hooks. Stores that used the retired editorial flow are moved to the swipe gallery automatically.
-
-= Detailed module guide =
-
-The following sections describe each included module in more detail.
+Codela Commerce Toolkit is a modular WooCommerce plugin for every step an order takes, from the cart to the customer's door: a tidier checkout, shipping and order notifications for customers, agreements and communication consent, invoices, and after-sales support. Every module starts switched off; you turn on what you need, and the rest is never loaded.
 
 = Modules at a glance =
 
@@ -211,6 +157,48 @@ Connect repeated tasks in a visual flow. Start from order, notification, support
 * Deactivating or deleting the plugin keeps your Codela settings and records by default.
 
 Completely free: every module is included, with no subscription or licence key. Third-party services you connect, such as Twilio, may charge their own fees.
+
+== Installation ==
+
+1. Install and activate WooCommerce.
+2. Install Codela Commerce Toolkit from the WordPress plugin directory, or upload its ZIP from **Plugins > Add New Plugin > Upload Plugin**.
+3. Activate Codela Commerce Toolkit.
+4. Open **Codela > Modules** and enable only the modules you want to use.
+5. Open each enabled module's settings and complete its configuration.
+
+To use the optional customer area layout, enable **Customer Portal** under **Codela > Modules**, then open **Codela > Settings > Customer Portal**. My Account can use the theme or Codela layout; product galleries can stay with the theme or use the full-width swipe gallery.
+
+WhatsApp delivery requires a Twilio account with valid WhatsApp credentials; Twilio may charge usage fees. Other modules can be used without Twilio.
+
+== Frequently Asked Questions ==
+
+= Is Codela Commerce Toolkit completely free? =
+
+Yes. All included modules are free. There is no Pro edition, paid feature lock, subscription or trial. Optional external services such as Twilio may charge for their own services; those fees are separate from Codela.
+
+= Does this plugin require WooCommerce? =
+
+Yes. WooCommerce must be installed and active.
+
+= Does the plugin send messages or data immediately after activation? =
+
+No. The related module, event, and delivery option must be enabled first. Twilio messages also require valid credentials, and external Flowboard deliveries require an HTTPS endpoint entered by an administrator.
+
+= Which service sends WhatsApp messages? =
+
+The optional WhatsApp module uses Twilio's WhatsApp API. Enter a Twilio Account SID, authentication token, and an approved WhatsApp sender or sandbox number in the module settings.
+
+= Does shipment tracking connect to carrier APIs? =
+
+No. Built-in carriers are tracking URL templates. Saving or displaying a tracking number does not contact a carrier; a request is made only when someone opens its link. You can add a carrier name and HTTPS tracking URL template in the module settings.
+
+= Can I keep my theme's WooCommerce product and My Account designs? =
+
+Yes. Customer Portal is optional, and each part defaults to the active theme. My Account and the product gallery can be switched independently, and Codela does not restyle the rest of the product page. Disable the module at any time to return immediately to your theme's WooCommerce appearance; saved Codela preferences are retained for later use.
+
+= Which product gallery layouts are available? =
+
+**Theme / WooCommerce** leaves the active theme's gallery untouched. **Full-width swipe** turns the standard WooCommerce gallery into a mobile-first horizontal gallery with arrows and an image counter; if a theme or page builder does not use the standard gallery, the theme's own gallery stays in place. The setting does not replace WooCommerce product data, variation selection, zoom/lightbox ownership or extension hooks. Stores that used the retired editorial flow are moved to the swipe gallery automatically.
 
 = Which third-party libraries are bundled? =
 
