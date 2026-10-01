@@ -19788,3 +19788,66 @@ msgstr ""
 
 msgid "Position is set with the other widgets under Conversion Tools › Placement."
 msgstr ""
+
+msgid "WhatsApp Chat Button"
+msgstr ""
+
+msgid "Lets customers ask about a product on WhatsApp with one tap; the message includes the product name and link."
+msgstr ""
+
+msgid "Ask on WhatsApp"
+msgstr ""
+
+msgid "Hi, I have a question about {product}: {url}"
+msgstr ""
+
+msgid "Hi, I have a question."
+msgstr ""
+
+msgid "WhatsApp number"
+msgstr ""
+
+msgid "The button opens the customer's own WhatsApp with a message to this number. No external service is used and nothing is sent by your store."
+msgstr ""
+
+msgid "Number with country code"
+msgstr ""
+
+msgid "For example +90 532 123 45 67. The button stays hidden until a number is set."
+msgstr ""
+
+msgid "On the product page:"
+msgstr ""
+
+msgid "No number yet, so the button is not shown."
+msgstr ""
+
+msgid "Placeholders: {product} product name, {url} product link."
+msgstr ""
+
+msgid "Product page button"
+msgstr ""
+
+msgid "Floating button on every page"
+msgstr ""
+
+msgid "A round button in the bottom corner; on product pages it uses the product message."
+msgstr ""
+
+msgid "Button text"
+msgstr ""
+
+msgid "Product message"
+msgstr ""
+
+msgid "Other pages message"
+msgstr ""
+
+msgid "Add a WhatsApp number in the settings to show the button."
+msgstr ""
+
+msgid "Select free shipping when it becomes available"
+msgstr ""
+
+msgid "WooCommerce otherwise keeps the paid rate selected. Only the selection changes, never rates or prices, and a customer who then picks a paid rate keeps it."
+msgstr ""

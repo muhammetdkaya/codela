@@ -8,7 +8,9 @@ if ( class_exists( __NAMESPACE__ . '\\Module', false ) ) { return; }
  * Free Shipping Bar — "Add ₺150 more for free shipping" with a progress bar
  * on the product page, cart and checkout (classic and block).
  *
- * Display only: it never changes shipping rates, prices or orders. The
+ * Display only by default: it never changes shipping rates, prices or orders.
+ * The optional "select free shipping" setting only pre-selects WooCommerce's
+ * own Free shipping rate the first time it becomes available. The
  * threshold always comes from WooCommerce's own Free shipping method for the
  * customer's zone, and the cart amount is computed exactly as WooCommerce
  * decides free-shipping eligibility, so the bar never promises free shipping
@@ -33,6 +35,11 @@ class Module extends \Codela\Core\ModuleBase {
         // browser from WooCommerce's cart data store (no page reload there).
         add_filter( 'render_block_woocommerce/cart', [ $this, 'render_block_bar' ], 10, 2 );
         add_filter( 'render_block_woocommerce/checkout', [ $this, 'render_block_bar' ], 10, 2 );
+        if ( ! empty( $this->get_settings()['auto_select'] ) ) {
+            // WooCommerce re-picks the selected rate through this filter whenever
+            // the available rates change (e.g. free shipping just appeared).
+            add_filter( 'woocommerce_shipping_chosen_method', [ $this, 'preselect_free_shipping' ], 100, 3 );
+        }
     }
 
     protected function defaults(): array {
@@ -40,6 +47,7 @@ class Module extends \Codela\Core\ModuleBase {
             'show_product'   => 1,
             'show_cart'      => 1,
             'show_checkout'  => 1,
+            'auto_select'    => 0,
             'msg_progress'   => __( 'Add {remaining} more for free shipping.', 'codela-commerce-toolkit' ),
             'msg_done'       => __( 'Your order ships free.', 'codela-commerce-toolkit' ),
         ];
@@ -53,6 +61,7 @@ class Module extends \Codela\Core\ModuleBase {
             'show_product'   => empty( $_POST['show_product'] ) ? 0 : 1,
             'show_cart'      => empty( $_POST['show_cart'] ) ? 0 : 1,
             'show_checkout'  => empty( $_POST['show_checkout'] ) ? 0 : 1,
+            'auto_select'    => empty( $_POST['auto_select'] ) ? 0 : 1,
             'msg_progress'   => sanitize_text_field( wp_unslash( $_POST['msg_progress'] ?? '' ) ),
             'msg_done'       => sanitize_text_field( wp_unslash( $_POST['msg_done'] ?? '' ) ),
         ] );
@@ -110,6 +119,44 @@ class Module extends \Codela\Core\ModuleBase {
             }
         }
         return round( $total, wc_get_price_decimals() );
+    }
+
+    // ─── Optional: pre-select free shipping ───────────────────────
+
+    /**
+     * When WooCommerce's Free shipping rate first becomes available for the
+     * cart, make it the selected rate (WooCommerce otherwise keeps the paid
+     * rate that was selected before). Runs once per availability: if the
+     * customer then picks a paid rate on purpose, that choice is kept until
+     * free shipping disappears and appears again. Rates and prices are not
+     * changed.
+     *
+     * @param string $default WooCommerce's choice for the package.
+     * @param array  $rates   Available rates.
+     */
+    public function preselect_free_shipping( $default, $rates, $chosen = '' ) {
+        if ( ! is_array( $rates ) || ! function_exists( 'WC' ) || ! WC()->session ) {
+            return $default;
+        }
+        $free = null;
+        foreach ( $rates as $rate_id => $rate ) {
+            if ( is_object( $rate ) && method_exists( $rate, 'get_method_id' ) && 'free_shipping' === $rate->get_method_id() ) {
+                $free = (string) $rate_id;
+                break;
+            }
+        }
+        $seen = (bool) WC()->session->get( 'codela_fsb_free_seen' );
+        if ( null === $free ) {
+            if ( $seen ) {
+                WC()->session->set( 'codela_fsb_free_seen', 0 );
+            }
+            return $default;
+        }
+        if ( ! $seen ) {
+            WC()->session->set( 'codela_fsb_free_seen', 1 );
+            return $free;
+        }
+        return $default;
     }
 
     // ─── Rendering ────────────────────────────────────────────────

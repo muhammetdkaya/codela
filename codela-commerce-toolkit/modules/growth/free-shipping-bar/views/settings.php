@@ -6,6 +6,7 @@ $s   = array_merge( [
     'show_product'   => 1,
     'show_cart'      => 1,
     'show_checkout'  => 1,
+    'auto_select'    => 0,
     'msg_progress'   => __( 'Add {remaining} more for free shipping.', 'codela-commerce-toolkit' ),
     'msg_done'       => __( 'Your order ships free.', 'codela-commerce-toolkit' ),
 ], is_array( $raw ) ? $raw : [] );
@@ -103,6 +104,13 @@ $is_active = function_exists( 'codela_is_module_active' ) ? codela_is_module_act
                     <div class="cdl-list-item">
                         <div class="cdl-list-info"><strong><?php esc_html_e( 'Checkout page', 'codela-commerce-toolkit' ); ?></strong></div>
                         <label class="codela-switch"><input type="checkbox" name="show_checkout" value="1" <?php checked( ! empty( $s['show_checkout'] ) ); ?>><span class="codela-slider"></span></label>
+                    </div>
+                    <div class="cdl-list-item">
+                        <div class="cdl-list-info">
+                            <strong><?php esc_html_e( 'Select free shipping when it becomes available', 'codela-commerce-toolkit' ); ?></strong>
+                            <span><?php esc_html_e( 'WooCommerce otherwise keeps the paid rate selected. Only the selection changes, never rates or prices, and a customer who then picks a paid rate keeps it.', 'codela-commerce-toolkit' ); ?></span>
+                        </div>
+                        <label class="codela-switch"><input type="checkbox" name="auto_select" value="1" <?php checked( ! empty( $s['auto_select'] ) ); ?>><span class="codela-slider"></span></label>
                     </div>
                     <div class="cdl-list-item" style="justify-content:flex-start; gap:14px;">
                         <strong style="flex:0 0 175px; font-size:13px; font-weight:600; color:#0f172a; white-space:nowrap;"><?php esc_html_e( 'Below the threshold', 'codela-commerce-toolkit' ); ?></strong>

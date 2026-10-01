@@ -22344,3 +22344,66 @@ msgstr "WooCommerce kargo ayarlarını aç"
 
 msgid "Position is set with the other widgets under Conversion Tools › Placement."
 msgstr "Konumu, diğer widget'larla birlikte Dönüşüm Araçları › Yerleşim bölümünden ayarlanır."
+
+msgid "WhatsApp Chat Button"
+msgstr "WhatsApp Sohbet Butonu"
+
+msgid "Lets customers ask about a product on WhatsApp with one tap; the message includes the product name and link."
+msgstr "Müşteriler bir ürünü tek dokunuşla WhatsApp'tan sorar; mesajda ürün adı ve bağlantısı hazır gelir."
+
+msgid "Ask on WhatsApp"
+msgstr "WhatsApp'tan sor"
+
+msgid "Hi, I have a question about {product}: {url}"
+msgstr "Merhaba, {product} hakkında bir sorum var: {url}"
+
+msgid "Hi, I have a question."
+msgstr "Merhaba, bir sorum var."
+
+msgid "WhatsApp number"
+msgstr "WhatsApp numarası"
+
+msgid "The button opens the customer's own WhatsApp with a message to this number. No external service is used and nothing is sent by your store."
+msgstr "Buton, müşterinin kendi WhatsApp'ını bu numaraya yazılmış bir mesajla açar. Harici bir servis kullanılmaz, mağazanız hiçbir şey göndermez."
+
+msgid "Number with country code"
+msgstr "Ülke koduyla numara"
+
+msgid "For example +90 532 123 45 67. The button stays hidden until a number is set."
+msgstr "Örneğin +90 532 123 45 67. Numara girilene kadar buton gösterilmez."
+
+msgid "On the product page:"
+msgstr "Ürün sayfasında:"
+
+msgid "No number yet, so the button is not shown."
+msgstr "Henüz numara yok, bu yüzden buton gösterilmiyor."
+
+msgid "Placeholders: {product} product name, {url} product link."
+msgstr "Yer tutucular: {product} ürün adı, {url} ürün bağlantısı."
+
+msgid "Product page button"
+msgstr "Ürün sayfası butonu"
+
+msgid "Floating button on every page"
+msgstr "Tüm sayfalarda yüzen buton"
+
+msgid "A round button in the bottom corner; on product pages it uses the product message."
+msgstr "Alt köşede yuvarlak bir buton; ürün sayfalarında ürün mesajını kullanır."
+
+msgid "Button text"
+msgstr "Buton metni"
+
+msgid "Product message"
+msgstr "Ürün mesajı"
+
+msgid "Other pages message"
+msgstr "Diğer sayfalar mesajı"
+
+msgid "Add a WhatsApp number in the settings to show the button."
+msgstr "Butonun görünmesi için ayarlardan bir WhatsApp numarası ekleyin."
+
+msgid "Select free shipping when it becomes available"
+msgstr "Ücretsiz kargo mümkün olduğunda onu seçili getir"
+
+msgid "WooCommerce otherwise keeps the paid rate selected. Only the selection changes, never rates or prices, and a customer who then picks a paid rate keeps it."
+msgstr "Aksi halde WooCommerce ücretli kargoyu seçili bırakır. Yalnızca seçim değişir, ücretler ve fiyatlar değişmez; ardından ücretli kargoyu seçen müşterinin seçimi korunur."

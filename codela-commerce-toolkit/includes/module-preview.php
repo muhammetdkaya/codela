@@ -259,12 +259,13 @@ if ( ! function_exists( 'codela_module_preview_growth' ) ) {
             [ 'slug' => 'urgency-badge', 'markup' => ( $urgency && $product && method_exists( $urgency, 'render_markup' ) ) ? $urgency->render_markup( $product ) : '' ],
             [ 'slug' => 'trust-badges',  'markup' => ( $trust && method_exists( $trust, 'render_markup' ) ) ? $trust->render_markup() : '' ],
             [ 'slug' => 'free-shipping-bar', 'markup' => ( ( $fsb = codela_module_preview_instance( 'free-shipping-bar' ) ) && method_exists( $fsb, 'render_markup' ) ) ? $fsb->render_markup( 350.0, 500.0, 'preview' ) : '' ],
+            [ 'slug' => 'whatsapp-button', 'markup' => ( ( $wab = codela_module_preview_instance( 'whatsapp-button' ) ) && method_exists( $wab, 'preview_markup' ) ) ? $wab->preview_markup() : '' ],
         ];
 
         $base = CODELA_PLUGIN_URL . 'modules/growth/';
         $dir  = CODELA_PLUGIN_DIR . 'modules/growth/';
         $css  = [];
-        foreach ( [ 'assets/conversion-tools.css', 'live-visitor/assets/frontend.css', 'urgency-badge/assets/frontend.css', 'delivery-eta/assets/frontend.css', 'trust-badges/assets/frontend.css', 'free-shipping-bar/assets/frontend.css' ] as $file ) {
+        foreach ( [ 'assets/conversion-tools.css', 'live-visitor/assets/frontend.css', 'urgency-badge/assets/frontend.css', 'delivery-eta/assets/frontend.css', 'trust-badges/assets/frontend.css', 'free-shipping-bar/assets/frontend.css', 'whatsapp-button/assets/frontend.css' ] as $file ) {
             if ( file_exists( $dir . $file ) ) {
                 $css[] = $base . $file . '?ver=' . filemtime( $dir . $file );
             }

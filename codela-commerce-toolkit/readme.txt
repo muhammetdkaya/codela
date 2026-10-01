@@ -29,6 +29,7 @@ Codela Commerce Toolkit is a modular WooCommerce plugin for every step an order 
     * 👀 **Live Visitor Counter:** real number of people viewing the product
     * 🔥 **Urgency Badge:** stock-based low-stock notice and campaign countdown
     * ✅ **Trust Badges:** payment, returns and delivery assurances
+    * 📞 **WhatsApp Chat Button:** "Ask on WhatsApp" with the product name and link ready
 * 🔔 **Notification Center**
     * ✉️ **Email Notifications:** order summaries and alerts for store managers
     * 📱 **SMS Notifications:** order messages via Twilio
@@ -79,10 +80,11 @@ All three work with both the classic and the block-based WooCommerce checkout.
 Show the information customers need to decide, based on real data:
 
 * **Delivery Estimate:** shows "ships today" and the estimated delivery date from your last order time, working days, holidays and transit time. The time left until the last order time updates as a live countdown.
-* **Free Shipping Bar:** shows how much is left for free shipping, with a progress bar, on the product page, cart and checkout. The threshold is read from your WooCommerce shipping settings and the amount is calculated the way WooCommerce decides free shipping. The bar only displays it; it never changes shipping rates.
+* **Free Shipping Bar:** shows how much is left for free shipping, with a progress bar, on the product page, cart and checkout. The threshold is read from your WooCommerce shipping settings and the amount is calculated the way WooCommerce decides free shipping. The bar never changes shipping rates; optionally, it can pre-select WooCommerce's free shipping rate the first time it becomes available (a customer who then picks a paid rate keeps it).
 * **Live Visitor Counter:** shows how many real visitors are viewing the product right now. You set the minimum number before it appears.
 * **Urgency Badge:** a "only 3 left" notice based on real stock, and a campaign countdown.
 * **Trust Badges:** short labels for your services such as secure payment, cash on delivery, returns and fast shipping.
+* **WhatsApp Chat Button:** an "Ask on WhatsApp" button on the product page, and optionally a floating button on every page. It opens the customer's own WhatsApp with a message that already names the product and its link; no external service is used.
 
 Where the components appear on the product page is set under Conversion Tools; how they look is set under General settings › Storefront design.
 
@@ -229,7 +231,7 @@ license texts and source references are included in
 == Upgrade Notice ==
 
 = 1.1.0 =
-Adds the Free Shipping Bar and a live countdown to the delivery estimate's last order time. Both are optional; existing settings are kept.
+Adds the Free Shipping Bar, the WhatsApp Chat Button and a live countdown to the delivery estimate's last order time. All are optional; existing settings are kept.
 
 = 1.0.9 =
 Improves module setup and previews, fixes switch and navigation behavior, and refines storefront controls. All modules remain free.
@@ -243,7 +245,9 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 == Changelog ==
 
 = 1.1.0 =
-* New: Free Shipping Bar (Conversion Tools) — "Add ₺150 more for free shipping" with a progress bar on the product page, cart and checkout (classic and block). Uses the WooCommerce Free shipping minimum for the customer's zone and the same cart amount WooCommerce checks; display only.
+* New: Free Shipping Bar (Conversion Tools) — "Add ₺150 more for free shipping" with a progress bar on the product page, cart and checkout (classic and block). Uses the WooCommerce Free shipping minimum for the customer's zone and the same cart amount WooCommerce checks; rates and prices are never changed.
+* New: WhatsApp Chat Button (Conversion Tools) — "Ask on WhatsApp" on the product page and an optional floating button; opens wa.me with the product name and link in the message. No external service.
+* New: Free Shipping Bar can pre-select WooCommerce's free shipping rate the first time it becomes available (off by default); a customer who then chooses a paid rate keeps it.
 * New: Delivery Estimate shows a live countdown to the last order time ("2 h 14 min left"), or wherever {timer} is placed in the message; when it runs out, the widget switches to the next shipping day without a reload.
 * Updated the plugin description: Store Appearance is described as Customer Portal, the retired editorial gallery option is no longer listed, and each module has a list icon.
 * Removed build metadata from the Plugins screen.
