@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Codela Commerce Toolkit
  * Description:       Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Author:            Codela
  * Author URI:        https://codela.dev
  * License:           GPLv2 or later
@@ -23,11 +23,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Constants
 if ( ! defined( 'CODELA_VERSION' ) ) {
-    define( 'CODELA_VERSION', '1.1.0' );
+    define( 'CODELA_VERSION', '1.1.1' );
 }
 // Build marker to make it obvious which zip is deployed.
 if ( ! defined( 'CODELA_BUILD' ) ) {
-    define( 'CODELA_BUILD', 'v1.1.0' );
+    define( 'CODELA_BUILD', 'v1.1.1' );
 }
 if ( ! defined( 'CODELA_PLUGIN_DIR' ) ) {
     define( 'CODELA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );

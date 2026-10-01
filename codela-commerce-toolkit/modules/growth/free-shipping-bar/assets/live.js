@@ -31,15 +31,15 @@
       + '</div>';
   }
 
-  function render(host, cfg, cart) {
+  // Bar markup for a cart (Store API or data store shape); '' when nothing to show.
+  function html(cfg, cart) {
     var t = cart && cart.totals;
     var items = cart && cart.items ? cart.items.length : 0;
     var needsShipping = cart ? (cart.needsShipping !== undefined ? cart.needsShipping : cart.needs_shipping) : true;
     if (!t || !items || needsShipping === false) {
-      host.innerHTML = cfg.empty
+      return cfg.empty
         ? row(cfg, ' is-empty', TRUCK, esc(cfg.empty).replace('{threshold}', '<strong>' + esc(cfg.emptyThreshold) + '</strong>'), null)
         : '';
-      return;
     }
     var n = function (v) { return parseInt(v || '0', 10) || 0; };
     var amount = n(t.total_items) + (cfg.inclTax ? n(t.total_items_tax) : 0);
@@ -50,11 +50,16 @@
     var threshold = Math.round(cfg.threshold * Math.pow(10, unit));
     var remaining = Math.max(0, threshold - amount);
     if (remaining <= 0) {
-      host.innerHTML = row(cfg, ' is-done', CHECK, esc(cfg.done), 100);
-      return;
+      return row(cfg, ' is-done', CHECK, esc(cfg.done), 100);
     }
     var pct = Math.max(0, Math.min(100, Math.round(amount / threshold * 1000) / 10));
-    host.innerHTML = row(cfg, '', TRUCK, esc(cfg.progress).replace('{remaining}', '<strong>' + esc(money(remaining, t)) + '</strong>'), pct);
+    return row(cfg, '', TRUCK, esc(cfg.progress).replace('{remaining}', '<strong>' + esc(money(remaining, t)) + '</strong>'), pct);
+  }
+  // Shared with the block cart/checkout slot (blocks-slot.js).
+  window.CodelaFsbHtml = html;
+
+  function render(host, cfg, cart) {
+    host.innerHTML = html(cfg, cart);
   }
 
   function each(hosts, cart) {

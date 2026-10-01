@@ -1,4 +1,7 @@
-/* Storefront components — take the corner style from the theme.
+/* Storefront components — take the corner style from the theme (fallback).
+ *
+ * Normally the theme's radius is detected once and saved (Codela › Settings ›
+ * Storefront design), and this script is not loaded. It only runs until then.
  *
  * Codela's storefront components should look like part of the store, so their
  * corners follow the theme's primary button on the current page: add to cart
@@ -37,6 +40,19 @@
     var style = document.body.style;
     style.setProperty('--cdl-ct-radius', pill ? '999px' : r + 'px');
     style.setProperty('--cdl-ct-box-radius', (pill ? 16 : Math.min(r, 16)) + 'px');
+    save(pill ? 'pill' : String(Math.round(r)));
+  }
+
+  // Until the radius is saved, an administrator's visit saves what was
+  // measured, so every page then uses the same value (settings › Storefront design).
+  function save(radius) {
+    var cfg = window.CodelaStorefrontFit;
+    if (!cfg || !cfg.ajax || !cfg.nonce || !window.fetch) return;
+    var body = new window.FormData();
+    body.append('action', 'codela_storefront_detect');
+    body.append('nonce', cfg.nonce);
+    body.append('radius', radius);
+    window.fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: body }).catch(function () {});
   }
 
   function start() {

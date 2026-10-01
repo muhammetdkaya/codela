@@ -163,7 +163,7 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
     $sf_corners = function_exists( 'codela_storefront_corners' ) ? codela_storefront_corners() : [];
     $sf_fonts   = function_exists( 'codela_storefront_fonts' ) ? codela_storefront_fonts() : [];
     $sf_fits    = [
-        'auto'   => [ 'title' => __( 'Automatic', 'codela-commerce-toolkit' ), 'ref' => __( 'Font and corners follow your theme.', 'codela-commerce-toolkit' ) ],
+        'auto'   => [ 'title' => __( 'Automatic', 'codela-commerce-toolkit' ), 'ref' => __( 'Corners are detected from your theme once and used on every page.', 'codela-commerce-toolkit' ) ],
         'manual' => [ 'title' => __( 'Manual', 'codela-commerce-toolkit' ),    'ref' => __( 'Choose the corners and font yourself.', 'codela-commerce-toolkit' ) ],
     ];
     ?>
@@ -196,6 +196,24 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
                         <?php endforeach; ?>
                     </div>
                 </div>
+                <div class="cdl-list-item cdl-sf-auto" <?php echo 'manual' === $sf_design['fit'] ? 'hidden' : ''; ?>>
+                    <div class="cdl-list-info">
+                        <strong><?php esc_html_e( 'Detected from your theme', 'codela-commerce-toolkit' ); ?></strong>
+                        <span id="cdl-sf-detected" data-detected="<?php echo esc_attr( $sf_design['detected'] ); ?>"><?php
+                        if ( '' !== $sf_design['detected'] ) {
+                            echo esc_html( codela_storefront_detected_label( $sf_design['detected'] ) . ' · ' . wp_date( get_option( 'date_format' ), $sf_design['detected_at'] ?: time() ) );
+                        } else {
+                            esc_html_e( 'Not detected yet.', 'codela-commerce-toolkit' );
+                        }
+                        ?></span>
+                    </div>
+                    <button type="button" class="codela-btn codela-btn--secondary" id="cdl-sf-detect"
+                        data-url="<?php echo esc_url( codela_storefront_detect_url() ); ?>"
+                        data-ajax="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
+                        data-nonce="<?php echo esc_attr( wp_create_nonce( 'codela_storefront_detect' ) ); ?>"
+                        data-busy="<?php esc_attr_e( 'Detecting…', 'codela-commerce-toolkit' ); ?>"
+                        data-fail="<?php esc_attr_e( 'No add-to-cart button was found on your store. Choose the corners manually.', 'codela-commerce-toolkit' ); ?>"><?php esc_html_e( 'Detect again', 'codela-commerce-toolkit' ); ?></button>
+                </div>
                 <div class="cdl-list-item cdl-sf-manual" <?php echo 'manual' === $sf_design['fit'] ? '' : 'hidden'; ?>>
                     <div class="cdl-list-info"><strong><?php esc_html_e( 'Corners', 'codela-commerce-toolkit' ); ?></strong></div>
                     <div class="cdl-sf-corners" role="radiogroup" aria-label="<?php esc_attr_e( 'Corners', 'codela-commerce-toolkit' ); ?>">
@@ -219,8 +237,42 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
             </div>
         </div>
     </div>
-    <?php codela_enqueue_inline_style( 'codela-storefront-design-admin', '.cdl-sf-manual{align-items:center}.cdl-sf-manual[hidden]{display:none!important}#cdl-storefront-design select.cdl-sf-font{width:220px!important;max-width:100%;flex:0 0 auto}.cdl-sf-corners{display:flex;flex-wrap:wrap;gap:8px}.cdl-sf-corner{position:relative;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 9px;border:1px solid rgba(15,23,42,.12);border-radius:10px;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s}.cdl-sf-corner input{position:absolute;opacity:0;pointer-events:none}.cdl-sf-corner__shape{width:26px;height:16px;border:1.5px solid #6e6e73;background:#f5f5f7;flex-shrink:0}.cdl-sf-corner__label{font-size:12.5px;font-weight:500}.cdl-sf-corner.is-active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.cdl-sf-corner.is-active .cdl-sf-corner__shape{border-color:var(--accent)}.cdl-sf-corner:focus-within{box-shadow:0 0 0 3px var(--accent-soft)}' ); ?>
-    <?php codela_enqueue_inline_script( 'codela-storefront-design-admin', 'document.querySelectorAll(\'#cdl-storefront-design input[type="radio"]\').forEach(function(r){r.addEventListener("change",function(){var name=this.name;document.querySelectorAll(\'#cdl-storefront-design input[name="\'+name+\'"]\').forEach(function(o){var c=o.closest(".cdl-design-card, .cdl-sf-corner");if(c)c.classList.toggle("is-active",o.checked);});if(name==="sf_fit"){var m=this.value==="manual"&&this.checked;document.querySelectorAll(".cdl-sf-manual").forEach(function(row){row.hidden=!m;});}});});', [] ); ?>
+    <?php codela_enqueue_inline_style( 'codela-storefront-design-admin', '.cdl-sf-manual,.cdl-sf-auto{align-items:center}.cdl-sf-manual[hidden],.cdl-sf-auto[hidden]{display:none!important}#cdl-sf-detected{font-variant-numeric:tabular-nums}#cdl-storefront-design select.cdl-sf-font{width:220px!important;max-width:100%;flex:0 0 auto}.cdl-sf-corners{display:flex;flex-wrap:wrap;gap:8px}.cdl-sf-corner{position:relative;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 9px;border:1px solid rgba(15,23,42,.12);border-radius:10px;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s}.cdl-sf-corner input{position:absolute;opacity:0;pointer-events:none}.cdl-sf-corner__shape{width:26px;height:16px;border:1.5px solid #6e6e73;background:#f5f5f7;flex-shrink:0}.cdl-sf-corner__label{font-size:12.5px;font-weight:500}.cdl-sf-corner.is-active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.cdl-sf-corner.is-active .cdl-sf-corner__shape{border-color:var(--accent)}.cdl-sf-corner:focus-within{box-shadow:0 0 0 3px var(--accent-soft)}' ); ?>
+    <?php
+    // Detect the theme's corner radius from a product page loaded in a hidden
+    // frame (same site) and save it; runs on its own when nothing is saved yet.
+    codela_enqueue_inline_script( 'codela-storefront-detect', '(function(){
+  var btn=document.getElementById(\'cdl-sf-detect\'), out=document.getElementById(\'cdl-sf-detected\');
+  if(!btn||!out) return;
+  var SEL=[\'.single_add_to_cart_button\',\'form.cart button[type="submit"]\',\'.add_to_cart_button\',\'.woocommerce a.button\',\'.woocommerce button.button\'];
+  function measure(doc){
+    for(var i=0;i<SEL.length;i++){var el=doc.querySelector(SEL[i]); if(el&&el.getBoundingClientRect().height>0){
+      var cs=doc.defaultView.getComputedStyle(el), raw=cs.borderTopLeftRadius||\'\', r=parseFloat(raw)||0, h=el.getBoundingClientRect().height||40;
+      var pill=raw.indexOf(\'%\')!==-1?r>=25:r>=h/2-1; return pill?\'pill\':String(Math.round(r));}}
+    return \'\';
+  }
+  function detect(){
+    var label=btn.textContent; btn.disabled=true; btn.textContent=btn.dataset.busy;
+    var f=document.createElement(\'iframe\'); f.setAttribute(\'aria-hidden\',\'true\'); f.tabIndex=-1;
+    f.style.cssText=\'position:absolute;left:-10000px;top:0;width:1280px;height:900px;border:0;visibility:hidden\';
+    var done=false, finish=function(radius){ if(done) return; done=true; f.remove(); btn.disabled=false; btn.textContent=label;
+      if(!radius){ out.textContent=btn.dataset.fail; return; }
+      var b=new FormData(); b.append(\'action\',\'codela_storefront_detect\'); b.append(\'nonce\',btn.dataset.nonce); b.append(\'radius\',radius);
+      fetch(btn.dataset.ajax,{method:\'POST\',credentials:\'same-origin\',body:b}).then(function(r){return r.json();}).then(function(j){
+        if(j&&j.success){ out.dataset.detected=j.data.radius; out.textContent=j.data.label; }
+      }).catch(function(){});
+    };
+    f.onload=function(){ var tries=0; (function poll(){ var v=\'\'; try{ v=measure(f.contentDocument); }catch(e){}
+      if(v||tries++>15) finish(v); else setTimeout(poll,200); })(); };
+    setTimeout(function(){ finish(\'\'); },15000);
+    f.src=btn.dataset.url; document.body.appendChild(f);
+  }
+  btn.addEventListener(\'click\',detect);
+  var auto=document.querySelector(\'#cdl-storefront-design input[name="sf_fit"][value="auto"]\');
+  if(auto&&auto.checked&&!out.dataset.detected) detect();
+})();', [] );
+    ?>
+    <?php codela_enqueue_inline_script( 'codela-storefront-design-admin', 'document.querySelectorAll(\'#cdl-storefront-design input[type="radio"]\').forEach(function(r){r.addEventListener("change",function(){var name=this.name;document.querySelectorAll(\'#cdl-storefront-design input[name="\'+name+\'"]\').forEach(function(o){var c=o.closest(".cdl-design-card, .cdl-sf-corner");if(c)c.classList.toggle("is-active",o.checked);});if(name==="sf_fit"){var m=this.value==="manual"&&this.checked;document.querySelectorAll(".cdl-sf-manual").forEach(function(row){row.hidden=!m;});document.querySelectorAll(".cdl-sf-auto").forEach(function(row){row.hidden=m;});}});});', [] ); ?>
 
     <div class="codela-save-bar">
         <button type="submit" class="codela-btn codela-btn--save">

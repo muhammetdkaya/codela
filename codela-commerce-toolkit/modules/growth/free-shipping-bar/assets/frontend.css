@@ -23,3 +23,7 @@
 .cdl-fsb-live--product .cdl-fsb { margin: 0 0 var(--cdl-ct-stack, 14px); max-width: var(--cdl-ct-max, 36rem); }
 .cdl-fsb.is-empty { padding: 10px 14px; }
 .cdl-fsb-live:empty { display: none; }
+/* Block cart / checkout sidebar slot: full sidebar width, spacing like the
+   other summary rows. */
+.cdl-fsb-live--slot { margin: 0 0 16px; }
+.cdl-fsb-live--slot .cdl-fsb { margin: 0; }

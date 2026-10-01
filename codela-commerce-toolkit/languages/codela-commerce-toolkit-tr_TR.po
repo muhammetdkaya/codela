@@ -22410,3 +22410,21 @@ msgstr "Aksi halde WooCommerce ücretli kargoyu seçili bırakır. Yalnızca se�
 
 msgid "Order by {cutoff} to ship {ship}!"
 msgstr "Bugün {cutoff}'a kadar sipariş ver, {ship} kargoda!"
+
+msgid "Corners are detected from your theme once and used on every page."
+msgstr "Köşeler temanızdan bir kez algılanır ve her sayfada kullanılır."
+
+msgid "Detected from your theme"
+msgstr "Temanızdan algılanan"
+
+msgid "Not detected yet."
+msgstr "Henüz algılanmadı."
+
+msgid "Detecting…"
+msgstr "Algılanıyor…"
+
+msgid "No add-to-cart button was found on your store. Choose the corners manually."
+msgstr "Mağazanızda bir Sepete ekle butonu bulunamadı. Köşeleri elle seçin."
+
+msgid "Detect again"
+msgstr "Yeniden algıla"

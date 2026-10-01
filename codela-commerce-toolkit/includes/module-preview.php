@@ -271,16 +271,12 @@ if ( ! function_exists( 'codela_module_preview_growth' ) ) {
             }
         }
 
-        // Theme fit: manual values from the shared design, neutral 8px otherwise.
+        // Theme fit: the saved design (manual or detected), neutral 8px until detected.
         $tokens = 'body.cdl-ct{--cdl-ct-radius:8px;--cdl-ct-box-radius:8px}';
-        if ( function_exists( 'codela_storefront_design' ) ) {
-            $design = codela_storefront_design();
-            if ( 'manual' === $design['fit'] ) {
-                $corner = codela_storefront_corners()[ $design['corner'] ];
-                $font   = codela_storefront_fonts()[ $design['font'] ];
-                $tokens = 'body.cdl-ct{--cdl-ct-radius:' . $corner['radius'] . ';--cdl-ct-box-radius:' . $corner['box'] . ';'
-                    . ( 'inherit' !== $font['family'] ? '--cdl-ct-font:' . $font['family'] . ';' : '' ) . '}';
-            }
+        $saved  = function_exists( 'codela_storefront_design_tokens' ) ? codela_storefront_design_tokens() : null;
+        if ( $saved ) {
+            $tokens = 'body.cdl-ct{--cdl-ct-radius:' . $saved[0] . ';--cdl-ct-box-radius:' . $saved[1] . ';'
+                . ( null !== $saved[2] ? '--cdl-ct-font:' . $saved[2] . ';' : '' ) . '}';
         }
         // Widgets carry storefront spacing; inside a card they sit flush.
         $head = '<style>' . $tokens . ' .ft-stage-inner>div{margin-top:0}</style>';

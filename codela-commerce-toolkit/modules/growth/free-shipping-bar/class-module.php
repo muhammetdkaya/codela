@@ -242,19 +242,14 @@ class Module extends \Codela\Core\ModuleBase {
      * HTML may be cached: server markup for the first paint, then the browser
      * keeps it current (block data store, or the Store API on product pages).
      */
-    private function live_host( string $context, string $extra_class = '' ): string {
+    /** What the browser needs to draw the bar for a context; null when there is no threshold. */
+    private function live_config( string $context ): ?array {
         $threshold = $this->current_threshold();
         if ( ! $threshold || ! function_exists( 'WC' ) || ! WC()->cart ) {
-            return '';
+            return null;
         }
-        $s   = $this->get_settings();
-        $has = ! WC()->cart->is_empty() && WC()->cart->needs_shipping();
-        if ( $has ) {
-            $initial = $this->render_markup( $this->cart_amount( $threshold['ignore_discounts'] ), $threshold['amount'], $context );
-        } else {
-            $initial = 'product' === $context ? $this->render_empty( $threshold['amount'] ) : '';
-        }
-        $config = [
+        $s = $this->get_settings();
+        return [
             'threshold'       => $threshold['amount'],
             'ignoreDiscounts' => $threshold['ignore_discounts'],
             'inclTax'         => WC()->cart->display_prices_including_tax(),
@@ -265,22 +260,55 @@ class Module extends \Codela\Core\ModuleBase {
             'emptyThreshold'  => wp_strip_all_tags( wc_price( $threshold['amount'] ) ),
             'storeApi'        => 'product' === $context ? esc_url_raw( rest_url( 'wc/store/v1/cart' ) ) : '',
         ];
-        $this->enqueue_live_script();
-        return '<div class="cdl-fsb-live cdl-fsb-live--' . esc_attr( $context ) . ( '' !== $extra_class ? ' ' . esc_attr( $extra_class ) : '' ) . '" data-cdl-fsb="' . esc_attr( (string) wp_json_encode( $config ) ) . '">' . $initial . '</div>';
     }
 
-    /** Bar above the block cart / block checkout, aligned like the block. */
+    /**
+     * Host element for product pages (often cached): server markup for the
+     * first paint, then the browser fills in the visitor's own cart.
+     */
+    private function live_host( string $context ): string {
+        $config = $this->live_config( $context );
+        if ( ! $config ) {
+            return '';
+        }
+        $has = ! WC()->cart->is_empty() && WC()->cart->needs_shipping();
+        if ( $has ) {
+            $threshold = $this->current_threshold();
+            $initial   = $this->render_markup( $this->cart_amount( $threshold['ignore_discounts'] ), $threshold['amount'], $context );
+        } else {
+            $initial = 'product' === $context ? $this->render_empty( (float) $config['threshold'] ) : '';
+        }
+        $this->enqueue_live_script();
+        return '<div class="cdl-fsb-live cdl-fsb-live--' . esc_attr( $context ) . '" data-cdl-fsb="' . esc_attr( (string) wp_json_encode( $config ) ) . '">' . $initial . '</div>';
+    }
+
+    /**
+     * Block cart / block checkout: the bar is drawn in WooCommerce's order
+     * summary sidebar (right column) through the ExperimentalOrderMeta slot;
+     * here we only load the slot script and its settings.
+     */
     public function render_block_bar( $content, $block ) {
         $is_cart = 'woocommerce/cart' === ( $block['blockName'] ?? '' );
         if ( empty( $this->get_settings()[ $is_cart ? 'show_cart' : 'show_checkout' ] ) ) {
             return $content;
         }
-        $align = sanitize_html_class( (string) ( $block['attrs']['align'] ?? '' ) );
-        // The cart/checkout blocks default to wide alignment in their markup.
-        if ( '' === $align && false !== strpos( (string) $content, 'alignwide' ) ) {
-            $align = 'wide';
+        $context = $is_cart ? 'cart' : 'checkout';
+        $config  = $this->live_config( $context );
+        if ( ! $config ) {
+            return $content;
         }
-        return $this->live_host( $is_cart ? 'cart' : 'checkout', '' !== $align ? 'align' . $align : '' ) . $content;
+        $this->enqueue_live_script();
+        $base = $this->get_module_base_dir();
+        $file = $base . '/assets/blocks-slot.js';
+        if ( file_exists( $file ) ) {
+            wp_enqueue_script( 'codela-free-shipping-bar-slot', $this->get_module_base_url() . 'assets/blocks-slot.js', [ 'codela-free-shipping-bar-live', 'wp-plugins', 'wp-element', 'wp-data', 'wc-blocks-checkout' ], (string) filemtime( $file ), true );
+            wp_add_inline_script(
+                'codela-free-shipping-bar-slot',
+                'window.CodelaFreeShippingBarBlocks=Object.assign(window.CodelaFreeShippingBarBlocks||{},' . wp_json_encode( [ $context => $config ] ) . ');',
+                'before'
+            );
+        }
+        return $content;
     }
 
     /** Product page, on the Conversion Tools anchor chosen in the settings. */

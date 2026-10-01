@@ -19854,3 +19854,21 @@ msgstr ""
 
 msgid "Order by {cutoff} to ship {ship}!"
 msgstr ""
+
+msgid "Corners are detected from your theme once and used on every page."
+msgstr ""
+
+msgid "Detected from your theme"
+msgstr ""
+
+msgid "Not detected yet."
+msgstr ""
+
+msgid "Detecting…"
+msgstr ""
+
+msgid "No add-to-cart button was found on your store. Choose the corners manually."
+msgstr ""
+
+msgid "Detect again"
+msgstr ""
