@@ -1,8 +1,8 @@
 {
   "confirm": "PUBLISH_BANNERS",
-  "request_id": "2026-09-25-approved-first-banner",
+  "request_id": "2026-10-01-codela-banner-ui",
   "sha256": {
-    "banner-1544x500.png": "930bd4e941d5f56d5335e31ce30cc7fd2b3247425ef85f8157e2d82e53aa0fd4",
-    "banner-772x250.png": "17ed84e5d3a667fd9f18acd1bd8c97b58d078cd7d86c09cac2eb20c180632083"
+    "banner-1544x500.png": "1603f832fb79921d641268fa6e015fa9d3cdca14e3a152a7abfc0b204977d34a",
+    "banner-772x250.png": "e4466328304a8095f2d205e6fc7173d073ca1ec4877c110287782420c0010b51"
   }
 }
