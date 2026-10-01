@@ -242,7 +242,7 @@ class Module extends \Codela\Core\ModuleBase {
      * HTML may be cached: server markup for the first paint, then the browser
      * keeps it current (block data store, or the Store API on product pages).
      */
-    private function live_host( string $context ): string {
+    private function live_host( string $context, string $extra_class = '' ): string {
         $threshold = $this->current_threshold();
         if ( ! $threshold || ! function_exists( 'WC' ) || ! WC()->cart ) {
             return '';
@@ -266,16 +266,21 @@ class Module extends \Codela\Core\ModuleBase {
             'storeApi'        => 'product' === $context ? esc_url_raw( rest_url( 'wc/store/v1/cart' ) ) : '',
         ];
         $this->enqueue_live_script();
-        return '<div class="cdl-fsb-live cdl-fsb-live--' . esc_attr( $context ) . '" data-cdl-fsb="' . esc_attr( (string) wp_json_encode( $config ) ) . '">' . $initial . '</div>';
+        return '<div class="cdl-fsb-live cdl-fsb-live--' . esc_attr( $context ) . ( '' !== $extra_class ? ' ' . esc_attr( $extra_class ) : '' ) . '" data-cdl-fsb="' . esc_attr( (string) wp_json_encode( $config ) ) . '">' . $initial . '</div>';
     }
 
-    /** Bar above the block cart / block checkout. */
+    /** Bar above the block cart / block checkout, aligned like the block. */
     public function render_block_bar( $content, $block ) {
         $is_cart = 'woocommerce/cart' === ( $block['blockName'] ?? '' );
         if ( empty( $this->get_settings()[ $is_cart ? 'show_cart' : 'show_checkout' ] ) ) {
             return $content;
         }
-        return $this->live_host( $is_cart ? 'cart' : 'checkout' ) . $content;
+        $align = sanitize_html_class( (string) ( $block['attrs']['align'] ?? '' ) );
+        // The cart/checkout blocks default to wide alignment in their markup.
+        if ( '' === $align && false !== strpos( (string) $content, 'alignwide' ) ) {
+            $align = 'wide';
+        }
+        return $this->live_host( $is_cart ? 'cart' : 'checkout', '' !== $align ? 'align' . $align : '' ) . $content;
     }
 
     /** Product page, on the Conversion Tools anchor chosen in the settings. */

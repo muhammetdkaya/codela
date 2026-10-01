@@ -1,13 +1,16 @@
 /* Free Shipping Bar — cart and checkout. Neutral, theme-agnostic; corners and
    font follow the shared storefront design tokens when present. */
-.cdl-fsb { box-sizing: border-box; margin: 0 0 16px; padding: 12px 14px; border: 1px solid #e3e3e8; border-radius: var(--cdl-ct-box-radius, 10px); background: #fff; color: #1d1d1f; font-family: var(--cdl-ct-font, inherit); }
+.cdl-fsb { box-sizing: border-box; margin: 0 0 16px; padding: 12px 14px; border: 1px solid rgba(0, 0, 0, .12); border-color: color-mix(in srgb, currentColor 16%, transparent); border-radius: var(--cdl-ct-box-radius, 10px); background: transparent; color: inherit; font-family: var(--cdl-ct-font, inherit); }
+/* Surfaces follow the theme: transparent background, border and track from
+   the theme's text colour, so the bar sits on white carts and grey checkout
+   panels alike. Green stays for progress and the reached state. */
 .cdl-fsb-text { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 1.45; }
 .cdl-fsb-text strong { font-weight: 700; font-variant-numeric: tabular-nums; }
 .cdl-fsb-ico { display: inline-flex; flex-shrink: 0; color: #1f7a35; }
 .cdl-fsb-ico svg { width: 18px; height: 18px; }
-.cdl-fsb-track { position: relative; height: 6px; margin-top: 10px; border-radius: 999px; background: #efeff2; overflow: hidden; }
+.cdl-fsb-track { position: relative; height: 6px; margin-top: 10px; border-radius: var(--cdl-ct-radius, 999px); background: rgba(0, 0, 0, .08); background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
 .cdl-fsb-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #34c759; transition: width .4s ease; }
-.cdl-fsb.is-done { border-color: #cfe9d6; background: #f3fbf5; }
+.cdl-fsb.is-done { border-color: rgba(31, 122, 53, .35); background: rgba(52, 199, 89, .07); }
 .cdl-fsb.is-done .cdl-fsb-text { color: #1f7a35; font-weight: 600; }
 .cdl-fsb-slot:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .cdl-fsb-fill { transition: none; } }
