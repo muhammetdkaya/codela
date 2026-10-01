@@ -6,11 +6,11 @@
 .cdl-wa-button:hover { border-color: #1f9d55; background: #f3fbf6; }
 .cdl-wa-button:focus-visible, .cdl-wa-float:focus-visible { outline: 2px solid #1f9d55; outline-offset: 2px; }
 .cdl-wa-ico { display: inline-flex; color: #1f9d55; }
-.cdl-wa-ico svg { width: 20px; height: 20px; }
+.cdl-wa-ico svg { width: 20px; height: 20px; fill: currentColor; }
 
 .cdl-wa-float { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 9998; display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; background: #1f9d55; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.18); transition: transform .15s ease, bottom .2s ease; }
 .cdl-wa-float:hover { transform: scale(1.05); }
-.cdl-wa-float svg { width: 26px; height: 26px; }
+.cdl-wa-float svg { width: 26px; height: 26px; fill: currentColor; }
 /* Stay above the Customer Portal sticky cart bar on phones. */
 body.codela-sticky-cart-visible .cdl-wa-float { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 @media (prefers-reduced-motion: reduce) { .cdl-wa-float, .cdl-wa-button { transition: none; } }

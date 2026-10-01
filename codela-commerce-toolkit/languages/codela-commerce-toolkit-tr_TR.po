@@ -22428,3 +22428,25 @@ msgstr "Mağazanızda bir Sepete ekle butonu bulunamadı. Köşeleri elle seçin
 
 msgid "Detect again"
 msgstr "Yeniden algıla"
+
+msgid "Shipping Progress"
+msgstr "Kargo İlerleme"
+
+msgid "Shows how much is left for free shipping on the product page, cart and checkout, with a progress bar."
+msgstr "Ürün sayfası, sepet ve ödemede ücretsiz kargoya ne kadar kaldığını ilerleme çubuğuyla gösterir."
+
+msgid "You qualify for free shipping — select it below so you are not charged."
+msgstr "Ücretsiz kargoya hak kazandınız — fazladan ödeme yapmamak için aşağıdan seçin."
+
+msgid "Warn if a paid rate is selected at the threshold"
+msgstr "Eşikte ücretli kargo seçiliyse uyar"
+
+msgid "When the cart qualifies for free shipping but a paid rate is chosen, the bar turns to a warning so the customer can switch. Nothing is selected or changed automatically."
+msgstr "Sepet ücretsiz kargoya hak kazandığı halde ücretli kargo seçiliyse çubuk uyarıya döner ve müşteri değiştirebilir. Otomatik olarak hiçbir şey seçilmez veya değişmez."
+
+msgid "Paid rate warning"
+msgstr "Ücretli kargo uyarısı"
+
+#, php-format
+msgid "Version %s"
+msgstr "Sürüm %s"

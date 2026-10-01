@@ -6,7 +6,7 @@ defined( 'ABSPATH' ) || exit;
 return array (
   'name' => 'WhatsApp Chat Button',
   'desc' => 'Lets customers ask about a product on WhatsApp with one tap; the message includes the product name and link.',
-  'icon' => 'message',
+  'icon' => 'whatsapp',
   'type' => 'starter',
   'price_url' => NULL,
   'class' => 'Codela\\Modules\\WhatsappButton\\Module',

@@ -4,8 +4,8 @@ defined( 'ABSPATH' ) || exit;
  * Module metadata.
  */
 return array (
-  'name' => 'Free Shipping Bar',
-  'desc' => 'Shows how much is left for free shipping in the cart and checkout, with a progress bar.',
+  'name' => 'Shipping Progress',
+  'desc' => 'Shows how much is left for free shipping on the product page, cart and checkout, with a progress bar.',
   'icon' => 'truck',
   'type' => 'starter',
   'price_url' => NULL,

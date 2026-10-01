@@ -35,11 +35,6 @@ class Module extends \Codela\Core\ModuleBase {
         // browser from WooCommerce's cart data store (no page reload there).
         add_filter( 'render_block_woocommerce/cart', [ $this, 'render_block_bar' ], 10, 2 );
         add_filter( 'render_block_woocommerce/checkout', [ $this, 'render_block_bar' ], 10, 2 );
-        if ( ! empty( $this->get_settings()['auto_select'] ) ) {
-            // WooCommerce re-picks the selected rate through this filter whenever
-            // the available rates change (e.g. free shipping just appeared).
-            add_filter( 'woocommerce_shipping_chosen_method', [ $this, 'preselect_free_shipping' ], 100, 3 );
-        }
     }
 
     protected function defaults(): array {
@@ -47,9 +42,10 @@ class Module extends \Codela\Core\ModuleBase {
             'show_product'   => 1,
             'show_cart'      => 1,
             'show_checkout'  => 1,
-            'auto_select'    => 0,
+            'warn_paid'      => 1,
             'msg_progress'   => __( 'Add {remaining} more for free shipping.', 'codela-commerce-toolkit' ),
             'msg_done'       => __( 'Your order ships free.', 'codela-commerce-toolkit' ),
+            'msg_warn'       => __( 'You qualify for free shipping — select it below so you are not charged.', 'codela-commerce-toolkit' ),
         ];
     }
 
@@ -61,9 +57,10 @@ class Module extends \Codela\Core\ModuleBase {
             'show_product'   => empty( $_POST['show_product'] ) ? 0 : 1,
             'show_cart'      => empty( $_POST['show_cart'] ) ? 0 : 1,
             'show_checkout'  => empty( $_POST['show_checkout'] ) ? 0 : 1,
-            'auto_select'    => empty( $_POST['auto_select'] ) ? 0 : 1,
+            'warn_paid'      => empty( $_POST['warn_paid'] ) ? 0 : 1,
             'msg_progress'   => sanitize_text_field( wp_unslash( $_POST['msg_progress'] ?? '' ) ),
             'msg_done'       => sanitize_text_field( wp_unslash( $_POST['msg_done'] ?? '' ) ),
+            'msg_warn'       => sanitize_text_field( wp_unslash( $_POST['msg_warn'] ?? '' ) ),
         ] );
         $this->redirect_back( 'codela-free-shipping-bar' );
     }
@@ -121,44 +118,6 @@ class Module extends \Codela\Core\ModuleBase {
         return round( $total, wc_get_price_decimals() );
     }
 
-    // ─── Optional: pre-select free shipping ───────────────────────
-
-    /**
-     * When WooCommerce's Free shipping rate first becomes available for the
-     * cart, make it the selected rate (WooCommerce otherwise keeps the paid
-     * rate that was selected before). Runs once per availability: if the
-     * customer then picks a paid rate on purpose, that choice is kept until
-     * free shipping disappears and appears again. Rates and prices are not
-     * changed.
-     *
-     * @param string $default WooCommerce's choice for the package.
-     * @param array  $rates   Available rates.
-     */
-    public function preselect_free_shipping( $default, $rates, $chosen = '' ) {
-        if ( ! is_array( $rates ) || ! function_exists( 'WC' ) || ! WC()->session ) {
-            return $default;
-        }
-        $free = null;
-        foreach ( $rates as $rate_id => $rate ) {
-            if ( is_object( $rate ) && method_exists( $rate, 'get_method_id' ) && 'free_shipping' === $rate->get_method_id() ) {
-                $free = (string) $rate_id;
-                break;
-            }
-        }
-        $seen = (bool) WC()->session->get( 'codela_fsb_free_seen' );
-        if ( null === $free ) {
-            if ( $seen ) {
-                WC()->session->set( 'codela_fsb_free_seen', 0 );
-            }
-            return $default;
-        }
-        if ( ! $seen ) {
-            WC()->session->set( 'codela_fsb_free_seen', 1 );
-            return $free;
-        }
-        return $default;
-    }
-
     // ─── Rendering ────────────────────────────────────────────────
 
     /**
@@ -174,7 +133,13 @@ class Module extends \Codela\Core\ModuleBase {
         $done      = $remaining <= 0;
         $percent   = $done ? 100 : max( 0, min( 100, round( $amount / $threshold * 100, 1 ) ) );
 
-        if ( $done ) {
+        // Reached but a paid rate is selected: warn so the customer can switch.
+        $warn = $done && 'product' !== $context && ! empty( $s['warn_paid'] ) && $this->paid_rate_selected();
+        $state = $warn ? ' is-warn' : ( $done ? ' is-done' : '' );
+
+        if ( $warn ) {
+            $text = esc_html( (string) $s['msg_warn'] );
+        } elseif ( $done ) {
             $text = esc_html( (string) $s['msg_done'] );
         } else {
             $marker = '@@CDLFSBREMAINING@@';
@@ -182,14 +147,44 @@ class Module extends \Codela\Core\ModuleBase {
             $text   = str_replace( $marker, '<strong>' . wp_strip_all_tags( wc_price( $remaining ) ) . '</strong>', $text );
         }
 
-        $icon = $done
-            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
-            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>';
+        $truck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>';
+        if ( $warn ) {
+            $icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+        } elseif ( $done ) {
+            $icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+        } else {
+            $icon = $truck;
+        }
 
-        return '<div class="cdl-fsb cdl-fsb--' . esc_attr( $context ) . ( $done ? ' is-done' : '' ) . '" role="status" aria-live="polite">'
+        return '<div class="cdl-fsb cdl-fsb--' . esc_attr( $context ) . $state . '" role="status" aria-live="polite">'
             . '<div class="cdl-fsb-text"><span class="cdl-fsb-ico">' . $icon . '</span><span>' . $text . '</span></div>'
             . '<div class="cdl-fsb-track" aria-hidden="true"><span class="cdl-fsb-fill" style="width:' . esc_attr( (string) $percent ) . '%"></span></div>'
             . '</div>';
+    }
+
+    /** True when a paid shipping rate is the chosen one while free shipping is available. */
+    private function paid_rate_selected(): bool {
+        if ( ! function_exists( 'WC' ) || ! WC()->session || ! WC()->cart ) {
+            return false;
+        }
+        $packages = WC()->cart->get_shipping_packages();
+        if ( count( $packages ) !== 1 ) {
+            return false;
+        }
+        $chosen = (array) WC()->session->get( 'chosen_shipping_methods', [] );
+        $chosen = isset( $chosen[0] ) ? (string) $chosen[0] : '';
+        if ( '' === $chosen || 0 === strpos( $chosen, 'free_shipping' ) ) {
+            return false;
+        }
+        // Only warn when a free rate is actually offered for the package.
+        foreach ( WC()->shipping()->get_packages() as $package ) {
+            foreach ( (array) ( $package['rates'] ?? [] ) as $rate_id => $rate ) {
+                if ( 0 === strpos( (string) $rate_id, 'free_shipping' ) ) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private function cart_markup( string $context ): string {
@@ -256,6 +251,7 @@ class Module extends \Codela\Core\ModuleBase {
             'context'         => $context,
             'progress'        => (string) $s['msg_progress'],
             'done'            => (string) $s['msg_done'],
+            'warn'            => ( ! empty( $s['warn_paid'] ) && 'product' !== $context ) ? (string) $s['msg_warn'] : '',
             'empty'           => 'product' === $context ? self::empty_message() : '',
             'emptyThreshold'  => wp_strip_all_tags( wc_price( $threshold['amount'] ) ),
             'storeApi'        => 'product' === $context ? esc_url_raw( rest_url( 'wc/store/v1/cart' ) ) : '',

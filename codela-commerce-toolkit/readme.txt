@@ -25,7 +25,7 @@ Codela Commerce Toolkit is a modular WooCommerce plugin for every step an order 
     * 🎁 **Gift Wrap & Note:** wrapping fee and gift message
 * 📈 **Conversion Tools**
     * 🕒 **Delivery Estimate:** "ships today", delivery date and a live countdown
-    * 🚚 **Free Shipping Bar:** amount left for free shipping, with progress
+    * 🚚 **Shipping Progress:** amount left for free shipping, with progress; warns if a paid rate is picked at the threshold
     * 👀 **Live Visitor Counter:** real number of people viewing the product
     * 🔥 **Urgency Badge:** stock-based low-stock notice and campaign countdown
     * ✅ **Trust Badges:** payment, returns and delivery assurances
@@ -80,7 +80,7 @@ All three work with both the classic and the block-based WooCommerce checkout.
 Show the information customers need to decide, based on real data:
 
 * **Delivery Estimate:** shows "ships today" and the estimated delivery date from your last order time, working days, holidays and transit time. The time left until the last order time updates as a live countdown.
-* **Free Shipping Bar:** shows how much is left for free shipping, with a progress bar, on the product page and in the cart and checkout order summary. The threshold is read from your WooCommerce shipping settings and the amount is calculated the way WooCommerce decides free shipping. The bar never changes shipping rates; optionally, it can pre-select WooCommerce's free shipping rate the first time it becomes available (a customer who then picks a paid rate keeps it).
+* **Shipping Progress:** shows how much is left for free shipping, with a progress bar, on the product page and in the cart and checkout order summary. The threshold is read from your WooCommerce shipping settings and the amount is calculated the way WooCommerce decides free shipping. Display only — it never changes rates, prices or the selected method. When the cart qualifies for free shipping but a paid rate is selected, the bar can turn into a warning so the customer can switch.
 * **Live Visitor Counter:** shows how many real visitors are viewing the product right now. You set the minimum number before it appears.
 * **Urgency Badge:** a "only 3 left" notice based on real stock, and a campaign countdown.
 * **Trust Badges:** short labels for your services such as secure payment, cash on delivery, returns and fast shipping.
@@ -231,7 +231,7 @@ license texts and source references are included in
 == Upgrade Notice ==
 
 = 1.1.1 =
-Adds the Free Shipping Bar, the WhatsApp Chat Button and a live countdown to the delivery estimate. Storefront components now use one saved theme style on every page. All new features are optional; existing settings are kept.
+Adds Shipping Progress, the WhatsApp Chat Button and a live countdown to the delivery estimate. Storefront components now use one saved theme style on every page. All new features are optional; existing settings are kept.
 
 = 1.0.9 =
 Improves module setup and previews, fixes switch and navigation behavior, and refines storefront controls. All modules remain free.
@@ -246,12 +246,12 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 
 = 1.1.1 =
 * Storefront design: the theme's corner style is detected once (from a product's add-to-cart button) and saved, so every Codela component looks the same on every page, including out-of-stock products, the cart and checkout. The saved value can be changed manually; switching themes detects again.
-* Free Shipping Bar: in the block cart and block checkout it now sits in the order summary (right column); classic cart and checkout keep it in the totals column. Its surface follows the theme (transparent background, border from the theme's text colour).
+* Shipping Progress: shown on the product page, cart and checkout; in the block cart/checkout it sits in the order summary (right column). Its surface follows the theme. When free shipping is reached but a paid rate is selected, it can warn the customer instead of changing the selection.
 * Delivery Estimate: the English default now reads "Order by 17:00 to ship today!" (was "Order within 17:00"); stores still using the old default text get the new one automatically.
 * Turkish: the suffix after the last order time follows the spoken time (16:00'ya, 17:00'ye, 18:00'e).
-* New: Free Shipping Bar (Conversion Tools) — "Add ₺150 more for free shipping" with a progress bar on the product page, cart and checkout (classic and block). Uses the WooCommerce Free shipping minimum for the customer's zone and the same cart amount WooCommerce checks; rates and prices are never changed.
+* New: Shipping Progress (Conversion Tools) — "Add ₺150 more for free shipping" with a progress bar on the product page, cart and checkout (classic and block). Uses the WooCommerce Free shipping minimum for the customer's zone and the same cart amount WooCommerce checks; rates and prices are never changed.
 * New: WhatsApp Chat Button (Conversion Tools) — "Ask on WhatsApp" on the product page and an optional floating button; opens wa.me with the product name and link in the message. No external service.
-* New: Free Shipping Bar can pre-select WooCommerce's free shipping rate the first time it becomes available (off by default); a customer who then chooses a paid rate keeps it.
+* New: Shipping Progress can warn the customer when the cart qualifies for free shipping but a paid rate is selected at checkout (on by default); it never changes the selection.
 * New: Delivery Estimate shows a live countdown to the last order time ("2 h 14 min left"), or wherever {timer} is placed in the message; when it runs out, the widget switches to the next shipping day without a reload.
 * Updated the plugin description and WordPress.org listing: Store Appearance is described as Customer Portal, the retired editorial gallery option is no longer listed, and each module has a list icon.
 * Removed build metadata from the Plugins screen.

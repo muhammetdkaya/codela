@@ -446,11 +446,23 @@ if ( ! function_exists( 'codela_render_header_actions' ) ) {
 
 if ( ! function_exists( 'codela_render_sidebar_license_footer' ) ) {
     function codela_render_sidebar_license_footer() { ?>
+        <?php
+        $cdl_version = defined( 'CODELA_VERSION' ) ? CODELA_VERSION : '';
+        $cdl_build   = defined( 'CODELA_BUILD' ) ? CODELA_BUILD : '';
+        ?>
         <div class="cdl-sb-license cdl-sb-license--free" data-cdl-sb-license>
             <span class="cdl-sb-license__dot" aria-hidden="true"></span>
             <span class="cdl-sb-license__body">
                 <span class="cdl-sb-license__title">Codela Commerce Toolkit</span>
-                <span class="cdl-sb-license__meta"><?php esc_html_e( 'All modules are free', 'codela-commerce-toolkit' ); ?></span>
+                <span class="cdl-sb-license__meta">
+                    <?php
+                    /* translators: %s: plugin version. */
+                    echo esc_html( sprintf( __( 'Version %s', 'codela-commerce-toolkit' ), $cdl_version ) );
+                    if ( '' !== $cdl_build && $cdl_build !== 'v' . $cdl_version ) {
+                        echo ' · ' . esc_html( $cdl_build );
+                    }
+                    ?>
+                </span>
             </span>
         </div>
     <?php }

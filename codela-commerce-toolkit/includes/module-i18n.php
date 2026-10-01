@@ -121,8 +121,8 @@ function codela_get_module_i18n( string $slug ) : array {
 			];
 		case 'free-shipping-bar':
 			return [
-				'name' => __( 'Free Shipping Bar', 'codela-commerce-toolkit' ),
-				'desc' => __( 'Shows how much is left for free shipping in the cart and checkout, with a progress bar.', 'codela-commerce-toolkit' ),
+				'name' => __( 'Shipping Progress', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Shows how much is left for free shipping on the product page, cart and checkout, with a progress bar.', 'codela-commerce-toolkit' ),
 			];
 		case 'trust-badges':
 			return [

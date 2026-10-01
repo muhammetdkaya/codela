@@ -25,7 +25,7 @@ $wa_css     = CODELA_PLUGIN_URL . 'modules/growth/whatsapp-button/assets/fronten
         <div class="codela-card">
             <div class="codela-card-head">
                 <div class="cdl-card-head-row">
-                    <span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( 'message' ) ); ?></span>
+                    <span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( 'whatsapp' ) ); ?></span>
                     <div class="cdl-card-head-text">
                         <h3><?php esc_html_e( 'WhatsApp number', 'codela-commerce-toolkit' ); ?></h3>
                         <span class="cdl-sub"><?php esc_html_e( 'The button opens the customer\'s own WhatsApp with a message to this number. No external service is used and nothing is sent by your store.', 'codela-commerce-toolkit' ); ?></span>
@@ -41,17 +41,6 @@ $wa_css     = CODELA_PLUGIN_URL . 'modules/growth/whatsapp-button/assets/fronten
                         </div>
                         <input type="tel" name="phone" value="<?php echo esc_attr( '' !== $s['phone'] ? '+' . $s['phone'] : '' ); ?>" placeholder="+90 5xx xxx xx xx" style="width:200px;">
                     </div>
-                    <?php if ( '' !== (string) $s['phone'] && $wa_module && method_exists( $wa_module, 'render_markup' ) ) : ?>
-                    <div class="cdl-list-item cdl-list-item--col">
-                        <link rel="stylesheet" href="<?php echo esc_url( $wa_css ); ?>">
-                        <span class="cdl-sub" style="margin-bottom:8px;"><?php esc_html_e( 'On the product page:', 'codela-commerce-toolkit' ); ?></span>
-                        <?php echo $wa_module->render_markup( __( 'Linen shirt', 'codela-commerce-toolkit' ), home_url( '/' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in render_markup(). ?>
-                    </div>
-                    <?php elseif ( '' === (string) $s['phone'] ) : ?>
-                    <div class="cdl-list-item cdl-list-item--col">
-                        <div style="padding:12px 14px; border:1px solid #fde68a; border-radius:10px; background:#fffbeb; color:#78350f; font-size:13px;"><?php esc_html_e( 'No number yet, so the button is not shown.', 'codela-commerce-toolkit' ); ?></div>
-                    </div>
-                    <?php endif; ?>
                 </div>
             </div>
         </div>

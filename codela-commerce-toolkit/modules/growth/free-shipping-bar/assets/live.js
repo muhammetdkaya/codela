@@ -10,6 +10,7 @@
 
   var TRUCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>';
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  var WARN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
   function esc(s) {
     var d = document.createElement('div');
@@ -50,11 +51,46 @@
     var threshold = Math.round(cfg.threshold * Math.pow(10, unit));
     var remaining = Math.max(0, threshold - amount);
     if (remaining <= 0) {
+      if (cfg.warn && paidShippingChosen(cart)) {
+        return row(cfg, ' is-warn', WARN, esc(cfg.warn), 100);
+      }
       return row(cfg, ' is-done', CHECK, esc(cfg.done), 100);
     }
     var pct = Math.max(0, Math.min(100, Math.round(amount / threshold * 1000) / 10));
     return row(cfg, '', TRUCK, esc(cfg.progress).replace('{remaining}', '<strong>' + esc(money(remaining, t)) + '</strong>'), pct);
   }
+  // True when a free shipping rate is available but a paid one is selected.
+  // Block cart uses the Store API shape; classic checkout uses the radios.
+  function paidShippingChosen(cart) {
+    var pkgs = cart && (cart.shipping_rates || cart.shippingRates);
+    if (pkgs && pkgs.length) {
+      var free = false, paidSelected = false;
+      pkgs.forEach(function (pkg) {
+        (pkg.shipping_rates || pkg.rates || []).forEach(function (rate) {
+          var id = String(rate.rate_id || rate.id || '');
+          var cost = parseFloat(rate.price != null ? rate.price : rate.cost) || 0;
+          var isFree = id.indexOf('free_shipping') === 0 || cost === 0;
+          if (isFree) free = true;
+          if (rate.selected && !isFree) paidSelected = true;
+        });
+      });
+      return free && paidSelected;
+    }
+    return paidShippingChosenDom();
+  }
+
+  function paidShippingChosenDom() {
+    var inputs = document.querySelectorAll('input.shipping_method, #shipping_method input[type="radio"]');
+    if (!inputs.length) { return false; }
+    var free = false, paidSelected = false;
+    Array.prototype.forEach.call(inputs, function (input) {
+      var isFree = String(input.value || '').indexOf('free_shipping') === 0;
+      if (isFree) free = true;
+      if (input.checked && !isFree) paidSelected = true;
+    });
+    return free && paidSelected;
+  }
+
   // Shared with the block cart/checkout slot (blocks-slot.js).
   window.CodelaFsbHtml = html;
 
@@ -105,6 +141,7 @@
       refresh();
       if (window.jQuery) window.jQuery(document.body).on('added_to_cart removed_from_cart wc_fragments_refreshed', refresh);
       document.body.addEventListener('wc-blocks_added_to_cart', refresh);
+      if (window.jQuery) window.jQuery(document.body).on('updated_checkout updated_shipping_method', refresh);
     }
   }
 

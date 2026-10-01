@@ -19872,3 +19872,25 @@ msgstr ""
 
 msgid "Detect again"
 msgstr ""
+
+msgid "Shipping Progress"
+msgstr ""
+
+msgid "Shows how much is left for free shipping on the product page, cart and checkout, with a progress bar."
+msgstr ""
+
+msgid "You qualify for free shipping — select it below so you are not charged."
+msgstr ""
+
+msgid "Warn if a paid rate is selected at the threshold"
+msgstr ""
+
+msgid "When the cart qualifies for free shipping but a paid rate is chosen, the bar turns to a warning so the customer can switch. Nothing is selected or changed automatically."
+msgstr ""
+
+msgid "Paid rate warning"
+msgstr ""
+
+#, php-format
+msgid "Version %s"
+msgstr ""
