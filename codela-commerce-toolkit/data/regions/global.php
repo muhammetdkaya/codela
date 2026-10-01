@@ -69,7 +69,7 @@ return [
             'transit_max'    => 5,
             'working_days'   => [ 1, 2, 3, 4, 5 ],
             'holidays'       => '',
-            'msg_before'     => 'Order within {cutoff} to ship {ship}!',
+            'msg_before'     => 'Order by {cutoff} to ship {ship}!',
             'msg_after'      => 'Your order ships {ship}.',
             'msg_eta'        => 'Estimated delivery: {eta}',
         ],

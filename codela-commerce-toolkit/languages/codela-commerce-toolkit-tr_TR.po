@@ -22407,3 +22407,6 @@ msgstr "Ücretsiz kargo mümkün olduğunda onu seçili getir"
 
 msgid "WooCommerce otherwise keeps the paid rate selected. Only the selection changes, never rates or prices, and a customer who then picks a paid rate keeps it."
 msgstr "Aksi halde WooCommerce ücretli kargoyu seçili bırakır. Yalnızca seçim değişir, ücretler ve fiyatlar değişmez; ardından ücretli kargoyu seçen müşterinin seçimi korunur."
+
+msgid "Order by {cutoff} to ship {ship}!"
+msgstr "Bugün {cutoff}'a kadar sipariş ver, {ship} kargoda!"

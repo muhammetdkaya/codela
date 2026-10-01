@@ -31,7 +31,7 @@ class Module extends \Codela\Core\ModuleBase {
             'transit_max'    => isset( $rd['transit_max'] ) ? (int) $rd['transit_max'] : 2,
             'working_days'   => ( isset( $rd['working_days'] ) && is_array( $rd['working_days'] ) ) ? array_map( 'intval', $rd['working_days'] ) : [ 1, 2, 3, 4, 5 ],
             'holidays'       => (string) ( $rd['holidays'] ?? '' ),
-            'msg_before'     => (string) ( $rd['msg_before'] ?? 'Order within {cutoff} to ship {ship}!' ),
+            'msg_before'     => (string) ( $rd['msg_before'] ?? 'Order by {cutoff} to ship {ship}!' ),
             'msg_after'      => (string) ( $rd['msg_after'] ?? 'Your order ships {ship}.' ),
             'msg_eta'        => (string) ( $rd['msg_eta'] ?? 'Estimated delivery: {eta}' ),
             'show_timer'     => 1,
@@ -47,6 +47,7 @@ class Module extends \Codela\Core\ModuleBase {
         $s        = parent::get_settings();
         $defaults = $this->defaults();
         $english  = [
+            // Earlier built-in wording ('within' reads wrong with a clock time).
             'msg_before' => 'Order within {cutoff} to ship {ship}!',
             'msg_after'  => 'Your order ships {ship}.',
             'msg_eta'    => 'Estimated delivery: {eta}',

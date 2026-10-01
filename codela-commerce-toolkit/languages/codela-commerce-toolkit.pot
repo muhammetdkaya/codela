@@ -19851,3 +19851,6 @@ msgstr ""
 
 msgid "WooCommerce otherwise keeps the paid rate selected. Only the selection changes, never rates or prices, and a customer who then picks a paid rate keeps it."
 msgstr ""
+
+msgid "Order by {cutoff} to ship {ship}!"
+msgstr ""
