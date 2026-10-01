@@ -22,7 +22,7 @@ Codela Commerce Toolkit is a modular WooCommerce toolkit for checkout, shipping,
 
 Codela supports classic and block-based WooCommerce checkout, HPOS, English and Turkish interfaces, and Turkey-specific province, district and neighbourhood selection.
 
-Every included module is free. There is no Pro edition, feature lock, subscription or licence key. Optional third-party services such as Twilio may charge their own fees.
+Completely free: every included module is free. There is no Pro edition, feature lock, subscription or licence key. Optional third-party services such as Twilio may charge their own fees.
 
 == Installation ==
 
