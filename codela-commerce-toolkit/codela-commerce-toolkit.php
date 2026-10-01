@@ -1,7 +1,7 @@
 <?php
 /**
- * Plugin Name:       Codela Commerce Toolkit
- * Description:       Free WooCommerce tools for checkout, agreements, PDFs, notifications, shipment tracking, support and automation.
+ * Plugin Name:       Codela – Checkout, Shipping & Notifications for WooCommerce
+ * Description:       Manage checkout, shipping, notifications, invoices, customer accounts and conversion tools for WooCommerce in one modular toolkit.
  * Version:           1.1.1
  * Author:            Codela
  * Author URI:        https://codela.dev
