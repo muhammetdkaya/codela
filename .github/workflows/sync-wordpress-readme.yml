@@ -1,0 +1,132 @@
+name: Sync Codela WordPress.org readme
+
+on:
+  push:
+    branches: [main]
+    paths: ['.releases/wordpress-org-readme.json']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codela-wordpress-org-readme
+  cancel-in-progress: false
+
+jobs:
+  sync-readme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SVN_URL: https://plugins.svn.wordpress.org/codela-commerce-toolkit/
+      WPORG_USERNAME: ${{ secrets.WPORG_USERNAME }}
+      WPORG_SVN_PASSWORD: ${{ secrets.WPORG_SVN_PASSWORD }}
+
+    steps:
+      - name: Check out readme request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve readme request
+        id: request
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          request = json.loads(Path(".releases/wordpress-org-readme.json").read_text())
+          version = str(request.get("version", "")).strip()
+          source_sha = str(request.get("source_sha", "")).strip()
+          confirm = str(request.get("confirm", "")).strip()
+
+          if confirm != "SYNC_README":
+              raise SystemExit("Readme sync confirmation must be SYNC_README.")
+          if not re.fullmatch(r"\d+(?:\.\d+)+", version):
+              raise SystemExit("Invalid version.")
+          if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+              raise SystemExit("Invalid source SHA.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"version={version}\n")
+              f.write(f"source_sha={source_sha}\n")
+          PY
+
+      - name: Check out approved source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.request.outputs.source_sha }}
+
+      - name: Validate source version
+        shell: bash
+        env:
+          VERSION: ${{ steps.request.outputs.version }}
+        run: |
+          set -euo pipefail
+          README="codela-commerce-toolkit/readme.txt"
+          MAIN="codela-commerce-toolkit/codela-commerce-toolkit.php"
+
+          test -f "$README"
+          test -f "$MAIN"
+          grep -Eq "^Stable tag:[[:space:]]+$VERSION[[:space:]]*$" "$README"
+          grep -Eq "^ \* Version:[[:space:]]+$VERSION[[:space:]]*$" "$MAIN"
+
+      - name: WordPress Plugin Check
+        uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: './codela-commerce-toolkit'
+          include-experimental: false
+          strict: true
+
+      - name: Install Subversion
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq subversion
+
+      - name: Sync readme to trunk and stable tag
+        shell: bash
+        env:
+          VERSION: ${{ steps.request.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$WPORG_USERNAME" ] || [ -z "$WPORG_SVN_PASSWORD" ]; then
+            echo "Missing WordPress.org SVN credentials."
+            exit 1
+          fi
+
+          SVN_DIR="$RUNNER_TEMP/wporg-svn"
+          SOURCE_README="$GITHUB_WORKSPACE/codela-commerce-toolkit/readme.txt"
+
+          svn checkout --depth immediates --non-interactive --no-auth-cache \
+            --username "$WPORG_USERNAME" --password "$WPORG_SVN_PASSWORD" \
+            "$SVN_URL" "$SVN_DIR"
+
+          svn update --set-depth infinity --non-interactive --no-auth-cache \
+            --username "$WPORG_USERNAME" --password "$WPORG_SVN_PASSWORD" \
+            "$SVN_DIR/trunk"
+
+          svn update --set-depth infinity --non-interactive --no-auth-cache \
+            --username "$WPORG_USERNAME" --password "$WPORG_SVN_PASSWORD" \
+            "$SVN_DIR/tags/$VERSION"
+
+          cp "$SOURCE_README" "$SVN_DIR/trunk/readme.txt"
+          cp "$SOURCE_README" "$SVN_DIR/tags/$VERSION/readme.txt"
+
+          cd "$SVN_DIR"
+          echo "Readme changes:"
+          svn diff trunk/readme.txt "tags/$VERSION/readme.txt"
+
+          if [ -z "$(svn status trunk/readme.txt "tags/$VERSION/readme.txt")" ]; then
+            echo "WordPress.org readme is already up to date."
+            exit 0
+          fi
+
+          svn commit --non-interactive --no-auth-cache \
+            --username "$WPORG_USERNAME" --password "$WPORG_SVN_PASSWORD" \
+            -m "Update readme for $VERSION" \
+            trunk/readme.txt "tags/$VERSION/readme.txt"
+
+          echo "Synced readme.txt to WordPress.org trunk and tag $VERSION."
