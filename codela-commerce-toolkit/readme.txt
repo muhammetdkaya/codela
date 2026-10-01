@@ -12,9 +12,26 @@ Checkout, shipment tracking, WhatsApp and SMS notifications, invoices and a cust
 
 == Description ==
 
-**Run checkout, shipping, notifications and the customer experience of your WooCommerce store from one plugin.**
+**Run checkout, shipping, notifications and the customer experience of your WooCommerce store from one modular toolkit.**
 
-Codela Commerce Toolkit is a modular WooCommerce plugin for every step an order takes, from the cart to the customer's door: a tidier checkout, shipping and order notifications for customers, agreements and communication consent, invoices, and after-sales support. Every module starts switched off; you turn on what you need, and the rest is never loaded.
+Codela Commerce Toolkit brings the main post-product WooCommerce workflows together while letting you enable only the modules your store needs. Disabled modules stay out of the way.
+
+* **Customer Portal:** mobile-friendly My Account and order pages, optional swipe gallery and sticky cart bar.
+* **Smart Checkout:** saved address cards, individual/company billing fields, regional address selection, gift wrap and gift notes.
+* **Conversion Tools:** delivery estimate with live countdown, Shipping Progress for free-shipping thresholds, real visitor counter, urgency badges, trust badges and an optional WhatsApp product-contact button.
+* **Notification Center:** configurable email, SMS and WhatsApp order notifications; Twilio is used only when you configure those channels.
+* **Shipment Tracking:** carrier and tracking links, delayed-shipment monitoring and stock alerts.
+* **Payment Collection & Plans:** bank-transfer notification forms, unpaid-order reminders and informational instalment tables.
+* **Documents & Reports:** private invoice PDFs, quote requests and PDFs, catalog mode and Excel-compatible accounting exports.
+* **Cart Recovery & Reviews:** abandoned-cart reminders, optional single-use coupons and post-delivery review requests.
+* **Privacy & Consent:** agreements, order-specific PDF archives and channel-based communication consent.
+* **Operations:** order protection rules, an order-linked Support Inbox, stock/price sync and Flowboard visual automations.
+
+Codela works with classic and block-based WooCommerce checkout, supports HPOS, includes English and Turkish interfaces, and provides Turkey-specific province, district and neighbourhood selection. Storefront components follow your theme rather than replacing the whole product page.
+
+Every included module is free. There is no Pro edition, feature lock, subscription or licence key. Optional third-party services such as Twilio may charge their own fees.
+
+== Other Notes ==
 
 = Modules at a glance =
 
