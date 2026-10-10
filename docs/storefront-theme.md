@@ -108,3 +108,18 @@ store's payment-provider flow remain live acceptance tests. No purchase was made
   the FTPS connection failure and rerun the deployment before live visual acceptance.
 - Next: confirm the Theme icon in live Codela settings, then continue the
   previously recorded mobile panel/search/cart acceptance checks.
+
+
+## Settings organization and working cadence — 10 October 2026
+
+User-approved requirement: Codela > Settings > Theme must contain separate
+submenus for Header (Üst alan), Footer (Alt alan), and other theme sections as
+they are developed. Add each section's necessary settings in the same work as
+its theme design; do not postpone plugin integration until the theme is finished.
+Reuse shared appearance settings instead of duplicating them. This navigation
+requirement is recorded, not yet implemented.
+
+Small source changes may continue to trigger the existing codela.dev deployment.
+No separate development branch or disabled automatic deployment is requested.
+Batch related edits, read relevant files only, and avoid repeatedly polling
+workflow status. These preferences do not authorize WordPress.org publication.
