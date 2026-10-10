@@ -163,10 +163,14 @@ def main():
     stage = 'connect'
     try:
         ftp.connect(HOST, 21)
+        stage = 'TLS handshake'
         ftp.auth()
+        stage = 'authenticate'
         ftp.login(user, password)
+        stage = 'secure data channel'
         ftp.prot_p()
         ftp.set_pasv(True)
+        stage = 'inspect login root'
         root = ftp.pwd().rstrip('/')
 
         def remote(relative):
@@ -184,12 +188,15 @@ def main():
             if hashlib.sha256(get(relative)).digest() != hashlib.sha256(content).digest():
                 raise RuntimeError('Readback checksum mismatch')
 
+        stage = 'list login root'
         names = {name for name, facts in ftp.mlsd() if facts.get('type') not in ('cdir', 'pdir')}
+        stage = 'validate plugin-scoped root'
         if names & {'wp-admin', 'wp-includes', 'wp-content', 'wp-config.php', 'public_html', 'santiye-yonetim.php'}:
             raise RuntimeError('Account is not restricted to the Codela plugin directory')
         if MAIN not in names and names - {'.', '..', '.ftpquota', '.htaccess', 'index.html', 'index.php', 'releases'}:
             raise RuntimeError('Unknown non-empty target')
         if MAIN in names:
+            stage = 'verify existing plugin bootstrap'
             old_entry = get(MAIN)
             if b'Plugin Name:' not in old_entry or b'Codela Commerce Toolkit' not in old_entry:
                 raise RuntimeError('Unexpected existing plugin bootstrap')
