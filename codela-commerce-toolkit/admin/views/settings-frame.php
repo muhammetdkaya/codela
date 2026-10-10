@@ -138,7 +138,7 @@ if ( isset( $legacy_tab_aliases[ $current_tab ] ) ) {
 if ( '' === $current_tab ) {
     $current_tab = 'genel';
 }
-$valid_tabs  = array_merge( [ 'genel', 'security' ], array_keys( $module_tabs ) );
+$valid_tabs  = array_merge( [ 'genel', 'security', 'theme' ], array_keys( $module_tabs ) );
 // Child tab'ları da geçerli kıl
 foreach ( $child_tabs as $_children ) {
     $valid_tabs = array_merge( $valid_tabs, array_keys( $_children ) );
@@ -256,6 +256,13 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                 </a>
             </div>
 
+            <div class="cdl-settings-sidebar-group">
+                <a href="<?php echo esc_url( _wpc_settings_tab_url( 'theme' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( 'theme' === $current_tab ? 'is-active' : '' ); ?>">
+                    <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'layout' ) ); ?></span>
+                    <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Theme', 'codela-commerce-toolkit' ); ?></span>
+                </a>
+            </div>
+
             <?php if ( ! empty( $module_tabs ) ) : ?>
                 <div class="cdl-settings-sidebar-group">
                     <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'Active modules', 'codela-commerce-toolkit' ); ?></span>
@@ -340,6 +347,9 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
 
                 <?php require CODELA_PLUGIN_DIR . 'admin/views/partials/settings-genel.php'; ?>
 
+            <?php elseif ( $current_tab === 'theme' ) : ?>
+                <?php require CODELA_PLUGIN_DIR . 'admin/views/partials/settings-theme.php'; ?>
+
             <?php elseif ( $current_tab === 'security' ) : ?>
 
                 <?php require CODELA_PLUGIN_DIR . 'admin/views/partials/settings-security.php'; ?>
@@ -391,3 +401,4 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
     </div>
 </div>
 <?php // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound ?>
+

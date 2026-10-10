@@ -23,6 +23,8 @@ jobs:
         run: |
           python3 tools/check-free-edition.py
           find codela-commerce-toolkit -name '*.php' -type f -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
+          php tools/test-theme-support.php
+          node --input-type=module --check < codela-commerce-toolkit/theme-package/codela-storefront/assets/storefront.js
           php tools/test-free-edition.php
           php tools/test-master-switch-loader.php off
           php tools/test-master-switch-loader.php on
@@ -60,3 +62,4 @@ jobs:
           path: ${{ runner.temp }}/codela-rollback/
           if-no-files-found: ignore
           retention-days: 14
+

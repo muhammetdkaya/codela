@@ -1,0 +1,179 @@
+<?php
+/** Codela's optional theme bridge. No theme is installed or activated on load. */
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+define( 'CODELA_THEME_API_VERSION', '1.0.0' );
+add_action( 'init', static function() {
+    if ( 'tr_TR' === determine_locale() ) {
+        load_textdomain( 'codela-commerce-toolkit', CODELA_PLUGIN_DIR . 'languages/codela-theme-tr_TR.mo' );
+    }
+}, 1 );
+
+function codela_theme_settings(): array {
+    $value = get_option( 'codela_theme_settings', [] );
+    return wp_parse_args( is_array( $value ) ? $value : [], [ 'brand' => '', 'menu_id' => 0, 'hero_product_id' => 0 ] );
+}
+
+function codela_theme_admin_url(): string {
+    return admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=theme' );
+}
+
+function codela_theme_requirements(): array {
+    global $wp_version;
+    $errors = [];
+    if ( version_compare( $wp_version, '6.5', '<' ) ) { $errors[] = __( 'WordPress 6.5 or later is required.', 'codela-commerce-toolkit' ); }
+    if ( ! defined( 'WC_VERSION' ) || version_compare( WC_VERSION, '9.0', '<' ) ) { $errors[] = __( 'WooCommerce 9.0 or later must be active.', 'codela-commerce-toolkit' ); }
+    return $errors;
+}
+
+function codela_theme_package_dir(): string {
+    return CODELA_PLUGIN_DIR . 'theme-package/codela-storefront/';
+}
+
+function codela_theme_package_version(): string {
+    return get_file_data( codela_theme_package_dir() . 'style.css', [ 'Version' => 'Version' ] )['Version'];
+}
+
+/** Fixed, bundled source only. No uploaded files, remote URL or request path. */
+function codela_theme_build_zip() {
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+    require_once ABSPATH . 'wp-admin/includes/class-pclzip.php';
+    $dir = realpath( codela_theme_package_dir() );
+    if ( ! $dir || ! is_readable( $dir . '/templates/index.html' ) ) {
+        return new WP_Error( 'codela_theme_source', __( 'The theme package is incomplete. Update Codela and try again.', 'codela-commerce-toolkit' ) );
+    }
+    $files = [];
+    foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) ) as $file ) {
+        if ( $file->isLink() ) { return new WP_Error( 'codela_theme_source', 'Invalid theme package.' ); }
+        if ( $file->isFile() ) { $files[] = $file->getPathname(); }
+    }
+    $zip = wp_tempnam( 'codela-storefront.zip' );
+    if ( ! $zip ) { return new WP_Error( 'codela_theme_temp', __( 'A temporary file could not be created.', 'codela-commerce-toolkit' ) ); }
+    $archive = new PclZip( $zip );
+    $result = $archive->create( $files, PCLZIP_OPT_REMOVE_PATH, dirname( $dir ) );
+    if ( 0 === $result ) {
+        wp_delete_file( $zip );
+        return new WP_Error( 'codela_theme_zip', __( 'The theme ZIP could not be created.', 'codela-commerce-toolkit' ) );
+    }
+    return $zip;
+}
+
+function codela_theme_authorize( string $operation ): void {
+    $caps = [ 'install' => 'install_themes', 'update' => 'update_themes', 'activate' => 'switch_themes', 'download' => 'install_themes', 'save' => 'manage_options' ];
+    if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $caps[ $operation ] ) || ! current_user_can( 'manage_options' ) || ! current_user_can( $caps[ $operation ] ) ) {
+        wp_die( esc_html__( 'You are not allowed to perform this action.', 'codela-commerce-toolkit' ), '', [ 'response' => 403 ] );
+    }
+    check_admin_referer( 'codela_theme_' . $operation );
+    if ( is_multisite() ) { wp_die( esc_html__( 'Manage themes through Network Admin on multisite.', 'codela-commerce-toolkit' ) ); }
+}
+
+add_action( 'admin_post_codela_theme', function() {
+    $operation = sanitize_key( wp_unslash( $_POST['operation'] ?? '' ) );
+    codela_theme_authorize( $operation );
+    if ( 'save' === $operation ) {
+        $menu = absint( $_POST['menu_id'] ?? 0 );
+        $product = absint( $_POST['hero_product_id'] ?? 0 );
+        update_option( 'codela_theme_settings', [
+            'brand' => sanitize_text_field( wp_unslash( $_POST['brand'] ?? '' ) ),
+            'menu_id' => $menu && wp_get_nav_menu_object( $menu ) ? $menu : 0,
+            'hero_product_id' => 'product' === get_post_type( $product ) && 'publish' === get_post_status( $product ) ? $product : 0,
+        ], false );
+        wp_safe_redirect( codela_theme_admin_url() ); exit;
+    }
+    if ( 'download' === $operation ) {
+        $zip = codela_theme_build_zip();
+        if ( is_wp_error( $zip ) ) { wp_die( esc_html( $zip->get_error_message() ) ); }
+        nocache_headers();
+        header( 'Content-Type: application/zip' );
+        header( 'Content-Disposition: attachment; filename="codela-storefront-' . sanitize_file_name( codela_theme_package_version() ) . '.zip"' );
+        header( 'Content-Length: ' . filesize( $zip ) );
+        readfile( $zip ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Fixed local temporary package, authorized admin download.
+        wp_delete_file( $zip ); exit;
+    }
+    $errors = codela_theme_requirements();
+    if ( $errors ) { wp_die( esc_html( implode( ' ', $errors ) ) ); }
+    $theme = wp_get_theme( 'codela-storefront' );
+    if ( 'activate' === $operation ) {
+        if ( ! $theme->exists() || $theme->errors() || 'codela-storefront' !== $theme->get( 'TextDomain' ) ) { wp_die( esc_html__( 'Install the Codela theme first.', 'codela-commerce-toolkit' ) ); }
+        switch_theme( 'codela-storefront' );
+        wp_safe_redirect( codela_theme_admin_url() ); exit;
+    }
+    if ( 'install' === $operation && $theme->exists() ) { wp_die( esc_html__( 'The theme is already installed. Use Update.', 'codela-commerce-toolkit' ) ); }
+    if ( 'update' === $operation && ( ! $theme->exists() || 'codela-storefront' !== $theme->get( 'TextDomain' ) || version_compare( codela_theme_package_version(), $theme->get( 'Version' ), '<=' ) ) ) {
+        wp_die( esc_html__( 'There is no newer bundled theme version to install.', 'codela-commerce-toolkit' ) );
+    }
+    require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+    // Keep WordPress filesystem credential prompts and upgrade/rollback behavior.
+    $url = wp_nonce_url( admin_url( 'admin-post.php?action=codela_theme&operation=' . $operation ), 'codela_theme_' . $operation );
+    $skin = new Theme_Upgrader_Skin( [ 'title' => __( 'Codela Storefront', 'codela-commerce-toolkit' ), 'url' => $url, 'nonce' => 'codela_theme_' . $operation, 'theme' => 'codela-storefront' ] );
+    $upgrader = new Theme_Upgrader( $skin );
+    $skin->header();
+    // Extra fields survive a credentials prompt; the action still requires POST.
+    $credentials = request_filesystem_credentials( $url, '', false, false, [ 'action', 'operation' ] );
+    if ( false === $credentials ) { $skin->footer(); exit; }
+    if ( ! WP_Filesystem( $credentials ) ) {
+        request_filesystem_credentials( $url, '', true, false, [ 'action', 'operation' ] );
+        $skin->footer(); exit;
+    }
+    $zip = codela_theme_build_zip();
+    if ( is_wp_error( $zip ) ) { $skin->error( $zip ); $skin->footer(); exit; }
+    $inject = static function( $value ) use ( $zip ) {
+        $value = is_object( $value ) ? clone $value : new stdClass();
+        $value->response['codela-storefront'] = [ 'theme' => 'codela-storefront', 'new_version' => codela_theme_package_version(), 'url' => 'https://codela.dev', 'package' => $zip ];
+        return $value;
+    };
+    try {
+        if ( 'update' === $operation ) {
+            add_filter( 'site_transient_update_themes', $inject, 999 );
+            $result = $upgrader->upgrade( 'codela-storefront' );
+        } else {
+            $result = $upgrader->install( $zip );
+        }
+    } finally {
+        remove_filter( 'site_transient_update_themes', $inject, 999 );
+        wp_delete_file( $zip );
+    }
+    echo '<p><a class="button button-primary" href="' . esc_url( codela_theme_admin_url() ) . '">' . esc_html__( 'Back to Codela theme settings', 'codela-commerce-toolkit' ) . '</a></p>';
+    $skin->footer();
+    exit;
+} );
+
+/** Bounded public search. Hidden, draft and password-protected products stay private. */
+add_action( 'rest_api_init', function() {
+    if ( ! current_theme_supports( 'codela-storefront' ) || ! function_exists( 'wc_get_product' ) ) { return; }
+    register_rest_route( 'codela/v1', '/theme/search', [
+        'methods' => 'GET', 'permission_callback' => '__return_true',
+        'args' => [ 'q' => [ 'type' => 'string', 'required' => true, 'minLength' => 2, 'maxLength' => 80, 'validate_callback' => 'rest_validate_request_arg', 'sanitize_callback' => 'sanitize_text_field' ] ],
+        'callback' => 'codela_theme_search',
+    ] );
+} );
+
+function codela_theme_search( WP_REST_Request $request ): WP_REST_Response {
+    $q = trim( $request->get_param( 'q' ) );
+    if ( mb_strlen( $q ) < 2 ) { return new WP_REST_Response( [] ); }
+    $ids = [];
+    $sku_id = wc_get_product_id_by_sku( $q );
+    if ( $sku_id ) {
+        $sku_product = wc_get_product( $sku_id );
+        if ( $sku_product ) { $ids[] = $sku_product->is_type( 'variation' ) ? $sku_product->get_parent_id() : $sku_id; }
+    }
+    $visibility = wc_get_product_visibility_term_ids();
+    $excluded = [ $visibility['exclude-from-search'] ];
+    if ( 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ) { $excluded[] = $visibility['outofstock']; }
+    $query = new WP_Query( [
+        'post_type' => 'product', 'post_status' => 'publish', 'has_password' => false, 's' => $q,
+        'posts_per_page' => 8, 'no_found_rows' => true, 'fields' => 'ids',
+        'tax_query' => [ [ 'taxonomy' => 'product_visibility', 'field' => 'term_taxonomy_id', 'terms' => $excluded, 'operator' => 'NOT IN' ] ],
+    ] );
+    $items = [];
+    foreach ( array_unique( array_merge( $ids, $query->posts ) ) as $id ) {
+        $product = wc_get_product( $id );
+        if ( ! $product || 'publish' !== $product->get_status() || get_post_field( 'post_password', $id ) || ! in_array( $product->get_catalog_visibility(), [ 'visible', 'search' ], true ) || ( 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) && ! $product->is_in_stock() ) ) { continue; }
+        $items[] = [ 'id' => $id, 'name' => $product->get_name(), 'url' => $product->get_permalink(), 'price' => wp_strip_all_tags( $product->get_price_html() ), 'image' => wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_thumbnail' ) ?: wc_placeholder_img_src(), 'sku' => $product->get_sku() ];
+        if ( count( $items ) >= 8 ) { break; }
+    }
+    $response = new WP_REST_Response( $items );
+    // Pricing may be session/tax/customer dependent; never share this response.
+    $response->header( 'Cache-Control', 'no-store, private' );
+    return $response;
+}

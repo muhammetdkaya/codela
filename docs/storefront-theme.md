@@ -1,0 +1,80 @@
+# Codela Storefront 0.1.0 — first live-test release
+
+## Decisions
+
+Speed first, then stability, usability and styling. The theme requires Codela;
+Codela remains independent of the theme. No SPA/headless stack, page builder,
+font CDN or animation library. WordPress block templates/theme.json provide the
+layout; WordPress Interactivity API activates the header actions. The WooCommerce
+Store API owns cart state, stock, quantity limits, tax and money calculations.
+
+Approved header: logo left, search/bag/menu right. All three panels fill the screen,
+slide down to open and slide up to close with synchronized icons (340 ms).
+Reduced-motion preferences disable animation. Native dialog supplies modality and
+keyboard containment; closing restores the original scroll position and focus.
+
+## Installation
+
+Codela > Settings > Theme is part of the existing settings screen (including AJAX
+navigation). Install, update, activate, download and save use separate POST actions
+with per-action nonces and WordPress capabilities. Installation never activates.
+WordPress 6.5+, PHP 8.0+, WooCommerce 9.0+ required. Multisite is intentionally
+managed through Network Admin; the site-level installer declines it.
+
+The reviewed source lives in `codela-commerce-toolkit/theme-package/codela-storefront/`.
+The plugin builds a temporary ZIP from that fixed folder using WordPress PclZip.
+No external package URL or uploaded source is accepted. Theme_Upgrader performs
+installation; its upgrade method supplies core temporary-backup/rollback handling.
+Temporary archives are removed. The downloadable ZIP supports manual installation.
+
+Codela.dev's existing plugin deployment carries these source files. Its existing
+`codela-site` marketing theme/repository is unchanged. The owner can install and
+then activate Storefront from Codela settings for a live test. WordPress.org
+publication is a separate action; this release does not trigger it.
+
+## Shared settings and data
+
+Brand text, menu and optional featured product ID live in `codela_theme_settings`.
+Existing Codela Store Appearance colors and storefront font/corner settings are
+reused. A menu selected in Codela or the registered `primary` location is used;
+otherwise visible product categories become navigation. Custom logo uses the
+standard WordPress custom-logo storage.
+
+A static homepage with content renders that editable content. Otherwise the
+server-rendered product selection is the initial homepage. Product and catalog
+use WooCommerce's legacy-template block to preserve Codela hooks, variable-product
+forms and extensions inside a block theme. Cart/checkout/account pages keep their
+existing content/blocks/shortcodes. Their final bespoke designs remain future work.
+No products, pages, checkout content, menus or store settings are auto-created.
+
+Search matches titles/content with WordPress search plus exact SKU (including a
+variation SKU's parent). It honors search visibility, publication/password and
+out-of-stock visibility. Results are bounded to eight. Unicode matching follows
+the site's database collation; typo tolerance and a dedicated search index are not
+part of this first release. Browser requests are debounced, canceled and sequence
+checked. Results/prices are not cached across customers.
+
+Cart is requested on opening, with same-origin cookies and no-store. Nonces come
+from the uncached cart GET response, not cacheable page HTML. Mutations are serialized
+and authoritative data is reloaded after failures. A cart GET refreshes expired
+nonces. Amounts, currency precision, variations and server quantity limits are used.
+Checkout links to the real WooCommerce checkout. The first view does not fetch the
+cart just to populate its badge; the badge becomes current on the first cart open.
+
+## Validation
+
+- `php tools/test-theme-support.php`: method, nonce, capability, multisite,
+  dependencies and package contracts. Included in deployment validation.
+- `node --input-type=module --check < codela-commerce-toolkit/theme-package/codela-storefront/assets/storefront.js`
+- PHP lint for all changed PHP files (also part of existing deployment validation).
+- `tools/test-theme-wordpress.php setup|verify`: isolated real WordPress/WooCommerce
+  integration: builds and installs ZIP through Theme_Upgrader, confirms installation
+  leaves active theme unchanged, separately activates, checks public/hidden/draft/
+  password/SKU visibility, REST argument validation, rendering, cart mutations and
+  stock limits. Run only in an empty disposable site, with the theme bridge loaded.
+
+Test harness used WordPress 7.1.3, WooCommerce 11.2.0 and PHP 8.3.6 with SQLite.
+The isolated harness loads the actual theme bridge and shared appearance files;
+it does not substitute for regression tests of every Codela module. Existing plugin
+CI checks still gate deployment. Real-device Safari animation/performance and the
+store's payment-provider flow remain live acceptance tests. No purchase was made.

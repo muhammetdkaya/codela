@@ -140,6 +140,9 @@ if ( is_admin() ) {
     require_once CODELA_PLUGIN_DIR . 'includes/admin-ui.php';
 }
 
+// Optional theme contract and authorized package management.
+require_once CODELA_PLUGIN_DIR . 'includes/theme-support.php';
+
 // GDPR / KVKK personal-data exporter & eraser registrations for the
 // PII-bearing custom tables (cart recovery, EFT notifications, notify logs).
 require_once CODELA_PLUGIN_DIR . 'includes/privacy.php';
@@ -294,3 +297,4 @@ add_action( 'init', 'codela_suite', 0 );
 if ( is_admin() && file_exists( __DIR__ . '/dev/seed-test-product.php' ) ) {
 	require_once __DIR__ . '/dev/seed-test-product.php';
 }
+
