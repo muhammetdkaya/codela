@@ -59,5 +59,8 @@ Bu kural tema ve eklentinin gerçek sürüm yükseltmeleri için geçerlidir; ku
 - codela.dev dağıtımı: GitHub Actions `38007128401`; validate ve deploy başarılı.
 - Tema bu çalışma sırasında canlıda otomatik etkinleştirilmedi. Sonraki çalışmada mevcut etkinlik durumunu doğrula; kullanıcının daha sonra etkinleştirmiş olabileceğini hesaba kat.
 - İzole WordPress/WooCommerce kurulum, güncelleme, yetki, arama görünürlüğü ve sepet testleri yapıldı. Tüm Codela modüllerinin regresyonu, gerçek cihaz animasyonları veya canlı ödeme sağlayıcısı testi tamamlandı deneme.
-- **Sıradaki iş:** canlı kurulum/etkinlik durumunu doğrula; mobil görünüm, açılış-kapanış animasyonları, arama ve sepet akışını kontrol edip eksikleri düzelt. Ardından sayfa tasarımlarına tek tek geç.
+- 10 Ekim: Tema **0.1.0 → 0.1.1**, eklenti **1.1.1 (değişmedi)**. Admin barlı panel açılışında sayfanın gerçek üst konumu korunur; panel görünür toolbarın altına hizalanır. Kapatma, arama alanı ve sepet kontrolleri ortak köşe ayarını kullanır.
+- Doğrulama: JavaScript sözdizimi ve altı admin bar/kaydırma senaryosunda kilitleme, stilleri geri yükleme ve kaydırma korunması geçti. Yerel tarayıcı indirilemedi; gerçek tarayıcı/Safari görsel doğrulaması yapılmadı.
+- Önceki ikon/dağıtım düzeltmesi `df06f862` için Actions `38038229863` validate ve deploy başarılı. Yeni 0.1.1 paketin dağıtımı ve kurulu temanın güncellenmesi henüz doğrulanmadı; paketin eklentiye taşınması kurulu temayı kendiliğinden güncellemez.
+- **Sıradaki iş:** 0.1.1 paketinin dağıtım sonucunu doğrula, Codela > Ayarlar > Tema üzerinden kurulu temayı güncelle; admin bar açık/kapalı ve mobil kaydırılmış konumda üç paneli kontrol et. Ardından Header/Footer alt menülerini ve sayfa tasarımlarını geliştir.
 - Gerçek cihaz hız ölçümleri ve içerik sayfalarının kolay düzenlenmesi hâlâ değerlendirilmesi gereken işlerdir.

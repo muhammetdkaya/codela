@@ -141,6 +141,35 @@ stages without exposing credentials. All 16 offline deployment tests passed;
 GitHub validation also passed.
 
 Deployment [38038229863](https://github.com/muhammetdkaya/codela/actions/runs/38038229863)
-is still running at the last check. Live installation and visual acceptance
-are not confirmed. Check this run's final deploy result before retrying or
-claiming that the icon is live. No product version changed.
+completed successfully: validate and deploy passed (confirmed 10 October).
+This establishes plugin package deployment; it does not establish authenticated
+admin visual acceptance. No product version changed for that deployment.
+
+
+## Storefront 0.1.1 — admin toolbar and panel controls — 10 October 2026
+
+Theme 0.1.0 → 0.1.1; plugin remains 1.1.1. Theme asset versions also move to
+0.1.1 so installed updates invalidate browser caches.
+
+- Scroll lock captures the body's rendered top instead of assuming its origin
+  equals negative scrollY. This retains WordPress's html admin-toolbar margin.
+- The toolbar keeps its current screen position during scroll lock, including
+  WordPress's absolute mobile toolbar. Original inline body/toolbar styles and
+  page scroll are restored when closing.
+- Native dialog starts below the visible toolbar and subtracts that space from
+  its height; offscreen/hidden/missing toolbars reserve no panel space. Resize
+  recalculates the offset.
+- Close/action buttons, search field/container and cart quantity controls reuse
+  the existing shared small/box radius variables. Default theme controls use
+  12px when no token is available; an explicit square setting still applies.
+  No duplicate corner setting was added.
+- Validation: JS module syntax passed; six offline admin-bar/scroll scenarios
+  passed, including desktop 32px, mobile 46px, scrolled/offscreen, hidden/missing
+  toolbar, inline-style restoration and scroll restoration. These are logic
+  tests, not a substitute for browser layout tests. Browser download failed.
+- Publication: source prepared; new deployment and installed-theme update are
+  not yet confirmed. Plugin deployment carries the bundled theme package only.
+  Update the installed theme from Codela > Settings > Theme to apply 0.1.1.
+- Next: confirm deployment and theme update, then visually check all three
+  panels logged in/out and on a scrolled mobile page. Header/Footer settings
+  submenus remain required future work.

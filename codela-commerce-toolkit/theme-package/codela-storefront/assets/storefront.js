@@ -1,6 +1,6 @@
 import { store } from '@wordpress/interactivity';
 
-let dialog, current = null, closing = null, opener, savedY = 0;
+let dialog, current = null, closing = null, opener, savedY = 0, savedBodyStyle = null, savedAdminStyle = null;
 let searchTimer, searchController, searchSequence = 0;
 let cartNonce = '', cartData = null, cartPending = null, mutating = false;
 let menuPath = [];
@@ -23,6 +23,21 @@ const money = (amount, meta) => {
     const n = Number(amount) / 10 ** digits;
     return new Intl.NumberFormat(document.documentElement.lang || 'en', {style:'currency', currency:meta.currency_code, minimumFractionDigits:digits, maximumFractionDigits:digits}).format(n);
 };
+function adminOffset() {
+    const bar = $('#wpadminbar');
+    const rect = bar?.getBoundingClientRect();
+    const visible = bar && getComputedStyle(bar).display !== 'none' && getComputedStyle(bar).visibility !== 'hidden';
+    dialog?.style.setProperty('--sf-admin-offset', `${visible ? Math.max(0, Math.min(rect.bottom, rect.height)) : 0}px`);
+}
+function rememberStyle(element, properties) {
+    return properties.map(name => [name, element.style.getPropertyValue(name), element.style.getPropertyPriority(name)]);
+}
+function restoreStyle(element, values) {
+    for (const [name, value, priority] of values || []) {
+        if (value) element.style.setProperty(name, value, priority);
+        else element.style.removeProperty(name);
+    }
+}
 function open(name, event) {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
     event?.preventDefault();
@@ -31,7 +46,19 @@ function open(name, event) {
     clearTimeout(closing); closing = null;
     if (!dialog.open) {
         opener = document.activeElement; savedY = window.scrollY;
-        document.body.style.position = 'fixed'; document.body.style.top = `-${savedY}px`; document.body.style.width = '100%';
+        const bodyRect = document.body.getBoundingClientRect();
+        savedBodyStyle = rememberStyle(document.body, ['position', 'top', 'width']);
+        const bar = $('#wpadminbar');
+        if (bar) {
+            const barRect = bar.getBoundingClientRect();
+            savedAdminStyle = rememberStyle(bar, ['position', 'top']);
+            // Mobile WordPress uses an absolute toolbar; keep its visible position
+            // when the body becomes a new containing block.
+            bar.style.position = 'fixed'; bar.style.top = `${barRect.top}px`;
+        }
+        // Preserve the rendered body origin, including WordPress's html top margin.
+        document.body.style.position = 'fixed'; document.body.style.top = `${bodyRect.top}px`; document.body.style.width = `${bodyRect.width}px`;
+        adminOffset();
         dialog.showModal();
     }
     current = name;
@@ -53,7 +80,9 @@ function close() {
     searchController?.abort(); ++searchSequence; clearTimeout(searchTimer);
     const finish = () => {
         dialog.close(); current = null; closing = null;
-        document.body.style.position = ''; document.body.style.top = ''; document.body.style.width = '';
+        restoreStyle(document.body, savedBodyStyle); savedBodyStyle = null;
+        const bar = $('#wpadminbar'); if (bar) restoreStyle(bar, savedAdminStyle);
+        savedAdminStyle = null; dialog.style.removeProperty('--sf-admin-offset');
         window.scrollTo(0, savedY); opener?.focus({preventScroll:true});
     };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
@@ -169,6 +198,7 @@ async function changeCart(button) {
 }
 function init() {
     dialog = $('#sf-panel'); if (!dialog) return;
+    window.addEventListener('resize', () => { if (dialog.open) adminOffset(); });
     dialog.addEventListener('cancel',event => {event.preventDefault();close();});
     $('#sf-query').addEventListener('input', () => {clearTimeout(searchTimer); searchController?.abort(); ++searchSequence; searchTimer = setTimeout(search,180);});
     $('#sf-search form').addEventListener('submit',event => {event.preventDefault();clearTimeout(searchTimer);search();});
