@@ -123,3 +123,24 @@ Small source changes may continue to trigger the existing codela.dev deployment.
 No separate development branch or disabled automatic deployment is requested.
 Batch related edits, read relevant files only, and avoid repeatedly polling
 workflow status. These preferences do not authorize WordPress.org publication.
+
+
+## Deployment retry and actual cause — 10 October 2026
+
+The earlier `connect (RuntimeError)` label covered several later operations.
+Retry run [38038077634](https://github.com/muhammetdkaya/codela/actions/runs/38038077634)
+identified the actual failure as verification of the existing plugin bootstrap.
+The script required the old `Codela Commerce Toolkit` display name, while the
+last deployed package has the new checkout/shipping/notifications name.
+
+Commit [df06f862](https://github.com/muhammetdkaya/codela/commit/df06f862565b7ddaa7e8f2ac2df34128f163fde1)
+accepts the known new name only with the exact `codela-commerce-toolkit` text
+domain and retains historical-name support. Unrelated names and wrong text
+domains are rejected before writes. Connection diagnostics now report precise
+stages without exposing credentials. All 16 offline deployment tests passed;
+GitHub validation also passed.
+
+Deployment [38038229863](https://github.com/muhammetdkaya/codela/actions/runs/38038229863)
+is still running at the last check. Live installation and visual acceptance
+are not confirmed. Check this run's final deploy result before retrying or
+claiming that the icon is live. No product version changed.
