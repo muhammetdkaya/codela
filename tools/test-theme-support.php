@@ -70,3 +70,81 @@ expect( ! str_contains( $settings_view, 'name="brand"' ), 'The plugin must not h
 expect( str_contains( $frame, "theme_tabs" ), 'Theme submenus must participate in admin routing' );
 expect( str_contains( file_get_contents( CODELA_PLUGIN_DIR . 'includes/theme-support.php' ), 'codela_theme_save_section' ), 'Only declared sections can be saved' );
 echo "Declarative theme-settings shell checks passed.\n";
+
+
+// Theme-owned settings contract: no real WordPress database or theme installation needed.
+function get_option( $key, $fallback = false ) { return $GLOBALS['test_theme_options'][ $key ] ?? $fallback; }
+function update_option( $key, $value, $autoload = null ) { $GLOBALS['test_theme_options'][ $key ] = $value; return true; }
+function wp_parse_args( $args, $defaults ) { return array_merge( $defaults, $args ); }
+function sanitize_text_field( $value ) { return trim( strip_tags( (string) $value ) ); }
+function wp_unslash( $value ) { return stripslashes( (string) $value ); }
+function absint( $value ) { return abs( (int) $value ); }
+function wp_get_nav_menu_object( $id ) { return 5 === (int) $id ? (object) [ 'term_id' => 5 ] : false; }
+function get_post_type( $id ) { return 42 === (int) $id ? 'product' : 'post'; }
+function get_post_status( $id ) { return 42 === (int) $id ? 'publish' : 'draft'; }
+function wp_get_theme( $slug ) {
+    expect( 'codela-storefront' === $slug, 'Only the declared theme should be read' );
+    return new class {
+        public function exists() { return $GLOBALS['test_theme_installed']; }
+        public function get( $key ) { return 'TextDomain' === $key ? 'codela-storefront' : ''; }
+        public function get_stylesheet_directory() { return $GLOBALS['test_theme_root']; }
+    };
+}
+$test_theme_root = sys_get_temp_dir() . '/codela-settings-' . bin2hex( random_bytes( 6 ) );
+$GLOBALS['test_theme_root'] = $test_theme_root;
+$GLOBALS['test_theme_installed'] = true;
+$GLOBALS['test_theme_options'] = [ 'codela_theme_settings' => [
+    'brand' => 'Old brand', 'menu_id' => 0, 'hero_product_id' => 42,
+    'footer_text' => 'Preserve this note', 'unrelated_key' => 'untouched',
+] ];
+mkdir( $test_theme_root . '/config', 0700, true );
+$test_schema = [
+    'schema_version' => 1,
+    'sections' => [
+        [ 'id' => 'header', 'label' => 'Header', 'fields' => [
+            [ 'id' => 'brand', 'label' => 'Brand', 'type' => 'text', 'maxlength' => 20 ],
+            [ 'id' => 'menu_id', 'label' => 'Main menu', 'type' => 'menu' ],
+        ] ],
+        [ 'id' => 'homepage', 'label' => 'Homepage', 'fields' => [
+            [ 'id' => 'hero_product_id', 'label' => 'Featured product', 'type' => 'product' ],
+        ] ],
+        [ 'id' => 'footer', 'label' => 'Footer', 'fields' => [
+            [ 'id' => 'footer_text', 'label' => 'Footer note', 'type' => 'text' ],
+        ] ],
+    ],
+];
+$test_schema_file = $test_theme_root . '/config/settings.json';
+try {
+    file_put_contents( $test_schema_file, json_encode( $test_schema, JSON_THROW_ON_ERROR ) );
+    $sections = codela_theme_settings_sections();
+    expect( [ 'header', 'homepage', 'footer' ] === array_keys( $sections ), 'Three declared theme sections should load' );
+    expect( ! codela_theme_save_section( 'unlisted', [ 'brand' => 'forged' ] ), 'Undeclared sections must be rejected' );
+    expect( codela_theme_save_section( 'header', [
+        'brand' => ' New <b>Shop</b> ', 'menu_id' => '5', 'footer_text' => 'should not change',
+    ] ), 'Header section save should succeed' );
+    $saved = codela_theme_settings();
+    expect( 'New Shop' === $saved['brand'], 'Brand must be sanitized' );
+    expect( 5 === $saved['menu_id'], 'Valid WordPress menu must be accepted' );
+    expect( 'Preserve this note' === $saved['footer_text'], 'Saving Header must not clear Footer' );
+    expect( 42 === $saved['hero_product_id'], 'Saving Header must not clear Homepage' );
+    expect( 'untouched' === $saved['unrelated_key'], 'Unknown existing options must be preserved' );
+    $before = $GLOBALS['test_theme_options']['codela_theme_settings'];
+    expect( ! codela_theme_save_section( 'header', [ 'brand' => [ 'nested' ], 'menu_id' => 5 ] ), 'Non-scalar input must be rejected' );
+    expect( $before === $GLOBALS['test_theme_options']['codela_theme_settings'], 'Rejected saves must not partially write' );
+    expect( codela_theme_save_section( 'homepage', [ 'hero_product_id' => '99' ] ), 'Homepage save should succeed' );
+    expect( 0 === codela_theme_settings()['hero_product_id'], 'Unpublished or unrelated product ID must be rejected' );
+    expect( codela_theme_save_section( 'footer', [ 'footer_text' => 'Safe <b>note</b>' ] ), 'Footer save should succeed' );
+    expect( 'Safe note' === codela_theme_settings()['footer_text'], 'Footer text must be plain text' );
+    $test_theme_installed = false;
+    $GLOBALS['test_theme_installed'] = false;
+    expect( [] === codela_theme_settings_sections(), 'Missing theme must expose no settings' );
+    expect( ! codela_theme_save_section( 'header', [ 'brand' => 'invalid' ] ), 'Missing theme must reject saves' );
+    $GLOBALS['test_theme_installed'] = true;
+    file_put_contents( $test_schema_file, '{"schema_version":2,"sections":[]}' );
+    expect( [] === codela_theme_settings_sections(), 'Unknown schema version must be rejected' );
+} finally {
+    unlink( $test_schema_file );
+    rmdir( $test_theme_root . '/config' );
+    rmdir( $test_theme_root );
+}
+echo "Theme settings schema and section-save behavior passed.\n";
