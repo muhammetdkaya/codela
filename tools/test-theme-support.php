@@ -68,6 +68,7 @@ $settings_view = file_get_contents( CODELA_PLUGIN_DIR . 'admin/views/partials/se
 expect( str_contains( $settings_view, 'codela_theme_settings_sections()' ), 'Theme settings must be theme-declared' );
 expect( ! str_contains( $settings_view, 'name="brand"' ), 'The plugin must not hard-code theme fields' );
 expect( str_contains( $frame, "theme_tabs" ), 'Theme submenus must participate in admin routing' );
+expect( str_contains( $frame, "'theme' === \$current_tab || in_array( \$current_tab, \$theme_tabs, true )" ), 'Theme overview must expand its section submenus' );
 expect( str_contains( file_get_contents( CODELA_PLUGIN_DIR . 'includes/theme-support.php' ), 'codela_theme_save_section' ), 'Only declared sections can be saved' );
 echo "Declarative theme-settings shell checks passed.\n";
 

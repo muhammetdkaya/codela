@@ -259,7 +259,7 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
             </div>
 
             <div class="cdl-settings-sidebar-group">
-                <?php $theme_child_active = in_array( $current_tab, $theme_tabs, true ); ?>
+                <?php $theme_child_active = 'theme' === $current_tab || in_array( $current_tab, $theme_tabs, true ); ?>
                 <div class="cdl-settings-sidebar-group-parent <?php echo esc_attr( $theme_child_active ? 'is-child-active is-open' : '' ); ?>" data-group="theme">
                     <div class="cdl-sidebar-parent-row">
                         <a href="<?php echo esc_url( _wpc_settings_tab_url( 'theme' ) ); ?>" class="cdl-settings-sidebar-item cdl-sidebar-parent <?php echo esc_attr( 'theme' === $current_tab ? 'is-active' : '' ); ?>" data-has-settings="1">

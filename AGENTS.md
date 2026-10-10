@@ -66,3 +66,12 @@ Bu kural tema ve eklentinin gerçek sürüm yükseltmeleri için geçerlidir; ku
 - Gerçek cihaz hız ölçümleri ve içerik sayfalarının kolay düzenlenmesi hâlâ değerlendirilmesi gereken işlerdir.
 
 - 10 Ekim taşıma: tema kaynağı [codela-storefront@3c6fabf3684aca41997c1df1ddaf63baec10941a](https://github.com/muhammetdkaya/codela-storefront/commit/3c6fabf3684aca41997c1df1ddaf63baec10941a) deposuna taşındı. Tema sürümü 0.1.1 ve eklenti 1.1.1 korunur. Tema CI'sında PHP/JS ve altı test geçti; Actions 38051320461 dağıtımı yeni depo secret'ı eksik olduğu için bağlantı kurmadan durdu. Eklenti yükleyicisi sabit vendor manifest/ZIP ve SHA-256 kontrolü kullanır; remote metadata yoksa dondurulmuş paket çalışır. Bu köprü için CI doğrulaması bekliyor.
+
+
+## Güncel devam noktası — Storefront 0.1.2 / Codela eklenti 1.1.1 — 10 Ekim 2026
+
+- Storefront 0.1.2 bağımsız tema kaynağı `muhammetdkaya/codela-storefront@f8e6200`; Actions 38078468464 validate ve deploy **başarılı**. Paket/manifest codela.dev sunucusuna yüklendi. Bu kayıt temanın WordPress içinde etkin olduğunu kanıtlamaz.
+- Eklenti temasal yönetim motoru `c5a383d`: kurulu temanın yerel `config/settings.json` bildiriminden Header, Homepage ve Footer alt menüleri üretilir; önceden kaydedilmiş `codela_theme_settings` anahtarları korunur; yalnız tanımlı bölüm kaydedilir.
+- Eklenti kaynak değişikliği Actions 38078271353 ile **başarıyla dağıtıldı** (983 dosya doğrulandı). Eklenti sürümü hâlâ 1.1.1; WordPress.org yayınlanmadı.
+- Yeni kayıt/şema/sanitizasyon regresyonları `tools/test-theme-support.php` içine eklendi; doğrulama-only Actions 38078903175 **başarılı**. Tema ana sekmesinde de alt menü grubunun açık kalması için küçük UI düzeltmesi yapıldı; düzeltmenin kendine ait dağıtım sonucu ayrıca doğrulanmalı.
+- Sıradaki iş: son UI düzeltmesinin Actions sonucunu kontrol etmek; WordPress yönetiminde kurulu sürüm/etkinlik, Header/Homepage/Footer alt menüleri ve kaydetme davranışını gerçek tarayıcıda doğrulamak; ardından admin bar açık/kapalı mobil, sepet, arama, menü panelleri ve Footer görünümünü test etmek.
