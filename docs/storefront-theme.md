@@ -167,7 +167,9 @@ Theme 0.1.0 → 0.1.1; plugin remains 1.1.1. Theme asset versions also move to
   passed, including desktop 32px, mobile 46px, scrolled/offscreen, hidden/missing
   toolbar, inline-style restoration and scroll restoration. These are logic
   tests, not a substitute for browser layout tests. Browser download failed.
-- Publication: source prepared; new deployment and installed-theme update are
+- Publication: source [11e4f3b2](https://github.com/muhammetdkaya/codela/commit/11e4f3b20799c972f3ab3a9ab1969a94eb563f21);
+  [Actions 38049696933](https://github.com/muhammetdkaya/codela/actions/runs/38049696933)
+  validation passed and deployment is running. Installed-theme update is
   not yet confirmed. Plugin deployment carries the bundled theme package only.
   Update the installed theme from Codela > Settings > Theme to apply 0.1.1.
 - Next: confirm deployment and theme update, then visually check all three
