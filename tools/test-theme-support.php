@@ -63,3 +63,10 @@ function get_file_data($file,$headers) { return ['Version'=>'0.1.1']; }
 expect(null===codela_theme_remote_package(),'Unavailable metadata must preserve bootstrap fallback');
 expect('0.1.1'===codela_theme_package_version(),'Fallback must report its actual version');
 echo "Independent manifest validation and offline bootstrap fallback passed.\n";
+
+$settings_view = file_get_contents( CODELA_PLUGIN_DIR . 'admin/views/partials/settings-theme.php' );
+expect( str_contains( $settings_view, 'codela_theme_settings_sections()' ), 'Theme settings must be theme-declared' );
+expect( ! str_contains( $settings_view, 'name="brand"' ), 'The plugin must not hard-code theme fields' );
+expect( str_contains( $frame, "theme_tabs" ), 'Theme submenus must participate in admin routing' );
+expect( str_contains( file_get_contents( CODELA_PLUGIN_DIR . 'includes/theme-support.php' ), 'codela_theme_save_section' ), 'Only declared sections can be saved' );
+echo "Declarative theme-settings shell checks passed.\n";
