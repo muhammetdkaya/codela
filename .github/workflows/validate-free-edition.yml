@@ -26,6 +26,8 @@ jobs:
         run: find codela-commerce-toolkit -type f -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
       - name: Verify free edition behavior
         run: php tools/test-free-edition.php
+      - name: Verify Storefront settings schema and protected saves
+        run: php tools/test-theme-support.php
       - name: Verify module toggle state machine
         run: node tools/test-module-toggles.cjs
       - name: Verify master-switch runtime isolation
