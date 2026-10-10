@@ -3057,6 +3057,7 @@ function codela_render_icon( $key ) {
 
     $dash_map = [
         'settings' => 'admin-generic',
+        'layout' => 'layout',
         'shield' => 'shield',
         'list' => 'list-view',
         'grid' => 'screenoptions',

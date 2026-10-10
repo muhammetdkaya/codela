@@ -78,3 +78,28 @@ The isolated harness loads the actual theme bridge and shared appearance files;
 it does not substitute for regression tests of every Codela module. Existing plugin
 CI checks still gate deployment. Real-device Safari animation/performance and the
 store's payment-provider flow remain live acceptance tests. No purchase was made.
+
+
+## Icon audit and fix — 10 October 2026
+
+- Root cause: Settings > Theme requested `codela_render_icon('layout')`,
+  but `admin-icons.css` had no corresponding mask. Added the layout mask and
+  the matching WordPress Dashicon fallback mapping.
+- Existing admin approach is local SVG data-URI masks (53,347 bytes before this
+  fix), with no icon JavaScript runtime or CDN. It is suitable for the existing
+  admin UI; loading that whole stylesheet on the storefront is unnecessary.
+- The theme already uses eight local Lucide SVG assets, 309–417 bytes each.
+  Keep that selective loading model. Shared visual contract: 24×24 viewBox,
+  stroke width 2, round linecaps/joins, monochrome. The new layout icon follows
+  that contract. Shared language does not require loading admin assets in the theme.
+- Migrate legacy plugin icons incrementally when their screens are changed;
+  preserve existing renderer names/aliases. Do not claim the whole plugin now
+  uses one icon family: legacy/custom drawings remain.
+- Theme stays 0.1.0; this is an admin icon correction, not a new theme package.
+- Validation: layout renderer/mask linkage and decoded SVG structure checked.
+  Browser rendering could not run: the local Playwright browser is not installed;
+  local PHP is also unavailable. Repository CI must validate PHP before deployment.
+  No full plugin regression, real iPhone/Safari or live admin visual check yet.
+- Publication: source prepared; deployment result will be recorded after CI.
+- Next: confirm the Theme icon in live Codela settings, then continue the
+  previously recorded mobile panel/search/cart acceptance checks.
