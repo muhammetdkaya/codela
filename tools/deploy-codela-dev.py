@@ -48,6 +48,25 @@ def bootstrap(source, commit):
             "require CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php';\n").encode()
 
 
+def is_codela_bootstrap(content):
+    """Recognize known Codela headers without trusting a renamed display name alone."""
+    header = re.search(rb'/\*\*.*?\*/', content[:8192], re.S)
+    if not header:
+        return False
+    block = header.group(0).decode('utf-8-sig', errors='replace')
+    name = re.search(r'Plugin Name:\s*([^\r\n]*?)\s*(?:\*/|\r?$)', block, re.M)
+    if not name:
+        return False
+    if name.group(1) == 'Codela Commerce Toolkit':
+        return True  # Historical releases before the listing rename.
+    domain = re.search(r'^\s*\*?\s*Text Domain:\s*([^\s*]+)\s*$', block, re.M)
+    return (
+        name.group(1) == 'Codela – Checkout, Shipping & Notifications for WooCommerce'
+        and domain is not None
+        and domain.group(1) == 'codela-commerce-toolkit'
+    )
+
+
 def css_changes():
     """Only tracked CSS edits qualify; PHP and JavaScript use full releases."""
     changed = subprocess.check_output(
@@ -198,7 +217,7 @@ def main():
         if MAIN in names:
             stage = 'verify existing plugin bootstrap'
             old_entry = get(MAIN)
-            if b'Plugin Name:' not in old_entry or b'Codela Commerce Toolkit' not in old_entry:
+            if not is_codela_bootstrap(old_entry):
                 raise RuntimeError('Unexpected existing plugin bootstrap')
             (backup / 'previous-bootstrap.php').write_bytes(old_entry)
 

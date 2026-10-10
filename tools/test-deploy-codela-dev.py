@@ -78,6 +78,32 @@ class DeploymentTests(unittest.TestCase):
                 patch('sys.stdout', new_callable=io.StringIO), patch('sys.stderr', new_callable=io.StringIO):
             return deploy.main()
 
+    def test_renamed_plugin_deploys_with_matching_text_domain(self):
+        renamed = """<?php
+/**
+ * Plugin Name: Codela – Checkout, Shipping & Notifications for WooCommerce
+ * Text Domain: codela-commerce-toolkit
+ */
+""".encode()
+        ftp = FTP({'/' + deploy.MAIN: renamed})
+        self.assertEqual(self.execute(ftp), 0)
+
+    def test_renamed_plugin_with_wrong_domain_is_not_written(self):
+        renamed = """<?php
+/**
+ * Plugin Name: Codela – Checkout, Shipping & Notifications for WooCommerce
+ * Text Domain: unrelated-plugin
+ */
+""".encode()
+        ftp = FTP({'/' + deploy.MAIN: renamed})
+        self.assertEqual(self.execute(ftp), 1)
+        self.assertEqual(ftp.events, [])
+
+    def test_unrelated_plugin_is_not_written(self):
+        ftp = FTP({'/' + deploy.MAIN: b'<?php /** Plugin Name: Other Plugin */'})
+        self.assertEqual(self.execute(ftp), 1)
+        self.assertEqual(ftp.events, [])
+
     def test_wrong_root_never_written(self):
         ftp = FTP({'/wp-config.php': b'private'})
         self.assertEqual(self.execute(ftp), 1)
