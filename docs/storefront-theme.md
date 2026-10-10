@@ -1,3 +1,15 @@
+# Bağımsız tema deposuna geçiş — 10 Ekim 2026
+
+Güncel tema kaynağı artık [muhammetdkaya/codela-storefront](https://github.com/muhammetdkaya/codela-storefront), `theme/codela-storefront/`. Tema kaynakları 0.1.1 olarak değişmeden taşındı. Eklenti 1.1.1; tema ayarları ve köprü bu depoda kalır. Header/Footer ayrı alt menü gerekliliği korunur; henüz uygulanmadı.
+
+Tema dağıtımı ayrı workflow ile yalnız tema dizinini günceller, bağımsız ZIP/manifest yayımlar. Eklenti yükleyicisi sabit codela.dev manifest'ini kısa önbellekle okur, sabit ZIP URL'sini ve SHA-256'yı doğrular. Eski paket yalnız dondurulmuş 0.1.1 bootstrap yedeğidir; yeni tema geliştirmelerini buraya kopyalama. Remote manifest yoksa yedek sürüm bildirilir; seçilen remote ZIP doğrulanamazsa daha eski pakete sessiz geçilmez.
+
+Tema commit: 3c6fabf3684aca41997c1df1ddaf63baec10941a. Actions 38051320461: validate başarılı (PHP lint, JS sözdizimi, altı test, ZIP). Deploy: CODELA_FTP_PASSWORD eksik, FTP bağlantısı kurulmadı. Secret yeni depoya eklendikten sonra workflow yeniden çalıştırılmalıdır. codela-site hesabındaki tema FTP şifresi gerekir; plugin FTP hesabını karıştırma.
+
+Köprü manifest ve offline fallback testleri eklendi; bu commit'in CI sonucu bekleniyor. Gerçek tarayıcı/admin bar ve canlı tema 0.1.1 henüz doğrulanmadı.
+
+## Taşıma öncesi kayıt
+
 # Codela Storefront 0.1.0 — first live-test release
 
 ## Decisions

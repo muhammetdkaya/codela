@@ -46,3 +46,20 @@ expect(str_contains($bootstrap,"includes/theme-support.php"),'Plugin must load b
 $frame=file_get_contents(CODELA_PLUGIN_DIR.'admin/views/settings-frame.php');
 expect(str_contains($frame,"'security', 'theme'"),'Theme tab must be allowed in shared settings router');
 echo "Theme capabilities, CSRF, method, dependency and package checks passed.\n";
+
+$manifest = [ 'theme'=>'codela-storefront', 'version'=>'0.1.2', 'sha256'=>str_repeat('a',64), 'package'=>'https://codela.dev/wp-content/themes/codela-storefront/support/packages/codela-storefront-0.1.2.zip' ];
+expect(codela_theme_manifest_valid($manifest),'Fixed vendor manifest should pass');
+$bad=$manifest; $bad['package']='https://example.com/theme.zip';
+expect(!codela_theme_manifest_valid($bad),'External package URL must be rejected');
+$bad=$manifest; $bad['package'].='?redirect=1';
+expect(!codela_theme_manifest_valid($bad),'Package queries must be rejected');
+$bad=$manifest; $bad['sha256']='invalid';
+expect(!codela_theme_manifest_valid($bad),'Checksum must have SHA-256 shape');
+$bad=$manifest; $bad['version']=['0.1.2'];
+expect(!codela_theme_manifest_valid($bad),'Malformed field types must be rejected without errors');
+expect(!codela_theme_manifest_valid(null),'Missing manifest must be rejected');
+function get_transient($key) { return []; }
+function get_file_data($file,$headers) { return ['Version'=>'0.1.1']; }
+expect(null===codela_theme_remote_package(),'Unavailable metadata must preserve bootstrap fallback');
+expect('0.1.1'===codela_theme_package_version(),'Fallback must report its actual version');
+echo "Independent manifest validation and offline bootstrap fallback passed.\n";

@@ -19,7 +19,7 @@ Bu kural tema ve eklentinin gerçek sürüm yükseltmeleri için geçerlidir; ku
 - **Doğrulama:** yapılan testleri ve sonuçlarını, yapılmayan kontrollerden ayır.
 - **Yayın durumu:** kodun commit/tag bağlantısını ve varsa dağıtım/yayın sonucunun kanıtını kaydet. Kodun hazırlanması, paketin yüklenmesi, temanın etkinleşmesi ve WordPress.org yayını farklı durumlardır.
 - **Kalanlar:** bilinen eksikleri, hataları ve engelleri açıkça yaz.
-- **Sıradaki iş:** bir sonraki sohbetin doğrudan başlayabileceği somut ilk işi ve tamamlanma ölçütünü belirt.
+- **Sıradaki iş:** Yeni codela-storefront deposuna CODELA_FTP_PASSWORD secret'ı eklendikten sonra bağımsız tema dağıtımını doğrula. Header/Footer alt menüleri ve sayfa tasarımları sonraki geliştirme adımlarıdır.
 - Sürüm commit'inde yalnız o anda doğrulanmış bilgileri yaz. Commit SHA veya dağıtım sonucu sonradan belli olursa belgeleri takip eden bir dokümantasyon commit'iyle tamamla; bekleyen ya da başarısız yayını başarılı gösterme.
 - Bu iki durum kaydı güncellenmeden sürüm çalışmasını tamamlandı diye kapatma. Çalışma yarıda kalırsa mevcut aşamayı ve devam adımını kaydet.
 - Ayrıntılı sürüm geçmişini teknik belgede koru; AGENTS.md içindeki devam noktası en güncel durumu kısa ve tutarlı biçimde göstermeli.
@@ -45,7 +45,7 @@ Bu kural tema ve eklentinin gerçek sürüm yükseltmeleri için geçerlidir; ku
 
 ## Depo ve yayın sınırları
 
-- Mağaza teması bu depoda: `codela-commerce-toolkit/theme-package/codela-storefront/`.
+- Mağaza temasının güncel kaynağı ayrı `muhammetdkaya/codela-storefront` deposundaki `theme/codela-storefront/` dizinidir. Bu depodaki `codela-commerce-toolkit/theme-package/codela-storefront/` yalnız dondurulmuş 0.1.1 ilk kurulum yedeğidir; yeni tema değişikliklerini oraya yazma.
 - Tema köprüsü: `codela-commerce-toolkit/includes/theme-support.php`.
 - Ayrı `muhammetdkaya/codela-site` deposu tanıtım sitesidir; mağaza temasıyla karıştırma.
 - Tema yükleme, güncelleme, indirme ve etkinleştirme Codela panelindedir. Yükleme otomatik etkinleştirme değildir.
@@ -64,3 +64,5 @@ Bu kural tema ve eklentinin gerçek sürüm yükseltmeleri için geçerlidir; ku
 - Önceki ikon/dağıtım düzeltmesi `df06f862` için Actions `38038229863` validate ve deploy başarılı. 0.1.1 kaynak commit'i `11e4f3b20799c972f3ab3a9ab1969a94eb563f21`; Actions `38049696933` validate başarılı, deploy çalışıyor. Kurulu temanın güncellenmesi henüz doğrulanmadı; paketin eklentiye taşınması kurulu temayı kendiliğinden güncellemez.
 - **Sıradaki iş:** 0.1.1 paketinin dağıtım sonucunu doğrula, Codela > Ayarlar > Tema üzerinden kurulu temayı güncelle; admin bar açık/kapalı ve mobil kaydırılmış konumda üç paneli kontrol et. Ardından Header/Footer alt menülerini ve sayfa tasarımlarını geliştir.
 - Gerçek cihaz hız ölçümleri ve içerik sayfalarının kolay düzenlenmesi hâlâ değerlendirilmesi gereken işlerdir.
+
+- 10 Ekim taşıma: tema kaynağı [codela-storefront@3c6fabf3684aca41997c1df1ddaf63baec10941a](https://github.com/muhammetdkaya/codela-storefront/commit/3c6fabf3684aca41997c1df1ddaf63baec10941a) deposuna taşındı. Tema sürümü 0.1.1 ve eklenti 1.1.1 korunur. Tema CI'sında PHP/JS ve altı test geçti; Actions 38051320461 dağıtımı yeni depo secret'ı eksik olduğu için bağlantı kurmadan durdu. Eklenti yükleyicisi sabit vendor manifest/ZIP ve SHA-256 kontrolü kullanır; remote metadata yoksa dondurulmuş paket çalışır. Bu köprü için CI doğrulaması bekliyor.
