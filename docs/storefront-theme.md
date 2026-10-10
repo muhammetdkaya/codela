@@ -98,8 +98,13 @@ store's payment-provider flow remain live acceptance tests. No purchase was made
 - Theme stays 0.1.0; this is an admin icon correction, not a new theme package.
 - Validation: layout renderer/mask linkage and decoded SVG structure checked.
   Browser rendering could not run: the local Playwright browser is not installed;
-  local PHP is also unavailable. Repository CI must validate PHP before deployment.
+  local PHP is also unavailable. Repository CI subsequently passed PHP validation.
   No full plugin regression, real iPhone/Safari or live admin visual check yet.
-- Publication: source prepared; deployment result will be recorded after CI.
+- Publication: source commit [ab81d02](https://github.com/muhammetdkaya/codela/commit/ab81d02f4faa97965b658fa288530ca71c74afb2).
+  [Actions run 38027985553](https://github.com/muhammetdkaya/codela/actions/runs/38027985553)
+  passed validation (including PHP lint and existing deployment gates), but both
+  deployment attempts stopped at `connect (RuntimeError)` before file transfer.
+  The fix is committed, not deployed; WordPress.org was not published. Resolve
+  the FTPS connection failure and rerun the deployment before live visual acceptance.
 - Next: confirm the Theme icon in live Codela settings, then continue the
   previously recorded mobile panel/search/cart acceptance checks.
