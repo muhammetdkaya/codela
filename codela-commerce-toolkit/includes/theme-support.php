@@ -38,7 +38,7 @@ function codela_theme_settings_sections(): array {
         if ( isset( $sections[ $id ] ) ) { continue; }
         $fields = [];
         foreach ( array_slice( $section['fields'], 0, 20 ) as $field ) {
-            if ( ! is_array( $field ) || ! is_string( $field['id'] ?? null ) || ! preg_match( '/^[a-z][a-z0-9_]{0,39}$/D', $field['id'] ) || ! is_string( $field['label'] ?? null ) || ! in_array( $field['type'] ?? '', [ 'text', 'menu', 'product' ], true ) ) { continue; }
+            if ( ! is_array( $field ) || ! is_string( $field['id'] ?? null ) || ! preg_match( '/^[a-z][a-z0-9_]{0,39}$/D', $field['id'] ) || ! is_string( $field['label'] ?? null ) || ! in_array( $field['type'] ?? '', [ 'text', 'menu', 'product', 'checkbox' ], true ) ) { continue; }
             $key = $field['id'];
             if ( isset( $seen_fields[ $key ] ) ) { continue; }
             $seen_fields[ $key ] = true;
@@ -46,6 +46,7 @@ function codela_theme_settings_sections(): array {
                 'id' => $key,
                 'label' => sanitize_text_field( $field['label'] ),
                 'type' => $field['type'],
+                'default' => 'checkbox' === $field['type'] && true === ( $field['default'] ?? false ),
                 'description' => sanitize_text_field( is_string( $field['description'] ?? null ) ? $field['description'] : '' ),
                 'placeholder' => sanitize_text_field( is_string( $field['placeholder'] ?? null ) ? $field['placeholder'] : '' ),
                 'maxlength' => max( 1, min( 200, absint( $field['maxlength'] ?? 100 ) ) ),
@@ -73,7 +74,10 @@ function codela_theme_save_section( string $section_id, $submitted ): bool {
         $key = $field['id'];
         $raw = $submitted[ $key ] ?? '';
         if ( ! is_scalar( $raw ) ) { return false; }
-        if ( 'text' === $field['type'] ) {
+        if ( 'checkbox' === $field['type'] ) {
+            if ( ! in_array( $raw, [ '', '0', '1', 0, 1, false, true ], true ) ) { return false; }
+            $values[ $key ] = in_array( $raw, [ '1', 1, true ], true );
+        } elseif ( 'text' === $field['type'] ) {
             $clean = sanitize_text_field( wp_unslash( (string) $raw ) );
             $values[ $key ] = function_exists( 'mb_substr' ) ? mb_substr( $clean, 0, $field['maxlength'] ) : substr( $clean, 0, $field['maxlength'] );
         } elseif ( 'menu' === $field['type'] ) {
@@ -308,3 +312,4 @@ function codela_theme_search( WP_REST_Request $request ): WP_REST_Response {
     $response->header( 'Cache-Control', 'no-store, private' );
     return $response;
 }
+

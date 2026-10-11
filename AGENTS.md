@@ -75,3 +75,12 @@ Bu kural tema ve eklentinin gerçek sürüm yükseltmeleri için geçerlidir; ku
 - Eklenti kaynak değişikliği Actions 38078271353 ile **başarıyla dağıtıldı** (983 dosya doğrulandı). Eklenti sürümü hâlâ 1.1.1; WordPress.org yayınlanmadı.
 - Yeni kayıt/şema/sanitizasyon regresyonları `tools/test-theme-support.php` içine eklendi; doğrulama-only Actions 38078903175 **başarılı**. Tema ana sekmesinde de alt menü grubunun açık kalması için küçük UI düzeltmesi yapıldı; düzeltmenin kendine ait dağıtım sonucu ayrıca doğrulanmalı.
 - Sıradaki iş: son UI düzeltmesinin Actions sonucunu kontrol etmek; WordPress yönetiminde kurulu sürüm/etkinlik, Header/Homepage/Footer alt menüleri ve kaydetme davranışını gerçek tarayıcıda doğrulamak; ardından admin bar açık/kapalı mobil, sepet, arama, menü panelleri ve Footer görünümünü test etmek.
+
+
+## Güncel çalışma — 11 Ekim 2026 / Storefront 0.1.17 ayar köprüsü
+
+- Storefront'un kendi `config/settings.json` şemasındaki `checkbox` alan türü desteklenir. Alan kimliği/etiketi/varsayılanı temadan gelir; eklentiye tema seçeneği hard-code edilmez. Boolean varsayılanı UI'da korunur; açık/kapalı kayıtları true/false olur, bozuk değerler atomik olarak reddedilir. Sadece seçilen bölüm kaydedilir; diğer tema ayarları korunur.
+- Admin formunda checkbox ve açık bir hidden=0 alanı vardır. Tema alanı etiket/açıklamaları temanın çeviri domain'i üzerinden gösterilir. Yetki, nonce ve POST sınırları değişmez.
+- Tema 0.1.17 bununla Header alt menüsünde “Mobil alt menü” aç/kapa alanı sunar; asıl header/alt menü kaynakları bağımsız codela-storefront deposundadır. Dondurulmuş eklenti tema paketi, Hesabım ve diğer modüller değiştirilmez.
+- Eklenti sürümü 1.1.1 kalır; WordPress.org yayını yapılmaz. PHP lint ve `tools/test-theme-support.php` geçti: default/on/off, gerçek admin form checked çıktısı, hatalı değerler, CSRF/yetki ve bölüm izolasyonu. Kaynak hazırlığıdır; CI/codela.dev deploy sonucu takip kaydında doğrulanacaktır.
+- Sıradaki iş: köprü CI/deploy sonucunu doğrula, ardından Storefront 0.1.17 dağıtımını doğrula. Canlı ayar ekranı ve gerçek iPhone davranışı ayrıca kabul gerektirir.

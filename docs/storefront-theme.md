@@ -187,3 +187,12 @@ Theme 0.1.0 → 0.1.1; plugin remains 1.1.1. Theme asset versions also move to
 - Next: confirm deployment and theme update, then visually check all three
   panels logged in/out and on a scrolled mobile page. Header/Footer settings
   submenus remain required future work.
+
+
+## Güncel çalışma — 11 Ekim 2026 / Storefront 0.1.17 ayar köprüsü
+
+- Storefront'un kendi `config/settings.json` şemasındaki `checkbox` alan türü desteklenir. Alan kimliği/etiketi/varsayılanı temadan gelir; eklentiye tema seçeneği hard-code edilmez. Boolean varsayılanı UI'da korunur; açık/kapalı kayıtları true/false olur, bozuk değerler atomik olarak reddedilir. Sadece seçilen bölüm kaydedilir; diğer tema ayarları korunur.
+- Admin formunda checkbox ve açık bir hidden=0 alanı vardır. Tema alanı etiket/açıklamaları temanın çeviri domain'i üzerinden gösterilir. Yetki, nonce ve POST sınırları değişmez.
+- Tema 0.1.17 bununla Header alt menüsünde “Mobil alt menü” aç/kapa alanı sunar; asıl header/alt menü kaynakları bağımsız codela-storefront deposundadır. Dondurulmuş eklenti tema paketi, Hesabım ve diğer modüller değiştirilmez.
+- Eklenti sürümü 1.1.1 kalır; WordPress.org yayını yapılmaz. PHP lint ve `tools/test-theme-support.php` geçti: default/on/off, gerçek admin form checked çıktısı, hatalı değerler, CSRF/yetki ve bölüm izolasyonu. Kaynak hazırlığıdır; CI/codela.dev deploy sonucu takip kaydında doğrulanacaktır.
+- Sıradaki iş: köprü CI/deploy sonucunu doğrula, ardından Storefront 0.1.17 dağıtımını doğrula. Canlı ayar ekranı ve gerçek iPhone davranışı ayrıca kabul gerektirir.

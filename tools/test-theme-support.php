@@ -91,6 +91,25 @@ function wp_get_theme( $slug ) {
         public function get_stylesheet_directory() { return $GLOBALS['test_theme_root']; }
     };
 }
+// Render the real admin form to verify default/on/off values, not a hand-built checkbox.
+function get_template() { return 'codela-storefront'; }
+function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
+function esc_attr( $s ) { return esc_html( $s ); }
+function esc_url( $s ) { return esc_html( $s ); }
+function esc_html_e( $s, $domain = '' ) { echo esc_html( $s ); }
+function admin_url( $s ) { return '/wp-admin/' . $s; }
+function home_url( $s ) { return 'https://store.test' . $s; }
+function wp_nonce_field( $action ) { echo '<input type="hidden" name="_wpnonce" value="test">'; }
+function submit_button() { echo '<button>Save</button>'; }
+function wp_get_nav_menus() { return []; }
+function selected( $a, $b ) { if ( $a === $b ) { echo 'selected'; } }
+function checked( $value ) { if ( $value ) { echo 'checked="checked"'; } }
+function test_theme_form() {
+    $current_tab = 'theme-header';
+    ob_start();
+    include CODELA_PLUGIN_DIR . 'admin/views/partials/settings-theme.php';
+    return ob_get_clean();
+}
 $test_theme_root = sys_get_temp_dir() . '/codela-settings-' . bin2hex( random_bytes( 6 ) );
 $GLOBALS['test_theme_root'] = $test_theme_root;
 $GLOBALS['test_theme_installed'] = true;
@@ -105,6 +124,7 @@ $test_schema = [
         [ 'id' => 'header', 'label' => 'Header', 'fields' => [
             [ 'id' => 'brand', 'label' => 'Brand', 'type' => 'text', 'maxlength' => 20 ],
             [ 'id' => 'menu_id', 'label' => 'Main menu', 'type' => 'menu' ],
+            [ 'id' => 'mobile_dock_enabled', 'label' => 'Mobile bottom navigation', 'type' => 'checkbox', 'default' => true ],
         ] ],
         [ 'id' => 'homepage', 'label' => 'Homepage', 'fields' => [
             [ 'id' => 'hero_product_id', 'label' => 'Featured product', 'type' => 'product' ],
@@ -119,6 +139,7 @@ try {
     file_put_contents( $test_schema_file, json_encode( $test_schema, JSON_THROW_ON_ERROR ) );
     $sections = codela_theme_settings_sections();
     expect( [ 'header', 'homepage', 'footer' ] === array_keys( $sections ), 'Three declared theme sections should load' );
+    expect( true === $sections['header']['fields']['mobile_dock_enabled']['default'], 'Schema default remains a strict boolean' );
     expect( ! codela_theme_save_section( 'unlisted', [ 'brand' => 'forged' ] ), 'Undeclared sections must be rejected' );
     expect( codela_theme_save_section( 'header', [
         'brand' => ' New <b>Shop</b> ', 'menu_id' => '5', 'footer_text' => 'should not change',
@@ -136,6 +157,26 @@ try {
     expect( 0 === codela_theme_settings()['hero_product_id'], 'Unpublished or unrelated product ID must be rejected' );
     expect( codela_theme_save_section( 'footer', [ 'footer_text' => 'Safe <b>note</b>' ] ), 'Footer save should succeed' );
     expect( 'Safe note' === codela_theme_settings()['footer_text'], 'Footer text must be plain text' );
+    foreach ( [ '1' => true, '0' => false, '' => false ] as $raw => $expected ) {
+        expect( codela_theme_save_section( 'header', [ 'brand' => 'Test', 'menu_id' => 5, 'mobile_dock_enabled' => (string) $raw ] ), 'Checkbox should accept on/off values' );
+        expect( $expected === codela_theme_settings()['mobile_dock_enabled'], 'Checkbox must persist a boolean' );
+        expect( 'Safe note' === codela_theme_settings()['footer_text'], 'Toggle preserves other sections' );
+    }
+    foreach ( [ 'yes', 'false', '2', [ '1' ] ] as $invalid ) {
+        $before = $GLOBALS['test_theme_options']['codela_theme_settings'];
+        expect( ! codela_theme_save_section( 'header', [ 'brand' => 'Forged', 'mobile_dock_enabled' => $invalid ] ), 'Malformed checkbox rejected' );
+        expect( $before === $GLOBALS['test_theme_options']['codela_theme_settings'], 'Invalid checkbox must not partially write' );
+    }
+    expect( codela_theme_save_section( 'header', [ 'brand' => 'Test' ] ), 'Unchecked omission is accepted' );
+    expect( false === codela_theme_settings()['mobile_dock_enabled'], 'Unchecked omission saves false' );
+    expect( str_contains( $settings_view, 'type="hidden" name="theme_values[' ) && str_contains( $settings_view, 'type="checkbox"' ), 'Admin renders explicit off and on inputs' );
+    unset( $GLOBALS['test_theme_options']['codela_theme_settings']['mobile_dock_enabled'] );
+    $form = test_theme_form();
+    expect( (bool) preg_match( '/<input type="checkbox"[^>]*id="codela-theme-mobile_dock_enabled"[^>]*checked="checked"/', $form ), 'Unsaved default renders checked' );
+    $GLOBALS['test_theme_options']['codela_theme_settings']['mobile_dock_enabled'] = false;
+    $form = test_theme_form();
+    expect( (bool) preg_match( '/<input type="checkbox"[^>]*id="codela-theme-mobile_dock_enabled"/', $form ), 'Checkbox is still rendered when disabled' );
+    expect( ! preg_match( '/<input type="checkbox"[^>]*checked="checked"/', $form ), 'Saved false must not revert to schema default' );
     $test_theme_installed = false;
     $GLOBALS['test_theme_installed'] = false;
     expect( [] === codela_theme_settings_sections(), 'Missing theme must expose no settings' );
@@ -149,3 +190,4 @@ try {
     rmdir( $test_theme_root );
 }
 echo "Theme settings schema and section-save behavior passed.\n";
+
