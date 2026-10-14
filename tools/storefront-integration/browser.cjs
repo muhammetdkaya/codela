@@ -58,6 +58,20 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
    }
   }
   check('real simple, out-of-stock, grouped, external and variable product forms');
+  const cacheContext=await browser.newContext();const cachePage=await cacheContext.newPage();
+  const moduleFile=process.env.SF_WP_DIR+'/wp-content/themes/codela-storefront/assets/scripts/cart-controller.js';
+  const moduleSource=fs.readFileSync(moduleFile,'utf8');
+  try{
+   await cachePage.goto(origin+'/',{waitUntil:'networkidle'});
+   const oldMap=await cachePage.evaluate(()=>JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports);
+   fs.appendFileSync(moduleFile,'\nglobalThis.__sfCacheProbe="ci-updated";\n');
+   await cachePage.reload({waitUntil:'networkidle'});
+   const nextMap=await cachePage.evaluate(()=>JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports);
+   assert.notEqual(nextMap['codela-storefront/cart'],oldMap['codela-storefront/cart']);
+   assert.equal(nextMap['codela-storefront/format'],oldMap['codela-storefront/format']);
+   assert.equal(await cachePage.evaluate(()=>window.__sfCacheProbe),'ci-updated','Changed child module executes without clearing the browser cache');
+   check('Real WP import map and child-module update in an existing browser cache');
+  }finally{fs.writeFileSync(moduleFile,moduleSource);await cacheContext.close();}
   const rejected=await post(context,'add-item',{id:seed.products.out.id,quantity:1},false);
   assert((await rejected.json()).code);
   await post(context,'add-item',{id:seed.products.simple.id,quantity:1});
@@ -75,6 +89,26 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   await page.evaluate(()=>wp.data.dispatch(wc.wcBlocksData.cartStore).applyCoupon('ci-ten'));
   await page.waitForFunction(()=>wp.data.select(wc.wcBlocksData.cartStore).getCartData().coupons.some(c=>c.code==='ci-ten'));
   assert.equal((await cart(context)).coupons[0].code,'ci-ten');
+  // Real server response held across a newer theme write; no fake cart payload.
+  await openCart(page);
+  let releaseOld,receivedOld;const oldGate=new Promise(r=>releaseOld=r);const captured=new Promise(r=>receivedOld=r);let hold=true;
+  const cartUrl=origin+'/wp-json/wc/store/v1/cart';
+  const oldRoute=async route=>{
+   if(hold&&route.request().method()==='GET'){
+    hold=false;const response=await route.fetch();const snapshot=await response.json();receivedOld(snapshot);await oldGate;
+    await route.fulfill({response}).catch(()=>{}); // Aborted stale GET is expected.
+   }else await route.continue();
+  };
+  await page.route(cartUrl,oldRoute);
+  try{
+   await page.evaluate(()=>{const s=wc.wcBlocksData.cartStore;return wp.data.dispatch(s).changeCartItemQuantity(wp.data.select(s).getCartData().items[0].key,2);});
+   const snapshot=await Promise.race([captured,new Promise((_,reject)=>setTimeout(()=>reject(Error('Expected an actual theme refresh GET')),10000))]);
+   assert.equal(snapshot.items[0].quantity,2);
+   await page.locator('#sf-cart button[data-qty="4"]').click();await quantity(page,4);await badge(page,4);
+   releaseOld();await page.waitForTimeout(300);await badge(page,4);assert.equal((await cart(context)).items[0].quantity,4);
+   check('Delayed real Store API GET cannot overwrite a newer successful theme POST');
+  }finally{releaseOld();await page.unroute(cartUrl,oldRoute);}
+  await close(page);
   await page.locator('.wc-block-cart-item__remove-link').click();
   await page.waitForFunction(()=>wp.data.select(wc.wcBlocksData.cartStore).getCartData().items.length===0);await badge(page,0);
   assert.equal((await cart(context)).items_count,0);
@@ -103,7 +137,7 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   check('Classic checkout recalculation preserves fields; real local COD order succeeds');
   mode('block');await post(context,'add-item',{id:seed.products.cheap.id,quantity:1});
   await page.goto(seed.pages['block-checkout'],{waitUntil:'networkidle'});
-  await page.locator('.wc-block-checkout').waitFor();await badge(page,1);
+  await page.locator('[data-block-name="woocommerce/checkout"]').waitFor();await badge(page,1);
   await openCart(page);await page.locator('#sf-cart button[data-qty="2"]').click();await quantity(page,2);await close(page);
   const state=await page.evaluate(()=>wp.data.select(wc.wcBlocksData.cartStore).getCartData());
   assert.equal(state.items[0].quantity,2);assert.equal((await cart(context)).items[0].quantity,2);
