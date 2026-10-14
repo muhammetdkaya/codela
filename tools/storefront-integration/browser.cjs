@@ -92,7 +92,7 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   await page.locator('#billing_address_1').fill('1 Test Street');await page.locator('#billing_city').fill('Test City');
   await page.locator('#billing_postcode').fill('90210');await page.locator('#billing_phone').fill('2025550123');
   await openCart(page);await page.locator('#sf-cart button[data-qty="2"]').click();await close(page);
-  await page.waitForFunction(()=>document.querySelector('.woocommerce-checkout-review-order-table')?.textContent.includes('× 2'));
+  await page.waitForFunction(()=>/×\s*2/.test(document.querySelector('.woocommerce-checkout-review-order-table')?.textContent||''));
   assert.equal(await page.locator('#billing_first_name').inputValue(),'CI');
   if(await page.locator('#payment_method_cod').count())await page.locator('#payment_method_cod').check();
   if(await page.locator('#terms').count())await page.locator('#terms').check();
@@ -132,6 +132,18 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
    if(result.data.done)break;optimized+=result.data.result.converted;
   }
   assert(optimized>0,'Actual admin batch converts an old JPEG');check('Admin batch real WebP encode, anonymous denial and nonce enforcement',{optimized});
+  const customerContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const customerPage=await customerContext.newPage();customerPage.on('pageerror',e=>errors.push(e.message));
+  await customerPage.goto(seed.account,{waitUntil:'networkidle'});
+  await customerPage.locator('#username').fill('ci-customer');await customerPage.locator('#password').fill('ci-customer-local');
+  await customerPage.locator('button[name="login"]').click();
+  await customerPage.locator('body.codela-my-account-layout').waitFor();
+  assert.equal(await customerPage.locator('.sf-header').count(),1);
+  assert.equal(await customerPage.locator('.woocommerce-MyAccount-content .sf-ui-button').count(),0,'Plugin account does not receive copied theme Button markup');
+  assert.equal(await customerPage.locator('[data-panel="account"]').count(),0,'Signed-in account is a page, not guest dialog');
+  await customerPage.goto(seed.account+'orders/',{waitUntil:'networkidle'});
+  assert(await customerPage.locator('body.codela-my-account-layout').count());
+  check('Actual Codela signed-in account/dashboard/orders ownership');await customerContext.close();
   assert.equal(errors.length,0,'Real-page JavaScript errors: '+errors.join('; '));
   report.status='passed';await context.close();
  }catch(e){report.status='failed';report.error=e.stack;if(page&&!page.isClosed()){report.url=page.url();report.debug=await page.evaluate(()=>({title:document.title,main:document.querySelector('main')?.innerText?.slice(0,4000),scripts:[...document.scripts].filter(s=>s.src.includes('cart')).map(s=>s.src)})).catch(()=>null);await page.screenshot({path:dir+'/'+report.engine+'-failure.png',fullPage:true}).catch(()=>{});}throw e;}
