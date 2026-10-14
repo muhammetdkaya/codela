@@ -176,7 +176,7 @@ async function typeValue(input,value){await input.click();await input.press('Con
   const customerContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const customerPage=await customerContext.newPage();customerPage.on('pageerror',e=>errors.push(e.message));
   await customerPage.goto(seed.account,{waitUntil:'networkidle'});
-  await customerPage.locator('#username').fill('ci-customer');await customerPage.locator('#password').fill('ci-customer-local');
+  await typeValue(customerPage.locator('#username'),'ci-customer');await typeValue(customerPage.locator('#password'),'ci-customer-local');
   await customerPage.locator('button[name="login"]').click();
   await customerPage.locator('body.codela-my-account-layout').waitFor();
   assert.equal(await customerPage.locator('.sf-header').count(),1);
