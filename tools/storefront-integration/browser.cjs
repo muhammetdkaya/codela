@@ -73,6 +73,9 @@ async function typeValue(input,value){await input.click();await input.press('Con
    assert.equal(await cachePage.evaluate(()=>window.__sfCacheProbe),'ci-updated','Changed child module executes without clearing the browser cache');
    check('Real WP import map and child-module update in an existing browser cache');
   }finally{fs.writeFileSync(moduleFile,moduleSource);await cacheContext.close();}
+  // Seed through the API only after the previous product document is gone:
+  // its still-finishing Woo requests must not race the next test's session setup.
+  await page.goto('about:blank');await clear(context);
   const rejected=await post(context,'add-item',{id:seed.products.out.id,quantity:1},false);
   assert((await rejected.json()).code);
   await post(context,'add-item',{id:seed.products.simple.id,quantity:1});
@@ -161,6 +164,9 @@ async function typeValue(input,value){await input.click();await input.press('Con
    check('Actual core router slow skeleton, same shell, back/forward and refresh');
   }else check('Core router unsupported: native document fallback retained');
   // The real admin endpoint, including authorization and nonce failures.
+  assert.equal(errors.length,0,'Storefront JavaScript errors: '+errors.join('; '));
+  await page.close();page=await context.newPage();
+  page.on('pageerror',e=>{(report.adminPageErrors??=[]).push(e.message.replace(/\?[^ ]+/g,'?redacted'));});
   const denied=await context.request.post(origin+'/wp-admin/admin-ajax.php',{form:{action:'codela_sf_optimize_media',offset:0}});assert(denied.status()>=400);
   execFileSync('wp',['--path='+process.env.SF_WP_DIR,'eval-file','tools/storefront-integration/reset-batch.php'],{stdio:'pipe'});
   await page.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await typeValue(page.locator('#user_login'),'ci-admin');await typeValue(page.locator('#user_pass'),'ci-admin-local');
@@ -190,6 +196,6 @@ async function typeValue(input,value){await input.click();await input.press('Con
   check('Actual Codela signed-in account/dashboard/orders ownership');await customerContext.close();
   assert.equal(errors.length,0,'Real-page JavaScript errors: '+errors.join('; '));
   report.status='passed';await context.close();
- }catch(e){report.status='failed';report.error=e.stack;if(page&&!page.isClosed()){report.url=page.url();report.debug=await page.evaluate(()=>({title:document.title,main:document.querySelector('main')?.innerText?.slice(0,4000),scripts:[...document.scripts].filter(s=>s.src.includes('cart')).map(s=>s.src)})).catch(()=>null);await page.screenshot({path:dir+'/'+report.engine+'-failure.png',fullPage:true}).catch(()=>{});}throw e;}
+ }catch(e){report.status='failed';report.error=e.stack;if(page&&!page.isClosed()){report.url=page.url();report.debug=await page.evaluate(()=>({title:document.title,main:document.querySelector('main')?.innerText?.slice(0,4000),badges:[...document.querySelectorAll('.sf-badge')].map(e=>e.textContent),storeCount:window.wp?.data?.select('wc/store/cart')?.getCartData?.()?.items_count,scripts:[...document.scripts].filter(s=>s.src.includes('cart')).map(s=>s.src)})).catch(()=>null);await page.screenshot({path:dir+'/'+report.engine+'-failure.png',fullPage:true}).catch(()=>{});}throw e;}
  finally{fs.writeFileSync(dir+'/'+report.engine+'-acceptance.json',JSON.stringify(report,null,2));console.log('INTEGRATION_RESULT '+JSON.stringify(report));await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
