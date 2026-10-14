@@ -175,7 +175,7 @@ async function typeValue(input,value){await input.click();await input.press('Con
   page.on('pageerror',e=>{(report.adminPageErrors??=[]).push(e.message.replace(/\?[^ ]+/g,'?redacted'));});
   const denied=await context.request.post(origin+'/wp-admin/admin-ajax.php',{form:{action:'codela_sf_optimize_media',offset:0}});assert(denied.status()>=400);
   execFileSync('wp',['--path='+process.env.SF_WP_DIR,'eval-file','tools/storefront-integration/reset-batch.php'],{stdio:'pipe'});
-  await page.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await typeValue(page.locator('#user_login'),'ci-admin');await typeValue(page.locator('#user_pass'),'ci-admin-local');
+  await page.goto(origin+'/wp-login.php',{waitUntil:'networkidle'});await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');
   await Promise.all([page.waitForURL(/\/wp-admin\//,{waitUntil:'domcontentloaded'}),page.locator('#wp-submit').click()]);
   await page.goto(origin+'/wp-admin/upload.php?page=codela-sf-media',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!window.codelaSfMedia?.nonce);
