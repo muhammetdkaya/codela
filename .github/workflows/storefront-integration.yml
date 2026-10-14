@@ -31,9 +31,9 @@ jobs:
     env:
       SF_WP_DIR: /tmp/storefront-ci
       SF_REPORT_DIR: ${{ github.workspace }}/qa/storefront-integration
-      SF_THEME_VERSION: 0.1.82
-      SF_THEME_SHA256: d77b6c34fae4e56ff526f9f184419dbbaa45cb6caf8ce194eef46d37cacf7506
-      SF_THEME_SOURCE: f462532dd8d37086f887f6d0a4887dbbdf123b0d
+      SF_THEME_VERSION: 0.1.84
+      SF_THEME_SHA256: 034e0533ded81d72be9bce31879f2168d0f63d222531f703e8619a1f6933687a
+      SF_THEME_SOURCE: ae1f412794cb9c24be3dbd944d603e149e2e2344
       SF_WORDPRESS_VERSION: ${{ matrix.wordpress }}
       SF_WOOCOMMERCE_VERSION: ${{ matrix.woocommerce }}
     steps:
@@ -46,6 +46,12 @@ jobs:
           coverage: none
       - name: Install disposable WordPress and actual Codela source
         run: |
+          if ! command -v wp > /dev/null; then
+            curl --fail --location --retry 3 --retry-all-errors https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wp
+            chmod +x /tmp/wp
+            sudo mv /tmp/wp /usr/local/bin/wp
+          fi
+          wp --info
           mkdir -p "$SF_WP_DIR" "$SF_REPORT_DIR"
           wp core download --path="$SF_WP_DIR" --version="$SF_WORDPRESS_VERSION"
           wp config create --path="$SF_WP_DIR" --dbname=storefront_ci --dbuser=root --dbpass=ci-root-local --dbhost=127.0.0.1:3306

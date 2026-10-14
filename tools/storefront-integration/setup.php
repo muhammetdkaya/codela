@@ -3,6 +3,7 @@
 function sf_check($ok, $message) { if (!$ok) { throw new RuntimeException($message); } }
 sf_check(str_starts_with(home_url(), 'http://127.0.0.1:8888'), 'Refuse to seed a non-CI site');
 sf_check(codela_sf_ready(), 'Actual Codela theme bridge and Woo must be active');
+sf_check(wp_get_theme()->get('Version')===getenv('SF_THEME_VERSION'),'Active standalone package version must match the pinned release');
 require_once ABSPATH.'wp-admin/includes/image.php';
 update_option('woocommerce_currency','USD');
 update_option('woocommerce_default_country','US:CA');

@@ -19,7 +19,7 @@ async function post(context,path,data,ok=true){
 async function clear(context){for(const item of (await cart(context)).items)await post(context,'remove-item',{key:item.key});}
 async function openCart(page){await page.locator('[data-panel="cart"]:visible').first().click();await page.locator('#sf-panel[open]').waitFor();await page.locator('#sf-cart[hidden]').waitFor({state:'detached'});}
 async function badge(page,count){await page.waitForFunction(n=>[...document.querySelectorAll('.sf-badge')].every(e=>e.textContent===(n?String(n):'')),count);}
-async function quantity(page,n){await page.waitForFunction(n=>window.wp?.data?.select(window.wc?.wcBlocksData?.cartStore)?.getCartData()?.items?.[0]?.quantity===n,n);}
+async function quantity(page,n){await page.waitForFunction(n=>window.wp?.data?.select(window.wc?.wcBlocksData?.cartStore || 'wc/store/cart')?.getCartData()?.items?.[0]?.quantity===n,n);}
 async function close(page){await page.keyboard.press('Escape');await page.locator('#sf-panel').waitFor({state:'hidden'});}
 (async()=>{
  const browser=await (report.engine==='webkit'?webkit:chromium).launch();
@@ -86,8 +86,8 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   await quantity(page,3);await badge(page,3);await close(page);
   assert.equal(await page.locator('.wc-block-components-quantity-selector__input').inputValue(),'3');
   assert.equal(mutations.filter(p=>p.endsWith('/cart/update-item')).length-writesBeforeTheme,1,'One theme POST per quantity action');
-  await page.evaluate(()=>wp.data.dispatch(wc.wcBlocksData.cartStore).applyCoupon('ci-ten'));
-  await page.waitForFunction(()=>wp.data.select(wc.wcBlocksData.cartStore).getCartData().coupons.some(c=>c.code==='ci-ten'));
+  await page.evaluate(()=>wp.data.dispatch((window.wc?.wcBlocksData?.cartStore || 'wc/store/cart')).applyCoupon('ci-ten'));
+  await page.waitForFunction(()=>wp.data.select((window.wc?.wcBlocksData?.cartStore || 'wc/store/cart')).getCartData().coupons.some(c=>c.code==='ci-ten'));
   assert.equal((await cart(context)).coupons[0].code,'ci-ten');
   // Real server response held across a newer theme write; no fake cart payload.
   await openCart(page);
@@ -101,7 +101,7 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   };
   await page.route(cartUrl,oldRoute);
   try{
-   await page.evaluate(()=>{const s=wc.wcBlocksData.cartStore;return wp.data.dispatch(s).changeCartItemQuantity(wp.data.select(s).getCartData().items[0].key,2);});
+   await page.evaluate(()=>{const s=(window.wc?.wcBlocksData?.cartStore || 'wc/store/cart');return wp.data.dispatch(s).changeCartItemQuantity(wp.data.select(s).getCartData().items[0].key,2);});
    const snapshot=await Promise.race([captured,new Promise((_,reject)=>setTimeout(()=>reject(Error('Expected an actual theme refresh GET')),10000))]);
    assert.equal(snapshot.items[0].quantity,2);
    await page.locator('#sf-cart button[data-qty="4"]').click();await quantity(page,4);await badge(page,4);
@@ -110,7 +110,7 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   }finally{releaseOld();await page.unroute(cartUrl,oldRoute);}
   await close(page);
   await page.locator('.wc-block-cart-item__remove-link').click();
-  await page.waitForFunction(()=>wp.data.select(wc.wcBlocksData.cartStore).getCartData().items.length===0);await badge(page,0);
+  await page.waitForFunction(()=>wp.data.select((window.wc?.wcBlocksData?.cartStore || 'wc/store/cart')).getCartData().items.length===0);await badge(page,0);
   assert.equal((await cart(context)).items_count,0);
   check('Cart block ↔ theme quantity/remove, coupon and single theme POST',{mutations});
   mode('classic');await clear(context);await post(context,'add-item',{id:seed.products.simple.id,quantity:1});
@@ -139,7 +139,7 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   await page.goto(seed.pages['block-checkout'],{waitUntil:'networkidle'});
   await page.locator('[data-block-name="woocommerce/checkout"]').waitFor();await badge(page,1);
   await openCart(page);await page.locator('#sf-cart button[data-qty="2"]').click();await quantity(page,2);await close(page);
-  const state=await page.evaluate(()=>wp.data.select(wc.wcBlocksData.cartStore).getCartData());
+  const state=await page.evaluate(()=>wp.data.select((window.wc?.wcBlocksData?.cartStore || 'wc/store/cart')).getCartData());
   assert.equal(state.items[0].quantity,2);assert.equal((await cart(context)).items[0].quantity,2);
   check('Real Checkout block consumes theme cart updates');
   // WordPress core navigation: actual delayed response, history and reload.
