@@ -163,8 +163,10 @@ async function typeValue(input,value){await input.click();await input.press('Con
   // The real admin endpoint, including authorization and nonce failures.
   const denied=await context.request.post(origin+'/wp-admin/admin-ajax.php',{form:{action:'codela_sf_optimize_media',offset:0}});assert(denied.status()>=400);
   execFileSync('wp',['--path='+process.env.SF_WP_DIR,'eval-file','tools/storefront-integration/reset-batch.php'],{stdio:'pipe'});
-  await page.goto(origin+'/wp-login.php');await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');await page.locator('#wp-submit').click();
-  await page.goto(origin+'/wp-admin/upload.php?page=codela-sf-media',{waitUntil:'networkidle'});
+  await page.goto(origin+'/wp-login.php',{waitUntil:'domcontentloaded'});await typeValue(page.locator('#user_login'),'ci-admin');await typeValue(page.locator('#user_pass'),'ci-admin-local');
+  await Promise.all([page.waitForURL(/\/wp-admin\//,{waitUntil:'domcontentloaded'}),page.locator('#wp-submit').click()]);
+  await page.goto(origin+'/wp-admin/upload.php?page=codela-sf-media',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!!window.codelaSfMedia?.nonce);
   const admin=await page.evaluate(()=>window.codelaSfMedia);assert(admin?.nonce);
   const csrf=await context.request.post(admin.url,{form:{action:'codela_sf_optimize_media',offset:0,nonce:'invalid'}});assert.equal(csrf.status(),403);
   let optimized=0;
@@ -175,6 +177,7 @@ async function typeValue(input,value){await input.click();await input.press('Con
   assert(optimized>0,'Actual admin batch converts an old JPEG');check('Admin batch real WebP encode, anonymous denial and nonce enforcement',{optimized});
   const customerContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const customerPage=await customerContext.newPage();customerPage.on('pageerror',e=>errors.push(e.message));
+  page=customerPage; // Keep failure evidence on the actual account page.
   await customerPage.goto(seed.account,{waitUntil:'networkidle'});
   await typeValue(customerPage.locator('#username'),'ci-customer');await typeValue(customerPage.locator('#password'),'ci-customer-local');
   await customerPage.locator('button[name="login"]').click();
