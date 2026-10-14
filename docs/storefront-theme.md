@@ -1,3 +1,11 @@
+# Güncel bağımsız tema durumu —14 Ekim2026
+
+Tema **0.1.84 canlı**, Codela eklentisi **1.1.1**. İki WP/Woo ailesinde Chromium ve WebKit'in 11'er gerçek akışı başarılı (4/4 ortam). [Güncel tema kaydı](https://github.com/muhammetdkaya/codela-storefront/blob/main/docs/storefront-theme.md), [gerçek entegrasyon sonucu](storefront-integration-2026-10-14.md). Eklenti runtime ve WordPress.org yayını değişmedi; dondurulmuş0.1.1 paketini değiştirme.
+
+## Tarihli kayıtlar
+
+Aşağıdaki bekliyor/henüz ifadeleri yazıldıkları aşamayı gösterir; üstteki güncel kaynak esas alınır.
+
 # Bağımsız tema deposuna geçiş — 10 Ekim 2026
 
 Güncel tema kaynağı artık [muhammetdkaya/codela-storefront](https://github.com/muhammetdkaya/codela-storefront), `theme/codela-storefront/`. Tema kaynakları 0.1.1 olarak değişmeden taşındı. Eklenti 1.1.1; tema ayarları ve köprü bu depoda kalır. Header/Footer ayrı alt menü gerekliliği korunur; henüz uygulanmadı.

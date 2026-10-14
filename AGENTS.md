@@ -2,6 +2,14 @@
 
 Bu dosya depo genelinde çalışan asistanlar içindir. Kullanıcının güncel talimatları önceliklidir.
 
+## Güncel doğrulama — 14 Ekim2026 / Storefront0.1.84
+
+Bağımsız tema0.1.84 canlı, Codela eklentisi1.1.1. Eklenti runtime/WordPress.org yayını değiştirilmedi. Yalnız gerçek entegrasyon workflow/test/docs eklendi. İki WP/Woo ailesinde Chromium ve WebKit'in 11'er gerçek akışı başarılı (4/4 ortam). [Kabul kaydı](docs/storefront-integration-2026-10-14.md) ve [güncel tema devam noktası](https://github.com/muhammetdkaya/codela-storefront/blob/main/AGENTS.md) esas alınır.
+
+Canlı eski JPEG backfill **yapılmadı**. WordPress yönetici giriş ekranı görüldü; güvenli giriş isteği kullanıcı tarafından iptal edildi, yönetici oturumu doğrulanmadı. Tekrar giriş isteme; kullanıcı devam etmek isterse metadata/dosya yedeği ve küçük örnekten sonra native Medya → Image Optimization batch'ini doğrula. İzole CI encoder başarısı canlı host desteğini kanıtlamaz. Fiziksel iPhone Safari GPU/toolbar/safe-area kabulü ayrıca açık; CI WebKit fiziksel cihaz değildir.
+
+Aşağıdaki sürüm/deploy notları tarihli kayıtlardır, güncel bağımsız tema işleri diye yeniden uygulanmaz. Dondurulmuş0.1.1 tema paketi değiştirilmez.
+
 ## Her yeni tema çalışmasına başlarken
 
 1. Bu dosyayı ve `docs/storefront-theme.md` dosyasını oku.
