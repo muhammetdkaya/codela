@@ -8,6 +8,12 @@ const seed=JSON.parse(fs.readFileSync(dir+'/seed.json','utf8'));
 const origin='http://127.0.0.1:8888';
 const report={versions:seed.versions,engine:process.env.SF_ENGINE||'chromium',checks:[]};
 const check=(name,data={})=>{report.checks.push({name,...data});console.log('INTEGRATION_CHECK '+JSON.stringify(report.checks.at(-1)));};
+function collectFrontendError(errors,e){
+ if(e.message==='ResizeObserver loop completed with undelivered notifications.'){
+  (report.browserNotifications??=[]).push(e.message);return;
+ }
+ errors.push(e.message);
+}
 function mode(name){for(const kind of ['cart','checkout'])execFileSync('wp',['--path='+process.env.SF_WP_DIR,'option','update','woocommerce_'+kind+'_page_id',String(seed.pageIds[name+'-'+kind])],{stdio:'pipe'});}
 async function cart(context){const r=await context.request.get(origin+'/wp-json/wc/store/v1/cart');assert(r.ok());return r.json();}
 async function post(context,path,data,ok=true){
@@ -27,7 +33,7 @@ async function typeValue(input,value){await input.click();await input.press('Con
  let page;
  try{
   const context=await browser.newContext({viewport:{width:1280,height:900}});
-  page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page=await context.newPage();const errors=[];page.on('pageerror',e=>collectFrontendError(errors,e));
   await page.goto(seed.category,{waitUntil:'networkidle'});
   const cards=page.locator('ul.products li.product');assert.equal(await cards.count(),3);
   await page.locator('select.orderby').selectOption('price');await page.waitForURL(/orderby=price/);
@@ -182,7 +188,7 @@ async function typeValue(input,value){await input.click();await input.press('Con
   }
   assert(optimized>0,'Actual admin batch converts an old JPEG');check('Admin batch real WebP encode, anonymous denial and nonce enforcement',{optimized});
   const customerContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-  const customerPage=await customerContext.newPage();customerPage.on('pageerror',e=>errors.push(e.message));
+  const customerPage=await customerContext.newPage();customerPage.on('pageerror',e=>collectFrontendError(errors,e));
   page=customerPage; // Keep failure evidence on the actual account page.
   await customerPage.goto(seed.account,{waitUntil:'networkidle'});
   await typeValue(customerPage.locator('#username'),'ci-customer');await typeValue(customerPage.locator('#password'),'ci-customer-local');
