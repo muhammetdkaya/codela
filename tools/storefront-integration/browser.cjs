@@ -34,6 +34,48 @@ async function typeValue(input,value){await input.click();await input.press('Con
  try{
   const context=await browser.newContext({viewport:{width:1280,height:900}});
   page=await context.newPage();const errors=[];page.on('pageerror',e=>collectFrontendError(errors,e));
+  await page.setViewportSize({width:390,height:844});let cardPaint,menuX;
+  for(const [name,url,selector] of [
+   ['home',origin+'/','.sf-selection ul.products'],['shop',seed.shop,'.sf-content ul.products'],
+   ['category',seed.category,'.sf-content ul.products'],
+   ['search',origin+'/?s=CI&post_type=product','.sf-content ul.products'],
+   ['related',seed.products.simple.url,'.related ul.products'],
+  ]){
+   await page.goto(url,{waitUntil:'networkidle'});
+   const grid=page.locator(selector).first();assert(await grid.locator('li.product').count()>0,name+' native cards');
+   const paint=await grid.locator('li.product').first().evaluate(el=>{
+    const img=getComputedStyle(el.querySelector('img')),title=getComputedStyle(el.querySelector('.woocommerce-loop-product__title')),button=getComputedStyle(el.querySelector('.button'));
+    return{ratio:img.aspectRatio,fit:img.objectFit,bg:img.backgroundColor,radius:img.borderRadius,title:title.fontSize,lines:title.webkitLineClamp,button:button.backgroundColor};
+   });
+   assert.equal(paint.ratio,'4 / 5');assert.equal(paint.fit,'contain');assert.equal(paint.lines,'2');
+   if(cardPaint)assert.deepEqual(paint,cardPaint,name+' shares card paint');else cardPaint=paint;
+   assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
+   const pos=await page.locator('.sf-header').evaluate(el=>({logo:el.querySelector('.sf-brand').getBoundingClientRect().x,menu:el.querySelector('.sf-header-menu').getBoundingClientRect().x}));
+   assert(pos.logo<pos.menu);if(menuX!==undefined)assert(Math.abs(menuX-pos.menu)<1);else menuX=pos.menu;
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No mobile overflow: '+name);
+   if(name==='home'){
+    assert(await grid.locator('img').evaluateAll(es=>es.every(e=>e.loading==='lazy')),'Deferred home collection');
+    assert.equal(await page.locator('.sf-hero-art img').getAttribute('fetchpriority'),'high');
+   }
+   if(name==='related')assert.equal(await page.locator('.sf-header .sf-actions a:visible').count(),1,'Product exposes Cart only');
+   await page.screenshot({path:dir+'/'+report.engine+'-shared-'+name+'.png',fullPage:true});
+  }
+  check('Shared native cards across home/shop/category/product search/related; stable mobile Header and lazy home thumbnails');
+  await page.goto(origin+'/',{waitUntil:'networkidle'});
+  const homeAdd=page.waitForResponse(r=>r.url().includes('wc-ajax=add_to_cart')&&r.request().method()==='POST');
+  await page.locator('.sf-selection a.ajax_add_to_cart[data-product_id="'+seed.products.simple.id+'"]').click();assert((await homeAdd).ok());await badge(page,1);
+  await page.goto(seed.pages['block-checkout'],{waitUntil:'networkidle'});
+  assert.equal(await page.locator('.sf-mobile-dock').count(),0);
+  assert(Math.abs((await page.locator('.sf-header-menu').boundingBox()).x-menuX)<1,'Checkout Menu slot');
+  await page.goto(seed.products.out.url,{waitUntil:'networkidle'});
+  assert.equal(await page.locator('.sf-product-purchase').count(),0);
+  assert.equal(await page.locator('.sf-header .sf-actions a:visible').count(),0,'Out-of-stock retains dock without duplicate Cart');
+  await page.goto(seed.products.simple.url,{waitUntil:'networkidle'});
+  await page.locator('.sf-menu-trigger').click();await page.locator('#sf-panel[open]').waitFor();
+  await page.locator('.sf-menu-secondary [data-panel="search"]').click();await page.locator('#sf-panel.is-search-panel').waitFor();
+  await page.locator('.sf-search-cancel').click();await page.locator('#sf-panel').waitFor({state:'hidden'});
+  check('Native home AJAX add, Menu to Search and checkout/out-of-stock Header continuity');
+  await page.goto('about:blank');await clear(context);await page.setViewportSize({width:1280,height:900});
   await page.goto(seed.category,{waitUntil:'networkidle'});
   const cards=page.locator('ul.products li.product');assert.equal(await cards.count(),3);
   await page.locator('select.orderby').selectOption('price');await page.waitForURL(/orderby=price/);

@@ -83,7 +83,7 @@ $customer=wp_create_user('ci-customer','ci-customer-local','customer@example.tes
 update_option('codela_theme_settings',['brand'=>'CI Codela','hero_product_id'=>$simple->get_id(),'mobile_dock'=>true]);
 flush_rewrite_rules();
 global $wp_version;
-$data=['versions'=>['wordpress'=>$wp_version,'woocommerce'=>WC_VERSION,'codela'=>CODELA_VERSION,'theme'=>wp_get_theme()->get('Version')], 'products'=>[], 'variants'=>$variants,'category'=>get_term_link($cat,'product_cat'),'pages'=>array_map('get_permalink',$pages),'pageIds'=>$pages,'account'=>wc_get_page_permalink('myaccount'),'media'=>['legacy'=>$old,'fresh'=>$fresh,'batch'=>$batch,'batch_before_meta'=>wp_get_attachment_metadata($batch),'converted'=>$converted]];
+$data=['versions'=>['wordpress'=>$wp_version,'woocommerce'=>WC_VERSION,'codela'=>CODELA_VERSION,'theme'=>wp_get_theme()->get('Version')], 'products'=>[], 'variants'=>$variants,'category'=>get_term_link($cat,'product_cat'),'pages'=>array_map('get_permalink',$pages),'pageIds'=>$pages,'shop'=>wc_get_page_permalink('shop'),'account'=>wc_get_page_permalink('myaccount'),'media'=>['legacy'=>$old,'fresh'=>$fresh,'batch'=>$batch,'batch_before_meta'=>wp_get_attachment_metadata($batch),'converted'=>$converted]];
 foreach(['simple'=>$simple,'cheap'=>$cheap,'expensive'=>$expensive,'out'=>$out,'external'=>$external,'group'=>$group,'variable'=>$variable] as $key=>$p) { $data['products'][$key]=['id'=>$p->get_id(),'url'=>$p->get_permalink()]; }
 file_put_contents(getenv('SF_REPORT_DIR').'/seed.json',wp_json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));
 echo 'Real WordPress media conversion and Woo seed passed: '.wp_json_encode($data['versions'])."\n";
