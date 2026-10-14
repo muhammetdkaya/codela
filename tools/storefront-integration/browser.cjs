@@ -98,7 +98,8 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   if(await page.locator('#payment_method_cod').count())await page.locator('#payment_method_cod').check();
   if(await page.locator('#terms').count())await page.locator('#terms').check();
   await page.locator('#place_order').click();await page.waitForURL(/order-received/,{timeout:30000});
-  assert(await page.locator('.woocommerce-order').count());
+  const orderId=Number(new URL(page.url()).pathname.match(/order-received\/(\d+)/)?.[1]);assert(orderId>0);
+  execFileSync('wp',['--path='+process.env.SF_WP_DIR,'eval-file','tools/storefront-integration/verify-order.php'],{stdio:'pipe',env:{...process.env,SF_ORDER_ID:String(orderId),SF_ENGINE:report.engine}});
   check('Classic checkout recalculation preserves fields; real local COD order succeeds');
   mode('block');await post(context,'add-item',{id:seed.products.cheap.id,quantity:1});
   await page.goto(seed.pages['block-checkout'],{waitUntil:'networkidle'});
