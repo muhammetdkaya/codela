@@ -114,9 +114,11 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   check('Cart block ↔ theme quantity/remove, coupon and single theme POST',{mutations});
   mode('classic');await clear(context);await post(context,'add-item',{id:seed.products.simple.id,quantity:1});
   await page.goto(seed.pages['classic-cart'],{waitUntil:'networkidle'});
-  await page.locator('.woocommerce-cart-form input.qty').focus();
-  await page.locator('.woocommerce-cart-form input.qty').press('ArrowUp');
+  await page.locator('.woocommerce-cart-form input.qty').click();
+  await page.locator('.woocommerce-cart-form input.qty').press('ControlOrMeta+A');
+  await page.locator('.woocommerce-cart-form input.qty').press('2');
   await page.locator('.woocommerce-cart-form input.qty').press('Tab');
+  assert.equal(await page.locator('.woocommerce-cart-form input.qty').inputValue(),'2','Native keyboard edit changes quantity');
   await page.locator('button[name="update_cart"]').click();await page.waitForTimeout(600);await badge(page,2);
   await openCart(page);await page.locator('#sf-cart button[data-qty="3"]').click();await close(page);
   await page.waitForFunction(()=>document.querySelector('.woocommerce-cart-form input.qty')?.value==='3');
