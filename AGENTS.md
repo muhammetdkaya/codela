@@ -2,6 +2,14 @@
 
 Bu dosya depo genelinde çalışan asistanlar içindir. Kullanıcının güncel talimatları önceliklidir.
 
+
+## Son devam noktası —15 Ekim2026 /Storefront0.1.86
+
+Bağımsız tema0.1.86 canlı; Codela1.1.1 runtime/WordPress.org yayını değişmedi. Ortak mobil Header ve native Woo kartı; Woo11 Product Search Results template farkı86'da düzeltildi. İki WP/Woo ailesinde Chromium ve WebKit'in13'er gerçek akışı başarılı (4/4 ortam,52 kontrol). [Sonuç](docs/storefront-integration-2026-10-15.md) ve [tema devam noktası](https://github.com/muhammetdkaya/codela-storefront/blob/main/AGENTS.md) günceldir.
+
+Eski JPEG canlı admin dönüşümü ve fiziksel iPhone kontrolü açık. Kullanıcı istemeden yeni admin giriş isteği açma; önceki giriş tamamlanmadı. Dondurulmuş0.1.1 bootstrap temasını güncelleme. Yeni sürümde gerçek matris workflow paket/hash/source pin'ini güncelle.
+
+
 ## Güncel doğrulama — 14 Ekim2026 / Storefront0.1.84
 
 Bağımsız tema0.1.84 canlı, Codela eklentisi1.1.1. Eklenti runtime/WordPress.org yayını değiştirilmedi. Yalnız gerçek entegrasyon workflow/test/docs eklendi. İki WP/Woo ailesinde Chromium ve WebKit'in 11'er gerçek akışı başarılı (4/4 ortam). [Kabul kaydı](docs/storefront-integration-2026-10-14.md) ve [güncel tema devam noktası](https://github.com/muhammetdkaya/codela-storefront/blob/main/AGENTS.md) esas alınır.
