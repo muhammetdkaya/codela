@@ -67,10 +67,11 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   await page.locator('.wc-block-components-quantity-selector__input').fill('2');
   await page.locator('.wc-block-components-quantity-selector__input').press('Tab');
   await quantity(page,2);await badge(page,2);
+  const writesBeforeTheme=mutations.filter(p=>p.endsWith('/cart/update-item')).length;
   await openCart(page);await page.locator('#sf-cart button[data-qty="3"]').click();
   await quantity(page,3);await badge(page,3);await close(page);
   assert.equal(await page.locator('.wc-block-components-quantity-selector__input').inputValue(),'3');
-  assert.equal(mutations.filter(p=>p.endsWith('/cart/update-item')).length,1,'One theme POST per quantity action');
+  assert.equal(mutations.filter(p=>p.endsWith('/cart/update-item')).length-writesBeforeTheme,1,'One theme POST per quantity action');
   await page.evaluate(()=>wp.data.dispatch(wc.wcBlocksData.cartStore).applyCoupon('ci-ten'));
   await page.waitForFunction(()=>wp.data.select(wc.wcBlocksData.cartStore).getCartData().coupons.some(c=>c.code==='ci-ten'));
   assert.equal((await cart(context)).coupons[0].code,'ci-ten');
