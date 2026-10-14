@@ -1,0 +1,78 @@
+name: Real Storefront WordPress Woo acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/storefront-integration/**', '.github/workflows/storefront-integration.yml']
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-local
+          MARIADB_DATABASE: storefront_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      SF_WP_DIR: /tmp/storefront-ci
+      SF_REPORT_DIR: ${{ github.workspace }}/qa/storefront-integration
+      SF_THEME_VERSION: 0.1.81
+      SF_THEME_SHA256: 0b5203a5a3f71fe485a51072a2b1f7344785b0ba7588481b41aa3dc23bb39c6e
+      SF_THEME_SOURCE: ecc2f936504385a4ef0b13822155249261309fbe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, imagick, mbstring, zip
+          tools: wp-cli
+          coverage: none
+      - name: Install disposable WordPress and actual Codela source
+        run: |
+          mkdir -p "$SF_WP_DIR" "$SF_REPORT_DIR"
+          wp core download --path="$SF_WP_DIR" --version=latest
+          wp config create --path="$SF_WP_DIR" --dbname=storefront_ci --dbuser=root --dbpass=ci-root-local --dbhost=127.0.0.1:3306
+          wp config set WP_HOME http://127.0.0.1:8888 --path="$SF_WP_DIR"
+          wp config set WP_SITEURL http://127.0.0.1:8888 --path="$SF_WP_DIR"
+          wp config set DISABLE_WP_CRON true --raw --path="$SF_WP_DIR"
+          wp core install --path="$SF_WP_DIR" --url=http://127.0.0.1:8888 --title='Disposable Storefront CI' --admin_user=ci-admin --admin_password=ci-admin-local --admin_email=admin@example.test --skip-email
+          wp plugin install woocommerce --version=11.2.1 --activate --path="$SF_WP_DIR"
+          cp -R codela-commerce-toolkit "$SF_WP_DIR/wp-content/plugins/"
+          wp plugin activate codela-commerce-toolkit --path="$SF_WP_DIR"
+          curl --fail --location --retry 2 "https://codela.dev/wp-content/themes/codela-storefront/support/packages/codela-storefront-${SF_THEME_VERSION}.zip" -o /tmp/storefront-tested.zip
+          echo "$SF_THEME_SHA256  /tmp/storefront-tested.zip" | sha256sum --check
+          wp theme install /tmp/storefront-tested.zip --activate --path="$SF_WP_DIR"
+          wp rewrite structure '/%postname%/' --path="$SF_WP_DIR"
+          mkdir -p "$SF_WP_DIR/wp-content/mu-plugins"
+          cp tools/storefront-integration/isolated-only.php "$SF_WP_DIR/wp-content/mu-plugins/storefront-ci.php"
+          wp eval-file tools/storefront-integration/setup.php --path="$SF_WP_DIR"
+          printf '{"theme_source":"%s","theme_package_sha256":"%s","plugin_source":"%s"}\n' "$SF_THEME_SOURCE" "$SF_THEME_SHA256" "$GITHUB_SHA" > "$SF_REPORT_DIR/sources.json"
+      - name: Start local server
+        env:
+          PHP_CLI_SERVER_WORKERS: 4
+        run: |
+          php -S 127.0.0.1:8888 -t "$SF_WP_DIR" tools/storefront-integration/router.php > "$SF_REPORT_DIR/server.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8888/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Real Chromium and WebKit acceptance
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium webkit
+          node tools/storefront-integration/browser.cjs
+          SF_ENGINE=webkit node tools/storefront-integration/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-storefront-acceptance
+          path: qa/storefront-integration/
+          retention-days: 30

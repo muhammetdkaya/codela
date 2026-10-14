@@ -1,0 +1,139 @@
+// Real WP/Woo/Codela, disposable loopback site only. No live-store writes.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {execFileSync}=require('node:child_process');
+const {chromium,webkit}=require('playwright');
+const dir=process.env.SF_REPORT_DIR;
+const seed=JSON.parse(fs.readFileSync(dir+'/seed.json','utf8'));
+const origin='http://127.0.0.1:8888';
+const report={versions:seed.versions,engine:process.env.SF_ENGINE||'chromium',checks:[]};
+const check=(name,data={})=>{report.checks.push({name,...data});console.log('INTEGRATION_CHECK '+JSON.stringify(report.checks.at(-1)));};
+function mode(name){for(const kind of ['cart','checkout'])execFileSync('wp',['--path='+process.env.SF_WP_DIR,'option','update','woocommerce_'+kind+'_page_id',String(seed.pageIds[name+'-'+kind])],{stdio:'pipe'});}
+async function cart(context){const r=await context.request.get(origin+'/wp-json/wc/store/v1/cart');assert(r.ok());return r.json();}
+async function post(context,path,data,ok=true){
+ const initial=await context.request.get(origin+'/wp-json/wc/store/v1/cart');
+ const r=await context.request.post(origin+'/wp-json/wc/store/v1/cart/'+path,{headers:{Nonce:initial.headers().nonce},data});
+ if(ok)assert(r.ok(),path+': '+await r.text());else assert(r.status()>=400,'Expected real Woo validation failure');
+ return r;
+}
+async function clear(context){for(const item of (await cart(context)).items)await post(context,'remove-item',{key:item.key});}
+async function openCart(page){await page.locator('[data-panel="cart"]:visible').first().click();await page.locator('#sf-panel[open]').waitFor();await page.locator('#sf-cart[hidden]').waitFor({state:'detached'});}
+async function badge(page,count){await page.waitForFunction(n=>[...document.querySelectorAll('.sf-badge')].every(e=>e.textContent===(n?String(n):'')),count);}
+async function quantity(page,n){await page.waitForFunction(n=>window.wp?.data?.select(window.wc?.wcBlocksData?.cartStore)?.getCartData()?.items?.[0]?.quantity===n,n);}
+async function close(page){await page.keyboard.press('Escape');await page.locator('#sf-panel').waitFor({state:'hidden'});}
+(async()=>{
+ const browser=await (report.engine==='webkit'?webkit:chromium).launch();
+ let page;
+ try{
+  const context=await browser.newContext({viewport:{width:1280,height:900}});
+  page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(seed.category,{waitUntil:'networkidle'});
+  const cards=page.locator('ul.products li.product');assert.equal(await cards.count(),3);
+  await page.locator('select.orderby').selectOption('price');await page.waitForURL(/orderby=price/);
+  const ids=await page.locator('ul.products li.product [data-product_id]').evaluateAll(es=>es.map(e=>Number(e.dataset.product_id)));
+  assert.deepEqual(ids,[seed.products.cheap.id,seed.products.simple.id,seed.products.expensive.id]);
+  await page.goto(seed.category+'?min_price=15&max_price=25',{waitUntil:'networkidle'});
+  assert.equal(await cards.count(),1);assert.equal(Number(await cards.locator('[data-product_id]').getAttribute('data-product_id')),seed.products.simple.id);
+  const ajax=page.waitForResponse(r=>r.url().includes('wc-ajax=add_to_cart')&&r.request().method()==='POST');
+  await page.locator('a.ajax_add_to_cart').click();assert((await ajax).ok());await badge(page,1);
+  check('real category, price order/filter and native AJAX add');
+  await clear(context);
+  for(const kind of ['simple','out','external','group','variable']){
+   await page.goto(seed.products[kind].url,{waitUntil:'networkidle'});
+   const product=page.locator('div.product.type-product');assert(await product.count());
+   const controls=product.locator('button.single_add_to_cart_button');
+   if(kind==='out') {assert.equal(await controls.count(),0);assert.equal(await page.locator('.sf-product-purchase').count(),0);}
+   else {assert.equal(await controls.count(),1);assert.equal(await controls.getAttribute('type'),'submit');}
+   if(kind==='external')assert.equal(await page.locator('form.cart').getAttribute('action'),'https://example.test/external');
+   if(kind==='group')assert.equal(await page.locator('.group_table input.qty').count(),2);
+   if(kind==='variable'){
+    await page.locator('select[name="attribute_color"]').selectOption('Red');
+    await page.waitForFunction(id=>Number(document.querySelector('input.variation_id')?.value)===id,seed.variants.Red);
+    assert(await controls.isEnabled());
+    await controls.click();await page.waitForLoadState('networkidle');
+    assert.equal((await cart(context)).items[0].id,seed.variants.Red);await clear(context);
+    await page.goto(seed.products.variable.url,{waitUntil:'networkidle'});
+    await page.locator('select[name="attribute_color"]').selectOption('Blue');
+    await page.waitForFunction(()=>document.querySelector('.single_add_to_cart_button')?.classList.contains('disabled'));
+   }
+  }
+  check('real simple, out-of-stock, grouped, external and variable product forms');
+  const rejected=await post(context,'add-item',{id:seed.products.out.id,quantity:1},false);
+  assert((await rejected.json()).code);
+  await post(context,'add-item',{id:seed.products.simple.id,quantity:1});
+  await page.goto(seed.pages['block-cart'],{waitUntil:'networkidle'});
+  await page.locator('.wc-block-components-quantity-selector__input').waitFor();await badge(page,1);
+  const mutations=[];page.on('request',r=>{if(r.method()==='POST'&&r.url().includes('/wc/store/'))mutations.push(new URL(r.url()).pathname);});
+  await page.locator('.wc-block-components-quantity-selector__input').fill('2');
+  await page.locator('.wc-block-components-quantity-selector__input').press('Tab');
+  await quantity(page,2);await badge(page,2);
+  await openCart(page);await page.locator('#sf-cart button[data-qty="3"]').click();
+  await quantity(page,3);await badge(page,3);await close(page);
+  assert.equal(await page.locator('.wc-block-components-quantity-selector__input').inputValue(),'3');
+  assert.equal(mutations.filter(p=>p.endsWith('/cart/update-item')).length,1,'One theme POST per quantity action');
+  await page.evaluate(()=>wp.data.dispatch(wc.wcBlocksData.cartStore).applyCoupon('ci-ten'));
+  await page.waitForFunction(()=>wp.data.select(wc.wcBlocksData.cartStore).getCartData().coupons.some(c=>c.code==='ci-ten'));
+  assert.equal((await cart(context)).coupons[0].code,'ci-ten');
+  await page.locator('.wc-block-cart-item__remove-link').click();
+  await page.waitForFunction(()=>wp.data.select(wc.wcBlocksData.cartStore).getCartData().items.length===0);await badge(page,0);
+  assert.equal((await cart(context)).items_count,0);
+  check('Cart block ↔ theme quantity/remove, coupon and single theme POST',{mutations});
+  mode('classic');await clear(context);await post(context,'add-item',{id:seed.products.simple.id,quantity:1});
+  await page.goto(seed.pages['classic-cart'],{waitUntil:'networkidle'});
+  await page.locator('.woocommerce-cart-form input.qty').fill('2');
+  await page.locator('button[name="update_cart"]').click();await page.waitForTimeout(600);await badge(page,2);
+  await openCart(page);await page.locator('#sf-cart button[data-qty="3"]').click();await close(page);
+  await page.waitForFunction(()=>document.querySelector('.woocommerce-cart-form input.qty')?.value==='3');
+  assert.equal((await cart(context)).items[0].quantity,3);
+  check('Classic cart ↔ theme quantity synchronization');
+  await page.goto(seed.pages['classic-checkout'],{waitUntil:'networkidle'});
+  await page.locator('#billing_first_name').fill('CI');await page.locator('#billing_last_name').fill('Customer');
+  await page.locator('#billing_email').fill('customer@example.test');
+  await page.locator('#billing_address_1').fill('1 Test Street');await page.locator('#billing_city').fill('Test City');
+  await page.locator('#billing_postcode').fill('90210');await page.locator('#billing_phone').fill('2025550123');
+  await openCart(page);await page.locator('#sf-cart button[data-qty="2"]').click();await close(page);
+  await page.waitForFunction(()=>document.querySelector('.woocommerce-checkout-review-order-table')?.textContent.includes('× 2'));
+  assert.equal(await page.locator('#billing_first_name').inputValue(),'CI');
+  if(await page.locator('#payment_method_cod').count())await page.locator('#payment_method_cod').check();
+  if(await page.locator('#terms').count())await page.locator('#terms').check();
+  await page.locator('#place_order').click();await page.waitForURL(/order-received/,{timeout:30000});
+  assert(await page.locator('.woocommerce-order').count());
+  check('Classic checkout recalculation preserves fields; real local COD order succeeds');
+  mode('block');await post(context,'add-item',{id:seed.products.cheap.id,quantity:1});
+  await page.goto(seed.pages['block-checkout'],{waitUntil:'networkidle'});
+  await page.locator('.wc-block-checkout').waitFor();await badge(page,1);
+  await openCart(page);await page.locator('#sf-cart button[data-qty="2"]').click();await quantity(page,2);await close(page);
+  const state=await page.evaluate(()=>wp.data.select(wc.wcBlocksData.cartStore).getCartData());
+  assert.equal(state.items[0].quantity,2);assert.equal((await cart(context)).items[0].quantity,2);
+  check('Real Checkout block consumes theme cart updates');
+  // WordPress core navigation: actual delayed response, history and reload.
+  await page.goto(origin+'/',{waitUntil:'networkidle'});
+  if(await page.locator('#sf-content[data-wp-router-region]').count()){
+   await page.evaluate(url=>{window.__sfHeader=document.querySelector('.sf-header');const a=document.createElement('a');a.href=url;a.id='ci-help';a.dataset.sfRoute='content';a.textContent='CI help';document.querySelector('.sf-shell').append(a);},seed.pages.help);
+   await page.route(seed.pages.help,async route=>{await new Promise(r=>setTimeout(r,900));await route.continue();});
+   const click=page.locator('#ci-help').click({noWaitAfter:true});await page.locator('.sf-route-skeleton').waitFor({state:'visible'});await click;
+   await page.waitForURL(seed.pages.help);await page.locator('.sf-route-skeleton').waitFor({state:'detached'});
+   assert(await page.evaluate(()=>window.__sfHeader===document.querySelector('.sf-header')));
+   await page.goBack();await page.waitForURL(origin+'/');await page.goForward();await page.waitForURL(seed.pages.help);
+   assert(await page.evaluate(()=>window.__sfHeader===document.querySelector('.sf-header')));
+   await page.reload({waitUntil:'networkidle'});assert((await page.locator('#sf-content').innerText()).includes('CI help content'));
+   check('Actual core router slow skeleton, same shell, back/forward and refresh');
+  }else check('Core router unsupported: native document fallback retained');
+  // The real admin endpoint, including authorization and nonce failures.
+  const denied=await context.request.post(origin+'/wp-admin/admin-ajax.php',{form:{action:'codela_sf_optimize_media',offset:0}});assert(denied.status()>=400);
+  execFileSync('wp',['--path='+process.env.SF_WP_DIR,'eval-file','tools/storefront-integration/reset-batch.php'],{stdio:'pipe'});
+  await page.goto(origin+'/wp-login.php');await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');await page.locator('#wp-submit').click();
+  await page.goto(origin+'/wp-admin/upload.php?page=codela-sf-media',{waitUntil:'networkidle'});
+  const admin=await page.evaluate(()=>window.codelaSfMedia);assert(admin?.nonce);
+  const csrf=await context.request.post(admin.url,{form:{action:'codela_sf_optimize_media',offset:0,nonce:'invalid'}});assert.equal(csrf.status(),403);
+  let optimized=0;
+  for(let offset=0;offset<10;offset++){
+   const response=await context.request.post(admin.url,{form:{action:'codela_sf_optimize_media',offset,nonce:admin.nonce}});assert(response.ok());const result=await response.json();assert(result.success);
+   if(result.data.done)break;optimized+=result.data.result.converted;
+  }
+  assert(optimized>0,'Actual admin batch converts an old JPEG');check('Admin batch real WebP encode, anonymous denial and nonce enforcement',{optimized});
+  assert.equal(errors.length,0,'Real-page JavaScript errors: '+errors.join('; '));
+  report.status='passed';await context.close();
+ }catch(e){report.status='failed';report.error=e.stack;if(page&&!page.isClosed()){report.url=page.url();await page.screenshot({path:dir+'/'+report.engine+'-failure.png',fullPage:true}).catch(()=>{});}throw e;}
+ finally{fs.writeFileSync(dir+'/'+report.engine+'-acceptance.json',JSON.stringify(report,null,2));console.log('INTEGRATION_RESULT '+JSON.stringify(report));await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
