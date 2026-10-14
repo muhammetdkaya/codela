@@ -21,6 +21,7 @@ async function openCart(page){await page.locator('[data-panel="cart"]:visible').
 async function badge(page,count){await page.waitForFunction(n=>[...document.querySelectorAll('.sf-badge')].every(e=>e.textContent===(n?String(n):'')),count);}
 async function quantity(page,n){await page.waitForFunction(n=>window.wp?.data?.select(window.wc?.wcBlocksData?.cartStore || 'wc/store/cart')?.getCartData()?.items?.[0]?.quantity===n,n);}
 async function close(page){await page.keyboard.press('Escape');await page.locator('#sf-panel').waitFor({state:'hidden'});}
+async function typeValue(input,value){await input.click();await input.press('ControlOrMeta+A');await input.pressSequentially(value);await input.press('Tab');assert.equal(await input.inputValue(),value);}
 (async()=>{
  const browser=await (report.engine==='webkit'?webkit:chromium).launch();
  let page;
@@ -125,13 +126,14 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   assert.equal((await cart(context)).items[0].quantity,3);
   check('Classic cart ↔ theme quantity synchronization');
   await page.goto(seed.pages['classic-checkout'],{waitUntil:'networkidle'});
-  await page.locator('#billing_first_name').fill('CI');await page.locator('#billing_last_name').fill('Customer');
-  await page.locator('#billing_email').fill('customer@example.test');
-  await page.locator('#billing_address_1').fill('1 Test Street');await page.locator('#billing_city').fill('Test City');
-  await page.locator('#billing_postcode').fill('90210');await page.locator('#billing_phone').fill('2025550123');
+  for(const [field,value] of Object.entries({billing_first_name:'CI',billing_last_name:'Customer',billing_email:'customer@example.test',billing_address_1:'1 Test Street',billing_city:'Test City',billing_postcode:'90210',billing_phone:'2025550123'}))await typeValue(page.locator('#'+field),value);
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.locator('#billing_first_name').inputValue(),'CI','Billing fields are settled before the cart action');
+  await page.locator('form.checkout').evaluate(el=>{window.__checkoutForm=el;window.__checkoutOrigin=performance.timeOrigin;});
   await openCart(page);await page.locator('#sf-cart button[data-qty="2"]').click();await close(page);
   await page.waitForFunction(()=>/×\s*2/.test(document.querySelector('.woocommerce-checkout-review-order-table')?.textContent||''));
-  assert.equal(await page.locator('#billing_first_name').inputValue(),'CI');
+  const checkoutEvidence=await page.evaluate(()=>({sameForm:window.__checkoutForm===document.querySelector('form.checkout'),sameDocument:window.__checkoutOrigin===performance.timeOrigin,firstName:document.querySelector('#billing_first_name')?.value}));
+  assert.equal(checkoutEvidence.firstName,'CI',JSON.stringify(checkoutEvidence));
   if(await page.locator('#payment_method_cod').count())await page.locator('#payment_method_cod').check();
   if(await page.locator('#terms').count())await page.locator('#terms').check();
   await page.locator('#place_order').click();await page.waitForURL(/order-received/,{timeout:30000});
