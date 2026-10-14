@@ -57,7 +57,7 @@ async function typeValue(input,value){await input.click();await input.press('Con
     await page.locator('select[name="attribute_color"]').selectOption('Red');
     await page.waitForFunction(id=>Number(document.querySelector('input.variation_id')?.value)===id,seed.variants.Red);
     assert(await controls.isEnabled());
-    await controls.click();await page.waitForLoadState('networkidle');
+    await Promise.all([page.waitForNavigation({waitUntil:'networkidle'}),controls.click()]);
     assert.equal((await cart(context)).items[0].id,seed.variants.Red);await clear(context);
     await page.goto(seed.products.variable.url,{waitUntil:'networkidle'});
     await page.locator('select[name="attribute_color"]').selectOption('Blue');
