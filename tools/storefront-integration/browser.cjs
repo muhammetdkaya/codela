@@ -134,6 +134,6 @@ async function close(page){await page.keyboard.press('Escape');await page.locato
   assert(optimized>0,'Actual admin batch converts an old JPEG');check('Admin batch real WebP encode, anonymous denial and nonce enforcement',{optimized});
   assert.equal(errors.length,0,'Real-page JavaScript errors: '+errors.join('; '));
   report.status='passed';await context.close();
- }catch(e){report.status='failed';report.error=e.stack;if(page&&!page.isClosed()){report.url=page.url();await page.screenshot({path:dir+'/'+report.engine+'-failure.png',fullPage:true}).catch(()=>{});}throw e;}
+ }catch(e){report.status='failed';report.error=e.stack;if(page&&!page.isClosed()){report.url=page.url();report.debug=await page.evaluate(()=>({title:document.title,main:document.querySelector('main')?.innerText?.slice(0,4000),scripts:[...document.scripts].filter(s=>s.src.includes('cart')).map(s=>s.src)})).catch(()=>null);await page.screenshot({path:dir+'/'+report.engine+'-failure.png',fullPage:true}).catch(()=>{});}throw e;}
  finally{fs.writeFileSync(dir+'/'+report.engine+'-acceptance.json',JSON.stringify(report,null,2));console.log('INTEGRATION_RESULT '+JSON.stringify(report));await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

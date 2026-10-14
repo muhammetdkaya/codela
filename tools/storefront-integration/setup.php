@@ -67,7 +67,11 @@ foreach(['Red'=>25,'Blue'=>28] as $color=>$price) {
 }
 WC_Product_Variable::sync($variable->get_id());
 $pages=[];
-foreach(['classic-cart'=>'[woocommerce_cart]','classic-checkout'=>'[woocommerce_checkout]','block-cart'=>'<!-- wp:woocommerce/cart /-->','block-checkout'=>'<!-- wp:woocommerce/checkout /-->','help'=>'<!-- wp:paragraph --><p>CI help content</p><!-- /wp:paragraph -->'] as $slug=>$content) {
+// Preserve Woo's complete saved inner-block tree, not an empty parent block.
+$cart_content=get_post_field('post_content',wc_get_page_id('cart'));
+$checkout_content=get_post_field('post_content',wc_get_page_id('checkout'));
+sf_check(str_contains($cart_content,'woocommerce/cart'),'Woo installation must create its real Cart block');
+foreach(['classic-cart'=>'[woocommerce_cart]','classic-checkout'=>'[woocommerce_checkout]','block-cart'=>$cart_content,'block-checkout'=>$checkout_content,'help'=>'<!-- wp:paragraph --><p>CI help content</p><!-- /wp:paragraph -->'] as $slug=>$content) {
     $pages[$slug]=wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>ucwords(str_replace('-',' ',$slug)),'post_name'=>$slug,'post_content'=>$content]);
 }
 update_option('woocommerce_cart_page_id',$pages['block-cart']);update_option('woocommerce_checkout_page_id',$pages['block-checkout']);
