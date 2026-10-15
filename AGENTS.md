@@ -1,3 +1,9 @@
+## Son kabul — Storefront 0.1.96 mağaza/kategori filtreleri
+
+15 Ekim 2026: Tema0.1.96 [kaynak5ba4c0cd](https://github.com/muhammetdkaya/codela-storefront/commit/5ba4c0cd6394ffd6e407f74dcd2db8ffbc574dca), [CI+gerçek FTP38775799204](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38775799204) ve beş canlı gate başarılı. Codela1.1.1 runtime/WordPress.org yayını/dondurulmuş0.1.1 tema değişmedi. Tek mevcut dialog/Header IconButton içinde Filters, native GET fiyat/sıralama, kategori scope/reset; gerçek Türkçe canlı tarayıcıda doğrulandı.
+
+Bu depoda yalnız test/workflow güncellendi. [Gerçek kabul38776765741](https://github.com/muhammetdkaya/codela/actions/runs/38776765741): iki WP/Woo nesli × Chromium/WebKit16'şar, toplam64 başarılı. Test kaynağı4874d0e43724466d511cde641955b11b0048813f. Gerçek CI ZIP hash17999f0f5c366303d4131ba15355c1348a7b787f64ac81ea1de92ed15d2b5405. Önceki hash-pin ve kaldırılmış select.orderby fixture hataları düzeltildi; yeni runtime yayını değil. [Güncel tema kabulü](https://github.com/muhammetdkaya/codela-storefront/blob/main/docs/acceptance/2026-10-15-catalog-filters.md) esas alınır. Fiziksel Safari/kullanıcı görsel kabulü, gerçek gateway/üçüncü taraf medya ve yetkili eski JPEG backfill ayrı kalır.
+
 ## Son kabul —Storefront0.1.91
 
 15 Ekim2026: **tema0.1.90→0.1.91 canlı**, Codela1.1.1 değişmedi. [Kaynak eadd2c55](https://github.com/muhammetdkaya/codela-storefront/commit/eadd2c55043b31083a7c209271946db5b32daee7), [CI+gerçek FTP38712509087](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38712509087) başarılı; gerçek deploy09:26:31Z.
