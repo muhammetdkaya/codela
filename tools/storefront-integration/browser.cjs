@@ -192,7 +192,10 @@ async function typeValue(input,value){await input.click();await input.press('Con
   await page.goto('about:blank');await clear(context);await page.setViewportSize({width:1280,height:900});
   await page.goto(seed.category,{waitUntil:'networkidle'});
   const cards=page.locator('ul.products li.product');assert.equal(await cards.count(),3);
-  await page.locator('select.orderby').selectOption('price');await page.waitForURL(/orderby=price/);
+  await page.locator('.sf-filter-trigger').click();
+  await page.locator('#sf-catalog-order').selectOption('price');
+  await Promise.all([page.waitForURL(/orderby=price/),page.locator('#sf-filters button[type=submit]').click()]);
+  await page.waitForLoadState('networkidle');
   const ids=await page.locator('ul.products li.product [data-product_id]').evaluateAll(es=>es.map(e=>Number(e.dataset.product_id)));
   assert.deepEqual(ids,[seed.products.cheap.id,seed.products.simple.id,seed.products.expensive.id]);
   await page.goto(seed.category+'?min_price=15&max_price=25',{waitUntil:'networkidle'});
