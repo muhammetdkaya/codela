@@ -104,7 +104,12 @@ async function typeValue(input,value){await input.click();await input.press('Con
    // Native Woo image/title anchor now exposes a transparent full-card click
    // target. Verify price and white space point to details, Woo buttons don't.
    const firstCard=grid.locator('li.product').first();
-   await firstCard.scrollIntoViewIfNeeded();
+   // Fixed mobile dock legitimately occupies the bottom ~60px of the screen;
+   // scrollIntoViewIfNeeded() regards that occluded area as visible.
+   // Center the card before hit testing so clicks measure card/link stacking,
+   // not the persistent navigation overlay.
+   await firstCard.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'}));
+   await page.waitForTimeout(130);
    const hits=await firstCard.evaluate(el=>{
     const native=el.querySelector(':scope > a.woocommerce-loop-product__link');
     const footer=el.querySelector('.sf-product-card-footer');
