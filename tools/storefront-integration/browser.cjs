@@ -55,9 +55,9 @@ async function typeValue(input,value){await input.click();await input.press('Con
    const detail=await grid.locator('li.product:has(a.button)').first().evaluate(el=>{
     const footer=el.querySelector('.sf-product-card-footer'),price=footer.querySelector('.price'),button=footer.querySelector('.button');
     const p=price.getBoundingClientRect(),b=button.getBoundingClientRect();
-    return{width:el.getBoundingClientRect().width,actionWidth:b.width,actionHeight:b.height,priceX:p.x,actionX:b.x,secondary:button.classList.contains('sf-ui-button--secondary'),titleWeight:getComputedStyle(el.querySelector('h2')).fontWeight};
+    return{width:el.getBoundingClientRect().width,actionWidth:b.width,actionHeight:b.height,priceX:p.x,actionX:b.x,secondary:button.classList.contains('sf-ui-button--secondary'),titleFont:getComputedStyle(el.querySelector('h2')).fontFamily,surface:button.classList.contains('sf-ui-surface'),titleWeight:getComputedStyle(el.querySelector('h2')).fontWeight};
    });
-   assert(detail.secondary);assert(detail.actionHeight>=44);assert(detail.priceX<detail.actionX,'Native price/action share the footer');assert.equal(detail.titleWeight,'400');
+   assert(detail.surface);assert(!/Georgia|Times/.test(detail.titleFont));assert(detail.secondary);assert(detail.actionHeight>=44);assert(detail.priceX<detail.actionX,'Native price/action share the footer');assert.equal(detail.titleWeight,'500');
    (report.catalogCards??=[]).push({context:name,paint,detail});
    if(cardPaint)assert.deepEqual(paint,cardPaint,name+' shares card paint');else cardPaint=paint;
    assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);

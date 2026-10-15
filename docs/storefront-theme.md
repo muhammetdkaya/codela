@@ -1,3 +1,7 @@
+## Storefront0.1.91 —15 Ekim2026
+
+Tema91 CI ve gerçek FTP38712509087 başarılı; kaynakeadd2c55043b31083a7c209271946db5b32daee7. Sans-serif ürün başlığı, hafif fiyat/ayırıcı, tek ortak açık Button yüzeyi. Yeni JS yok. Bu commit yalnız test/workflow/docs:91 paket/hash/source pin'i güncel; native matris sonucu bekliyor. Codela1.1.1 runtime ve dondurulmuş0.1.1 tema değişmedi.
+
 # Bağımsız Storefront0.1.88 —15 Ekim2026
 
 Tema88 [CI+gerçek FTP38678440344](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38678440344) başarılı; kaynakd64106c4d12e58e57d459eb802d5238c7a5a568b. Native kart tüm liste bağlamlarında1:1 contain/tek görsel, iki satır küçük başlık, aynı footer'da native fiyat+ortak secondary Button. Simple Add, variable Options; stok yoksa badge/aksiyonsuz. Woo native URL/AJAX/data/ARIA korunur; yeni JS veya kopya paint yok. Signed-in Codela hesap değişmedi.

@@ -1,3 +1,7 @@
+## Storefront0.1.91 —15 Ekim2026
+
+Tema91 CI ve gerçek FTP38712509087 başarılı; kaynakeadd2c55043b31083a7c209271946db5b32daee7. Sans-serif ürün başlığı, hafif fiyat/ayırıcı, tek ortak açık Button yüzeyi. Yeni JS yok. Bu commit yalnız test/workflow/docs:91 paket/hash/source pin'i güncel; native matris sonucu bekliyor. Codela1.1.1 runtime ve dondurulmuş0.1.1 tema değişmedi.
+
 # Codela — çalışma ve devamlılık kuralları
 
 Bu dosya depo genelinde çalışan asistanlar içindir. Kullanıcının güncel talimatları önceliklidir.
