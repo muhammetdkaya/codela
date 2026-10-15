@@ -2,7 +2,7 @@
 
 Tema0.1.87 CI+gerçek FTP [38676747269](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38676747269) başarılı; kaynak 252b51d5a9574e8ac3073ce9227b5d348dd8107b. Mobil tek Cart mevcut soft IconButton'ı Menu ile aynı44×44 dış ölçü/materyal/etkileşimde kullanır. Desktop ortak grup korunur; yeni paint/JS/controller yok.
 
-Bu commit yalnız test/workflow/docs:87 ZIP SHA-256 74acd93066dd2cbc428b2a5280a296fdb58f9f65aed19be97d338152399b8f6d; gerçek matris henüz bekliyor. Native Woo Header kontrolüne dış ölçü/materyal eşitliği eklendi.86'nın52 kontrolü yeni87 sonucu sayılmaz. Sıradaki iş87 matris ve canlı WebKit sonucunu kaydetmek. Codela1.1.1 runtime/WordPress.org ve dondurulmuş0.1.1 tema değişmedi.
+Bu commit yalnız test/workflow/docs:87 ZIP SHA-256 74acd93066dd2cbc428b2a5280a296fdb58f9f65aed19be97d338152399b8f6d; [Gerçek matris38677123189](https://github.com/muhammetdkaya/codela/actions/runs/38677123189) başarılı: iki WP/Woo ailesi, Chromium/WebKit13'er check;4/4 ortam52 kayıt. Native Woo Header kontrolüne dış ölçü/materyal eşitliği eklendi.87'nin kendi52 kaydı ve genişletilmiş Cart/Menu eşitliği geçti. Canlı WebKit38677093388 ve diğer dört canlı gate başarılı; [87 kabul](storefront-integration-2026-10-15-icon-buttons.md). Sıradaki iş fiziksel iPhone kabulü; aynı düzeltmeyi/testi/yayını yeniden başlatma. Codela1.1.1 runtime/WordPress.org ve dondurulmuş0.1.1 tema değişmedi.
 
 ## Önceki kayıtlar
 
