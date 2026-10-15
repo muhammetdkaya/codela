@@ -7,7 +7,7 @@ Bu dosya depo genelinde çalışan asistanlar içindir. Kullanıcının güncel 
 
 Tema0.1.88 canlı: [kaynakd64106c4](https://github.com/muhammetdkaya/codela-storefront/commit/d64106c4d12e58e57d459eb802d5238c7a5a568b), [CI+gerçek FTP38678440344](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38678440344) başarılı; deploy03:54:21.1422094Z. Ortak native kart1:1 tek görsel, küçük başlık, native fiyat+mevcut secondary Button; stoksuzda badge ve aksiyon yok. Header87 eşitliği korunur; yeni kart JS/paint/controller yok.
 
-88 workflow paket/hash/source pin'i ve native 5 bağlam kart kontrolü güncellendi; matris/canlı kabul henüz bekliyor.87'nin52 sonucu88 için kullanılmaz. Sıradaki iş88 sonuç ve görsel kanıtını kaydetmek. Codela1.1.1 runtime/WordPress.org/dondurulmuş0.1.1 tema değişmedi. Fiziksel iPhone ve eski JPEG canlı backfill açık; kullanıcı istemeden admin girişi isteme.
+88 workflow paket/hash/source pin'i ve native 5 bağlam kart kontrolü güncellendi; [88 matrisi38678750705](https://github.com/muhammetdkaya/codela/actions/runs/38678750705) başarılı: iki WP/Woo ailesinde Chromium/WebKit13'er check (4/4 ortam,52 kayıt).5 bağlamda native footer/secondary44px/stockless/1:1 ortak kart doğrulandı. Beş canlı gate başarılı, gerçek Türkçe screenshot incelendi. [Kabul](docs/storefront-integration-2026-10-15-catalog.md). Sıradaki iş kullanıcının görsel onayı ve fiziksel cihaz kabulü; yeniden yayın/test başlatma. Codela1.1.1 runtime/WordPress.org/dondurulmuş0.1.1 tema değişmedi. Fiziksel iPhone ve eski JPEG canlı backfill açık; kullanıcı istemeden admin girişi isteme.
 
 ## Güncel doğrulama — 14 Ekim2026 / Storefront0.1.84
 

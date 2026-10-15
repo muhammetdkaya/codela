@@ -2,7 +2,7 @@
 
 Tema88 [CI+gerçek FTP38678440344](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38678440344) başarılı; kaynakd64106c4d12e58e57d459eb802d5238c7a5a568b. Native kart tüm liste bağlamlarında1:1 contain/tek görsel, iki satır küçük başlık, aynı footer'da native fiyat+ortak secondary Button. Simple Add, variable Options; stok yoksa badge/aksiyonsuz. Woo native URL/AJAX/data/ARIA korunur; yeni JS veya kopya paint yok. Signed-in Codela hesap değişmedi.
 
-Bu commit test/workflow/docs: ZIP SHA-256 f7787712741facc62317f0af678f746b9a4d41b57a1e99e0899b0f3aa4e1962f.5 native kart bağlamında footer/stockless/secondary/44px/typography kontrolü genişletildi. Matris ve canlı WebKit kabul henüz bekliyor;87'nin sonuçları88 sayılmaz. Sıradaki iş88 koşumunu kapatmak. Eklenti1.1.1 runtime/WordPress.org ve dondurulmuş0.1.1 tema değişmez.
+Bu commit test/workflow/docs: ZIP SHA-256 f7787712741facc62317f0af678f746b9a4d41b57a1e99e0899b0f3aa4e1962f.5 native kart bağlamında footer/stockless/secondary/44px/typography kontrolü genişletildi. [88 gerçek matrisi38678750705](https://github.com/muhammetdkaya/codela/actions/runs/38678750705) başarılı: iki WP/Woo ailesi, Chromium/WebKit13'er check;4/4 ortam52 kayıt. Her native kart bağlamında1:1/footer/secondary44px/stockless doğrulandı. Beş canlı gate ve gerçek Türkçe screenshot incelemesi başarılı. [Kabul](storefront-integration-2026-10-15-catalog.md). Sıradaki iş görsel kullanıcı onayı/fiziksel cihaz; aynı yayını/testleri tekrarlama. Eklenti1.1.1 runtime/WordPress.org ve dondurulmuş0.1.1 tema değişmez.
 
 ## Önceki tarihli kayıtlar
 
