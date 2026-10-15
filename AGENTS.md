@@ -3,11 +3,11 @@
 Bu dosya depo genelinde çalışan asistanlar içindir. Kullanıcının güncel talimatları önceliklidir.
 
 
-## Son devam noktası —15 Ekim2026 /Storefront0.1.87
+## Son devam noktası —15 Ekim2026 /Storefront0.1.88
 
-Bağımsız tema0.1.87 yayımlandı: [kaynak](https://github.com/muhammetdkaya/codela-storefront/commit/252b51d5a9574e8ac3073ce9227b5d348dd8107b), [CI+gerçek FTP38676747269](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38676747269) başarılı. Mobil Cart ve Menu aynı soft IconButton44×44; fazladan group padding/yüzeyi kaldırıldı, desktop grup korundu. Eklenti1.1.1 runtime/WordPress.org yayını değişmedi.
+Tema0.1.88 canlı: [kaynakd64106c4](https://github.com/muhammetdkaya/codela-storefront/commit/d64106c4d12e58e57d459eb802d5238c7a5a568b), [CI+gerçek FTP38678440344](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38678440344) başarılı; deploy03:54:21.1422094Z. Ortak native kart1:1 tek görsel, küçük başlık, native fiyat+mevcut secondary Button; stoksuzda badge ve aksiyon yok. Header87 eşitliği korunur; yeni kart JS/paint/controller yok.
 
-Gerçek entegrasyon workflow87 paket/hash/source pin'i güncellendi; mevcut native Header kontrolüne Cart/Menu dış ölçü+materyal eşitliği eklendi.[87 matrisi38677123189](https://github.com/muhammetdkaya/codela/actions/runs/38677123189) başarılı: WP6.5.5/Woo9.0.2 ve WP7.1.3/Woo11.2.1, Chromium/WebKit13'er check (4/4 ortam,52 kayıt). Dört raporda Menu/Cart44×44 ve materyal eşit; dış grup şeffaf44×44. [Kabul](docs/storefront-integration-2026-10-15-icon-buttons.md). Sıradaki iş fiziksel cihaz kabulü; aynı yayını tekrarlama. Dondurulmuş0.1.1 bootstrap temasını değiştirme. Fiziksel iPhone ve eski JPEG canlı backfill açık; kullanıcı istemeden admin girişi isteme.
+88 workflow paket/hash/source pin'i ve native 5 bağlam kart kontrolü güncellendi; matris/canlı kabul henüz bekliyor.87'nin52 sonucu88 için kullanılmaz. Sıradaki iş88 sonuç ve görsel kanıtını kaydetmek. Codela1.1.1 runtime/WordPress.org/dondurulmuş0.1.1 tema değişmedi. Fiziksel iPhone ve eski JPEG canlı backfill açık; kullanıcı istemeden admin girişi isteme.
 
 ## Güncel doğrulama — 14 Ekim2026 / Storefront0.1.84
 

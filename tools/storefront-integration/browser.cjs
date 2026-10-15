@@ -43,11 +43,22 @@ async function typeValue(input,value){await input.click();await input.press('Con
   ]){
    await page.goto(url,{waitUntil:'networkidle'});
    const grid=page.locator(selector).first();assert(await grid.locator('li.product').count()>0,name+' native cards');
-   const paint=await grid.locator('li.product').first().evaluate(el=>{
+   const paint=await grid.locator('li.product:has(a.button)').first().evaluate(el=>{
     const img=getComputedStyle(el.querySelector('img')),title=getComputedStyle(el.querySelector('.woocommerce-loop-product__title')),button=getComputedStyle(el.querySelector('.button'));
     return{ratio:img.aspectRatio,fit:img.objectFit,bg:img.backgroundColor,radius:img.borderRadius,title:title.fontSize,lines:title.webkitLineClamp,button:button.backgroundColor};
    });
-   assert.equal(paint.ratio,'4 / 5');assert.equal(paint.fit,'contain');assert.equal(paint.lines,'2');
+   assert.equal(paint.ratio,'1 / 1');assert.equal(paint.fit,'contain');assert.equal(paint.lines,'2');
+   assert.equal(paint.bg,'rgba(0, 0, 0, 0)','No second card image fill');
+   assert.equal(await grid.locator('.sf-product-card-footer').count(),await grid.locator('li.product').count(),'Every native card has one shared footer');
+   assert.equal(await grid.locator('li.outofstock .button').count(),0,'Stockless cards have no action');
+   assert.equal(await grid.locator('li.outofstock .sf-product-stock').count(),await grid.locator('li.outofstock').count(),'Stockless badge retained');
+   const detail=await grid.locator('li.product:has(a.button)').first().evaluate(el=>{
+    const footer=el.querySelector('.sf-product-card-footer'),price=footer.querySelector('.price'),button=footer.querySelector('.button');
+    const p=price.getBoundingClientRect(),b=button.getBoundingClientRect();
+    return{width:el.getBoundingClientRect().width,actionWidth:b.width,actionHeight:b.height,priceX:p.x,actionX:b.x,secondary:button.classList.contains('sf-ui-button--secondary'),titleWeight:getComputedStyle(el.querySelector('h2')).fontWeight};
+   });
+   assert(detail.secondary);assert(detail.actionHeight>=44);assert(detail.priceX<detail.actionX,'Native price/action share the footer');assert.equal(detail.titleWeight,'400');
+   (report.catalogCards??=[]).push({context:name,paint,detail});
    if(cardPaint)assert.deepEqual(paint,cardPaint,name+' shares card paint');else cardPaint=paint;
    assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
    const pos=await page.locator('.sf-header').evaluate(el=>({logo:el.querySelector('.sf-brand').getBoundingClientRect().x,menu:el.querySelector('.sf-header-menu').getBoundingClientRect().x}));

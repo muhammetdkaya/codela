@@ -1,3 +1,11 @@
+# Bağımsız Storefront0.1.88 —15 Ekim2026
+
+Tema88 [CI+gerçek FTP38678440344](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38678440344) başarılı; kaynakd64106c4d12e58e57d459eb802d5238c7a5a568b. Native kart tüm liste bağlamlarında1:1 contain/tek görsel, iki satır küçük başlık, aynı footer'da native fiyat+ortak secondary Button. Simple Add, variable Options; stok yoksa badge/aksiyonsuz. Woo native URL/AJAX/data/ARIA korunur; yeni JS veya kopya paint yok. Signed-in Codela hesap değişmedi.
+
+Bu commit test/workflow/docs: ZIP SHA-256 f7787712741facc62317f0af678f746b9a4d41b57a1e99e0899b0f3aa4e1962f.5 native kart bağlamında footer/stockless/secondary/44px/typography kontrolü genişletildi. Matris ve canlı WebKit kabul henüz bekliyor;87'nin sonuçları88 sayılmaz. Sıradaki iş88 koşumunu kapatmak. Eklenti1.1.1 runtime/WordPress.org ve dondurulmuş0.1.1 tema değişmez.
+
+## Önceki tarihli kayıtlar
+
 # Bağımsız tema —15 Ekim2026 /0.1.87
 
 Tema0.1.87 CI+gerçek FTP [38676747269](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38676747269) başarılı; kaynak 252b51d5a9574e8ac3073ce9227b5d348dd8107b. Mobil tek Cart mevcut soft IconButton'ı Menu ile aynı44×44 dış ölçü/materyal/etkileşimde kullanır. Desktop ortak grup korunur; yeni paint/JS/controller yok.
