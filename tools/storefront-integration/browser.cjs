@@ -117,9 +117,14 @@ async function typeValue(input,value){await input.click();await input.press('Con
     const fr=footer.getBoundingClientRect();
     const bottom=hit(fr.x+3,fr.bottom-3);
     const actionHit=action?hit(...center(action))===action:true;
+    const describe=(x,y)=>{const e=document.elementFromPoint(x,y);return e?{tag:e.tagName,classes:String(e.className||'').slice(0,160),href:e.closest('a')?.href||null,rect:e.getBoundingClientRect().toJSON()}:null;};
+    const aRect=action?.getBoundingClientRect(),nRect=native.getBoundingClientRect(),cRect=el.getBoundingClientRect();
     return {price:hit(px,py)===native,footer:hit(fx,fy)===native || (action && hit(fx,fy)===action),
       bottom:bottom===native,action:actionHit,oneDetailAnchor:el.querySelectorAll(':scope > a.woocommerce-loop-product__link').length===1,
-      href:native.href};
+      href:native.href,diagnostics:{price:describe(px,py),footer:describe(fx,fy),button:aRect?describe(aRect.x+aRect.width/2,aRect.y+aRect.height/2):null,
+       native:{rect:nRect.toJSON(),position:getComputedStyle(native).position,zIndex:getComputedStyle(native).zIndex,afterZ:getComputedStyle(native,'::after').zIndex,afterPosition:getComputedStyle(native,'::after').position},
+       footerStyle:{position:getComputedStyle(footer).position,zIndex:getComputedStyle(footer).zIndex,pointerEvents:getComputedStyle(footer).pointerEvents},
+       card:cRect.toJSON(),viewport:{width:innerWidth,height:innerHeight}}};
    });
    assert(!hits.missing&&hits.price&&hits.footer&&hits.bottom&&hits.action&&hits.oneDetailAnchor,name+' native Woo card hit-area: '+JSON.stringify(hits));
    (report.catalogHitAreas??=[]).push({context:name,...hits});
