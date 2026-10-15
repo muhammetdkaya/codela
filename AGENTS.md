@@ -1,3 +1,9 @@
+## Güncel — Storefront 0.1.97 ortak zemin canlı
+
+15 Ekim2026: Tema0.1.96→0.1.97 CSS-only ortak sayfa canvas düzeltmesi [CI+gerçek FTP38779434836](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38779434836) başarılı. Body/ürün/footer ve page/panel zeminleri canlı tarayıcıda #f8f7f4; beyaz kart/input ve Header/dock materyali ayrı kalır. Codela1.1.1 runtime/WordPress.org/dondurulmuş0.1.1 tema değişmedi. Workflow gerçek97 kaynak327f090dac39b9078731cbf6372e7d734b647919 ve ZIP SHA256b895ba0a4a4a192f082c5e1f58776b1fc29479f3804f9a5a899247bb19bf9f67'a pin'li.
+
+[Matris38779779538](https://github.com/muhammetdkaya/codela/actions/runs/38779779538) ilk denemede FTP bitmediği için paket404'te kurulumda durdu; tema testleri çalışmadı. Canlı dağıtımdan sonra aynı paketle failed job'lar yeniden başlatıldı (attempt2); sonucu ayrıca doğrulanacak. Önceki0.1.96 64 kontrol97'ye mal edilmez. [Güncel tema kabulü](https://github.com/muhammetdkaya/codela-storefront/blob/main/docs/acceptance/2026-10-15-page-canvas.md).
+
 ## Son kabul — Storefront 0.1.96 mağaza/kategori filtreleri
 
 15 Ekim 2026: Tema0.1.96 [kaynak5ba4c0cd](https://github.com/muhammetdkaya/codela-storefront/commit/5ba4c0cd6394ffd6e407f74dcd2db8ffbc574dca), [CI+gerçek FTP38775799204](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38775799204) ve beş canlı gate başarılı. Codela1.1.1 runtime/WordPress.org yayını/dondurulmuş0.1.1 tema değişmedi. Tek mevcut dialog/Header IconButton içinde Filters, native GET fiyat/sıralama, kategori scope/reset; gerçek Türkçe canlı tarayıcıda doğrulandı.
