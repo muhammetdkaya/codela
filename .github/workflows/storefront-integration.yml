@@ -31,9 +31,9 @@ jobs:
     env:
       SF_WP_DIR: /tmp/storefront-ci
       SF_REPORT_DIR: ${{ github.workspace }}/qa/storefront-integration
-      SF_THEME_VERSION: 0.1.95
-      SF_THEME_SHA256: 4b0c754887f031f861298b7d48a79381eb86c6891e69a3d858d35b74a8083c3b
-      SF_THEME_SOURCE: 2adf5c16d91f47fe8fa2ac3953437cde33f24b83
+      SF_THEME_VERSION: 0.1.96
+      SF_THEME_SHA256: ee8c7e61e24e2dc7740fadfa3e0ddadbe804fd232e72adbc0e8c3c24849804d5
+      SF_THEME_SOURCE: 5ba4c0cd6394ffd6e407f74dcd2db8ffbc574dca
       SF_WORDPRESS_VERSION: ${{ matrix.wordpress }}
       SF_WOOCOMMERCE_VERSION: ${{ matrix.woocommerce }}
     steps:
@@ -62,7 +62,7 @@ jobs:
           wp plugin install woocommerce --version="$SF_WOOCOMMERCE_VERSION" --activate --path="$SF_WP_DIR"
           cp -R codela-commerce-toolkit "$SF_WP_DIR/wp-content/plugins/"
           wp plugin activate codela-commerce-toolkit --path="$SF_WP_DIR"
-          curl --fail --location --retry 2 "https://codela.dev/wp-content/themes/codela-storefront/support/packages/codela-storefront-${SF_THEME_VERSION}.zip" -o /tmp/storefront-tested.zip
+          curl --fail --location --retry 12 --retry-all-errors --retry-delay 10 "https://codela.dev/wp-content/themes/codela-storefront/support/packages/codela-storefront-${SF_THEME_VERSION}.zip" -o /tmp/storefront-tested.zip
           echo "$SF_THEME_SHA256  /tmp/storefront-tested.zip" | sha256sum --check
           wp theme install /tmp/storefront-tested.zip --activate --path="$SF_WP_DIR"
           wp rewrite structure '/%postname%/' --path="$SF_WP_DIR"

@@ -34,7 +34,37 @@ async function typeValue(input,value){await input.click();await input.press('Con
  try{
   const context=await browser.newContext({viewport:{width:1280,height:900}});
   page=await context.newPage();const errors=[];page.on('pageerror',e=>collectFrontendError(errors,e));
-  await page.setViewportSize({width:390,height:844});let cardPaint,menuX;
+  // Native archive form: existing dialog, category scope, server prices and ordering.
+  await page.setViewportSize({width:390,height:844});
+  for (const url of [seed.shop,seed.category]) {
+   await page.goto(url,{waitUntil:'networkidle'});
+   assert.equal(await page.locator('.sf-filter-trigger:visible').count(),1);
+   assert.equal(await page.locator('.sf-content .woocommerce-ordering').count(),0,'Sort moved into the one filter panel');
+   assert.equal(await page.locator('.sf-content .woocommerce-breadcrumb').count(),0,'Compact archive heading');
+   await page.locator('.sf-filter-trigger').click();
+   await page.locator('#sf-filters:not([hidden])').waitFor();
+   assert.equal(await page.locator('dialog').count(),1);
+   await page.locator('#sf-catalog-order').selectOption('price-desc');
+   await page.locator('#sf-filters [name=min_price]').fill('15');
+   await page.locator('#sf-filters [name=max_price]').fill('25');
+   await Promise.all([page.waitForURL(/min_price=15/),page.locator('#sf-filters button[type=submit]').click()]);
+   await page.waitForLoadState('networkidle');
+   const titles=await page.locator('.sf-content .woocommerce-loop-product__title').allTextContents();
+   assert(titles.some(t=>t.includes('CI Simple')),'Actual Woo includes price 20');
+   assert(!titles.some(t=>t.includes('CI Cheap')||t.includes('CI Expensive')),'Actual Woo excludes prices 10 and 30');
+   assert.equal(new URL(page.url()).pathname,new URL(url).pathname,'Category scope retained on submit');
+   await page.locator('.sf-filter-trigger').click();
+   assert.equal(await page.locator('#sf-catalog-order').inputValue(),'price-desc');
+   assert.equal(await page.locator('#sf-filters [name=min_price]').inputValue(),'15');
+   if(url===seed.category)await page.screenshot({path:dir+'/'+report.engine+'-catalog-filters.png'});
+   await Promise.all([page.waitForURL(url),page.locator('#sf-filters .sf-filter-actions a').click()]);
+   await page.waitForLoadState('networkidle');
+  }
+  await page.goto(seed.category+'?orderby=price-desc&min_price=&max_price=',{waitUntil:'networkidle'});
+  const archiveNames=await page.locator('.sf-content .woocommerce-loop-product__title').allTextContents();
+  assert(archiveNames[0].includes('CI Expensive')&&archiveNames[1].includes('CI Simple')&&archiveNames[2].includes('CI Cheap'),'Real descending order and empty/unbounded GET prices');
+  check('Native shop/category header Filters, scoped price GET, persisted controls, reset and empty bounds');
+  let cardPaint,menuX;
   for(const [name,url,selector] of [
    ['home',origin+'/','.sf-selection ul.products'],['shop',seed.shop,'.sf-content ul.products'],
    ['category',seed.category,'.sf-content ul.products'],
