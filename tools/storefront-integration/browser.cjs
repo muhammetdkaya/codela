@@ -55,9 +55,28 @@ async function typeValue(input,value){await input.click();await input.press('Con
    const detail=await grid.locator('li.product:has(a.button)').first().evaluate(el=>{
     const footer=el.querySelector('.sf-product-card-footer'),price=footer.querySelector('.price'),button=footer.querySelector('.button');
     const p=price.getBoundingClientRect(),b=button.getBoundingClientRect();
-    return{compact:button.matches('.product_type_simple.add_to_cart_button,.product_type_variable'),priceBottom:p.bottom,actionTop:b.top,width:el.getBoundingClientRect().width,actionWidth:b.width,actionHeight:b.height,priceX:p.x,actionX:b.x,secondary:button.classList.contains('sf-ui-button--secondary'),titleFont:getComputedStyle(el.querySelector('h2')).fontFamily,surface:button.classList.contains('sf-ui-surface'),titleWeight:getComputedStyle(el.querySelector('h2')).fontWeight};
+    const glyph=button.querySelector('.sf-icon'),g=glyph?.getBoundingClientRect();
+    const paint=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return{width:r.width,height:r.height,background:s.backgroundColor,border:s.borderTopWidth,borderColor:s.borderTopColor,radius:s.borderRadius,shadow:s.boxShadow};};
+    return{compact:button.matches('.product_type_simple.add_to_cart_button,.product_type_variable'),priceBottom:p.bottom,actionTop:b.top,width:el.getBoundingClientRect().width,actionWidth:b.width,actionHeight:b.height,priceX:p.x,actionX:b.x,secondary:button.classList.contains('sf-ui-button--secondary'),titleFont:getComputedStyle(el.querySelector('h2')).fontFamily,surface:button.classList.contains('sf-ui-surface'),titleWeight:getComputedStyle(el.querySelector('h2')).fontWeight,
+     iconButton:button.classList.contains('sf-ui-icon-button--soft'),glyph:g?{width:g.width,height:g.height,centerX:g.x+g.width/2-b.x-b.width/2,centerY:g.y+g.height/2-b.y-b.height/2}:null,
+     accessibleName:button.querySelector('.screen-reader-text')?.textContent?.trim()||'',nativeHref:button.getAttribute('href'),nativeProductId:button.getAttribute('data-product_id'),
+     actionPaint:paint(button),headerPaint:paint(document.querySelector('.sf-menu-trigger'))};
    });
-   assert(detail.surface);assert(!/Georgia|Times/.test(detail.titleFont));assert(detail.secondary);assert(detail.actionHeight>=44);if(detail.compact){assert(detail.priceX<detail.actionX,'Compact native price/action share the row');}else{assert(detail.actionTop>=detail.priceBottom-1,'Grouped/external action retains its visible full-width row');}assert.equal(detail.titleWeight,'500');
+   assert(!/Georgia|Times/.test(detail.titleFont));assert(detail.actionHeight>=44);
+   if(detail.compact){
+    assert(detail.iconButton,'Simple/variable must use shared soft IconButton');
+    assert.equal(detail.actionWidth,44,'Native IconButton 44px hit target');
+    assert.equal(detail.actionHeight,44);
+    assert.deepEqual(detail.actionPaint,detail.headerPaint,'Native Woo action and Header share actual IconButton material');
+    assert(detail.glyph && detail.glyph.width===22 && detail.glyph.height===22,'One 22px SVG glyph');
+    assert(Math.abs(detail.glyph.centerX)<.5 && Math.abs(detail.glyph.centerY)<.5,'Native glyph centered in shared target');
+    assert(detail.accessibleName.length>0 && detail.nativeHref,'Accessible label and native URL retained');
+    assert(detail.priceX<detail.actionX,'Compact native price/action share the row');
+   }else{
+    assert(detail.secondary && detail.surface,'Grouped/external remain shared text Button');
+    assert(detail.actionTop>=detail.priceBottom-1,'Grouped/external action retains its visible full-width row');
+   }
+   assert.equal(detail.titleWeight,'500');
    (report.catalogCards??=[]).push({context:name,paint,detail});
    if(cardPaint)assert.deepEqual(paint,cardPaint,name+' shares card paint');else cardPaint=paint;
    assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
@@ -81,6 +100,7 @@ async function typeValue(input,value){await input.click();await input.press('Con
    }
    await page.screenshot({path:dir+'/'+report.engine+'-shared-'+name+'.png',fullPage:true});
   }
+  check('Shared native Woo IconButton across five contexts: Header geometry/material, centered glyph and preserved AJAX/native label');
   check('Shared native cards across home/shop/category/product search/related; stable mobile Header and lazy home thumbnails');
   await page.goto(origin+'/',{waitUntil:'networkidle'});
   const homeAdd=page.waitForResponse(r=>r.url().includes('wc-ajax=add_to_cart')&&r.request().method()==='POST');
