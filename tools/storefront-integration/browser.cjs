@@ -101,7 +101,38 @@ async function typeValue(input,value){await input.click();await input.press('Con
     report.headerIconButtons=parity;
    }
    await page.screenshot({path:dir+'/'+report.engine+'-shared-'+name+'.png',fullPage:true});
+   // Native Woo image/title anchor now exposes a transparent full-card click
+   // target. Verify price and white space point to details, Woo buttons don't.
+   const firstCard=grid.locator('li.product').first();
+   await firstCard.scrollIntoViewIfNeeded();
+   const hits=await firstCard.evaluate(el=>{
+    const native=el.querySelector(':scope > a.woocommerce-loop-product__link');
+    const footer=el.querySelector('.sf-product-card-footer');
+    const price=footer?.querySelector('.price');
+    const action=footer?.querySelector('a.button');
+    if(!native||!footer||!price)return {missing:true};
+    const hit=(x,y)=>document.elementFromPoint(x,y)?.closest('a')||null;
+    const center=e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];};
+    const [px,py]=center(price),[fx,fy]=center(footer);
+    const fr=footer.getBoundingClientRect();
+    const bottom=hit(fr.x+3,fr.bottom-3);
+    const actionHit=action?hit(...center(action))===action:true;
+    return {price:hit(px,py)===native,footer:hit(fx,fy)===native || (action && hit(fx,fy)===action),
+      bottom:bottom===native,action:actionHit,oneDetailAnchor:el.querySelectorAll(':scope > a.woocommerce-loop-product__link').length===1,
+      href:native.href};
+   });
+   assert(!hits.missing&&hits.price&&hits.footer&&hits.bottom&&hits.action&&hits.oneDetailAnchor,name+' native Woo card hit-area: '+JSON.stringify(hits));
+   (report.catalogHitAreas??=[]).push({context:name,...hits});
+   if(name==='home'){
+    const price=firstCard.locator('.sf-product-card-footer .price');
+    await price.scrollIntoViewIfNeeded();
+    const box=await price.boundingBox();assert(box,'Native price box is visible');
+    await Promise.all([page.waitForURL(hits.href,{waitUntil:'domcontentloaded'}),page.mouse.click(box.x+box.width/2,box.y+box.height/2)]);
+    assert.equal(page.url(),hits.href,'Clicking native price opens the real product permalink');
+    await page.goto(url,{waitUntil:'networkidle'});
+   }
   }
+  check('Actual Woo detail navigation from price; full-card hitbox with independent native purchase action across five contexts');
   check('Shared native Woo IconButton across five contexts: Header geometry/material, centered glyph and preserved AJAX/native label');
   check('Shared native cards across home/shop/category/product search/related; stable mobile Header and lazy home thumbnails');
   await page.goto(origin+'/',{waitUntil:'networkidle'});
