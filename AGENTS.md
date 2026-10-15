@@ -3,12 +3,11 @@
 Bu dosya depo genelinde çalışan asistanlar içindir. Kullanıcının güncel talimatları önceliklidir.
 
 
-## Son devam noktası —15 Ekim2026 /Storefront0.1.86
+## Son devam noktası —15 Ekim2026 /Storefront0.1.87
 
-Bağımsız tema0.1.86 canlı; Codela1.1.1 runtime/WordPress.org yayını değişmedi. Ortak mobil Header ve native Woo kartı; Woo11 Product Search Results template farkı86'da düzeltildi. İki WP/Woo ailesinde Chromium ve WebKit'in13'er gerçek akışı başarılı (4/4 ortam,52 kontrol). [Sonuç](docs/storefront-integration-2026-10-15.md) ve [tema devam noktası](https://github.com/muhammetdkaya/codela-storefront/blob/main/AGENTS.md) günceldir.
+Bağımsız tema0.1.87 yayımlandı: [kaynak](https://github.com/muhammetdkaya/codela-storefront/commit/252b51d5a9574e8ac3073ce9227b5d348dd8107b), [CI+gerçek FTP38676747269](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38676747269) başarılı. Mobil Cart ve Menu aynı soft IconButton44×44; fazladan group padding/yüzeyi kaldırıldı, desktop grup korundu. Eklenti1.1.1 runtime/WordPress.org yayını değişmedi.
 
-Eski JPEG canlı admin dönüşümü ve fiziksel iPhone kontrolü açık. Kullanıcı istemeden yeni admin giriş isteği açma; önceki giriş tamamlanmadı. Dondurulmuş0.1.1 bootstrap temasını güncelleme. Yeni sürümde gerçek matris workflow paket/hash/source pin'ini güncelle.
-
+Gerçek entegrasyon workflow87 paket/hash/source pin'i güncellendi; mevcut native Header kontrolüne Cart/Menu dış ölçü+materyal eşitliği eklendi.87 matrisi henüz bekliyor;86'nın52 kontrolü87 sonucu diye sunulmaz. Sıradaki iş yeni koşum sonucunu kaydetmek. Dondurulmuş0.1.1 bootstrap temasını değiştirme. Fiziksel iPhone ve eski JPEG canlı backfill açık; kullanıcı istemeden admin girişi isteme.
 
 ## Güncel doğrulama — 14 Ekim2026 / Storefront0.1.84
 

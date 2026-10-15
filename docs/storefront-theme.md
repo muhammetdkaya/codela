@@ -1,3 +1,11 @@
+# Bağımsız tema —15 Ekim2026 /0.1.87
+
+Tema0.1.87 CI+gerçek FTP [38676747269](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38676747269) başarılı; kaynak 252b51d5a9574e8ac3073ce9227b5d348dd8107b. Mobil tek Cart mevcut soft IconButton'ı Menu ile aynı44×44 dış ölçü/materyal/etkileşimde kullanır. Desktop ortak grup korunur; yeni paint/JS/controller yok.
+
+Bu commit yalnız test/workflow/docs:87 ZIP SHA-256 74acd93066dd2cbc428b2a5280a296fdb58f9f65aed19be97d338152399b8f6d; gerçek matris henüz bekliyor. Native Woo Header kontrolüne dış ölçü/materyal eşitliği eklendi.86'nın52 kontrolü yeni87 sonucu sayılmaz. Sıradaki iş87 matris ve canlı WebKit sonucunu kaydetmek. Codela1.1.1 runtime/WordPress.org ve dondurulmuş0.1.1 tema değişmedi.
+
+## Önceki kayıtlar
+
 # Bağımsız tema —15 Ekim2026
 
 Tema **0.1.86 canlı**, Codela eklentisi **1.1.1**. İki WP/Woo ailesinde Chromium ve WebKit'in13'er gerçek akışı başarılı (4/4 ortam,52 kontrol). [Son gerçek kabul](storefront-integration-2026-10-15.md), [güncel tema teknik kaydı](https://github.com/muhammetdkaya/codela-storefront/blob/main/docs/storefront-theme.md). Eklenti runtime/WordPress.org yayını değiştirilmedi; dondurulmuş0.1.1 bootstrap tema kopyası değiştirilmez.

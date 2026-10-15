@@ -57,7 +57,17 @@ async function typeValue(input,value){await input.click();await input.press('Con
     assert(await grid.locator('img').evaluateAll(es=>es.every(e=>e.loading==='lazy')),'Deferred home collection');
     assert.equal(await page.locator('.sf-hero-art img').getAttribute('fetchpriority'),'high');
    }
-   if(name==='related')assert.equal(await page.locator('.sf-header .sf-actions a:visible').count(),1,'Product exposes Cart only');
+   if(name==='related'){
+    assert.equal(await page.locator('.sf-header .sf-actions a:visible').count(),1,'Product exposes Cart only');
+    const parity=await page.locator('.sf-header').evaluate(el=>{
+     const read=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return{width:r.width,height:r.height,background:s.backgroundColor,image:s.backgroundImage,border:s.borderTopWidth,radius:s.borderRadius,shadow:s.boxShadow,filter:s.webkitBackdropFilter||s.backdropFilter};};
+     return{menu:read(el.querySelector('.sf-menu-trigger')),cart:read(el.querySelector('.sf-cart-trigger')),group:read(el.querySelector('.sf-actions'))};
+    });
+    assert.deepEqual(parity.cart,parity.menu,'Real Woo Cart/Menu share the same soft IconButton');
+    assert.equal(parity.cart.width,44);assert.equal(parity.cart.height,44);
+    assert.equal(parity.group.width,44);assert.equal(parity.group.background,'rgba(0, 0, 0, 0)');assert.equal(parity.group.shadow,'none');
+    report.headerIconButtons=parity;
+   }
    await page.screenshot({path:dir+'/'+report.engine+'-shared-'+name+'.png',fullPage:true});
   }
   check('Shared native cards across home/shop/category/product search/related; stable mobile Header and lazy home thumbnails');
