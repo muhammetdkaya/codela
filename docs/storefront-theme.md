@@ -1,5 +1,10 @@
 ## Son kabul — 16 Ekim 2026 / Storefront 0.1.99 ürün paneli canlı
 
+## Storefront0.1.104 — 16 Ekim2026 kabul tamam
+
+Tema101→104 canlı; eklenti1.1.1 runtime değişmedi. Fotoğraf/panel rezerv şeridi ve native Woo inline-block satır aralıkları kaldırıldı; görünür ürün kadrajı ve24px panel örtüşmesi korunur. Kapalı üründe native belge scroll/overscroll auto; açık panelde root lock. Aynı shared soft Button materyali. Gerçek WP/Woo38891126955 iki nesil × Chromium/WebKit,27şer kayıt,108 başarılı;104 CI ZIP a35e64aa80a3031f56e143a9cc482003fc514e0516408f31db7268b39409495c / kaynak68046d532d315e085c6a3037714dad44c41960bf. FTP38890740099 ve dört canlı işlev gate başarılı; sıkı WebKit38892115514 gerçek5 fotoğraflı Kavis kenarlarını ve decoded/opacity1 ekranını doğruladı. Fiziksel Safari native pull-to-refresh/toolbar hareketi otomatik kanıtlanmaz; root yolu doğrulandı. Ağır PNG cold-LCP lab bütçesi hâlâ başarısız. Medya/ayarlar, WordPress.org/frozen0.1.1 değişmedi. Ayrıntı: docs/storefront-integration-2026-10-16-photo-scroll.md. Bu tasarım işi kod/yayın/fonksiyonel kabul açısından tamam.
+
+
 ## Storefront0.1.101 — 16 Ekim2026 kabul tamam
 
 Tema0.1.101 canlı; eklenti1.1.1 runtime değişmedi. Native ilgili ürünler fotoğrafların ardından, kısalan alt panel ve aynı shared soft Button materyali. Gerçek WP/Woo38861942257: iki nesil × Chromium/WebKit,27şer kayıt,108 başarılı.100 padding-only yükseklik hatası101’de düzeltildi. Gerçek FTP38861617638 ve dört canlı işlev gate başarılı; ağır PNG cold-LCP bütçesi açık ve başarısız. WordPress.org/frozen0.1.1 paketi değişmedi. Fiziksel Safari/gerçek gateway ayrıca açık. Ayrıntı: docs/storefront-integration-2026-10-16-product-discovery.md. Tasarımın kod/yayın/fonksiyonel kabulü tamamlandı.
