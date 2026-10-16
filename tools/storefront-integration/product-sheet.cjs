@@ -7,7 +7,12 @@ assert(seed.products.simple.url.startsWith('http://127.0.0.1:8888/'));
 (async()=>{const browser=await(engine==='webkit'?webkit:chromium).launch();const checks=[];try{
 const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});const page=await context.newPage();
 for(const width of [320,390,700]){
- await page.setViewportSize({width,height:844});await page.goto(seed.products.simple.url,{waitUntil:'networkidle'});
+ await page.setViewportSize({width,height:844});
+ // Product readiness is its rendered native panel, not global network silence.
+ // WC/media requests can remain active in WebKit after the document is loaded.
+ await page.goto(seed.products.simple.url,{waitUntil:'load'});
+ await page.locator('.sf-product-sheet-toggle').waitFor({state:'visible'});
+ await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.woocommerce-product-gallery')).opacity)>.99);
  const toggle=page.locator('.sf-product-sheet-toggle'),track=page.locator('.woocommerce-product-gallery__wrapper'),buy=page.locator('.single_add_to_cart_button');
  assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert(await buy.isVisible());assert.equal(await page.locator('form.cart .single_add_to_cart_button').count(),1);
  const qty=page.locator('.sf-product-purchase input.qty'),plus=page.locator('.sf-product-purchase [data-quantity-step="1"]');
