@@ -1,4 +1,14 @@
-## Güncel — 16 Ekim 2026 / Storefront 0.1.98 ürün modülleri canlı, matris bekliyor
+## Son kabul — 16 Ekim 2026 / Storefront 0.1.98 canlı, 84 gerçek kayıt başarılı
+
+Tema0.1.97→0.1.98 son kaynak e9ea84afba345be111597ae3101eebaab1ab5d74, [CI+gerçek FTP38844898361](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38844898361) ve beş final canlı gate başarılı. ZIP SHA256 8866f5171ba0ad964d9e94d5c961c9dfcf7e599275b4a2cbe11a24a6460a7569. Codela eklentisi1.1.1 runtime, WordPress.org ve dondurulmuş tema değişmedi; bu depoda yalnız workflow/test/belge güncellendi.
+
+[Gerçek kabul38845599342](https://github.com/muhammetdkaya/codela/actions/runs/38845599342) başarılı: WP6.5.5/Woo9.0.2 ve WP7.1.3/Woo11.2.1 × Chromium/WebKit; her ortam16 mevcut akış+5 gerçek growth kabulü, **4/4 ortam,84 başarılı kayıt**. Test kaynağı 3d658ba41296804a994e84d21099dd2905f26f52. İlk denemede eski ortam WebKit mevcut block-cart rozetinde timeout oldu; growth kısmına gelmedi. Aynı paket/kodla failed job yeniden çalıştırıldı (attempt2), tamamı geçti; timeout nedeni kesinleştirilmedi, assertion kaldırılmadı.
+
+Native galeride sabit ziyaretçi, fiyat yanında urgency, kompakt ETA/contact, %100 içerik genişliğinde shipping, bilgi bölümlerinin altında trust; yalnız ürün sayfasında tema CSS sahibi. Original callback/REST/script/ayarlar eklentide; cart default CSS'i test edildi. Store API $20→$40/$100 gerçek ilerleme; kapalı modüllerde markup yok. Canlı modül ayarları ve değerler değiştirilmedi. [Ayrıntılı kayıt](docs/storefront-integration-2026-10-16-product-modules.md), [tema devam noktası](https://github.com/muhammetdkaya/codela-storefront/blob/main/AGENTS.md).
+
+**Sıradaki:** uygulama/yayın/otomatik kabul tamam; bu işi yeniden kurma veya canlı modülleri kendiliğinden açma. Kullanıcı görsel kabulü/fiziksel Safari/safe-area, gerçek gateway/üçüncü taraf medya ve eski JPEG backfill ayrı kalır. Önceki97 matris38779779538 attempt2 ve performance38780472484 de başarılı; tarihî pending notlar kapanmıştır.
+
+## Önceki hazırlık kaydı — 16 Ekim 2026 / Storefront 0.1.98 ürün modülleri
 
 Tema0.1.97→0.1.98 kaynak [e9ea84af](https://github.com/muhammetdkaya/codela-storefront/commit/e9ea84afba345be111597ae3101eebaab1ab5d74), [CI+gerçek FTP38844898361](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38844898361) başarılı. Ürün sayfasında etkin altı growth modülünün görünüm sahibi tema; yedi default CSS handle'ı yalnız üründe kaldırılır. Orijinal veri/REST/live scriptler/şartlar eklentide; plugin runtime1.1.1 ve WordPress.org/dondurulmuş tema değişmedi.
 
