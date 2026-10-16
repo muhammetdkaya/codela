@@ -72,7 +72,7 @@ async function typeValue(input,value){await input.click();await input.press('Con
    ['related',seed.products.simple.url,'.related ul.products'],
   ]){
    await page.goto(url,{waitUntil:'networkidle'});
-   if(name==='related' && await page.locator('.sf-product-sheet-toggle').count())await page.locator('.sf-product-sheet-toggle').click();
+   if(name==='related')assert.equal(await page.locator('.sf-product-sheet-toggle').getAttribute('aria-expanded'),'false','Recommendations outside the closed sheet');
    const grid=page.locator(selector).first();assert(await grid.locator('li.product').count()>0,name+' native cards');
    const paint=await grid.locator('li.product:has(a.button)').first().evaluate(el=>{
     const img=getComputedStyle(el.querySelector('img')),title=getComputedStyle(el.querySelector('.woocommerce-loop-product__title')),button=getComputedStyle(el.querySelector('.button'));
