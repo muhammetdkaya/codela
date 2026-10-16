@@ -31,9 +31,9 @@ jobs:
     env:
       SF_WP_DIR: /tmp/storefront-ci
       SF_REPORT_DIR: ${{ github.workspace }}/qa/storefront-integration
-      SF_THEME_VERSION: 0.1.105
-      SF_THEME_SHA256: d71669ab1bb096dc3ca0691e1ea0ee6b98ece03e9037877b5ad2dc996eae6d6f
-      SF_THEME_SOURCE: 458a1140638f28d780cf09a2f2f436b17b528c5a
+      SF_THEME_VERSION: 0.1.106
+      SF_THEME_SHA256: b0f7713511ede4cbdf3bf823ad7d24c6ee7f5ca60c05f8377ac2e1d59ebfbdb4
+      SF_THEME_SOURCE: cf07ccff52ddfe24d050a4a6fbcf9a78ed5d4479
       SF_WORDPRESS_VERSION: ${{ matrix.wordpress }}
       SF_WOOCOMMERCE_VERSION: ${{ matrix.woocommerce }}
     steps:

@@ -45,6 +45,25 @@ for(const width of [320,390,700]){
  if(width===390){await page.waitForFunction(()=>document.querySelector('.sf-product-sheet').getBoundingClientRect().height>750);await page.screenshot({path:dir+'/'+engine+'-product-sheet-open.png'});await toggle.click();await page.waitForFunction(()=>{const e=document.querySelector('.sf-product-sheet');return e.getBoundingClientRect().height<=parseFloat(getComputedStyle(e).getPropertyValue('--sf-product-closed-height'))+2});await page.screenshot({path:dir+'/'+engine+'-product-sheet-closed.png'});}
  checks.push('Real native vertical gallery/lightbox, independent sheet, original purchase, reviews and no overflow at '+width);
 }
+// Simulate mobile toolbar height changes with stable large/small viewport
+// lengths, then cross the discovery boundary repeatedly in both directions.
+await page.setViewportSize({width:390,height:844});await page.goto(seed.products.simple.url,{waitUntil:'networkidle'});
+await page.evaluate(()=>{document.documentElement.style.setProperty('--sf-product-viewport-small','760px');document.documentElement.style.setProperty('--sf-product-viewport-large','844px')});
+const fixedEdges=await page.locator('.woocommerce-product-gallery__image').evaluateAll(nodes=>nodes.map(e=>scrollY+e.getBoundingClientRect().top));
+for(let cycle=0;cycle<3;cycle++){
+ await page.evaluate(()=>{const e=document.querySelector('.sf-product-discovery');window.scrollTo({top:scrollY+e.getBoundingClientRect().top,behavior:'instant'})});
+ await page.waitForFunction(()=>document.querySelector('.sf-product-sheet').classList.contains('is-discovering'));
+ const reserved=await page.locator('.sf-product-discovery').evaluate(e=>getComputedStyle(e).paddingBottom);
+ await page.setViewportSize({width:390,height:760});
+ await page.evaluate(()=>{const e=document.querySelectorAll('.woocommerce-product-gallery__image')[2];window.scrollTo({top:scrollY+e.getBoundingClientRect().top,behavior:'instant'})});
+ await page.waitForFunction(()=>!document.querySelector('.sf-product-sheet').classList.contains('is-discovering'));
+ await page.waitForFunction(()=>Math.abs(document.querySelectorAll('.woocommerce-product-gallery__image')[2].getBoundingClientRect().top)<1);
+ const edges=await page.locator('.woocommerce-product-gallery__image').evaluateAll(nodes=>nodes.map(e=>scrollY+e.getBoundingClientRect().top));
+ edges.forEach((edge,i)=>assert(Math.abs(edge-fixedEdges[i])<1,'Actual Woo photo coordinate stays fixed '+i));
+ assert.equal(await page.locator('.sf-product-discovery').evaluate(e=>getComputedStyle(e).paddingBottom),reserved,'Discovery snap area does not resize with compact panel');
+ await page.setViewportSize({width:390,height:844});
+}
+checks.push('Stable native photo coordinates and discovery reserve over three toolbar-height and panel round trips');
 await page.setViewportSize({width:1280,height:900});await page.waitForFunction(()=>!document.querySelector('.sf-product-sheet'));assert.equal(await page.locator('div.product > .summary form.cart .single_add_to_cart_button').count(),1);assert.equal(await page.locator('div.product > .summary .product_title').count(),1);checks.push('Desktop original node/form restoration');
 await page.setViewportSize({width:390,height:844});await page.goto(seed.products.variable.url,{waitUntil:'networkidle'});await page.locator('.single_add_to_cart_button').click();await page.waitForFunction(()=>document.querySelector('.sf-product-sheet-toggle').getAttribute('aria-expanded')==='true');await page.locator('select[name="attribute_color"]').selectOption('Red');await page.waitForFunction(id=>Number(document.querySelector('input.variation_id')?.value)===id,seed.variants.Red);await page.waitForFunction(()=>!document.querySelector('.single_add_to_cart_button').classList.contains('disabled'));await Promise.all([page.waitForNavigation({waitUntil:'networkidle'}),page.locator('.single_add_to_cart_button').click()]);const cart=await context.request.get('http://127.0.0.1:8888/wp-json/wc/store/v1/cart');assert((await cart.json()).items.some(x=>x.id===seed.variants.Red));checks.push('Missing native variation opens original selector and real variation POST reaches server cart');
 await page.goto(seed.products.group.url,{waitUntil:'networkidle'});await page.locator('.single_add_to_cart_button').click();assert.equal(await page.locator('.sf-product-sheet-toggle').getAttribute('aria-expanded'),'true');assert(await page.locator('.group_table').isVisible());checks.push('Grouped product reveals original quantity table');
