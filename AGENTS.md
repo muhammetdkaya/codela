@@ -1,5 +1,9 @@
 ## Son doğrulanmış devam noktası — 16 Ekim2026 / 0.1.107 inline zoom ve üç önizleme canlı
 
+## Çalışma —16 Ekim2026 /Storefront0.1.111 satın alma paneli
+
+Tema111 paket/source/hash pin'i ve gerçek QA güncellendi. Kapalı panelde kargo/contact yokluğu, native miktar stepping, açık panelde özgün ETA/live shipping disclosure ve WhatsApp satırı kontrol edilir. Eklenti runtime1.1.1 ve WordPress.org değişmedi. [Yeni kabul kaydı](docs/storefront-integration-2026-10-16-product-sheet-111.md); matris sonucu henüz bekleniyor.
+
 Tema **0.1.106→0.1.107 canlı**, eklenti **1.1.1 runtime ve frozen0.1.1 değişmedi**. Kullanıcı “Uygula” ile popup kaldırma/üç önizleme önerisini onayladı ve uygulandı. Product PhotoSwipe theme support/flag kapalı; ayrı popup yerine Woo'nun mevcut jQuery Zoom plugin'i ilk dokunma/tıklamada özgün fotoğrafın içinde başlar. Yeni zoom/pan/galeri motoru, dialog veya satın alma kopyası yok. Native responsive fotoğraf, form/variation ve106 sabit fotoğraf/snap/keşif geometrisi korunur. İlk istekten önce zoom orijinali/zoomImg yok; ikinci tıklama, Escape ve belge scroll zoom'u kapatır. Enter/Space, aria-pressed, dekoratif zoomImg aria-hidden, yerel Türkçe kontrol adı; touch scroll prevent edilmez. Modern wc-zoom veya legacy zoom handle kayıt durumuna göre seçilir, varyasyonda eski native zoom instance temizlenir.
 
 **Önizlemeler:** en fazla3 özgün shared IconButton görünür; seçili fotoğraf yakınındaki pencere kayar. Gizli kontroller focus/AX akışından çıkar,1/5 toplam sayacı ve tüm fotoğraflara doğal scroll/keyboard erişimi kalır. Mobilde gerçek thumbnail, mevcut seçili outline ve4px yerleşim aralığı; yeni paint/renk yok. Doğru oranlı medium önizleme ve gerçek niyette komşu fotoğraf defer'i aynı; ürün verisi/medya/settings değiştirilmedi.

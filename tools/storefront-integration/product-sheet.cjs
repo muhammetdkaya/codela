@@ -10,6 +10,12 @@ for(const width of [320,390,700]){
  await page.setViewportSize({width,height:844});await page.goto(seed.products.simple.url,{waitUntil:'networkidle'});
  const toggle=page.locator('.sf-product-sheet-toggle'),track=page.locator('.woocommerce-product-gallery__wrapper'),buy=page.locator('.single_add_to_cart_button');
  assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert(await buy.isVisible());assert.equal(await page.locator('form.cart .single_add_to_cart_button').count(),1);
+ const qty=page.locator('.sf-product-purchase input.qty'),plus=page.locator('.sf-product-purchase [data-quantity-step="1"]');
+ const prior=await qty.inputValue();assert.equal(await page.locator('.sf-product-purchase [data-quantity-step]').count(),2);
+ await plus.click();assert(Number(await qty.inputValue())>Number(prior),'Shared quantity control changes original Woo input');
+ await qty.fill(prior);await qty.dispatchEvent('change');
+ for(const node of await page.locator('.cdl-fsb-text,.cdl-fsb-track,.sf-product-sheet-body .cdl-wa').all())assert(!(await node.isVisible()),'No closed shipping/contact');
+
  // Playwright mobile WebKit has no wheel input. Its native scrollBy still
  // runs CSS snap selection; Chromium exercises an actual partial wheel input.
  if(engine==='webkit')await page.evaluate(()=>window.scrollBy({top:450,behavior:'instant'}));
