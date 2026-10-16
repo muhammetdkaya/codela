@@ -1,3 +1,7 @@
+## Storefront 0.1.105 — 16 Ekim 2026 / galeri kalite ve snap kabulü hazırlanıyor
+
+Tema104→105: FlexSlider kapalıyken Woo'nun secondary fotoğraflara verdiği100×100 kare thumbnail yerine native woocommerce_single kaynağı; srcset ve doğru intrinsic oran korunur, hero eager/secondary browser lazy. Mobil native belge mandatory snap ve panelle eşleşen snapport; ilgili ürünler uzun native akış, açık panel bağımsız scroll. Eklenti1.1.1 runtime ve frozen0.1.1 değişmedi. Bu commit yalnız harness/dokümantasyon; gerçek105 CI ZIP/source/hash pin'li WP6.5.5/Woo9.0.2 + WP7.1.3/Woo11.2.1 × Chromium/WebKit yeni kısmi wheel hareketi ve bütün fotoğraf kaynak/ratio kabulünü çalıştırır. Matris/FTP/canlı sonucu henüz bekleniyor. Fiziksel Safari native yenileme ve önceki büyük PNG cold-LCP bulgusu ayrı açık.
+
 ## Son kabul — 16 Ekim 2026 / Storefront 0.1.99 ürün paneli canlı
 
 ## Storefront0.1.104 — 16 Ekim2026 kabul tamam
