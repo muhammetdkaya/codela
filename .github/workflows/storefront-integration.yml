@@ -31,9 +31,9 @@ jobs:
     env:
       SF_WP_DIR: /tmp/storefront-ci
       SF_REPORT_DIR: ${{ github.workspace }}/qa/storefront-integration
-      SF_THEME_VERSION: 0.1.98
-      SF_THEME_SHA256: 8866f5171ba0ad964d9e94d5c961c9dfcf7e599275b4a2cbe11a24a6460a7569
-      SF_THEME_SOURCE: e9ea84afba345be111597ae3101eebaab1ab5d74
+      SF_THEME_VERSION: 0.1.99
+      SF_THEME_SHA256: 729406f2c749ccb0df0fc2c23527727f9a09cfe1b1a5930db8e384dd87ec322f
+      SF_THEME_SOURCE: 6e0f24bc142225b5520ebc65ab65343a648fe9df
       SF_WORDPRESS_VERSION: ${{ matrix.wordpress }}
       SF_WOOCOMMERCE_VERSION: ${{ matrix.woocommerce }}
     steps:
@@ -85,6 +85,8 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.62.1
           npx playwright install --with-deps chromium webkit
           node tools/storefront-integration/navigation-diagnosis.cjs
+          node tools/storefront-integration/product-sheet.cjs
+          SF_ENGINE=webkit node tools/storefront-integration/product-sheet.cjs
           node tools/storefront-integration/browser.cjs
           SF_ENGINE=webkit node tools/storefront-integration/browser.cjs
           wp eval-file tools/storefront-integration/product-modules-setup.php --path="$SF_WP_DIR"

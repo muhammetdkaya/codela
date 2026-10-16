@@ -1,0 +1,28 @@
+// Actual WordPress/WooCommerce product composition; isolated localhost only.
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {chromium,webkit}=require('playwright');
+const dir=process.env.SF_REPORT_DIR,seed=JSON.parse(fs.readFileSync(dir+'/seed.json','utf8'));
+const engine=process.env.SF_ENGINE||'chromium';
+assert(seed.products.simple.url.startsWith('http://127.0.0.1:8888/'));
+(async()=>{const browser=await(engine==='webkit'?webkit:chromium).launch();const checks=[];try{
+const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});const page=await context.newPage();
+for(const width of [320,390,700]){
+ await page.setViewportSize({width,height:844});await page.goto(seed.products.simple.url,{waitUntil:'networkidle'});
+ const toggle=page.locator('.sf-product-sheet-toggle'),track=page.locator('.woocommerce-product-gallery__wrapper'),buy=page.locator('.single_add_to_cart_button');
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert(await buy.isVisible());assert.equal(await page.locator('form.cart .single_add_to_cart_button').count(),1);
+ await track.focus();await page.keyboard.press('ArrowDown');await page.waitForFunction(()=>document.querySelector('.sf-product-gallery-count').textContent==='2 / 3');
+ await page.locator('.woocommerce-product-gallery__image').nth(1).locator('a').click();await page.locator('.pswp--open').waitFor();assert(!(await buy.isVisible()));await page.keyboard.press('Escape');await page.locator('.pswp--open').waitFor({state:'hidden'});
+ const offset=await track.evaluate(e=>e.scrollTop);await toggle.click();await page.locator('.sf-product-information').waitFor();assert(await page.locator('.woocommerce-product-gallery').evaluate(e=>e.inert));
+ await page.locator('.sf-product-sheet-body').evaluate(e=>e.scrollTop=200);assert.equal(await track.evaluate(e=>e.scrollTop),offset);
+ const footer=await buy.boundingBox();assert(footer.y+footer.height<=845&&footer.y>740,'Native purchase anchored');
+ await toggle.focus();await page.keyboard.press('Escape');assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ await page.evaluate(()=>location.hash='reviews');await page.waitForFunction(()=>document.querySelector('#sf-product-section-reviews').open);assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ if(width===390){await page.waitForFunction(()=>document.querySelector('.sf-product-sheet').getBoundingClientRect().height>750);await page.screenshot({path:dir+'/'+engine+'-product-sheet-open.png'});await toggle.click();await page.waitForFunction(()=>{const e=document.querySelector('.sf-product-sheet');return e.getBoundingClientRect().height<=parseFloat(getComputedStyle(e).getPropertyValue('--sf-product-closed-height'))+2});await page.screenshot({path:dir+'/'+engine+'-product-sheet-closed.png'});}
+ checks.push('Real native vertical gallery/lightbox, independent sheet, original purchase, reviews and no overflow at '+width);
+}
+await page.setViewportSize({width:1280,height:900});await page.waitForFunction(()=>!document.querySelector('.sf-product-sheet'));assert.equal(await page.locator('div.product > .summary form.cart .single_add_to_cart_button').count(),1);assert.equal(await page.locator('div.product > .summary .product_title').count(),1);checks.push('Desktop original node/form restoration');
+await page.setViewportSize({width:390,height:844});await page.goto(seed.products.variable.url,{waitUntil:'networkidle'});await page.locator('.single_add_to_cart_button').click();await page.waitForFunction(()=>document.querySelector('.sf-product-sheet-toggle').getAttribute('aria-expanded')==='true');await page.locator('select[name="attribute_color"]').selectOption('Red');await page.waitForFunction(id=>Number(document.querySelector('input.variation_id')?.value)===id,seed.variants.Red);await Promise.all([page.waitForNavigation({waitUntil:'networkidle'}),page.locator('.single_add_to_cart_button').click()]);const cart=await context.request.get('http://127.0.0.1:8888/wp-json/wc/store/v1/cart');assert((await cart.json()).items.some(x=>x.id===seed.variants.Red));checks.push('Missing native variation opens original selector and real variation POST reaches server cart');
+await page.goto(seed.products.group.url,{waitUntil:'networkidle'});await page.locator('.single_add_to_cart_button').click();assert.equal(await page.locator('.sf-product-sheet-toggle').getAttribute('aria-expanded'),'true');assert(await page.locator('.group_table').isVisible());checks.push('Grouped product reveals original quantity table');
+console.log('PRODUCT_SHEET_RESULT '+JSON.stringify({engine,checks,status:'passed'}));fs.writeFileSync(dir+'/'+engine+'-product-sheet.json',JSON.stringify({engine,checks,status:'passed'},null,2));await context.close();
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
