@@ -1,3 +1,11 @@
+## Güncel — 16 Ekim 2026 / Storefront 0.1.98 ürün modülleri canlı, matris bekliyor
+
+Tema0.1.97→0.1.98 kaynak [e9ea84af](https://github.com/muhammetdkaya/codela-storefront/commit/e9ea84afba345be111597ae3101eebaab1ab5d74), [CI+gerçek FTP38844898361](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38844898361) başarılı. Ürün sayfasında etkin altı growth modülünün görünüm sahibi tema; yedi default CSS handle'ı yalnız üründe kaldırılır. Orijinal veri/REST/live scriptler/şartlar eklentide; plugin runtime1.1.1 ve WordPress.org/dondurulmuş tema değişmedi.
+
+Gerçek CI ZIP SHA256 8866f5171ba0ad964d9e94d5c961c9dfcf7e599275b4a2cbe11a24a6460a7569. Bu commit yalnız test/workflow/belge değiştirir; yeni pakete pin'li iki WP/Woo ailesi × Chromium/WebKit kabulü ve gerçek fiziksel ürünle altı modül testi başlayacak. Sonuç henüz doğrulanmadı. [Kabul kaydı](docs/storefront-integration-2026-10-16-product-modules.md). Canlı modül ayarları değiştirilmedi; örnek değerler yazılmadı. Fiziksel Safari ve gerçek gateway ayrı kalır.
+
+Önceki97 matris38779779538 attempt2 ve performance38780472484 sonradan başarılı doğrulandı; eski bekliyor notları tarihîdir, bu sonuçlar98'in kabulü sayılmaz.
+
 ## Güncel — Storefront 0.1.97 ortak zemin canlı
 
 15 Ekim2026: Tema0.1.96→0.1.97 CSS-only ortak sayfa canvas düzeltmesi [CI+gerçek FTP38779434836](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38779434836) başarılı. Body/ürün/footer ve page/panel zeminleri canlı tarayıcıda #f8f7f4; beyaz kart/input ve Header/dock materyali ayrı kalır. Codela1.1.1 runtime/WordPress.org/dondurulmuş0.1.1 tema değişmedi. Workflow gerçek97 kaynak327f090dac39b9078731cbf6372e7d734b647919 ve ZIP SHA256b895ba0a4a4a192f082c5e1f58776b1fc29479f3804f9a5a899247bb19bf9f67'a pin'li.

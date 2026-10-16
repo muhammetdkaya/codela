@@ -1,3 +1,11 @@
+## Güncel — 16 Ekim 2026 / Storefront 0.1.98 ürün modülleri canlı, matris bekliyor
+
+Tema0.1.97→0.1.98 kaynak [e9ea84af](https://github.com/muhammetdkaya/codela-storefront/commit/e9ea84afba345be111597ae3101eebaab1ab5d74), [CI+gerçek FTP38844898361](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38844898361) başarılı. Ürün sayfasında etkin altı growth modülünün görünüm sahibi tema; yedi default CSS handle'ı yalnız üründe kaldırılır. Orijinal veri/REST/live scriptler/şartlar eklentide; plugin runtime1.1.1 ve WordPress.org/dondurulmuş tema değişmedi.
+
+Gerçek CI ZIP SHA256 8866f5171ba0ad964d9e94d5c961c9dfcf7e599275b4a2cbe11a24a6460a7569. Bu commit yalnız test/workflow/belge değiştirir; yeni pakete pin'li iki WP/Woo ailesi × Chromium/WebKit kabulü ve gerçek fiziksel ürünle altı modül testi başlayacak. Sonuç henüz doğrulanmadı. [Kabul kaydı](docs/storefront-integration-2026-10-16-product-modules.md). Canlı modül ayarları değiştirilmedi; örnek değerler yazılmadı. Fiziksel Safari ve gerçek gateway ayrı kalır.
+
+Önceki97 matris38779779538 attempt2 ve performance38780472484 sonradan başarılı doğrulandı; eski bekliyor notları tarihîdir, bu sonuçlar98'in kabulü sayılmaz.
+
 ## Son kabul —Storefront0.1.91
 
 15 Ekim2026: **tema0.1.90→0.1.91 canlı**, Codela1.1.1 değişmedi. [Kaynak eadd2c55](https://github.com/muhammetdkaya/codela-storefront/commit/eadd2c55043b31083a7c209271946db5b32daee7), [CI+gerçek FTP38712509087](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38712509087) başarılı; gerçek deploy09:26:31Z.
