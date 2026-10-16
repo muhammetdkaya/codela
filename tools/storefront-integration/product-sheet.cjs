@@ -18,7 +18,7 @@ for(const width of [320,390,700]){
  assert(await page.locator('.sf-product-discovery .related li.product').count()>0,'Actual native related cards after photographs');
  await track.evaluate(e=>e.scrollTo({top:e.querySelector('.sf-product-discovery').offsetTop,behavior:'instant'}));
  await page.waitForFunction(()=>document.querySelector('.sf-product-sheet').classList.contains('is-discovering'));
- await page.waitForFunction(()=>{const e=document.querySelector('.sf-product-sheet');return Math.abs(e.getBoundingClientRect().height-parseFloat(getComputedStyle(e).getPropertyValue('--sf-product-closed-height')))<2});
+ await page.waitForFunction(previous=>{const e=document.querySelector('.sf-product-sheet'),target=parseFloat(getComputedStyle(e).getPropertyValue('--sf-product-closed-height'));return target<previous-1&&Math.abs(e.getBoundingClientRect().height-target)<2},closed);
  assert((await page.locator('.sf-product-sheet').boundingBox()).height<closed,'Discovery compacts title');
  assert(await buy.isVisible());assert.equal(await toggle.getAttribute('aria-expanded'),'false');
  if(width===390)await page.screenshot({path:dir+'/'+engine+'-product-discovery.png'});
