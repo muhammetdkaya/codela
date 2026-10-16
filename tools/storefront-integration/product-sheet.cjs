@@ -20,7 +20,22 @@ for(const width of [320,390,700]){
  const photos=await page.locator('.woocommerce-product-gallery__image img:not(.zoomImg)').evaluateAll(nodes=>nodes.map(e=>({width:Number(e.getAttribute('width')),height:Number(e.getAttribute('height')),largeWidth:Number(e.dataset.large_image_width),largeHeight:Number(e.dataset.large_image_height),src:e.getAttribute('src')})));
  for(const image of photos){assert(image.width>100,'Actual Woo secondary image uses single size');assert(Math.abs(image.width/image.height-image.largeWidth/image.largeHeight)<.01,'Full-frame photo preserves the uncropped aspect ratio');assert(!/-100x100\\./.test(image.src));}
  await page.locator('.woocommerce-product-gallery__image').nth(1).locator('img').evaluate(e=>e.decode());
- await page.locator('.woocommerce-product-gallery__image').nth(1).locator('a').click();await page.locator('.pswp--open').waitFor();assert(!(await buy.isVisible()));await page.keyboard.press('Escape');await page.locator('.pswp--open').waitFor({state:'hidden'});
+ const slide=page.locator('.woocommerce-product-gallery__image').nth(1),photo=slide.locator('a');
+ assert.equal(await page.locator('.sf-product-gallery-thumb:visible').count(),3);
+ assert.equal(await slide.locator('.zoomImg').count(),0,'No cold zoom original fetched or inserted');
+ const beforeZoom=page.url(),photoEdge=await slide.evaluate(e=>scrollY+e.getBoundingClientRect().top);
+ await photo.click();
+ await page.waitForFunction(()=>document.querySelectorAll('.woocommerce-product-gallery__image')[1].querySelector('a').getAttribute('aria-pressed')==='true');
+ assert.equal(page.url(),beforeZoom);assert.equal(await page.locator('.pswp--open').count(),0);
+ assert.equal(await slide.locator('.zoomImg').count(),1,'One native Woo inline zoom image');
+ assert(await buy.isVisible(),'Inline zoom keeps purchase visible');
+ assert.equal(await slide.evaluate(e=>scrollY+e.getBoundingClientRect().top),photoEdge);
+ await photo.press('Escape');
+ await page.waitForFunction(()=>document.querySelectorAll('.woocommerce-product-gallery__image')[1].querySelector('a').getAttribute('aria-pressed')==='false');
+ await photo.press('Space');
+ await page.waitForFunction(()=>document.querySelectorAll('.woocommerce-product-gallery__image')[1].querySelector('a').getAttribute('aria-pressed')==='true');
+ await photo.click();
+ await page.waitForFunction(()=>document.querySelectorAll('.woocommerce-product-gallery__image')[1].querySelector('a').getAttribute('aria-pressed')==='false');
  const seam=await page.evaluate(()=>{const a=[...document.querySelectorAll('.woocommerce-product-gallery__image')],r=a[1].getBoundingClientRect(),img=a[1].querySelector('img').getBoundingClientRect();return{gap:Math.max(...a.slice(1).map((node,i)=>Math.abs(node.getBoundingClientRect().top-a[i].getBoundingClientRect().bottom))),padding:getComputedStyle(a[1]).paddingBottom,cover:img.bottom>=document.querySelector('.sf-product-sheet').getBoundingClientRect().top,framing:innerHeight-img.height,owner:getComputedStyle(a[1].parentElement).overflowY,refresh:getComputedStyle(document.documentElement).overscrollBehaviorY}});assert(Math.abs(seam.gap)<1&&seam.padding==='0px'&&seam.cover,'Gapless photographs under panel '+JSON.stringify(seam));assert(seam.framing>40,'Product framing uses available area '+JSON.stringify(seam));assert.equal(seam.owner,'visible');assert.equal(seam.refresh,'auto');
  const closed=await page.locator('.sf-product-sheet').evaluate(e=>e.getBoundingClientRect().height);
  assert(closed<180,'Compact native closed header '+width+' '+closed);
@@ -43,7 +58,7 @@ for(const width of [320,390,700]){
  await page.evaluate(()=>location.hash='reviews');await page.waitForFunction(()=>document.querySelector('#sf-product-section-reviews').open);assert.equal(await toggle.getAttribute('aria-expanded'),'true');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  if(width===390){await page.waitForFunction(()=>document.querySelector('.sf-product-sheet').getBoundingClientRect().height>750);await page.screenshot({path:dir+'/'+engine+'-product-sheet-open.png'});await toggle.click();await page.waitForFunction(()=>{const e=document.querySelector('.sf-product-sheet');return e.getBoundingClientRect().height<=parseFloat(getComputedStyle(e).getPropertyValue('--sf-product-closed-height'))+2});await page.screenshot({path:dir+'/'+engine+'-product-sheet-closed.png'});}
- checks.push('Real native vertical gallery/lightbox, independent sheet, original purchase, reviews and no overflow at '+width);
+ checks.push('Real native vertical gallery/inline zoom/three previews, independent sheet, original purchase, reviews and no overflow at '+width);
 }
 // Simulate mobile toolbar height changes with stable large/small viewport
 // lengths, then cross the discovery boundary repeatedly in both directions.
