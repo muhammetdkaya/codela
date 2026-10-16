@@ -91,6 +91,34 @@ for(const width of [320,390,700]){
  if(width===390){await page.waitForFunction(()=>document.querySelector('.sf-product-sheet').getBoundingClientRect().height>750);await page.screenshot({path:dir+'/'+engine+'-product-sheet-open.png'});await toggle.click();await page.waitForFunction(()=>{const e=document.querySelector('.sf-product-sheet');return e.getBoundingClientRect().height<=parseFloat(getComputedStyle(e).getPropertyValue('--sf-product-closed-height'))+2});await page.screenshot({path:dir+'/'+engine+'-product-sheet-closed.png'});}
  checks.push('Real native vertical gallery/inline zoom/three previews, independent sheet, original purchase, reviews and no overflow at '+width);
 }
+// Recheck the 0.1.114 grip with the actual Woo template (the isolated
+// browser fixture also covers the slower-than-4s prepaint guard).
+await page.setViewportSize({width:390,height:844});
+await page.goto(seed.products.simple.url,{waitUntil:'load'});
+await page.locator('.sf-product-sheet-toggle').waitFor({state:'visible'});
+await page.waitForFunction(()=>{const e=document.querySelector('.sf-product-sheet');return Math.abs(e.getBoundingClientRect().height-parseFloat(getComputedStyle(e).getPropertyValue('--sf-product-closed-height')))<2});
+assert((await page.locator('.sf-product-sheet-header').boundingBox()).height>=60,'Actual mobile header has 64px-class grip');
+assert.equal(await page.locator('.sf-product-sheet-header').evaluate(e=>getComputedStyle(e).userSelect),'none','Touch grip prevents native text selection');
+if(engine==='chromium'){
+ const cdps=await context.newCDPSession(page),toggle=page.locator('.sf-product-sheet-toggle'),box=await toggle.boundingBox();
+ const x=box.x+box.width/2,y=box.y+box.height/2,closed=(await page.locator('.sf-product-sheet').boundingBox()).height;
+ const touch=(type,cy)=>cdps.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y:cy,id:1}]});
+ await touch('touchStart',y);
+ for(const delta of [-2,2,-1,0])await touch('touchMove',y+delta);
+ assert.equal(await page.locator('.sf-product-sheet.is-dragging').count(),0,'Real Woo touch jitter does not drag');
+ await touch('touchMove',y-75);
+ await page.waitForFunction(h=>Math.abs(document.querySelector('.sf-product-sheet').getBoundingClientRect().height-h-75)<2,closed);
+ await page.setViewportSize({width:390,height:820});
+ assert.equal(await page.locator('.sf-product-sheet.is-dragging').count(),1,'Toolbar resize preserves active real Woo touch');
+ await touch('touchMove',y-40);
+ await page.waitForFunction(h=>Math.abs(document.querySelector('.sf-product-sheet').getBoundingClientRect().height-h-40)<2,closed);
+ await touch('touchMove',y-160);await touch('touchEnd');
+ assert.equal(await toggle.getAttribute('aria-expanded'),'true','Real Woo touch release snaps open');
+ await toggle.evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1})));
+ assert.equal(await toggle.getAttribute('aria-expanded'),'true','Delayed synthetic release click stays suppressed');
+ await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false','Fresh intentional touch still toggles');
+ checks.push('Real CDP touch: 8px jitter, immediate finger tracking, toolbar resize, synthetic click and new tap');
+}
 // Simulate mobile toolbar height changes with stable large/small viewport
 // lengths, then cross the discovery boundary repeatedly in both directions.
 await page.setViewportSize({width:390,height:844});await page.goto(seed.products.simple.url,{waitUntil:'networkidle'});
