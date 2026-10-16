@@ -1,5 +1,9 @@
 ## Son doğrulanmış devam noktası — 16 Ekim2026 / 0.1.107 inline zoom ve üç önizleme canlı
 
+## Çalışma —16 Ekim2026 /Storefront0.1.113 ilk görünüm ve parmak takibi
+
+Tema113 kaynak3bb6f4cfb3985c3926b11fbf5ddeff5f546f36d2 ve ZIP SHA2560f7027824068190974822966c4a2e2893a766ecbd4600eda046f206e05738602 pin'lendi. Eklenti1.1.1 runtime/WordPress.org değişmedi. Gerçek WP'de parser loading iken panel mount'u, tek queued script, held pointer60px/geri dönüş ve galeri/discovery font paritesi yeni assertion'larla sınanır. Native varyasyon POST, grouped tablo, cart/checkout/modüller korunur. Tema final CI geçti, FTP sürüyor; indirme5min retry ile beklenir. Matris sonucu henüz bekleniyor;111 kanıtları113 sayılmaz.
+
 ## Son doğrulanmış devam noktası — 16 Ekim2026 /0.1.111 satın alma paneli canlı
 
 Tema **0.1.110→0.1.111 canlı**, eklenti **1.1.1 runtime/WordPress.org değişmedi**. Kullanıcının son görseli uygulandı: kapalı mobil panelde ücretsiz kargo metni/çubuğu ve inline WhatsApp yok. Tek native Woo qty + ortak quiet44px −/+ ve kompakt CTA; stok/min/max/readonly ve input/change olayları native input üzerinde. Açık panelde özgün ETA ve live shipping düğümleri native Teslimat ve kargo disclosure'ına, özgün WhatsApp linki ayrı bilgi satırına taşınır. Etkin taksit/native bilgi/yorum callback'leri aynı, kapalı modül üretilmez. Mobil bilgi bölümleri başlangıçta kapalı; desktop'a dönüşte özgün node/form/konumlar geri gelir. Örnek tarih/stok/iade metni veya yeni modül hesabı eklenmedi.

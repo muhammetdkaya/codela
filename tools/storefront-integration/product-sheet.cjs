@@ -5,7 +5,16 @@ const dir=process.env.SF_REPORT_DIR,seed=JSON.parse(fs.readFileSync(dir+'/seed.j
 const engine=process.env.SF_ENGINE||'chromium';
 assert(seed.products.simple.url.startsWith('http://127.0.0.1:8888/'));
 (async()=>{const browser=await(engine==='webkit'?webkit:chromium).launch();const checks=[];try{
-const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});const page=await context.newPage();
+const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+await context.addInitScript(()=>{
+ const observer=new MutationObserver(()=>{
+  if(document.body?.classList.contains('sf-product-sheet-ready')){
+   window.__sfFirstReadyState=document.readyState;observer.disconnect();
+  }
+ });
+ observer.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+});
+const page=await context.newPage();
 for(const width of [320,390,700]){
  await page.setViewportSize({width,height:844});
  // Product readiness is its rendered native panel, not global network silence.
@@ -14,7 +23,17 @@ for(const width of [320,390,700]){
  await page.locator('.sf-product-sheet-toggle').waitFor({state:'visible'});
  await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.woocommerce-product-gallery')).opacity)>.99);
  const toggle=page.locator('.sf-product-sheet-toggle'),track=page.locator('.woocommerce-product-gallery__wrapper'),buy=page.locator('.single_add_to_cart_button');
- assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert(await buy.isVisible());assert.equal(await page.locator('form.cart .single_add_to_cart_button').count(),1);
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert(await buy.isVisible());
+ assert.equal(await page.evaluate(()=>window.__sfFirstReadyState),'loading','Actual WordPress prints/mounts the sheet before DOMContentLoaded');
+ assert.equal(await page.locator('script#codela-storefront-product-information-js').count(),1,'WordPress prints the existing adapter once');
+ await page.waitForFunction(()=>{const e=document.querySelector('.sf-product-sheet');return Math.abs(e.getBoundingClientRect().height-parseFloat(getComputedStyle(e).getPropertyValue('--sf-product-closed-height')))<2});
+ const titleFont=await page.locator('.sf-product-sheet-heading .product_title').evaluate(e=>getComputedStyle(e).fontSize);
+ const head=await page.locator('.sf-product-sheet-header').boundingBox(),before=(await page.locator('.sf-product-sheet').boundingBox()).height;
+ await page.mouse.move(head.x+head.width/2,head.y+20);await page.mouse.down();
+ await page.mouse.move(head.x+head.width/2,head.y-40,{steps:6});
+ assert(Math.abs((await page.locator('.sf-product-sheet').boundingBox()).height-before-60)<2,'Real sheet follows pointer while held');
+ await page.mouse.move(head.x+head.width/2,head.y+20,{steps:6});await page.mouse.up();
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false','Reverse movement settles closed');assert.equal(await page.locator('form.cart .single_add_to_cart_button').count(),1);
  const qty=page.locator('.sf-product-purchase input.qty'),plus=page.locator('.sf-product-purchase [data-quantity-step="1"]');
  const prior=await qty.inputValue();assert.equal(await page.locator('.sf-product-purchase [data-quantity-step]').count(),2);
  await plus.click();assert(Number(await qty.inputValue())>Number(prior),'Shared quantity control changes original Woo input');
@@ -55,7 +74,8 @@ for(const width of [320,390,700]){
  await page.evaluate(()=>{const e=document.querySelector('.sf-product-discovery');window.scrollTo({top:scrollY+e.getBoundingClientRect().top,behavior:'instant'})});
  await page.waitForFunction(()=>document.querySelector('.sf-product-sheet').classList.contains('is-discovering'));
  await page.waitForFunction(previous=>{const e=document.querySelector('.sf-product-sheet'),target=parseFloat(getComputedStyle(e).getPropertyValue('--sf-product-closed-height'));return target<previous-1&&Math.abs(e.getBoundingClientRect().height-target)<2},closed);
- assert((await page.locator('.sf-product-sheet').boundingBox()).height<closed,'Discovery compacts title');
+ assert((await page.locator('.sf-product-sheet').boundingBox()).height<closed,'Discovery compacts header');
+ assert.equal(await page.locator('.sf-product-sheet-heading .product_title').evaluate(e=>getComputedStyle(e).fontSize),titleFont,'Actual title font is stable across photo/discovery');
  assert(await buy.isVisible());assert.equal(await toggle.getAttribute('aria-expanded'),'false');
  if(width===390)await page.screenshot({path:dir+'/'+engine+'-product-discovery.png'});
  const paint=await page.evaluate(()=>{const read=s=>getComputedStyle(document.querySelector(s)).backgroundColor;return{sheet:read('.sf-product-sheet'),button:read('.sf-menu-trigger')}});
