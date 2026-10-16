@@ -31,9 +31,8 @@ jobs:
     env:
       SF_WP_DIR: /tmp/storefront-ci
       SF_REPORT_DIR: ${{ github.workspace }}/qa/storefront-integration
-      SF_THEME_VERSION: 0.1.113
-      SF_THEME_SHA256: 0f7027824068190974822966c4a2e2893a766ecbd4600eda046f206e05738602
-      SF_THEME_SOURCE: 3bb6f4cfb3985c3926b11fbf5ddeff5f546f36d2
+      SF_THEME_VERSION: 0.1.114
+      SF_THEME_SOURCE: 26c78af34a911076879c6c8831d26fb62e5653e9
       SF_WORDPRESS_VERSION: ${{ matrix.wordpress }}
       SF_WOOCOMMERCE_VERSION: ${{ matrix.woocommerce }}
     steps:
@@ -62,6 +61,22 @@ jobs:
           wp plugin install woocommerce --version="$SF_WOOCOMMERCE_VERSION" --activate --path="$SF_WP_DIR"
           cp -R codela-commerce-toolkit "$SF_WP_DIR/wp-content/plugins/"
           wp plugin activate codela-commerce-toolkit --path="$SF_WP_DIR"
+          # Pin the live binary to the immutable source SHA and published manifest.
+          # Never accept a stale 0.1.113 binary as 0.1.114 acceptance.
+          curl --fail --location --retry 30 --retry-all-errors --retry-delay 10 \
+            "https://codela.dev/wp-content/themes/codela-storefront/support/packages/manifest.json" -o /tmp/storefront-manifest.json
+          SF_THEME_SHA256="$(python3 - <<'PY'
+          import json,os,re
+          manifest=json.load(open('/tmp/storefront-manifest.json'))
+          assert manifest['theme']=='codela-storefront'
+          assert manifest['version']==os.environ['SF_THEME_VERSION'], 'Release version mismatch'
+          assert manifest['source_sha']==os.environ['SF_THEME_SOURCE'], 'Release source mismatch'
+          assert re.fullmatch(r'[0-9a-f]{64}',manifest['sha256']), 'Invalid release hash'
+          assert manifest['package']==f"https://codela.dev/wp-content/themes/codela-storefront/support/packages/codela-storefront-{os.environ['SF_THEME_VERSION']}.zip"
+          print(manifest['sha256'])
+          PY
+          )"
+          export SF_THEME_SHA256
           curl --fail --location --retry 30 --retry-all-errors --retry-delay 10 "https://codela.dev/wp-content/themes/codela-storefront/support/packages/codela-storefront-${SF_THEME_VERSION}.zip" -o /tmp/storefront-tested.zip
           echo "$SF_THEME_SHA256  /tmp/storefront-tested.zip" | sha256sum --check
           wp theme install /tmp/storefront-tested.zip --activate --path="$SF_WP_DIR"
