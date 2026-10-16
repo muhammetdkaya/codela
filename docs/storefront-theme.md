@@ -1,5 +1,10 @@
 ## Son kabul — 16 Ekim 2026 / Storefront 0.1.99 ürün paneli canlı
 
+## Storefront0.1.101 — 16 Ekim2026 kabul tamam
+
+Tema0.1.101 canlı; eklenti1.1.1 runtime değişmedi. Native ilgili ürünler fotoğrafların ardından, kısalan alt panel ve aynı shared soft Button materyali. Gerçek WP/Woo38861942257: iki nesil × Chromium/WebKit,27şer kayıt,108 başarılı.100 padding-only yükseklik hatası101’de düzeltildi. Gerçek FTP38861617638 ve dört canlı işlev gate başarılı; ağır PNG cold-LCP bütçesi açık ve başarısız. WordPress.org/frozen0.1.1 paketi değişmedi. Fiziksel Safari/gerçek gateway ayrıca açık. Ayrıntı: docs/storefront-integration-2026-10-16-product-discovery.md. Tasarımın kod/yayın/fonksiyonel kabulü tamamlandı.
+
+
 Tema0.1.98→0.1.99 runtime kaynak **6e0f24bc142225b5520ebc65ab65343a648fe9df**, [CI+gerçek FTP38856773404](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38856773404) başarılı. Gerçek CI ZIP/canlı manifest SHA256 **729406f2c749ccb0df0fc2c23527727f9a09cfe1b1a5930db8e384dd87ec322f**. Codela1.1.1 runtime, WordPress.org, dondurulmuş tema ve canlı mağaza ayarları değişmedi; bu depoda yalnız test/workflow/belge değişti.
 
 Mobilde native dikey fotoğraf galerisi ve iki durumlu alt ürün paneli; özgün Woo form/quantity/variation_id/submit aynı DOM'da kalır. Etkin modüller ve native bilgi/yorumlar panelde, satın alma sabit. Eksik varyasyon/grouped seçim, invalid input, Escape/hash, native lightbox, bağımsız scroll ve masaüstüne tam DOM dönüşü test edildi.
