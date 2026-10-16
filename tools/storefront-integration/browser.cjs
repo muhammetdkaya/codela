@@ -217,6 +217,7 @@ async function typeValue(input,value){await input.click();await input.press('Con
     if(await page.locator('.sf-product-sheet-toggle').count())await page.locator('.sf-product-sheet-toggle').click();
     await page.locator('select[name="attribute_color"]').selectOption('Red');
     await page.waitForFunction(id=>Number(document.querySelector('input.variation_id')?.value)===id,seed.variants.Red);
+    await page.waitForFunction(()=>!document.querySelector('.single_add_to_cart_button').classList.contains('disabled'));
     assert(await controls.isEnabled());
     await Promise.all([page.waitForNavigation({waitUntil:'networkidle'}),controls.click()]);
     assert.equal((await cart(context)).items[0].id,seed.variants.Red);await clear(context);
