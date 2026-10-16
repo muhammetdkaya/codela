@@ -10,7 +10,10 @@ for(const width of [320,390,700]){
  await page.setViewportSize({width,height:844});await page.goto(seed.products.simple.url,{waitUntil:'networkidle'});
  const toggle=page.locator('.sf-product-sheet-toggle'),track=page.locator('.woocommerce-product-gallery__wrapper'),buy=page.locator('.single_add_to_cart_button');
  assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert(await buy.isVisible());assert.equal(await page.locator('form.cart .single_add_to_cart_button').count(),1);
- await page.mouse.move(width/2,350);await page.mouse.wheel(0,450);
+ // Playwright mobile WebKit has no wheel input. Its native scrollBy still
+ // runs CSS snap selection; Chromium exercises an actual partial wheel input.
+ if(engine==='webkit')await page.evaluate(()=>window.scrollBy({top:450,behavior:'instant'}));
+ else{await page.mouse.move(width/2,350);await page.mouse.wheel(0,450);}
  await page.waitForFunction(()=>Math.abs(document.querySelectorAll('.woocommerce-product-gallery__image')[1].getBoundingClientRect().top)<1);
  await page.waitForFunction(()=>document.querySelector('.sf-product-gallery-count').textContent==='2 / 3');
  assert.equal(await page.locator('html').evaluate(e=>getComputedStyle(e).scrollSnapType),'y mandatory');
