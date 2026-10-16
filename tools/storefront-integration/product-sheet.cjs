@@ -12,11 +12,12 @@ for(const width of [320,390,700]){
  assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert(await buy.isVisible());assert.equal(await page.locator('form.cart .single_add_to_cart_button').count(),1);
  await track.focus();await page.keyboard.press('ArrowDown');await page.waitForFunction(()=>document.querySelector('.sf-product-gallery-count').textContent==='2 / 3');
  await page.locator('.woocommerce-product-gallery__image').nth(1).locator('a').click();await page.locator('.pswp--open').waitFor();assert(!(await buy.isVisible()));await page.keyboard.press('Escape');await page.locator('.pswp--open').waitFor({state:'hidden'});
+ const seam=await page.evaluate(()=>{const a=[...document.querySelectorAll('.woocommerce-product-gallery__image')],r=a[1].getBoundingClientRect(),img=a[1].querySelector('img').getBoundingClientRect();return{gap:a[1].getBoundingClientRect().top-a[0].getBoundingClientRect().bottom,padding:getComputedStyle(a[1]).paddingBottom,cover:img.bottom>=document.querySelector('.sf-product-sheet').getBoundingClientRect().top,owner:getComputedStyle(a[1].parentElement).overflowY,refresh:getComputedStyle(document.documentElement).overscrollBehaviorY}});assert(Math.abs(seam.gap)<1&&seam.padding==='0px'&&seam.cover,'Gapless photographs under panel '+JSON.stringify(seam));assert.equal(seam.owner,'visible');assert.equal(seam.refresh,'auto');
  const closed=await page.locator('.sf-product-sheet').evaluate(e=>e.getBoundingClientRect().height);
  assert(closed<180,'Compact native closed header '+width+' '+closed);
  assert.equal(await page.locator('.sf-product-sheet .related').count(),0);
  assert(await page.locator('.sf-product-discovery .related li.product').count()>0,'Actual native related cards after photographs');
- await track.evaluate(e=>e.scrollTo({top:e.querySelector('.sf-product-discovery').offsetTop,behavior:'instant'}));
+ await page.evaluate(()=>{const e=document.querySelector('.sf-product-discovery');window.scrollTo({top:scrollY+e.getBoundingClientRect().top,behavior:'instant'})});
  await page.waitForFunction(()=>document.querySelector('.sf-product-sheet').classList.contains('is-discovering'));
  await page.waitForFunction(previous=>{const e=document.querySelector('.sf-product-sheet'),target=parseFloat(getComputedStyle(e).getPropertyValue('--sf-product-closed-height'));return target<previous-1&&Math.abs(e.getBoundingClientRect().height-target)<2},closed);
  assert((await page.locator('.sf-product-sheet').boundingBox()).height<closed,'Discovery compacts title');
@@ -24,10 +25,10 @@ for(const width of [320,390,700]){
  if(width===390)await page.screenshot({path:dir+'/'+engine+'-product-discovery.png'});
  const paint=await page.evaluate(()=>{const read=s=>getComputedStyle(document.querySelector(s)).backgroundColor;return{sheet:read('.sf-product-sheet'),button:read('.sf-menu-trigger')}});
  assert.equal(paint.sheet,paint.button,'Sheet shares soft Button background');
- await track.evaluate(e=>e.scrollTo({top:e.clientHeight,behavior:'instant'}));
+ await page.evaluate(()=>{const e=document.querySelectorAll('.woocommerce-product-gallery__image')[1];window.scrollTo({top:scrollY+e.getBoundingClientRect().top,behavior:'instant'})});
  await page.waitForFunction(()=>!document.querySelector('.sf-product-sheet').classList.contains('is-discovering'));
- const offset=await track.evaluate(e=>e.scrollTop);await toggle.click();await page.locator('.sf-product-information').waitFor();assert(await page.locator('.woocommerce-product-gallery').evaluate(e=>e.inert));
- await page.locator('.sf-product-sheet-body').evaluate(e=>e.scrollTop=200);assert.equal(await track.evaluate(e=>e.scrollTop),offset);
+ const offset=await page.evaluate(()=>scrollY);await toggle.click();await page.locator('.sf-product-information').waitFor();assert(await page.locator('.woocommerce-product-gallery').evaluate(e=>e.inert));
+ await page.locator('.sf-product-sheet-body').evaluate(e=>e.scrollTop=200);assert.equal(await page.evaluate(()=>scrollY),offset);
  const footer=await buy.boundingBox();assert(footer.y+footer.height<=845&&footer.y>740,'Native purchase anchored');
  await toggle.focus();await page.keyboard.press('Escape');assert.equal(await toggle.getAttribute('aria-expanded'),'false');
  await page.evaluate(()=>location.hash='reviews');await page.waitForFunction(()=>document.querySelector('#sf-product-section-reviews').open);assert.equal(await toggle.getAttribute('aria-expanded'),'true');
