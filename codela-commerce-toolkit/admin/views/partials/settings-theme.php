@@ -1,5 +1,6 @@
 <?php
 if ( ! defined( 'ABSPATH' ) || ! current_user_can( 'manage_options' ) ) { exit; }
+require_once CODELA_PLUGIN_DIR . 'includes/theme-settings-fields.php';
 $theme = wp_get_theme( 'codela-storefront' );
 $installed = $theme->exists();
 $active = 'codela-storefront' === get_template();
@@ -52,32 +53,11 @@ if ( ! $errors && ! is_multisite() ) {
             <input type="hidden" name="operation" value="save">
             <input type="hidden" name="section" value="<?php echo esc_attr( $selected_section['id'] ); ?>">
             <?php wp_nonce_field( 'codela_theme_save' ); ?>
-            <?php foreach ( $selected_section['fields'] as $field ) :
-                $key = $field['id'];
-                $value = $settings[ $key ] ?? ( 'checkbox' === $field['type'] ? $field['default'] : '' );
-                $input_id = 'codela-theme-' . $key;
-                ?>
-                <p>
-                    <label for="<?php echo esc_attr( $input_id ); ?>"><?php echo esc_html( __( $field['label'], 'codela-storefront' ) ); ?></label><br>
-                    <?php if ( 'checkbox' === $field['type'] ) : ?>
-                        <input type="hidden" name="theme_values[<?php echo esc_attr( $key ); ?>]" value="0">
-                        <input type="checkbox" id="<?php echo esc_attr( $input_id ); ?>" name="theme_values[<?php echo esc_attr( $key ); ?>]" value="1" <?php checked( in_array( $value, [ true, 1, '1' ], true ) ); ?>>
-                    <?php elseif ( 'menu' === $field['type'] ) : ?>
-                        <select id="<?php echo esc_attr( $input_id ); ?>" name="theme_values[<?php echo esc_attr( $key ); ?>]">
-                            <option value="0"><?php esc_html_e( 'Automatic product categories', 'codela-commerce-toolkit' ); ?></option>
-                            <?php foreach ( wp_get_nav_menus() as $menu ) : ?><option value="<?php echo esc_attr( $menu->term_id ); ?>" <?php selected( (int) $value, $menu->term_id ); ?>><?php echo esc_html( $menu->name ); ?></option><?php endforeach; ?>
-                        </select>
-                    <?php elseif ( 'product' === $field['type'] ) : ?>
-                        <input type="number" min="0" step="1" id="<?php echo esc_attr( $input_id ); ?>" name="theme_values[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $value ); ?>">
-                    <?php else : ?>
-                        <input class="regular-text" type="text" id="<?php echo esc_attr( $input_id ); ?>" maxlength="<?php echo esc_attr( $field['maxlength'] ); ?>" name="theme_values[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $value ); ?>" placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>">
-                    <?php endif; ?>
-                </p>
-                <?php if ( $field['description'] ) : ?><p class="description"><?php echo esc_html( __( $field['description'], 'codela-storefront' ) ); ?></p><?php endif; ?>
-            <?php endforeach; ?>
+            <?php codela_theme_render_fields( $selected_section['fields'], $settings ); ?>
             <?php submit_button(); ?>
         </form>
         <p class="description"><?php esc_html_e( 'Colors and component appearance use Codela’s existing Store Appearance settings.', 'codela-commerce-toolkit' ); ?></p>
     <?php endif; ?>
 </div>
+
 

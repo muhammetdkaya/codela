@@ -7,6 +7,8 @@ on:
       - 'tools/deploy-codela-dev.py'
       - 'tools/test-deploy-codela-dev.py'
       - '.github/workflows/deploy-codela-dev.yml'
+  pull_request:
+    paths: ['codela-commerce-toolkit/**', 'tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/deploy-codela-dev.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +26,7 @@ jobs:
           python3 tools/check-free-edition.py
           find codela-commerce-toolkit -name '*.php' -type f -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
           php tools/test-theme-support.php
+          node --check codela-commerce-toolkit/admin/assets/js/theme-settings.js
           node --input-type=module --check < codela-commerce-toolkit/theme-package/codela-storefront/assets/storefront.js
           php tools/test-free-edition.php
           php tools/test-master-switch-loader.php off
@@ -33,7 +36,13 @@ jobs:
           node --check codela-commerce-toolkit/admin/assets/mobile/mobile.js
           python3 -m py_compile tools/deploy-codela-dev.py
           python3 tools/test-deploy-codela-dev.py
+      - name: Theme settings browser acceptance
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+          node tools/test-theme-settings-browser.cjs
   deploy:
+    if: github.event_name != 'pull_request'
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -62,4 +71,5 @@ jobs:
           path: ${{ runner.temp }}/codela-rollback/
           if-no-files-found: ignore
           retention-days: 14
+
 

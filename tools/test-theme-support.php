@@ -81,7 +81,15 @@ function sanitize_text_field( $value ) { return trim( strip_tags( (string) $valu
 function wp_unslash( $value ) { return stripslashes( (string) $value ); }
 function absint( $value ) { return abs( (int) $value ); }
 function wp_get_nav_menu_object( $id ) { return 5 === (int) $id ? (object) [ 'term_id' => 5 ] : false; }
-function get_post_type( $id ) { return 42 === (int) $id ? 'product' : 'post'; }
+function get_post_type( $id ) { return 10 === (int) $id ? 'attachment' : (42 === (int) $id ? 'product' : 'post'); }
+function sanitize_textarea_field($value){return trim(strip_tags($value));}
+function esc_url_raw($value,...$args){return $value;}
+function wp_attachment_is_image($id){return (int)$id===10;}
+function get_term($id,$taxonomy){return (int)$id===7?(object)['term_id'=>7,'name'=>'Lighting']:null;}
+function is_wp_error($v){return false;}
+function get_terms($args){return [(object)['term_id'=>7,'name'=>'Lighting']];}
+function wp_get_attachment_image_url(...$args){return '/image.svg';}
+function wp_generate_uuid4(){return bin2hex(random_bytes(16));}
 function get_post_status( $id ) { return 42 === (int) $id ? 'publish' : 'draft'; }
 function wp_get_theme( $slug ) {
     expect( 'codela-storefront' === $slug, 'Only the declared theme should be read' );
@@ -169,7 +177,7 @@ try {
     }
     expect( codela_theme_save_section( 'header', [ 'brand' => 'Test' ] ), 'Unchecked omission is accepted' );
     expect( false === codela_theme_settings()['mobile_dock_enabled'], 'Unchecked omission saves false' );
-    expect( str_contains( $settings_view, 'type="hidden" name="theme_values[' ) && str_contains( $settings_view, 'type="checkbox"' ), 'Admin renders explicit off and on inputs' );
+    expect( str_contains( test_theme_form(), 'type="hidden" name="theme_values[mobile_dock_enabled]" value="0"' ), 'Admin renders an explicit checkbox off value' );
     unset( $GLOBALS['test_theme_options']['codela_theme_settings']['mobile_dock_enabled'] );
     $form = test_theme_form();
     expect( (bool) preg_match( '/<input type="checkbox"[^>]*id="codela-theme-mobile_dock_enabled"[^>]*checked="checked"/', $form ), 'Unsaved default renders checked' );
@@ -177,6 +185,39 @@ try {
     $form = test_theme_form();
     expect( (bool) preg_match( '/<input type="checkbox"[^>]*id="codela-theme-mobile_dock_enabled"/', $form ), 'Checkbox is still rendered when disabled' );
     expect( ! preg_match( '/<input type="checkbox"[^>]*checked="checked"/', $form ), 'Saved false must not revert to schema default' );
+    // Structured settings: bounded rows, stable identity, real taxonomy/media and atomic failures.
+    $test_schema['sections'][] = [ 'id'=>'homepage-edit', 'label'=>'Homepage', 'fields'=>[
+        [ 'id'=>'rows', 'type'=>'repeater', 'label'=>'Sections', 'max_items'=>4, 'fields'=>[
+            [ 'id'=>'title', 'type'=>'text', 'label'=>'Title' ],
+            [ 'id'=>'description', 'type'=>'textarea', 'label'=>'Description', 'maxlength'=>300 ],
+            [ 'id'=>'image_id', 'type'=>'image', 'label'=>'Image' ],
+            [ 'id'=>'category_id', 'type'=>'category', 'label'=>'Category' ],
+            [ 'id'=>'source', 'type'=>'select', 'label'=>'Source', 'options'=>['new'=>'New','best_sellers'=>'Best sellers'] ],
+            [ 'id'=>'url', 'type'=>'url', 'label'=>'URL' ],
+        ] ],
+    ] ];
+    file_put_contents( $test_schema_file, json_encode( $test_schema, JSON_THROW_ON_ERROR ) );
+    $row = ['_id'=>'row-one','title'=>'Safe <b>title</b>','description'=>"Line one\nLine two",'image_id'=>'10','category_id'=>'7','source'=>'new','url'=>'/shop/'];
+    expect(codela_theme_save_section('homepage-edit',['rows'=>[$row]]),'Nested row saves');
+    $saved=codela_theme_settings();expect($saved['rows'][0]['title']==='Safe title'&&$saved['rows'][0]['_id']==='row-one','Sanitization and stable identity');
+    expect($saved['rows'][0]['description']==="Line one\nLine two",'Textarea preserves line breaks');
+    $second=$row;$second['_id']='row-two';$second['source']='best_sellers';
+    expect(codela_theme_save_section('homepage-edit',['rows'=>[$second,$row]]),'Explicit order saves');
+    expect(codela_theme_settings()['rows'][0]['_id']==='row-two','Row order is preserved');
+    foreach ([['source'=>'forged'],['image_id'=>'99'],['category_id'=>'99'],['url'=>'javascript:alert(1)'],['url'=>'//evil.test'],['title'=>['nested']],['_id'=>['invalid']]] as $mutation) {
+        $before=$GLOBALS['test_theme_options']['codela_theme_settings'];
+        expect(!codela_theme_save_section('homepage-edit',['rows'=>[array_replace($row,$mutation)]]),'Malformed structured field rejected');
+        expect($before===$GLOBALS['test_theme_options']['codela_theme_settings'],'No partial structured writes');
+    }
+    expect(!codela_theme_save_section('homepage-edit',['rows'=>[$row,$row]]),'Duplicate identities rejected');
+    expect(!codela_theme_save_section('homepage-edit',['rows'=>array_fill(0,5,$row)]),'Fifth section rejected');
+    expect(codela_theme_save_section('homepage-edit',['rows'=>[]]),'Empty list can be saved');
+    $current_tab='theme-homepage-edit';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$structured_form=ob_get_clean();
+    expect(str_contains($structured_form,'<template>')&&str_contains($structured_form,'data-max="4"'),'Real admin renderer exposes bounded template');
+    expect(str_contains($structured_form,'data-media')&&str_contains($structured_form,'data-up')&&str_contains($structured_form,'data-down'),'Real media picker and keyboard sort controls');
+    if(getenv('RENDER_THEME_SETTINGS')){file_put_contents(getenv('RENDER_THEME_SETTINGS'),$structured_form);}
+    echo "Nested theme settings: reorder, media, taxonomy, URL, limits and atomic validation passed.\n";
+
     $test_theme_installed = false;
     $GLOBALS['test_theme_installed'] = false;
     expect( [] === codela_theme_settings_sections(), 'Missing theme must expose no settings' );
@@ -190,4 +231,5 @@ try {
     rmdir( $test_theme_root );
 }
 echo "Theme settings schema and section-save behavior passed.\n";
+
 

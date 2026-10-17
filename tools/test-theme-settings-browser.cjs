@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=require('node:child_process');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const path=require('node:path').join(require('node:os').tmpdir(),'codela-theme-settings-browser.html');
+execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{...process.env,RENDER_THEME_SETTINGS:path}});
+(async()=>{const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox','--disable-dev-shm-usage']}:{});try{
+ const page=await browser.newPage();await page.route('https://store.test/**',route=>route.fulfill({body:'<html></html>',contentType:'text/html'}));await page.goto('https://store.test/');
+ await page.setContent(fs.readFileSync(path,'utf8'));
+ await page.addScriptTag({content:fs.readFileSync('codela-commerce-toolkit/admin/assets/js/theme-settings.js','utf8')});
+ const add=page.locator('[data-add]');for(let i=0;i<4;i++)await add.click();assert(await add.isDisabled(),'Bounded to four rows');
+ const rows=page.locator('[data-rows]>.cdl-theme-row');
+ await rows.nth(0).locator('input[name$="[title]"]').fill('First');await rows.nth(1).locator('input[name$="[title]"]').fill('Second');
+ const firstId=await rows.nth(0).locator('[data-row-id]').inputValue();
+ await rows.nth(1).locator('[data-up]').click();assert.equal(await rows.nth(0).locator('input[name$="[title]"]').inputValue(),'Second');
+ assert.equal(await rows.nth(1).locator('[data-row-id]').inputValue(),firstId,'Moving rows keeps identity');
+ assert((await rows.nth(1).locator('input[name$="[title]"]').getAttribute('name')).includes('[1][title]'),'Submitted order is normalized');
+ await rows.nth(0).locator('[data-remove]').click();assert.equal(await rows.count(),3);assert(!(await add.isDisabled()));
+ await page.evaluate(()=>{window.wp={media:()=>({on:(name,cb)=>window.pick=cb,state:()=>({get:()=>({first:()=>({toJSON:()=>({id:10,url:'/image.svg'})})})}),open:()=>window.pick()})};});
+ await rows.nth(0).locator('[data-media]').click();assert.equal(await rows.nth(0).locator('.cdl-theme-image input').inputValue(),'10');
+ await rows.nth(0).locator('[data-media-clear]').click();assert.equal(await rows.nth(0).locator('.cdl-theme-image input').inputValue(),'');
+ const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length,'Unique accessible field IDs');
+ console.log('Theme admin add/remove/reorder, limits, names, media picker and IDs passed.');
+}finally{await browser.close();fs.unlinkSync(path);}})().catch(e=>{console.error(e);process.exitCode=1;});
