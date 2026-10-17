@@ -32,10 +32,11 @@
         root.querySelector('[data-rows]').lastElementChild.querySelector('input:not([type=hidden]),select,textarea')?.focus();
       } else if (button.hasAttribute('data-remove')) {
         const next = row.nextElementSibling || row.previousElementSibling;
-        row.remove(); (next?.querySelector('[data-up]') || root.querySelector('[data-add]')).focus();
+        row.remove(); (next?.querySelector('[data-remove]') || root.querySelector('[data-add]')).focus();
       } else if (button.hasAttribute('data-up') && row.previousElementSibling) row.previousElementSibling.before(row);
       else if (button.hasAttribute('data-down') && row.nextElementSibling) row.nextElementSibling.after(row);
       sync(root);
+      if (button.hasAttribute('data-up') || button.hasAttribute('data-down')) row.querySelector('[data-drag]').focus();
     });
     root.addEventListener('dragstart', event => {
       if (!event.target.closest('[data-drag]')) { event.preventDefault(); return; }

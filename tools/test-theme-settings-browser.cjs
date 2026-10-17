@@ -10,7 +10,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  const rows=page.locator('[data-rows]>.cdl-theme-row');
  await rows.nth(0).locator('input[name$="[title]"]').fill('First');await rows.nth(1).locator('input[name$="[title]"]').fill('Second');
  const firstId=await rows.nth(0).locator('[data-row-id]').inputValue();
- await rows.nth(1).locator('[data-up]').click();assert.equal(await rows.nth(0).locator('input[name$="[title]"]').inputValue(),'Second');
+ await rows.nth(1).locator('[data-up]').click();assert.equal(await rows.nth(0).locator('input[name$="[title]"]').inputValue(),'Second');assert(await page.evaluate(()=>document.activeElement.hasAttribute('data-drag')),'Sort keeps keyboard focus on the moved row');
  assert.equal(await rows.nth(1).locator('[data-row-id]').inputValue(),firstId,'Moving rows keeps identity');
  assert((await rows.nth(1).locator('input[name$="[title]"]').getAttribute('name')).includes('[1][title]'),'Submitted order is normalized');
  await rows.nth(0).locator('[data-remove]').click();assert.equal(await rows.count(),3);assert(!(await add.isDisabled()));

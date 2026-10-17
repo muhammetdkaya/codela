@@ -1,5 +1,12 @@
 # Codela — güncel Storefront durumu
 
+## 17 Ekim 2026 — ana sayfa köprüsü kaynakta tamam, canlı dağıtım engelli
+
+[PR #2](https://github.com/muhammetdkaya/codela/pull/2) e3415c138f7ceddbbc2b3bd26efb80195582394c ile main'e alındı. Yerel PHP ve gerçek admin renderer tarayıcı testleri geçti; sıralama sonrası klavye odağı taşınan satırda korunur. Eklenti1.1.1 değişmez; settings API1.1.0, .org yayını yok. PR çalışması39067491434 iki denemede, main çalışması[39067791754](https://github.com/muhammetdkaya/codela/actions/runs/39067791754) ilk denemede **hiçbir adım başlamadan** failure oldu; steps boş, indirilebilir log yok, deploy skipped. Erişilebilir API çıktısı daha ayrıntılı neden sağlamadı; bunu kod/test başarısızlığı veya doğrulanmış faturalandırma nedeni diye sunma. Dağıtım/test kapıları kaldırılmadı.
+
+**Açık engel:** GitHub Actions görevinin başlamasını önleyen depo/hesap uyarısı çözülüp normal validate/deploy tekrar çalışmalı. Sonra canlı Codela → Tema → Ana Sayfa alt menüleri ve kayıtları doğrulanmalı. Kodun main'de olması, ayar köprüsünün canlı olduğu anlamına gelmez. Storefront0.1.134 eski köprüde mevcut ana sayfaya geri düşer; kullanıcı içeriği silinmez. Yeni ana sayfa için köprünün gerçekten dağıtılması ve Tema bölümleri seçimi gerekir.
+
+
 ## 17 Ekim 2026 — Storefront 0.1.134 için yönetilebilir ana sayfa köprüsü (CI / dağıtım bekliyor)
 
 Kullanıcı ana sayfada mevcut galeriyle yatay slider, kategori tanıtımları ve başlığı/sırası/kategori filtresi/yeni-çok satan sorgusu seçilebilen dört ürün bölümü istedi. Tema tanımları bağımsız Storefront deposundadır. Bu depoda yalnız genel `settings API1.1.0` köprüsü: güvenli select/textarea/URL/attachment/product_cat, bir seviyeli sınırlı repeater, atomik kayıt, kalıcı satır kimliği, medya seçici ve klavye/yukarı-aşağı/sürükleyerek sıralama. Diğer bölüm ayarları korunur; tema kodu admin'de çalıştırılmaz. Dondurulmuş0.1.1 tema kopyası ve eklenti sürümü1.1.1 değişmedi, WordPress.org yayını yapılmaz.
