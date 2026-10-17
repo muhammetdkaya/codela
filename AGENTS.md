@@ -1,5 +1,15 @@
 # Codela — güncel Storefront durumu
 
+## 18 Ekim 2026 — ana sayfa ayar köprüsü de canlı; yayın tamamlandı
+
+**Codela eklenti köprüsü canlı.** [39072208350](https://github.com/muhammetdkaya/codela/actions/runs/39072208350) sabit kaynak **d3ef4fc0eb72e64fa3756a3c6da1587f9cf50a5f** için validate117511971539 (PHP/JS, güvenlik testleri ve gerçek tema ayar renderer tarayıcı kabulü) ve deploy117512163855 **success**. Log: **2026-10-17T22:17:16.4621441Z Deployed d3ef4fc0eb72e64fa3756a3c6da1587f9cf50a5f; 986 files verified.** FTPS/public mapping, bütün dosyaların checksum readback'i, atomik bootstrap geçişi, public manifest ve WordPress REST sağlık kontrolü geçti.22:22:17Z bütçeli temizlik kalan eski release'leri sonraki yayına bıraktı; bu uyarı yayın başarısızlığı değildir. Özel rollback artifact adımı başarılı.
+
+Önceki ödeme/limit başlangıç engeli bu denemede yoktu.893705c1 attempt3 doğrulaması geçti ancak800/986'da30 dakika zaman aşımına uğradı, atomik geçişe ulaşmadı. Tooling düzeltmesi deploy bütçesini60 dakikaya çıkardı; sadece deployment araçları değişmiş olsa bile çağrı sabit SHA paketini kurar. Parent diff canlı kaynak kanıtı sayılmaz. Root/mapping/checksum/health/rollback ve validate kapıları korunur;17 offline dağıtım regresyonu geçti. Eklenti ürün sürümü **1.1.1**, settings API **1.1.0**; WordPress.org yayını ve dondurulmuş0.1.1 tema paketi değişmedi.
+
+**Tema0.1.134 zaten canlı:** kaynak c83ea719fb1166d809377309bd8730d12fead8e9, [CI+FTP39068409683](https://github.com/muhammetdkaya/codela-storefront/actions/runs/39068409683). Mobil ürün alt boşluğu, menü konum koruması, aynı galeriyle yatay ana sayfa slider'ı, kategori tanıtımları ve en fazla dört başlıklı/sıralı/kategori filtreli yeni-çok satan native Woo bölümü tamam. Varsayılan **legacy** korunur: kullanıcı Codela → Ayarlar → Tema altındaki Ana Sayfa · Slider / Kategoriler / Ürün Bölümleri içeriğini seçip Ana Sayfa · Genel → **Tema bölümleri** ile yeni düzeni açar. İçerikler otomatik seçilmedi/silinmedi.
+
+**Sınırlar ve devam:** FTP dosya kurulumu plugin aktivasyonu veya oturumlu canlı admin kayıt turunun kanıtı değildir; bunlar bu oturumda ayrıca yapılmadı. Gerçek içerikle yeni ana sayfa cold LCP/CLS, fiziksel iPhone Safari ve gerçek ödeme sağlayıcısı kabulü iddia edilmez. Kaynak/test/yayın işi kapandı; yeni talep yoksa tekrar kod değiştirme/yayın başlatma. Aşağıdaki eski engel kayıtları tarihçedir; güncel durum bu bölümdür.
+
 ## 18 Ekim 2026 — yeniden deneme: doğrulama geçti, FTPS süre sınırı düzeltildi
 
 Kullanıcının paylaştığı önceki Actions uyarısı başarısız hesap ödemesi/harcama limitiydi. [39067900727](https://github.com/muhammetdkaya/codela/actions/runs/39067900727) attempt3 bu engeli aştı: validate117505171185, tam kaynak ve gerçek tema ayar renderer tarayıcı kabulü başarılı. Deploy117505386839, 17 Ekim21:43:02 UTC'de 30 dakika sınırında iptal edildi; son ilerleme800/986 dosya. Atomik bootstrap değişimine ve sağlık kontrolüne ulaşmadı; yeni köprü canlı diye sunulmaz. Eski bootstrap korundu, tamamlanmamış release izole kaldı.
