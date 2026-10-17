@@ -1,5 +1,11 @@
 # Codela — güncel Storefront durumu
 
+## 18 Ekim 2026 — yeniden deneme: doğrulama geçti, FTPS süre sınırı düzeltildi
+
+Kullanıcının paylaştığı önceki Actions uyarısı başarısız hesap ödemesi/harcama limitiydi. [39067900727](https://github.com/muhammetdkaya/codela/actions/runs/39067900727) attempt3 bu engeli aştı: validate117505171185, tam kaynak ve gerçek tema ayar renderer tarayıcı kabulü başarılı. Deploy117505386839, 17 Ekim21:43:02 UTC'de 30 dakika sınırında iptal edildi; son ilerleme800/986 dosya. Atomik bootstrap değişimine ve sağlık kontrolüne ulaşmadı; yeni köprü canlı diye sunulmaz. Eski bootstrap korundu, tamamlanmamış release izole kaldı.
+
+Deploy bütçesi60 dakika: mevcut hızda yaklaşık37 dakika aktarım + checksum, sağlık kontrolü, bütçeli temizlik ve özel rollback artifact için pay. Plugin değişikliği olmayan tooling/manuel dağıtım da sabit SHA paketini gerçekten kurar; HEAD^ diff'i canlı kaynak kanıtı değildir. Mapping/root/atomik geçiş/sağlık/rollback ve tüm validate kapıları korunur. Yeni offline tooling-only deploy/mapping regresyonları dahil17 test geçti. Yeni CI ve gerçek yayın sonucu bekleniyor; runtime eklenti1.1.1/settings API1.1.0 ve .org değişmez.
+
 ## 17 Ekim 2026 — ana sayfa köprüsü kaynakta tamam, canlı dağıtım engelli
 
 [PR #2](https://github.com/muhammetdkaya/codela/pull/2) e3415c138f7ceddbbc2b3bd26efb80195582394c ile main'e alındı. Yerel PHP ve gerçek admin renderer tarayıcı testleri geçti; sıralama sonrası klavye odağı taşınan satırda korunur. Eklenti1.1.1 değişmez; settings API1.1.0, .org yayını yok. PR çalışması39067491434 iki denemede, main çalışması[39067791754](https://github.com/muhammetdkaya/codela/actions/runs/39067791754) ilk denemede **hiçbir adım başlamadan** failure oldu; steps boş, indirilebilir log yok, deploy skipped. Erişilebilir API çıktısı daha ayrıntılı neden sağlamadı; bunu kod/test başarısızlığı veya doğrulanmış faturalandırma nedeni diye sunma. Dağıtım/test kapıları kaldırılmadı.

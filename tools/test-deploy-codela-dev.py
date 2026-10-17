@@ -154,10 +154,17 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(ftp.files['/releases/' + BASE + '/' + CSS], OLD_CSS)
         self.assertEqual(ftp.files['/releases/' + BASE + '/deployment-manifest.json'], previous)
 
-    def test_no_plugin_change_never_connects(self):
-        ftp = FTP()
+    def test_tooling_only_revision_still_deploys_pinned_package(self):
+        ftp = FTP({'/' + deploy.MAIN: OLD})
         self.assertEqual(self.execute(ftp, no_change=True), 0)
-        self.assertEqual(ftp.events, [])
+        self.assertIn(SHA.encode(), ftp.files['/' + deploy.MAIN])
+        self.assertIn('/releases/' + SHA + '/deployment-manifest.json', ftp.files)
+
+    def test_tooling_only_revision_preserves_mapping_guard(self):
+        ftp = FTP()
+        self.assertEqual(self.execute(ftp, 'mapping', no_change=True), 1)
+        self.assertEqual(ftp.files, {})
+        self.assertFalse(any(e[0] == 'rename' for e in ftp.events))
 
 
 

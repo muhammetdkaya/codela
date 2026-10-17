@@ -45,7 +45,9 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: validate
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Full FTPS upload + checksum readback takes about 37 minutes for 986 files.
+    # Leave time for public health checks, bounded cleanup and rollback artifact.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:

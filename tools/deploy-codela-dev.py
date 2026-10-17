@@ -167,9 +167,9 @@ def main():
         raise RuntimeError('Invalid plugin package')
     changes = css_changes()
     parent_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD^']).decode().strip()
-    if not changes:
-        print('No plugin files changed; live release retained.', flush=True)
-        return 0
+    # Every authorized invocation deploys its pinned revision, including retries
+    # triggered by deployment tooling changes or workflow_dispatch. A local
+    # parent diff cannot prove that the live server already has this source.
     entry = bootstrap(package[MAIN].decode('utf-8-sig'), commit)
     backup = Path(os.environ['RUNNER_TEMP']) / 'codela-rollback'
     backup.mkdir(exist_ok=True)
