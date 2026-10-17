@@ -17,6 +17,7 @@ CSS = 'admin/assets/admin.css'
 OLD_CSS = b'.codela { color: red; }'
 NEW_CSS = b'.codela { color: green; }'
 OLD = b'<?php /** Plugin Name: Codela Commerce Toolkit */ // old'
+PACKAGE_PHP = b'<?php /** Plugin Name: Codela Commerce Toolkit */ ?>'
 
 
 class FTP:
@@ -40,6 +41,7 @@ class FTP:
         self.events.append(('put', path))
     def retrbinary(self, command, callback): callback(self.files[command[5:]])
     def delete(self, path):
+        if path not in self.files: raise deploy.ftplib.error_perm('550 missing')
         del self.files[path]
         self.events.append(('delete', path))
     def rename(self, source, target):
@@ -49,6 +51,23 @@ class FTP:
 
 class DeploymentTests(unittest.TestCase):
     def execute(self, ftp, failure=None, css=False, no_change=False):
+        def materialize(url, token):
+            if failure == 'materialize': raise RuntimeError('copy failed')
+            import base64, re, hashlib, json
+            helper = '/releases/' + SHA + '/codela-deploy-materialize.php'
+            source = ftp.files[helper].decode()
+            plan = json.loads(base64.b64decode(re.search(r"base64_decode\('([^']+)'", source).group(1)))
+            self.assertEqual(plan['token_sha256'], hashlib.sha256(token.encode()).hexdigest())
+            manifest = json.loads(ftp.files['/releases/' + SHA + '/deployment-manifest.json'])
+            for path in plan['reuse']:
+                old = ftp.files['/releases/' + BASE + '/' + path]
+                if hashlib.sha256(old).hexdigest() != manifest['files'][path]:
+                    raise RuntimeError('base checksum failed')
+                ftp.files['/releases/' + SHA + '/' + path] = old
+            for path, digest in manifest['files'].items():
+                self.assertEqual(hashlib.sha256(ftp.files['/releases/' + SHA + '/' + path]).hexdigest(), digest)
+            del ftp.files[helper]
+            return {'commit': SHA, 'verified': len(manifest['files']), 'reused': len(plan['reuse'])}
         def http(url):
             if 'codela-deploy-probe-' in url:
                 if failure == 'mapping': return b'wrong site'
@@ -72,9 +91,10 @@ class DeploymentTests(unittest.TestCase):
                 patch.dict(os.environ, {'GITHUB_SHA': SHA, 'FTP_USERNAME': 'test', 'FTP_PASSWORD': 'test', 'RUNNER_TEMP': temp}), \
                 patch.object(deploy.ftplib, 'FTP_TLS', return_value=ftp), \
                 patch.object(deploy.subprocess, 'check_output', side_effect=git_output), \
-                patch.object(Path, 'read_bytes', autospec=True, side_effect=lambda path: NEW_CSS if str(path).endswith(CSS) else b'<?php /** Plugin Name: Codela Commerce Toolkit */ ?>'), \
+                patch.object(Path, 'read_bytes', autospec=True, side_effect=lambda path: NEW_CSS if str(path).endswith(CSS) else PACKAGE_PHP), \
                 patch.object(deploy.subprocess, 'run'), \
                 patch.object(deploy, 'read_url', side_effect=http), \
+                patch.object(deploy, 'materialize_release', side_effect=materialize), \
                 patch('sys.stdout', new_callable=io.StringIO), patch('sys.stderr', new_callable=io.StringIO):
             return deploy.main()
 
@@ -132,27 +152,75 @@ class DeploymentTests(unittest.TestCase):
         self.assertNotIn('/' + deploy.MAIN, ftp.files)
         self.assertIn('/releases/' + SHA + '/' + deploy.MAIN, ftp.files)
 
-    def css_fixture(self):
-        entry = deploy.bootstrap('''/** Plugin Name: Codela Commerce Toolkit */''', BASE)
-        manifest = {'commit': BASE, 'site': deploy.SITE, 'files': {CSS: deploy.hashlib.sha256(OLD_CSS).hexdigest()}, 'asset_revision': PARENT}
-        return FTP({'/' + deploy.MAIN: entry,
-                    '/releases/' + BASE + '/' + CSS: OLD_CSS,
-                    '/releases/' + BASE + '/deployment-manifest.json': deploy.json.dumps(manifest).encode()})
+    def delta_fixture(self, css=True, core=PACKAGE_PHP):
+        import hashlib, json
+        files = {deploy.MAIN: PACKAGE_PHP, 'core/class-codela.php': core}
+        if css: files[CSS] = OLD_CSS
+        manifest = {'commit': BASE, 'site': deploy.SITE,
+                    'files': {p: hashlib.sha256(b).hexdigest() for p, b in files.items()}}
+        ftp = FTP({'/' + deploy.MAIN: deploy.bootstrap('/** Plugin Name: Codela Commerce Toolkit */', BASE),
+                   '/releases/' + BASE + '/deployment-manifest.json': json.dumps(manifest).encode()})
+        ftp.files.update({'/releases/' + BASE + '/' + p: b for p, b in files.items()})
+        return ftp
 
-    def test_css_only_changes_one_asset_without_bootstrap_switch(self):
-        ftp = self.css_fixture()
+    def test_css_delta_transfers_one_asset_and_preserves_old_release(self):
+        ftp = self.delta_fixture()
         self.assertEqual(self.execute(ftp, css=True), 0)
-        self.assertEqual(ftp.files['/releases/' + BASE + '/' + CSS], NEW_CSS)
-        self.assertEqual(ftp.files['/releases/' + BASE + '/asset-backups/' + SHA + '/' + CSS], OLD_CSS)
-        self.assertEqual(deploy.json.loads(ftp.files['/releases/' + BASE + '/deployment-manifest.json'])['asset_revision'], SHA)
-        self.assertFalse(any(event == ('rename', '/' + deploy.MAIN) for event in ftp.events))
-
-    def test_css_health_failure_restores_asset_and_manifest(self):
-        ftp = self.css_fixture()
-        previous = ftp.files['/releases/' + BASE + '/deployment-manifest.json']
-        self.assertEqual(self.execute(ftp, 'health', css=True), 1)
+        self.assertEqual(ftp.files['/releases/' + SHA + '/' + CSS], NEW_CSS)
         self.assertEqual(ftp.files['/releases/' + BASE + '/' + CSS], OLD_CSS)
-        self.assertEqual(ftp.files['/releases/' + BASE + '/deployment-manifest.json'], previous)
+        transfers = [p for e, p in ftp.events if e == 'put' and p.startswith('/releases/' + SHA + '/')]
+        self.assertNotIn('/releases/' + SHA + '/' + deploy.MAIN, transfers)
+        self.assertNotIn('/releases/' + SHA + '/core/class-codela.php', transfers)
+        self.assertIn(SHA.encode(), ftp.files['/' + deploy.MAIN])
+
+    def test_php_delta_also_reuses_unchanged_files(self):
+        ftp = self.delta_fixture(css=False, core=b'old core')
+        self.assertEqual(self.execute(ftp), 0)
+        self.assertIn(('put', '/releases/' + SHA + '/core/class-codela.php'), ftp.events)
+        self.assertNotIn(('put', '/releases/' + SHA + '/' + deploy.MAIN), ftp.events)
+
+    def test_health_failure_restores_pointer_without_changing_base_files(self):
+        ftp = self.delta_fixture()
+        previous = ftp.files['/' + deploy.MAIN]
+        self.assertEqual(self.execute(ftp, 'health', css=True), 1)
+        self.assertEqual(ftp.files['/' + deploy.MAIN], previous)
+        self.assertEqual(ftp.files['/releases/' + BASE + '/' + CSS], OLD_CSS)
+
+    def test_materialize_failure_never_switches_bootstrap_and_removes_helper(self):
+        ftp = self.delta_fixture()
+        previous = ftp.files['/' + deploy.MAIN]
+        self.assertEqual(self.execute(ftp, 'materialize', css=True), 1)
+        self.assertEqual(ftp.files['/' + deploy.MAIN], previous)
+        self.assertFalse(any(p.endswith('codela-deploy-materialize.php') for p in ftp.files))
+
+    def test_zero_changed_files_are_copied_locally_without_package_transfer(self):
+        ftp = self.delta_fixture(css=False)
+        self.assertEqual(self.execute(ftp), 0)
+        self.assertNotIn(('put', '/releases/' + SHA + '/' + deploy.MAIN), ftp.events)
+        self.assertNotIn(('put', '/releases/' + SHA + '/core/class-codela.php'), ftp.events)
+
+    def test_corrupt_unchanged_base_fails_without_switch(self):
+        ftp = self.delta_fixture()
+        previous = ftp.files['/' + deploy.MAIN]
+        ftp.files['/releases/' + BASE + '/core/class-codela.php'] = b'corrupt'
+        self.assertEqual(self.execute(ftp, css=True), 1)
+        self.assertEqual(ftp.files['/' + deploy.MAIN], previous)
+
+    def test_removed_file_is_not_copied_to_new_release(self):
+        ftp = self.delta_fixture(css=True)
+        self.assertEqual(self.execute(ftp, css=False), 0)
+        self.assertNotIn('/releases/' + SHA + '/' + CSS, ftp.files)
+        self.assertIn('/releases/' + BASE + '/' + CSS, ftp.files)
+
+    def test_unsafe_manifest_is_rejected_before_staging(self):
+        import json, hashlib
+        ftp = self.delta_fixture()
+        key = '/releases/' + BASE + '/deployment-manifest.json'
+        record = json.loads(ftp.files[key])
+        record['files']['../outside'] = hashlib.sha256(b'bad').hexdigest()
+        ftp.files[key] = json.dumps(record).encode()
+        self.assertEqual(self.execute(ftp, css=True), 1)
+        self.assertFalse(any(e == 'rename' for e, _ in ftp.events))
 
     def test_tooling_only_revision_still_deploys_pinned_package(self):
         ftp = FTP({'/' + deploy.MAIN: OLD})

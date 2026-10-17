@@ -5,12 +5,14 @@ and new code. No existing release or unknown remote file is deleted. FTPS never
 leaves the account's login root. This installs files; it does not activate WP.
 """
 import ftplib
+import base64
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import ssl
 import subprocess
 import sys
@@ -67,15 +69,41 @@ def is_codela_bootstrap(content):
     )
 
 
-def css_changes():
-    """Only tracked CSS edits qualify; PHP and JavaScript use full releases."""
-    changed = subprocess.check_output(
-        ['git', 'diff', '--name-only', '-z', 'HEAD^', 'HEAD', '--', str(SOURCE)]
-    ).decode().split('\0')
-    return [p for p in changed if p]
+def checked_manifest(raw, commit):
+    record = json.loads(raw)
+    files = record.get('files')
+    if record.get('commit') != commit or record.get('site') != SITE or not isinstance(files, dict):
+        raise RuntimeError('Invalid live deployment manifest')
+    for path, digest in files.items():
+        if (not isinstance(path, str) or
+                not re.fullmatch(r'[A-Za-z0-9_.@+ -]+(?:/[A-Za-z0-9_.@+ -]+)*', path) or
+                any(part in ('.', '..') for part in path.split('/')) or
+                path == 'deployment-manifest.json' or 'codela-deploy-materialize' in path or
+                not isinstance(digest, str) or not re.fullmatch(r'[a-f0-9]{64}', digest)):
+            raise RuntimeError('Unsafe deployment manifest entry')
+    if MAIN not in files or 'core/class-codela.php' not in files:
+        raise RuntimeError('Incomplete deployment manifest')
+    return record
 
 
-CLEANUP_SECONDS = int(os.environ.get('CODELA_CLEANUP_SECONDS', '300'))
+def materializer(plan):
+    template = Path(__file__).with_name('deploy-codela-materialize.php').read_text()
+    encoded = base64.b64encode(json.dumps(plan, sort_keys=True).encode()).decode()
+    return template.replace('__CODELA_PLAN__', encoded).encode()
+
+
+def materialize_release(url, token):
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None  # Never forward the single-use header to another URL.
+    request = urllib.request.Request(url, data=b'', method='POST', headers={
+        'X-Codela-Deploy-Token': token, 'Cache-Control': 'no-cache',
+    })
+    with urllib.request.build_opener(NoRedirect).open(request, timeout=150) as response:
+        return json.load(response)
+
+
+CLEANUP_SECONDS = int(os.environ.get('CODELA_CLEANUP_SECONDS', '15'))
 
 
 class CleanupBudgetExhausted(Exception):
@@ -165,11 +193,6 @@ def main():
         package[relative] = path.read_bytes()
     if MAIN not in package or 'core/class-codela.php' not in package:
         raise RuntimeError('Invalid plugin package')
-    changes = css_changes()
-    parent_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD^']).decode().strip()
-    # Every authorized invocation deploys its pinned revision, including retries
-    # triggered by deployment tooling changes or workflow_dispatch. A local
-    # parent diff cannot prove that the live server already has this source.
     entry = bootstrap(package[MAIN].decode('utf-8-sig'), commit)
     backup = Path(os.environ['RUNNER_TEMP']) / 'codela-rollback'
     backup.mkdir(exist_ok=True)
@@ -232,107 +255,33 @@ def main():
             # Only this run's freshly-created random probe is removed.
             ftp.delete(remote(probe))
         print('Public URL and FTPS target mapping verified.', flush=True)
-        stage = 'inspect CSS-only update'
-        if old_entry is not None and 0 < len(changes) <= 20 and all(
-            p.startswith(str(SOURCE) + '/') and p.endswith('.css') and
-            p[len(str(SOURCE)) + 1:] in package for p in changes
-        ):
+        stage = 'compare live release manifest'
+        base = None
+        previous_record = None
+        if old_entry is not None:
             match = re.search(rb"CODELA_PLUGIN_DIR', __DIR__ \. '/releases/([0-9a-f]{40})/'", old_entry)
             if match:
                 base = match.group(1).decode()
-                prefix = 'releases/' + base
-                previous_manifest = get(prefix + '/deployment-manifest.json')
-                record = json.loads(previous_manifest)
-                asset_revision = record.get('asset_revision', base)
-                same_previous_source = asset_revision == parent_commit or (
-                    isinstance(asset_revision, str) and re.fullmatch(r'[0-9a-f]{40}', asset_revision) and
-                    subprocess.run(
-                        ['git', 'diff', '--quiet', asset_revision, parent_commit, '--', str(SOURCE)],
-                        check=False,
-                    ).returncode == 0
-                )
-                if (record.get('commit') == base and record.get('site') == SITE and same_previous_source):
-                    relative_changes = [p[len(str(SOURCE)) + 1:] for p in changes]
-                    originals = {}
-                    eligible = True
-                    for path in relative_changes:
-                        before = subprocess.check_output(['git', 'show', 'HEAD^:' + str(SOURCE / path)])
-                        actual = get(prefix + '/' + path)
-                        if actual != before or record.get('files', {}).get(path) != hashlib.sha256(actual).hexdigest():
-                            eligible = False
-                            break
-                        originals[path] = actual
-                    if eligible:
-                        # Backups are retained server-side and in the private
-                        # Actions artifact; only known CSS paths are replaced.
-                        stage = 'back up changed CSS'
-                        backup_prefix = prefix + '/asset-backups/' + commit
-                        try:
-                            ftp.mkd(remote(prefix + '/asset-backups'))
-                        except ftplib.error_perm:
-                            ftp.cwd(remote(prefix + '/asset-backups'))
-                            ftp.cwd(root or '/')
-                        ftp.mkd(remote(backup_prefix))
-                        for path, old_css in originals.items():
-                            target = backup / 'previous-css' / path
-                            target.parent.mkdir(parents=True, exist_ok=True)
-                            target.write_bytes(old_css)
-                            directory = backup_prefix
-                            for part in path.split('/')[:-1]:
-                                directory += '/' + part
-                                try:
-                                    ftp.mkd(remote(directory))
-                                except ftplib.error_perm:
-                                    ftp.cwd(remote(directory))
-                                    ftp.cwd(root or '/')
-                            put(backup_prefix + '/' + path, old_css)
-                        put(backup_prefix + '/previous-manifest.json', previous_manifest)
-                        switched_css = []
-                        try:
-                            stage = 'switch changed CSS'
-                            if get(MAIN) != old_entry:
-                                raise RuntimeError('Bootstrap changed during CSS update')
-                            for path in relative_changes:
-                                new_css = package[path]
-                                tmp = prefix + '/' + path + '.next-' + commit[:12]
-                                put(tmp, new_css)
-                                ftp.rename(remote(tmp), remote(prefix + '/' + path))
-                                switched_css.append(path)
-                                if get(prefix + '/' + path) != new_css:
-                                    raise RuntimeError('CSS switch readback mismatch')
-                                record['files'][path] = hashlib.sha256(new_css).hexdigest()
-                            record['asset_revision'] = commit
-                            updated_manifest = json.dumps(record, sort_keys=True).encode()
-                            put(prefix + '/deployment-manifest-next.json', updated_manifest)
-                            ftp.rename(remote(prefix + '/deployment-manifest-next.json'), remote(prefix + '/deployment-manifest.json'))
-                            if read_url(PUBLIC + prefix + '/deployment-manifest.json?check=' + commit) != updated_manifest:
-                                raise RuntimeError('CSS manifest public check failed')
-                            wp = json.loads(read_url(SITE + '/wp-json/?codela_deploy_check=' + commit[:12]))
-                            if 'wp/v2' not in wp.get('namespaces', []):
-                                raise RuntimeError('WordPress REST health check failed')
-                            (backup / 'deployment.json').write_text(json.dumps({'asset_revision': commit, 'base_commit': base, 'files': relative_changes}))
-                            print(f'CSS-only update {commit}: {len(relative_changes)} files verified; previous CSS retained.', flush=True)
-                            return 0
-                        except Exception:
-                            try:
-                                for path in reversed(switched_css):
-                                    tmp = prefix + '/' + path + '.rollback-' + commit[:12]
-                                    put(tmp, originals[path])
-                                    ftp.rename(remote(tmp), remote(prefix + '/' + path))
-                                    if get(prefix + '/' + path) != originals[path]:
-                                        raise RuntimeError('CSS rollback readback mismatch')
-                                put(prefix + '/deployment-manifest-rollback.json', previous_manifest)
-                                ftp.rename(remote(prefix + '/deployment-manifest-rollback.json'), remote(prefix + '/deployment-manifest.json'))
-                                print('Previous CSS and manifest restored.', flush=True)
-                            except Exception:
-                                print('CSS ROLLBACK FAILED: administrator attention required.', flush=True)
-                            raise
-        # A revision that touches PHP or JS, or a mismatch in the live CSS,
-        # falls back to the immutable full-package deployment.
-        stage = 'upload isolated release'
+                previous_record = checked_manifest(get('releases/' + base + '/deployment-manifest.json'), base)
+        hashes = json.loads(manifest)['files']
+        checked_manifest(manifest, commit)
+        if base == commit:
+            if previous_record['files'] != hashes:
+                raise RuntimeError('Pinned live revision differs; deploy a new commit')
+            read_url(SITE + '/?codela_deploy_check=' + commit[:12])
+            wp = json.loads(read_url(SITE + '/wp-json/?codela_deploy_check=' + commit[:12]))
+            if 'wp/v2' not in wp.get('namespaces', []):
+                raise RuntimeError('WordPress REST health check failed')
+            print('Pinned revision already live; 0 package files transferred; health checks passed.', flush=True)
+            return 0
+        reusable = sorted(path for path in hashes if previous_record and previous_record['files'].get(path) == hashes[path])
+        changed = sorted(set(hashes) - set(reusable))
+        removed = sorted(set(previous_record['files']) - set(hashes)) if previous_record else []
+        print(f'Delta plan: {len(changed)} changed/new, {len(reusable)} reused, {len(removed)} removed; {len(package)} total.', flush=True)
+        stage = 'stage changed files in isolated release'
         prefix = 'releases/' + commit
         dirs = {'releases', prefix}
-        for name in package:
+        for name in changed:
             parts = name.split('/')[:-1]
             for i in range(1, len(parts) + 1):
                 dirs.add(prefix + '/' + '/'.join(parts[:i]))
@@ -340,18 +289,40 @@ def main():
             try:
                 ftp.mkd(remote(directory))
             except ftplib.error_perm:
-                # Confirm existence inside this same account instead of ignoring
-                # permission failures or trying a different directory/account.
                 ftp.cwd(remote(directory))
                 ftp.cwd(root or '/')
-        # A retry may re-upload the same immutable commit, never a different build.
-        for index, (name, content) in enumerate(sorted(package.items()), 1):
-            put(prefix + '/' + name, content)
+        for index, name in enumerate(changed, 1):
+            put(prefix + '/' + name, package[name])
             if index % 100 == 0:
-                print(f'Uploaded and checksum-verified {index}/{len(package)} files.', flush=True)
+                print(f'Uploaded and checksum-verified {index}/{len(changed)} changed files.', flush=True)
         put(prefix + '/deployment-manifest.json', manifest)
+        if base is not None:
+            stage = 'copy unchanged files and verify complete release on server'
+            token = secrets.token_hex(32)
+            plan = {'commit': commit, 'base': base, 'reuse': reusable,
+                    'bootstrap_sha256': hashlib.sha256(old_entry).hexdigest(),
+                    'manifest_sha256': hashlib.sha256(manifest).hexdigest(),
+                    'token_sha256': hashlib.sha256(token.encode()).hexdigest(),
+                    'expires': int(time.time()) + 900}
+            helper = prefix + '/codela-deploy-materialize.php'
+            put(helper, materializer(plan))
+            try:
+                report = materialize_release(PUBLIC + helper, token)
+                if report != {'commit': commit, 'verified': len(package), 'reused': len(reusable)}:
+                    raise RuntimeError('Server release verification failed')
+            finally:
+                # PHP consumes the helper before copying; also remove it after
+                # a blocked HTTP request. Never leave an executable endpoint.
+                try:
+                    ftp.delete(remote(helper))
+                except ftplib.error_perm:
+                    # Missing is expected after a successful/failed PHP run.
+                    if 'codela-deploy-materialize.php' in {n for n, _ in ftp.mlsd(remote(prefix))}:
+                        raise RuntimeError('Release helper cleanup failed')
         if read_url(PUBLIC + prefix + '/deployment-manifest.json?check=' + commit) != manifest:
             raise RuntimeError('Public release manifest does not match')
+        if old_entry is not None and get(MAIN) != old_entry:
+            raise RuntimeError('Bootstrap changed before release switch')
         stage = 'atomic bootstrap switch'
         put(prefix + '/bootstrap-next.php', entry)
         ftp.rename(remote(prefix + '/bootstrap-next.php'), remote(MAIN))
@@ -363,7 +334,7 @@ def main():
         wp = json.loads(read_url(SITE + '/wp-json/?codela_deploy_check=' + commit[:12]))
         if 'wp/v2' not in wp.get('namespaces', []):
             raise RuntimeError('WordPress REST health check failed')
-        print(f'Deployed {commit}; {len(package)} files verified.', flush=True)
+        print(f'Deployed {commit}; {len(package)} files verified; {len(changed)} package files transferred, {len(reusable)} reused on server.', flush=True)
         stage = 'cleanup'
         previous = None
         if old_entry is not None:

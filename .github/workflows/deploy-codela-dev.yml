@@ -6,9 +6,11 @@ on:
       - 'codela-commerce-toolkit/**'
       - 'tools/deploy-codela-dev.py'
       - 'tools/test-deploy-codela-dev.py'
+      - 'tools/deploy-codela-materialize.php'
+      - 'tools/test-deploy-materialize.py'
       - '.github/workflows/deploy-codela-dev.yml'
   pull_request:
-    paths: ['codela-commerce-toolkit/**', 'tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/deploy-codela-dev.yml']
+    paths: ['tools/deploy-codela-dev.py', 'tools/test-deploy-codela-dev.py', 'tools/deploy-codela-materialize.php', 'tools/test-deploy-materialize.py', 'codela-commerce-toolkit/**', 'tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/deploy-codela-dev.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +38,8 @@ jobs:
           node --check codela-commerce-toolkit/admin/assets/mobile/mobile.js
           python3 -m py_compile tools/deploy-codela-dev.py
           python3 tools/test-deploy-codela-dev.py
+          php -l tools/deploy-codela-materialize.php
+          python3 tools/test-deploy-materialize.py
       - name: Theme settings browser acceptance
         run: |
           npm install --no-save --package-lock=false playwright@1.62.1
@@ -45,8 +49,9 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: validate
     runs-on: ubuntu-24.04
-    # Full FTPS upload + checksum readback takes about 37 minutes for 986 files.
-    # Leave time for public health checks, bounded cleanup and rollback artifact.
+    # Normal releases transfer only changed files; unchanged files are copied
+    # and checksum-verified on the server. Keep first-install full upload room.
+    # Old-release cleanup has a 15-second default budget.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
