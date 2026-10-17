@@ -1,5 +1,12 @@
 # Codela — güncel Storefront durumu
 
+## 17 Ekim 2026 — Storefront 0.1.134 için yönetilebilir ana sayfa köprüsü (CI / dağıtım bekliyor)
+
+Kullanıcı ana sayfada mevcut galeriyle yatay slider, kategori tanıtımları ve başlığı/sırası/kategori filtresi/yeni-çok satan sorgusu seçilebilen dört ürün bölümü istedi. Tema tanımları bağımsız Storefront deposundadır. Bu depoda yalnız genel `settings API1.1.0` köprüsü: güvenli select/textarea/URL/attachment/product_cat, bir seviyeli sınırlı repeater, atomik kayıt, kalıcı satır kimliği, medya seçici ve klavye/yukarı-aşağı/sürükleyerek sıralama. Diğer bölüm ayarları korunur; tema kodu admin'de çalıştırılmaz. Dondurulmuş0.1.1 tema kopyası ve eklenti sürümü1.1.1 değişmedi, WordPress.org yayını yapılmaz.
+
+Yerel `tools/test-theme-support.php` eski yetki/nonce/şema testleriyle yeni nested doğrulama, URL/taxonomy/media/limit/reorder/atomic reddetme testlerini geçti. Gerçek renderer üzerinde `tools/test-theme-settings-browser.cjs` ekle/sil/sıra/medya/kimlik testleri geçti. Tema ayar ekranı için script/style yalnız ilgili admin sayfasına yüklenir. Yeni genel türler için deploy workflow'unda PHP ve tarayıcı kabulü kapısı vardır. CI ve codela.dev dağıtımı henüz bekleniyor; yetkili canlı ayar ekranı veya fiziksel Safari testi yapılmış sayılmaz. Sonraki iş bu köprüyü önce dağıtmak, ardından Storefront0.1.134 PR #52 CI/FTP sonuçlarını kaydetmek. Tema Genel → Tema bölümleri seçilene dek mevcut içerik korunur; kullanıcı içerikleri/görselleri kendisi seçebilir.
+
+
 ## Son doğrulanmış devam noktası — 17 Ekim 2026 / Storefront 0.1.117 → 0.1.120
 
 **120 canlı:** ürün sheet köşeleri ortak control radius+8px; üst tutma çizgisi ve alt satın alma kontrolü kenar payları12px. Chevron kaldırıldı; erişilebilir gerçek70×44px tutma çizgisi toggle'ı ve doğrudan sürükleme korunur. Native Sepete Ekle44px yüksekliğe/200px azami hedefe, qty input44px/32px ölçüye küçüldü; −/+44px dokunma hedefleri aynı. Galeri/ilgili ürün geçişinde başlık, stok ve header sıkıştırması kaldırıldı; başlık–satın alma mesafesi ve kapalı panel yüksekliği sabit. Tek native form, özgün qty/submit, Footer dışarıda, ortak yüzey ve galeri akışı korunur. Eklenti **1.1.1 runtime/WordPress.org değişmedi**.
@@ -378,3 +385,4 @@ Theme 0.1.0 → 0.1.1; plugin remains 1.1.1. Theme asset versions also move to
 - Tema 0.1.17 bununla Header alt menüsünde “Mobil alt menü” aç/kapa alanı sunar; asıl header/alt menü kaynakları bağımsız codela-storefront deposundadır. Dondurulmuş eklenti tema paketi, Hesabım ve diğer modüller değiştirilmez.
 - Eklenti sürümü 1.1.1 kalır; WordPress.org yayını yapılmaz. PHP lint ve `tools/test-theme-support.php` geçti: default/on/off, gerçek admin form checked çıktısı, hatalı değerler, CSRF/yetki ve bölüm izolasyonu. Köprü `07418c938e2d099e330e6c03d332a826e3c3b67f`, [Actions 38130707958](https://github.com/muhammetdkaya/codela/actions/runs/38130707958) validate + deploy başarılı: 983 dosya checksum ile doğrulandı, bootstrap geçişi ve public sağlık kontrolleri geçti. Free edition [38130707988](https://github.com/muhammetdkaya/codela/actions/runs/38130707988) başarılı.
 - Storefront 0.1.17 kaynak `5679b4a6ef9f24b1eb7fa0ac7d3fb9555c76dca8`, [Actions 38130928343](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38130928343) validate + FTPS deploy başarılı. Mevcut footer ve plugin-owned oturum içi Hesabım izolasyonu korunur. Sıradaki iş: canlı ayar ekranı ve gerçek iPhone Safari kabulü. FTPS dağıtımı tek başına oturum açılmış UI testini doğrulamaz; canlı ayar değiştirilmedi.
+
