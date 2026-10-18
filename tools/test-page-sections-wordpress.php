@@ -34,6 +34,19 @@ layout_check(get_post_meta($page_id,CODELA_LAYOUT_META,true)===$content,'One nat
 // A migrated site's older home display mode must not mask sections saved on the assigned homepage.
 $settings=codela_theme_settings();$settings['homepage_mode']='sections';update_option('codela_theme_settings',$settings);
 layout_check('sections'===codela_sf_home_mode(),'Legacy homepage mode remains selected during the native precedence test');
+
+ // Block themes can render the native post-content block when in_the_loop() is false.
+ // Its block context must recover the same page-owned meta without any second store.
+global $wp_query, $post;
+$before_query=$wp_query; $before_post=$post;
+$wp_query=new WP_Query(['page_id'=>$page_id]);
+$post=get_post($page_id);
+$instance=new WP_Block(['blockName'=>'core/post-content','attrs'=>[],'innerBlocks'=>[],'innerHTML'=>'','innerContent'=>[]],['postId'=>$page_id,'postType'=>'page']);
+$native_output=apply_filters('render_block_core/post-content','<div class="entry-content"></div>',['blockName'=>'core/post-content'],$instance);
+layout_check(str_contains($native_output,'sf-section'),'Native block context renders page meta outside the classic loop');
+$native_duplicate=apply_filters('render_block_core/post-content','<div class="codela-page-layout"></div>',['blockName'=>'core/post-content'],$instance);
+layout_check(1===substr_count($native_duplicate,'codela-page-layout'),'Native post-content never duplicates a section layout');
+$wp_query=$before_query; $post=$before_post;
 layout_check(str_contains(codela_sections_page_content(get_post($page_id)),$native),'Effective content keeps native text');
 layout_check(str_contains(get_edit_post_link($page_id,'raw'),'post.php'),'Native edit links unchanged');
 $metaRequest->set_param('meta',[CODELA_LAYOUT_META=>serialize_block($invalid)]);$metaRequest->set_param('content','SHOULD NOT BE SAVED');layout_check(400===rest_do_request($metaRequest)->get_status(),'Invalid meta rejected atomically');
