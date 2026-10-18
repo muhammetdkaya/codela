@@ -24,6 +24,27 @@ update_option('codela_theme_settings',['homepage_mode'=>'sections','homepage_sli
 $blank_id=wp_insert_post(['post_type'=>'page','post_title'=>'Plain page','post_status'=>'publish','post_content'=>'<!-- wp:paragraph --><p>Plain page</p><!-- /wp:paragraph -->']);
 update_option('show_on_front','page');update_option('page_on_front',$page_id);$settings=codela_theme_settings();$settings['homepage_mode']='page_content';update_option('codela_theme_settings',$settings);
 $other=$children;$other[7]=$section('promo','editorial');$other[8]=$section('promo','banner');$second=wp_insert_post(['post_type'=>'page','post_title'=>'Other variants','post_status'=>'publish','post_content'=>wp_slash(serialize_block(codela_sections_root_block($other)))]);
-update_option('codela_layout_test_fixture',['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'image'=>$image,'category'=>$category,'content'=>$content]);
-file_put_contents(getenv('SF_REPORT_DIR').'/layout-fixture.json',wp_json_encode(['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'category'=>$category]));
-echo "Real WP/Woo REST, classic validation, permissions, revision, SSR, shared cards, category picker and query memoization passed.\n";
+// New panel stores sections in native, revision-enabled meta; text remains independent.
+$native='<!-- wp:paragraph --><p>Native page text is preserved</p><!-- /wp:paragraph -->';
+$legacy_id=wp_insert_post(['post_type'=>'page','post_title'=>'Legacy mixed page','post_status'=>'publish','post_content'=>wp_slash($native.$content)]);
+$metaRequest=new WP_REST_Request('POST','/wp/v2/pages/'.$page_id);$metaRequest->set_param('content',$native);$metaRequest->set_param('meta',[CODELA_LAYOUT_META=>$content]);$saved=rest_do_request($metaRequest);
+layout_check(200===$saved->get_status(),'Native meta save: '.wp_json_encode($saved->get_data()));
+layout_check(get_post_field('post_content',$page_id)===$native,'Panel never writes sections into text');
+layout_check(get_post_meta($page_id,CODELA_LAYOUT_META,true)===$content,'One native meta source');
+layout_check(str_contains(codela_sections_page_content(get_post($page_id)),$native),'Effective content keeps native text');
+layout_check(str_contains(get_edit_post_link($page_id,'raw'),'post.php'),'Native edit links unchanged');
+$metaRequest->set_param('meta',[CODELA_LAYOUT_META=>serialize_block($invalid)]);$metaRequest->set_param('content','SHOULD NOT BE SAVED');layout_check(400===rest_do_request($metaRequest)->get_status(),'Invalid meta rejected atomically');
+layout_check(get_post_field('post_content',$page_id)===$native&&get_post_meta($page_id,CODELA_LAYOUT_META,true)===$content,'Rejected meta leaves both sources intact');
+$metaRequest->set_param('content',$content);$metaRequest->set_param('meta',[CODELA_LAYOUT_META=>$content]);layout_check(400===rest_do_request($metaRequest)->get_status(),'Duplicate legacy and meta rejected');
+$injected='<!-- wp:codela/page-layout --><script>alert(1)</script><!-- /wp:codela/page-layout -->';layout_check(is_wp_error(codela_sections_validate_meta($injected)),'Raw HTML cannot enter the layout meta');
+wp_set_current_user(0);$metaRequest->set_param('content',$native);layout_check(rest_do_request($metaRequest)->get_status()>=400,'Anonymous meta write denied');wp_set_current_user(1);
+$metaRequest->set_param('meta',[CODELA_LAYOUT_META=>'']);$metaRequest->set_param('title','Native revision marker');layout_check(200===rest_do_request($metaRequest)->get_status(),'Clear layout in native update');
+$revisionIds=wp_get_post_revisions($page_id);$withLayout=null;foreach($revisionIds as $revision){if(get_metadata('post',$revision->ID,CODELA_LAYOUT_META,true)===$content){$withLayout=$revision->ID;break;}}
+layout_check($withLayout,'Revision retains layout meta');wp_restore_post_revision($withLayout);layout_check(get_post_meta($page_id,CODELA_LAYOUT_META,true)===$content,'Native revision restores panel');
+wp_update_post(['ID'=>$second,'post_content'=>$native]);update_post_meta($second,CODELA_LAYOUT_META,wp_slash(serialize_block(codela_sections_root_block($other))));
+$classic_id=wp_insert_post(['post_type'=>'page','post_title'=>'Classic panel page','post_status'=>'publish','post_content'=>'Classic paragraph one'."\n\n".'Classic paragraph two','meta_input'=>[CODELA_LAYOUT_META=>wp_slash(serialize_block(codela_sections_root_block([$section('products','grid')])))] ]);
+// Test-only switch exercises the real Classic editor without changing product editor preferences.
+wp_mkdir_p(WP_CONTENT_DIR.'/mu-plugins');file_put_contents(WP_CONTENT_DIR.'/mu-plugins/layout-classic-fixture.php',"<?php add_filter('use_block_editor_for_post',static function(\$use,\$post){return isset(\$_GET['layout_classic'])?false:\$use;},10,2);");
+update_option('codela_layout_test_fixture',['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'image'=>$image,'category'=>$category,'content'=>$content]);
+file_put_contents(getenv('SF_REPORT_DIR').'/layout-fixture.json',wp_json_encode(['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'category'=>$category]));
+echo "Real WP/Woo native meta, content isolation, atomic validation, permissions, revisions, SSR and shared assets passed.\n";

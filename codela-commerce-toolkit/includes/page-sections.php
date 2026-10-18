@@ -1,7 +1,7 @@
 <?php
 /** Page-owned layouts. Persistence belongs to core; presentation belongs to the active theme. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
-define( 'CODELA_PAGE_SECTIONS_VERSION', '1.1.0' );
+define( 'CODELA_PAGE_SECTIONS_VERSION', '1.2.0' );
 require_once __DIR__ . '/page-sections-schema.php';
 require_once __DIR__ . '/page-sections-migration.php';
 require_once __DIR__ . '/page-sections-screen.php';
@@ -39,7 +39,15 @@ add_filter( 'pre_render_block', static function( $pre, $block ) {
 
 /** REST saves, including autosaves, fail with an actionable error instead of truncating content. */
 add_filter( 'rest_pre_insert_page', static function( $post, $request ) {
-    if ( is_wp_error( $post ) || ! isset( $post->post_content ) ) { return $post; }
+    if ( is_wp_error( $post ) ) { return $post; }
+    $meta = $request->get_param( 'meta' );
+    if ( is_array( $meta ) && array_key_exists( CODELA_LAYOUT_META, $meta ) ) {
+        $valid = codela_sections_validate_meta( $meta[ CODELA_LAYOUT_META ] );
+        if ( is_wp_error( $valid ) ) { return $valid; }
+        $content = $post->post_content ?? get_post_field( 'post_content', $post->ID ?? 0 );
+        if ( '' !== $meta[ CODELA_LAYOUT_META ] && has_block( 'codela/page-layout', $content ) ) { return codela_sections_error( 'Önce mevcut düzeni alt panele taşıyın.' ); }
+    }
+    if ( ! isset( $post->post_content ) ) { return $post; }
     $error = codela_sections_validate_content( $post->post_content );
     return is_wp_error( $error ) ? $error : $post;
 }, 10, 2 );
@@ -54,14 +62,6 @@ add_filter( 'allowed_block_types_all', static function( $allowed, $context ) {
     $all = true === $allowed ? array_keys( WP_Block_Type_Registry::get_instance()->get_all_registered() ) : (array) $allowed;
     return array_values( array_filter( $all, static function( $name ) { return 'codela/page-layout' !== $name && 0 !== strpos( $name, 'codela/section-' ); } ) );
 }, 10, 2 );
-
-add_action( 'enqueue_block_editor_assets', static function() {
-    $screen = get_current_screen();
-    if ( ! $screen || 'page' !== $screen->post_type ) { return; }
-    wp_enqueue_script( 'codela-page-sections-editor' );
-    wp_enqueue_style( 'codela-page-sections-editor' );
-    wp_add_inline_script( 'codela-page-sections-editor', 'window.codelaPageSections=' . wp_json_encode( [ 'variants' => codela_sections_variants(), 'supported' => current_theme_supports( 'codela-page-sections' ), 'maxSections' => 10, 'maxProducts' => 48, 'panelBaseUrl' => admin_url( 'admin.php?page=codela-page-layout' ) ] ) . ';', 'before' );
-} );
 
 /** Small authenticated, paginated picker; never embeds the whole category catalogue in the DOM. */
 add_action( 'rest_api_init', static function() {
@@ -100,4 +100,5 @@ function codela_sections_fallback( string $type, array $data ): string {
     }
     return '<section>' . $out . '</section>';
 }
+
 

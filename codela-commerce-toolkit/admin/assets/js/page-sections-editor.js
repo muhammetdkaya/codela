@@ -1,13 +1,58 @@
-/* Independent Codela screen; the native EditorProvider owns page data, undo and persistence. */
+/* A native page metabox. Sections use revisioned page meta; core owns text and publishing. */
 (function (wp) {
   'use strict';
-  const {createElement:h,Fragment,useState,useEffect,useRef}=wp.element;
+  const {createElement:h,Fragment,useState,useEffect,useRef,useContext,createContext}=wp.element;
   const {registerBlockType,createBlock}=wp.blocks;
   const {InnerBlocks,MediaUpload,MediaUploadCheck}=wp.blockEditor;
   const {Button,TextControl,TextareaControl,SelectControl,ToggleControl,Notice,Spinner,RangeControl,Modal}=wp.components;
-  const {useSelect,useDispatch}=wp.data;
+  const {useSelect:nativeUseSelect,useDispatch:nativeUseDispatch}=wp.data;
+  const LayoutContext=createContext(null);
+  // This adapter reuses section fields without adding blocks to the content canvas.
+  // Native edited page meta is the only layout source; no second editor store/provider.
+  const rootId='codela-meta-layout';
+  let cachedValue=null,cachedRoot=null;
+  function layoutRoot(value){
+    if(value===cachedValue&&cachedRoot)return cachedRoot;
+    const parsed=value?wp.blocks.parse(value):[];
+    const root=parsed.find(block=>block.name==='codela/page-layout')||createBlock('codela/page-layout');
+    root.clientId=rootId;
+    root.innerBlocks.forEach((block,index)=>{block.clientId=block.attributes.data?.id||'legacy-'+index;});
+    cachedValue=value;cachedRoot=root;return root;
+  }
+  function layoutSelectors(value){
+    const root=layoutRoot(value);
+    return {getBlocks:id=>id===rootId?root.innerBlocks:[root],getBlockRootClientId:()=>rootId};
+  }
+  function useSelect(callback,deps=[]){
+    const context=useContext(LayoutContext);
+    return nativeUseSelect(select=>callback(name=>name==='core/block-editor'?layoutSelectors(context?context.value:(select('core/editor').getEditedPostAttribute('meta')||{})[config.metaKey]||''):select(name)),[context,...deps]);
+  }
+  function useDispatch(name){
+    const context=useContext(LayoutContext);
+    const actions=nativeUseDispatch(name==='core/block-editor'?'core/editor':name);
+    if(name!=='core/block-editor')return actions;
+    const change=operation=>{
+      const meta=wp.data.select('core/editor').getEditedPostAttribute('meta')||{};
+      const value=context?context.value:meta[config.metaKey]||'';
+      // Parse a fresh tree for edits. Selectors never observe an in-place mutation.
+      const root=wp.blocks.parse(wp.blocks.serialize(layoutRoot(value)))[0];
+      root.clientId=rootId;root.innerBlocks.forEach((block,index)=>{block.clientId=block.attributes.data?.id||'legacy-'+index;});
+      operation(root);
+      const next=wp.blocks.serialize(root);
+      if(context)context.setValue(next);else actions.editPost({meta:{...meta,[config.metaKey]:next}});
+    };
+    const move=(ids,delta)=>change(root=>{const index=root.innerBlocks.findIndex(b=>b.clientId===ids[0]),target=index+delta;if(index>=0&&target>=0&&target<root.innerBlocks.length){const [block]=root.innerBlocks.splice(index,1);root.innerBlocks.splice(target,0,block);}});
+    return {
+      updateBlockListSettings:()=>{},
+      updateBlockAttributes:(id,attrs)=>change(root=>{const block=root.innerBlocks.find(b=>b.clientId===id);if(block)block.attributes={...block.attributes,...attrs};}),
+      insertBlock:(block,index)=>change(root=>root.innerBlocks.splice(index,0,block)),
+      removeBlock:id=>change(root=>{root.innerBlocks=root.innerBlocks.filter(b=>b.clientId!==id);}),
+      moveBlocksUp:ids=>move(ids,-1),moveBlocksDown:ids=>move(ids,1),
+      moveBlockToPosition:(id,from,to,index)=>change(root=>{const source=root.innerBlocks.findIndex(b=>b.clientId===id);if(source<0)return;const [block]=root.innerBlocks.splice(source,1);root.innerBlocks.splice(index,0,block);})
+    };
+  }
   const config=window.codelaPageSections||{};
-  if(config.standalone)wp.hooks.addFilter('editor.MediaUpload','codela/page-layout',()=>wp.mediaUtils.MediaUpload);
+  wp.hooks.addFilter('editor.MediaUpload','codela/page-layout',()=>wp.mediaUtils.MediaUpload);
   const names={hero:'Vitrin',categories:'Kategoriler',products:'Ürünler',promo:'Tanıtım'};
   const variants=config.variants||{hero:{showcase:'Vitrin'},categories:{grid:'Izgara'},products:{grid:'Ürünler'},promo:{split:'Metin + görsel'}};
   const sectionNames=Object.keys(names).map(type=>'codela/section-'+type);
@@ -104,16 +149,16 @@
     const count=blocks.length,heroes=blocks.filter(b=>b.name==='codela/section-hero');
     const products=blocks.reduce((n,b)=>n+(b.name==='codela/section-products'&&b.attributes.data?.enabled!==false?(b.attributes.data?.limit||4):0),0);
     const invalid=count>10?'En fazla 10 bölüm kullanabilirsiniz.':products>48?'Hız bütçesi aşıldı: en fazla 48 ürün gösterilebilir.':heroes.length>1||heroes.length&&blocks[0].name!=='codela/section-hero'?'Tek vitrin olmalı ve ilk sırada bulunmalı.':'';
-    useEffect(()=>{const key='codela-layout-'+clientId;if(invalid)lockPostSaving(key);else unlockPostSaving(key);return()=>unlockPostSaving(key);},[invalid,clientId]);
+    useEffect(()=>{if(config.classic){const input=document.getElementById('codela-page-layout-value');const form=document.getElementById('post');const check=event=>{if(invalid){event.preventDefault();document.getElementById('codela-page-layout').scrollIntoView({block:'center'});}};form?.addEventListener('submit',check);return()=>form?.removeEventListener('submit',check);}const key='codela-layout-'+clientId;if(invalid)lockPostSaving(key);else unlockPostSaving(key);return()=>unlockPostSaving(key);},[invalid,clientId]);
     useEffect(()=>{const ids=new Set();blocks.forEach(block=>{const data=block.attributes.data||{};if(!data.id||ids.has(data.id)){const id=uuid();updateBlockAttributes(block.clientId,{data:{...fresh(block.name.replace('codela/section-','')),...data,id}});ids.add(id);}else ids.add(data.id);});},[blocks.map(b=>b.clientId+':'+b.attributes.data?.id).join('|')]);
     const props={className:'cdl-page-layout-editor'};
-    return h('div',props,h('div',{className:'cdl-layout-heading'},h('div',null,h('h2',null,'Bölümler'),h('p',null,count+' / 10 bölüm · '+products+' / 48 ürün')),h('div',{className:'cdl-layout-actions'},h('span',{className:'cdl-layout-scope'},'Bu sayfaya özel'),h(LayoutPreview,{disabled:!!invalid}))),!config.supported&&h(Notice,{status:'warning',isDismissible:false},'Etkin tema Codela görünümlerini desteklemiyor. İçerik korunur; temel görünüm kullanılır.'),invalid&&h(Notice,{status:'error',isDismissible:false},invalid),!count&&h('p',null,'Bölüm ekleyin; görünümünü ve içeriğini seçin. Tutamaktan sürükleyin veya yukarı/aşağı düğmelerini kullanın.'),h(Fragment,null,blocks.map(block=>h(SectionEdit,{key:block.clientId,clientId:block.clientId,type:block.name.replace('codela/section-',''),attributes:block.attributes,setAttributes:attrs=>updateBlockAttributes(block.clientId,attrs)})),h(AddSection,{rootId:clientId,index:count,count,hasHero:heroes.length>0})));
+    return h('div',props,h('div',{className:'cdl-layout-heading'},h('div',null,h('h2',null,'Bölümler'),h('p',null,count+' / 10 bölüm · '+products+' / 48 ürün')),h('div',{className:'cdl-layout-actions'},h('span',{className:'cdl-layout-scope'},'Bu sayfaya özel'),!config.classic&&h(LayoutPreview,{disabled:!!invalid}))),!config.supported&&h(Notice,{status:'warning',isDismissible:false},'Etkin tema Codela görünümlerini desteklemiyor. İçerik korunur; temel görünüm kullanılır.'),invalid&&h(Notice,{status:'error',isDismissible:false},invalid),!count&&h('p',null,'Bölüm ekleyin; görünümünü ve içeriğini seçin. Tutamaktan sürükleyin veya yukarı/aşağı düğmelerini kullanın.'),h(Fragment,null,blocks.map(block=>h(SectionEdit,{key:block.clientId,clientId:block.clientId,type:block.name.replace('codela/section-',''),attributes:block.attributes,setAttributes:attrs=>updateBlockAttributes(block.clientId,attrs)})),h(AddSection,{rootId:clientId,index:count,count,hasHero:heroes.length>0})));
   }
   function SectionEdit({attributes,setAttributes,clientId,type}) {
     const [open,setOpen]=useState(false),[removed,setRemoved]=useState(null),heading=useRef();
     const data={...defaults(type),...attributes.data};const patch=(key,value)=>setAttributes({data:{...data,[key]:value}});
     const info=useSelect(select=>{const editor=select('core/block-editor'),root=editor.getBlockRootClientId(clientId),siblings=editor.getBlocks(root);return{root,siblings,index:siblings.findIndex(b=>b.clientId===clientId)};},[clientId]);
-    const {moveBlocksUp,moveBlocksDown,insertBlock,removeBlock}=useDispatch('core/block-editor');
+    const {moveBlocksUp,moveBlocksDown,insertBlock,removeBlock,moveBlockToPosition}=useDispatch('core/block-editor');
     const index=info.index,count=info.siblings.length,hasHero=info.siblings.some(b=>b.name==='codela/section-hero');
     const move=direction=>{(direction<0?moveBlocksUp:moveBlocksDown)([clientId],info.root);requestAnimationFrame(()=>heading.current?.focus());};
     const items=data.items||[],updateItems=next=>patch('items',next);
@@ -121,76 +166,54 @@
     const duplicate=()=>{const next={...data,id:uuid(),...(type!=='products'?{items:items.map(item=>({...item,id:uuid()}))}:{})};insertBlock(createBlock('codela/section-'+type,{data:next}),index+1,info.root);};
     const props={className:'cdl-section-editor'+(data.enabled===false?' is-disabled':''),'data-section-id':clientId,
       onDragOver:event=>{if(type!=='hero')event.preventDefault();},
-      onDrop:event=>{event.preventDefault();const source=event.dataTransfer.getData('application/x-codela-section');const sibling=info.siblings.find(b=>b.clientId===source);if(type==='hero'||!sibling||sibling.name==='codela/section-hero'||source===clientId)return;wp.data.dispatch('core/block-editor').moveBlockToPosition(source,info.root,info.root,index);}
+      onDrop:event=>{event.preventDefault();const source=event.dataTransfer.getData('application/x-codela-section');const sibling=info.siblings.find(b=>b.clientId===source);if(type==='hero'||!sibling||sibling.name==='codela/section-hero'||source===clientId)return;moveBlockToPosition(source,info.root,info.root,index);}
     };
     return h('div',props,h('div',{className:'cdl-section-summary'},h(Button,{className:'cdl-layout-drag',label:'Bölümü sürükle',draggable:type!=='hero',disabled:type==='hero',onDragStart:event=>{event.dataTransfer.setData('application/x-codela-section',clientId);event.dataTransfer.effectAllowed='move';}},'⋮⋮'),h('span',{className:'cdl-layout-type-icon','data-type':type,'aria-hidden':true}),h(Button,{ref:heading,onClick:()=>setOpen(!open),'aria-expanded':open,className:'cdl-section-title'},h('strong',null,data.title||names[type]),h('small',null,names[type]+' · '+(variants[type][data.variant]||'Desteklenmeyen görünüm')+(data.enabled===false?' · Gizli':'')),h('span',{className:'cdl-layout-expand', 'aria-hidden':true},open?'▴':'›')),open&&h('div',{className:'cdl-layout-actions cdl-layout-section-actions'},h(Button,{label:'Bölümü yukarı taşı',disabled:type==='hero'||index<=(hasHero?1:0),onClick:()=>move(-1)},'↑'),h(Button,{label:'Bölümü aşağı taşı',disabled:type==='hero'||index===count-1,onClick:()=>move(1)},'↓'),h(Button,{label:data.enabled===false?'Bölümü göster':'Bölümü gizle',onClick:()=>patch('enabled',data.enabled===false)},data.enabled===false?'Göster':'Gizle'),h(Button,{disabled:type==='hero'||count>=10,onClick:duplicate},'Çoğalt'),h(Button,{isDestructive:true,onClick:()=>removeBlock(clientId)},'Sil'))),h('div',{className:'cdl-layout-variant-preview','data-type':type,'data-variant':data.variant,'aria-label':'Yerleşim önizlemesi'},Array.from({length:type==='products'?4:type==='categories'?3:1},(_,i)=>h('span',{key:i}))),open&&h('div',{className:'cdl-layout-fields'},h(SelectControl,{label:'Görünüm',value:data.variant,options:Object.entries(variants[type]).map(([value,label])=>({value,label})),onChange:v=>patch('variant',v)}),type!=='hero'&&field('Bölüm başlığı',data.title,v=>patch('title',v)),type!=='hero'&&h(TextareaControl,{label:'Bölüm açıklaması · isteğe bağlı',value:data.description,maxLength:300,onChange:v=>patch('description',v)}),type==='products'?h(Fragment,null,h(SelectControl,{label:'Ürün seçimi',value:data.source,options:[{value:'new',label:'Yeni ürünler'},{value:'best_sellers',label:'Çok satanlar'}],onChange:v=>patch('source',v)}),h(CategoryField,{value:data.category_id,onChange:v=>patch('category_id',v)}),h(SelectControl,{label:'Ürün adedi',value:String(data.limit),options:[4,8,12].map(n=>({value:String(n),label:String(n)})),onChange:v=>patch('limit',Number(v))}),h(ToggleControl,{label:'Tümünü gör bağlantısı',checked:data.show_all,onChange:v=>patch('show_all',v)}),h('p',{className:'cdl-layout-help'},'Canlı fiyat, stok ve kartlar WooCommerce tarafından oluşturulur. Gerçek görünüm için sayfayı önizleyin.')):h(Fragment,null,h('p',{className:'cdl-layout-help'},type==='hero'?'Fotoğraf ana odaktır. Kısa başlık ve alt metin kullanın; buton isteğe bağlıdır.':'Görünümü değiştirdiğinizde içerikleriniz korunur.'),items.map((item,i)=>h(ItemEditor,{key:item.id,item,type,index:i,total:items.length,onChange:next=>updateItems(items.map((v,j)=>j===i?next:v)),onMove:d=>moveItem(i,d),onRemove:()=>{setRemoved({item,index:i});updateItems(items.filter((_,j)=>j!==i));}})),removed&&h(Notice,{status:'info',onRemove:()=>setRemoved(null)},'Öğe silindi. ',h(Button,{onClick:()=>{const next=[...items];next.splice(removed.index,0,removed.item);updateItems(next);setRemoved(null);}},'Geri al')),h(Button,{variant:'secondary',disabled:items.length>=(type==='categories'?12:8),onClick:()=>updateItems([...items,emptyItem()])},type==='categories'?'+ Kategori ekle':'+ Görsel ekle'))));
   }
   function LegacyLayoutNotice(){
-    const id=useSelect(select=>select('core/editor').getCurrentPostId(),[]);
-    return h(Notice,{status:'info',isDismissible:false},'Codela bölümleri ayrı sayfa düzeni ekranından yönetilir. Mevcut içerik korunur. ',h('a',{href:(config.panelBaseUrl||'admin.php?page=codela-page-layout')+'&post='+id},'Codela düzenini aç'));
+    return h(Notice,{status:'info',isDismissible:false},'Mevcut Codela düzenini içerik alanının altındaki Codela Sayfa Yerleşimi paneline taşıyabilirsiniz.');
   }
   registerBlockType('codela/page-layout',{apiVersion:3,title:'Codela Sayfa Düzeni',icon:'layout',category:'design',attributes:{schemaVersion:{type:'integer',default:1}},supports:{html:false,reusable:false,multiple:false,inserter:false,customClassName:false},edit:LegacyLayoutNotice,save:()=>h(InnerBlocks.Content)});
   Object.keys(names).forEach(type=>registerBlockType('codela/section-'+type,{apiVersion:3,title:names[type],icon:'screenoptions',category:'design',parent:['codela/page-layout'],attributes:{data:{type:'object',default:{}}},supports:{html:false,reusable:false,inserter:false,customClassName:false},edit:()=>null,save:()=>null}));
 
-  function PageWorkspace(){
-    const state=useSelect(select=>{const editor=select('core/editor');return{
-      root:select('core/block-editor').getBlocks()[0],title:editor.getEditedPostAttribute('title')||'',
-      status:editor.getEditedPostAttribute('status'),busy:editor.isSavingPost(),locked:editor.isPostSavingLocked()||editor.isPostLocked(),
-      undo:editor.hasEditorUndo(),redo:editor.hasEditorRedo(),dirty:editor.isEditedPostDirty(),
-      notices:select('core/notices').getNotices()
-    };},[]);
-    const [message,setMessage]=useState(''),[failed,setFailed]=useState(false);
-    const {editPost,savePost,undo,redo}=useDispatch('core/editor');
-    const pending=useRef(false);
-    useEffect(()=>{const warn=event=>{if(wp.data.select('core/editor').isEditedPostDirty()){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[]);
-    useEffect(()=>{
-      if(!window.jQuery)return;
-      const $=window.jQuery;let lock=config.postLock;
-      const send=(event,data)=>{data['wp-refresh-post-lock']={post_id:config.postId,lock};};
-      const tick=(event,data)=>{const value=data['wp-refresh-post-lock'];if(value?.new_lock)lock=value.new_lock;if(value?.lock_error)wp.data.dispatch('core/editor').updatePostLock({isLocked:true});};
-      $(document).on('heartbeat-send.codelaLayout',send).on('heartbeat-tick.codelaLayout',tick);
-      return()=>$(document).off('.codelaLayout');
-    },[]);
-    const save=async publish=>{
-      if(pending.current||state.locked||state.busy)return;
-      pending.current=true;setMessage('');setFailed(false);
-      const previous=state.status;
-      try{
-        if(publish&&config.canPublish)editPost({status:'publish'});
-        await savePost();
-        if(wp.data.select('core/editor').didPostSaveRequestFail())throw new Error('save');
-        setMessage(publish?'Sayfa yayınlandı.':'Değişiklikler kaydedildi.');
-      }catch(error){if(publish)editPost({status:previous});setFailed(true);setMessage('Kayıt tamamlanamadı. Bölüm alanlarını ve WordPress hata mesajını kontrol edin.');}
-      finally{pending.current=false;}
-    };
-    if(!state.root)return h('p',{role:'status'},'Sayfa hazırlanıyor…');
-    if(wp.data.select('core/editor').isPostLocked())return h(Notice,{status:'error',isDismissible:false},'Sayfa başka bir kullanıcı tarafından düzenleniyor. Değişiklikleriniz korunur; kaydetmeden önce düzenleme kilidini kontrol edin.');
-    return h(Fragment,null,
-      h('header',{className:'cdl-workspace-header'},h('div',null,h('a',{href:config.pagesUrl},'← Sayfalar'),h('h1',null,'Codela Sayfa Düzeni'),h('span',{className:'cdl-workspace-status'},state.status==='publish'?'Yayında':'Taslak',state.dirty?' · Kaydedilmemiş değişiklikler':'')),
-        h('div',{className:'cdl-layout-actions'},h(Button,{disabled:!state.undo||state.busy,onClick:undo},'Geri al'),h(Button,{disabled:!state.redo||state.busy,onClick:redo},'Yinele'),config.revisionUrl&&h(Button,{href:config.revisionUrl},'Sürüm geçmişi'),h(Button,{variant:state.status==='publish'?'primary':'secondary',disabled:state.locked||state.busy,onClick:()=>save(false)},state.busy?'Kaydediliyor…':state.status==='publish'?'Güncelle':'Taslağı kaydet'),config.canPublish&&state.status!=='publish'&&h(Button,{variant:'primary',disabled:state.locked||state.busy,onClick:()=>save(true)},'Yayınla'))),
-      message&&h(Notice,{status:failed?'error':'success',isDismissible:true,onRemove:()=>setMessage('')},message),
-      state.notices.filter(n=>n.status==='error').map(n=>h(Notice,{key:n.id,status:'error',isDismissible:false},n.content)),
-      h('div',{className:'cdl-workspace-title'},field('Sayfa başlığı',state.title,title=>editPost({title}),200)),
-      h(LayoutEdit,{clientId:state.root.clientId}),
-      wp.editor.AutosaveMonitor&&h(wp.editor.AutosaveMonitor));
-  }
-  if(config.standalone){
-    const node=document.getElementById('codela-page-layout-app');
-    if(node){
-      // Resolve the native entity config before EditorProvider initializes (WP 6.5).
-      // The same REST/core-data record remains the sole source of page state.
-      (async()=>{
-        const [post]=await Promise.all([
-          wp.data.resolveSelect('core').getEntityRecord('postType','page',config.postId,{context:'edit'}),
-          wp.data.resolveSelect('core').getCurrentUser()
-        ]);
-        if(!post)throw new Error('Page unavailable');
-        // Editor selectors read the default entity context, not the REST edit query cache.
-        wp.data.dispatch('core').receiveEntityRecords('postType','page',[post]);
-        wp.data.dispatch('core/editor').setEditedPost(post.type,post.id);
-        const app=h(wp.components.SlotFillProvider,null,h(wp.editor.EditorProvider,{post,settings:config.settings,useSubRegistry:false},h(PageWorkspace)),h(wp.components.Popover.Slot));
-        if(wp.element.createRoot)wp.element.createRoot(node).render(app);else wp.element.render(app,node);
-      })().catch(()=>{node.textContent='Sayfa yüklenemedi. Bağlantınızı ve düzenleme yetkinizi kontrol edip sayfayı yenileyin.';node.setAttribute('role','alert');});
+  function PagePanel(){
+    const state=nativeUseSelect(select=>{const editor=select('core/editor'),blocks=select('core/block-editor').getBlocks();return{ready:!!editor.getCurrentPostId(),legacy:blocks.filter(b=>b.name==='codela/page-layout'),value:(editor.getEditedPostAttribute('meta')||{})[config.metaKey]||''};},[]);
+    const actions=nativeUseDispatch('core/editor');
+    if(!state.ready)return h('p',{role:'status'},'Sayfa hazırlanıyor…');
+    if(state.legacy.length){
+      return h(Notice,{status:'info',isDismissible:false},'Bu sayfanın önceki Codela düzeni metin alanında kayıtlı. Düzeni alt panele taşıyabilirsiniz; diğer metin ve bloklar korunur. Kaydet/Güncelle ile işlemi tamamlayın.',
+        h(Button,{variant:'secondary',disabled:state.legacy.length!==1||!!state.value,onClick:()=>{
+          const blocks=wp.data.select('core/block-editor').getBlocks();
+          const current=wp.data.select('core/editor').getEditedPostAttribute('meta')||{};
+          // One native edit groups content and meta, so undo/revision restores both.
+          actions.editPost({content:wp.blocks.serialize(blocks.filter(block=>block.clientId!==state.legacy[0].clientId)),meta:{...current,[config.metaKey]:wp.blocks.serialize(state.legacy[0])}});
+        }},'Mevcut düzeni alt panele taşı'));
     }
+    return h(Fragment,null,h('p',{className:'cdl-layout-help'},'Sayfanın metin içeriğinden bağımsızdır. Değişiklikler WordPress Kaydet/Güncelle düğmesiyle kaydedilir.'),h(LayoutEdit,{clientId:rootId}));
+  }
+  function ClassicPanel(){
+    const input=document.getElementById('codela-page-layout-value');
+    const [value,setValue]=useState(input?.value||'');
+    const [legacy,setLegacy]=useState(()=>wp.blocks.parse(document.getElementById('content')?.value||'').find(block=>block.name==='codela/page-layout'));
+    const update=next=>{if(input)input.value=next;setValue(next);window.jQuery?.('#post').trigger('change');};
+    if(legacy)return h(Notice,{status:'info',isDismissible:false},'Mevcut Codela düzenini alt panele taşıyın; ardından sayfayı güncelleyin.',h(Button,{variant:'secondary',disabled:!!value,onClick:()=>{
+      const textarea=document.getElementById('content'),editor=window.tinymce?.get('content');if(editor)editor.save();
+      const blocks=wp.blocks.parse(textarea.value),root=blocks.find(block=>block.name==='codela/page-layout');if(!root)return;
+      const text=wp.blocks.serialize(blocks.filter(block=>block.clientId!==root.clientId));textarea.value=text;editor?.setContent(text);update(wp.blocks.serialize(root));setLegacy(null);
+    }},'Mevcut düzeni alt panele taşı'));
+    return h(LayoutContext.Provider,{value:{value,setValue:update}},h('p',{className:'cdl-layout-help'},'Değişiklikler sayfanın Kaydet/Güncelle düğmesiyle kaydedilir. Önizleme için WordPress Önizle düğmesini kullanın.'),h(LayoutEdit,{clientId:rootId}));
+  }
+  function mount(){
+    const node=document.getElementById('codela-page-layout-app');
+    if(!node||node.dataset.mounted)return false;
+    node.dataset.mounted='1';
+    const app=h(wp.components.SlotFillProvider,null,h(config.classic?ClassicPanel:PagePanel),h(wp.components.Popover.Slot));
+    if(wp.element.createRoot)wp.element.createRoot(node).render(app);else wp.element.render(app,node);
+    return true;
+  }
+  if(!mount()){
+    const observer=new MutationObserver(()=>{if(mount())observer.disconnect();});
+    observer.observe(document.body,{childList:true,subtree:true});
+    window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
   }
 })(window.wp);
