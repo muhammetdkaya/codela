@@ -92,6 +92,7 @@ assert.equal((await root()).innerBlocks.at(-1).attributes.data.items[0].term_id,
 await save();await open(fixture.plain_id);assert.equal((await root()).innerBlocks[0].attributes.data.items[0].title,'Toplu görsel başlığı','Batch content survives native save/reload');
 // UI budget guards prevent invalid duplicate/add/quantity actions, not just failed saves.
 await page.evaluate(()=>{const meta=wp.data.select('core/editor').getEditedPostAttribute('meta'),root=wp.blocks.parse(meta._codela_page_layout)[0];const product=root.innerBlocks.find(b=>b.name==='codela/section-products');root.innerBlocks=Array.from({length:4},(_,i)=>wp.blocks.createBlock('codela/section-products',{data:{...product.attributes.data,id:'budget-'+i,limit:12}}));wp.data.dispatch('core/editor').editPost({meta:{...meta,_codela_page_layout:wp.blocks.serialize(root)}});});
+await page.waitForFunction(()=>document.querySelectorAll('.cdl-section-title').length===4&&document.querySelector('.cdl-layout-heading p')?.textContent.includes('48 / 48'));
 await page.locator('.cdl-section-title').first().click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled());
 await page.locator('.cdl-layout-add > button').click();assert(await page.getByRole('button',{name:'Ürünler Ürün sınırına ulaşıldı'}).isDisabled());
 await page.getByLabel('Ürün adedi',{exact:true}).selectOption('8');
