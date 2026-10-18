@@ -5,7 +5,7 @@ function codela_sections_is_list( array $value ): bool { return [] === $value ||
 function codela_sections_variants(): array {
     static $registry = null;
     if ( null !== $registry ) { return $registry; }
-    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ] ];
+    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ], 'story' => [ 'image-left' => 'Görsel solda', 'image-right' => 'Görsel sağda' ], 'info' => [ 'grid' => 'Kartlar' ], 'contact' => [ 'grid' => 'İletişim bilgileri' ] ];
     $declared = apply_filters( 'codela_page_section_variants', $defaults );
     $registry = $defaults;
     foreach ( $defaults as $type => $fallback ) {
@@ -46,7 +46,17 @@ function codela_sections_clean( string $type, $raw ) {
         if ( ! in_array( $data['source'], [ 'new', 'best_sellers' ], true ) || ! in_array( $data['limit'], [ 4, 8, 12 ], true ) || ! is_int( $data['category_id'] ) || $data['category_id'] < 0 || ! is_bool( $data['show_all'] ) ) { return codela_sections_error( 'Ürün filtresini ve ürün adedini kontrol edin.' ); }
         return $data;
     }
-    $items = $raw['items'] ?? []; $max = 'categories' === $type ? 12 : 8;
+    if ( 'contact' === $type ) {
+        foreach ( [ 'phone' => 40, 'email' => 254, 'address' => 500, 'hours' => 300 ] as $key => $max ) {
+            $data[ $key ] = codela_sections_text( $raw[ $key ] ?? '', $max, in_array( $key, [ 'address', 'hours' ], true ) );
+            if ( is_wp_error( $data[ $key ] ) ) { return $data[ $key ]; }
+        }
+        if ( $data['phone'] && ( ! preg_match( '/^\+?[0-9 ().-]+$/D', $data['phone'] ) || ! preg_match( '/[0-9]/', $data['phone'] ) ) ) { return codela_sections_error( 'Telefon için rakam, boşluk ve + ( ) - . kullanın.' ); }
+        if ( $data['email'] && ! is_email( $data['email'] ) ) { return codela_sections_error( 'Geçerli bir e-posta adresi girin.' ); }
+        $data['directions_url'] = codela_sections_url( $raw['directions_url'] ?? '' );
+        return is_wp_error( $data['directions_url'] ) ? $data['directions_url'] : $data;
+    }
+    $items = $raw['items'] ?? []; $max = 'categories' === $type ? 12 : ( 'story' === $type ? 1 : 8 );
     if ( ! is_array( $items ) || ! codela_sections_is_list( $items ) || count( $items ) > $max ) { return codela_sections_error( 'Bu bölümün öğe sınırı aşıldı.' ); }
     $data['items'] = []; $ids = [];
     foreach ( $items as $item ) {
@@ -54,6 +64,13 @@ function codela_sections_clean( string $type, $raw ) {
         $clean = [ 'id' => $item['id'] ?? '', 'enabled' => $item['enabled'] ?? true ];
         if ( ! is_string( $clean['id'] ) || ! preg_match( '/^[a-zA-Z0-9-]{1,64}$/D', $clean['id'] ) || isset( $ids[ $clean['id'] ] ) || ! is_bool( $clean['enabled'] ) ) { return codela_sections_error( 'Öğe kimliklerini kontrol edin.' ); }
         $ids[ $clean['id'] ] = true;
+        if ( in_array( $type, [ 'story', 'info' ], true ) ) {
+            foreach ( [ 'title' => 100, 'body' => 'story' === $type ? 2000 : 500 ] as $key => $max_length ) {
+                $clean[ $key ] = codela_sections_text( $item[ $key ] ?? '', $max_length, 'body' === $key );
+                if ( is_wp_error( $clean[ $key ] ) ) { return $clean[ $key ]; }
+            }
+            if ( 'info' === $type ) { $data['items'][] = $clean; continue; }
+        }
         foreach ( [ 'image_id', 'mobile_image_id', 'term_id' ] as $key ) {
             $clean[ $key ] = $item[ $key ] ?? 0;
             if ( ! is_int( $clean[ $key ] ) || $clean[ $key ] < 0 ) { return codela_sections_error( 'Görsel veya kategori kimliği geçersiz.' ); }
@@ -106,3 +123,4 @@ function codela_sections_validate_content( string $content ) {
     };
     return $walk( parse_blocks( $content ) );
 }
+

@@ -81,3 +81,4 @@
 .cdl-layout-advanced{border-top:1px solid var(--cdl-layout-line);padding-top:10px}
 .cdl-layout-advanced>summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-weight:600;color:var(--cdl-layout-muted)}
 .cdl-layout-advanced>summary:focus-visible{outline:2px solid var(--cdl-layout-accent);outline-offset:2px}
+.cdl-layout-starters{display:flex;gap:8px;flex-wrap:wrap}.cdl-layout-starters p{flex-basis:100%}.cdl-layout-type-icon[data-type=story]::after{content:'▤'}.cdl-layout-type-icon[data-type=info]::after{content:'▦'}.cdl-layout-type-icon[data-type=contact]::after{content:'@'}

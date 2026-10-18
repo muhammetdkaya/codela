@@ -5,6 +5,14 @@ for(const width of [390,1280]){
  const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{window.codelaMetrics={lcp:0,cls:0};if(PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint'))new PerformanceObserver(list=>{for(const e of list.getEntries())window.codelaMetrics.lcp=e.startTime;}).observe({type:'largest-contentful-paint',buffered:true});if(PerformanceObserver.supportedEntryTypes.includes('layout-shift'))new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.codelaMetrics.cls+=e.value;}).observe({type:'layout-shift',buffered:true});});
  for(const id of [fixture.page_id,fixture.other_id]){await page.goto(base+'/?page_id='+id,{waitUntil:'networkidle'});const metrics=await page.evaluate(()=>({...window.codelaMetrics,dom:document.querySelectorAll('*').length,resources:performance.getEntriesByType('resource').map(e=>({name:new URL(e.name).pathname,bytes:e.transferSize,duration:e.duration}))}));fs.appendFileSync(process.env.SF_REPORT_DIR+'/layout-performance.jsonl',JSON.stringify({engine:engine.name(),width,page:id,...metrics})+'\n');assert(metrics.cls<=.1,'Reserved layout prevents CLS: '+metrics.cls);assert.equal(await page.locator('.sf-section').count(),10);assert.equal(await page.locator('.codela-page-layout').count(),1,'Only one visible page layout root');assert.equal(await page.locator('main#sf-content h1').count(),1,'One H1 '+page.url()+' '+JSON.stringify(await page.locator('main#sf-content h1').allTextContents()));assert.equal(await page.locator('img[fetchpriority=high]').count(),1,'One priority image '+page.url()+' '+JSON.stringify(await page.locator('img[fetchpriority=high]').evaluateAll(imgs=>imgs.map(img=>({src:img.src,cls:img.className})))));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.equal(await page.locator('script[src*="page-sections-editor"]').count(),0);assert.equal(await page.locator('script[src*="gallery-horizontal"]').count(),1);assert.equal(await page.locator('script[src*="gallery-defer"]').count(),0);assert.equal(await page.locator('[data-gallery-controls]:visible').count(),4);const gallery=page.locator('[data-sf-gallery]').first();await gallery.locator('[data-gallery-next]').click();await page.waitForFunction(()=>document.querySelector('[data-gallery-count]').textContent==='2 / 2');}
+ await page.goto(base+'/?page_id='+fixture.content_id,{waitUntil:'networkidle'});
+ assert.equal(await page.locator('.sf-section--story,.sf-section--info,.sf-section--contact').count(),3,'Content modules render on ordinary page');
+ assert.equal(await page.locator('main#sf-content h1').count(),1);
+ assert.equal(await page.locator('[data-sf-gallery],iframe,script[src*="gallery-horizontal"],script[src*="page-sections-editor"]').count(),0,'Static modules need no gallery/map/editor runtime');
+ assert.equal(await page.locator('.sf-section--contact a[href="tel:+902125550000"]').count(),1);
+ assert.equal(await page.locator('.sf-section--contact a[href="mailto:hello@example.test"]').count(),1);
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Content modules fit '+width);
+ if(width===390)await page.screenshot({path:process.env.SF_REPORT_DIR+'/content-modules-'+engine.name()+'.png',fullPage:true});
  await page.goto(base+'/?page_id='+fixture.classic_id,{waitUntil:'networkidle'});assert.equal(await page.locator('.wp-block-post-content p').filter({hasText:'Classic paragraph one'}).count(),1,'Plain text keeps native paragraph formatting beside meta sections');
  await page.goto(base+'/?page_id='+fixture.plain_id,{waitUntil:'networkidle'});assert.equal(await page.locator('link[href*="sections.css"],script[src*="gallery-horizontal"],script[src*="page-sections-editor"]').count(),0,'Plain pages load no layout assets');await context.close();
 }
@@ -94,7 +102,9 @@ await save();await open(fixture.plain_id);assert.equal((await root()).innerBlock
 await page.evaluate(()=>{const meta=wp.data.select('core/editor').getEditedPostAttribute('meta'),root=wp.blocks.parse(meta._codela_page_layout)[0];const product=root.innerBlocks.find(b=>b.name==='codela/section-products');root.innerBlocks=Array.from({length:4},(_,i)=>wp.blocks.createBlock('codela/section-products',{data:{...product.attributes.data,id:'budget-'+i,limit:12}}));wp.data.dispatch('core/editor').editPost({meta:{...meta,_codela_page_layout:wp.blocks.serialize(root)}});});
 await page.waitForFunction(()=>document.querySelectorAll('.cdl-section-title').length===4&&document.querySelector('.cdl-layout-heading p')?.textContent.includes('48 / 48'));
 await page.locator('.cdl-section-title').first().click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled());
-await page.locator('.cdl-layout-add > button').click();assert(await page.getByRole('button',{name:'Ürünler Ürün sınırına ulaşıldı'}).isDisabled());
+// Native WP7's resized metabox can clip the Add control at its bottom status strip in WebKit.
+// Use its real keyboard activation here; pointer add actions are exercised above.
+await page.locator('.cdl-layout-add > button').focus();await page.keyboard.press('Enter');await page.locator('.cdl-layout-type-picker').waitFor();assert(await page.getByRole('button',{name:'Ürünler Ürün sınırına ulaşıldı'}).isDisabled());
 await page.getByLabel('Ürün adedi',{exact:true}).selectOption('8');
 assert(await page.getByLabel('Ürün adedi',{exact:true}).locator('option[value="12"]').isEnabled(),'Own quantity is credited in capacity calculation');
 await page.locator('.cdl-section-title').nth(1).click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled(),'Four free slots do not permit duplicating twelve products');
@@ -102,6 +112,34 @@ await page.locator('.cdl-section-title').first().click();await page.getByLabel('
 await page.getByRole('button',{name:'Çoğalt',exact:true}).click();assert.equal((await root()).innerBlocks.length,5);assert.equal((await root()).innerBlocks.reduce((n,b)=>n+b.attributes.data.limit,0),44);
 // Restore the saved user-facing fixture before moving to the next editor.
 await page.evaluate(async id=>{const record=await wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'});wp.data.dispatch('core/editor').editPost({meta:record.meta});},fixture.plain_id);
+// Starting layouts are one undoable native meta edit; they never replace text.
+await open(fixture.plain_id);
+const contentBefore=await page.evaluate(()=>wp.data.select('core/editor').getEditedPostContent());
+await page.evaluate(()=>{const meta=wp.data.select('core/editor').getEditedPostAttribute('meta');wp.data.dispatch('core/editor').editPost({meta:{...meta,_codela_page_layout:''}});});
+await page.getByRole('button',{name:'Hakkımızda düzeni ekle',exact:true}).click();
+assert.equal((await root()).innerBlocks.length,2);assert.equal((await root()).innerBlocks[1].attributes.data.items.length,3);
+assert.equal(await page.getByRole('button',{name:'İletişim düzeni ekle',exact:true}).count(),0,'Starters disappear once populated');
+await page.evaluate(()=>wp.data.dispatch('core/editor').undo());
+await page.getByRole('button',{name:'İletişim düzeni ekle',exact:true}).waitFor();
+await page.getByRole('button',{name:'İletişim düzeni ekle',exact:true}).click();assert.equal((await root()).innerBlocks.length,1,'Contact starter');
+await page.evaluate(()=>wp.data.dispatch('core/editor').undo());
+await page.getByRole('button',{name:'Hakkımızda düzeni ekle',exact:true}).click();
+const storySection=page.locator('.cdl-section-editor').first();
+await storySection.getByLabel('Başlık',{exact:true}).fill('Marka hikâyesi');
+const longStory='Uzun marka hikâyemiz. '.repeat(60);
+await storySection.getByLabel('Metin',{exact:true}).fill(longStory);
+await storySection.getByLabel('Görünüm',{exact:true}).selectOption('image-right');
+await page.locator('.cdl-section-title').nth(1).click();
+const infoSection=page.locator('.cdl-section-editor').nth(1);
+await infoSection.getByLabel('Başlık',{exact:true}).first().fill('Özenli üretim');await infoSection.getByLabel('Metin',{exact:true}).first().fill('Kalıcı değerler.');
+await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'İletişim bilgileri Telefon, e-posta, adres ve saatler'}).click();
+await page.getByLabel('Telefon',{exact:true}).fill('+90 (212) 555 00 00');await page.getByLabel('E-posta',{exact:true}).fill('hello@example.test');await page.getByLabel('Adres',{exact:true}).fill('Adres birinci satır\nİkinci satır');await page.getByLabel('Çalışma saatleri',{exact:true}).fill('09:00–18:00');await page.getByLabel('Yol tarifi bağlantısı · isteğe bağlı',{exact:true}).fill('https://example.com/map');
+await page.locator('.cdl-section-editor').last().locator('.cdl-layout-section-actions').getByRole('button',{name:'Çoğalt',exact:true}).click();
+assert.equal((await root()).innerBlocks.length,4,'Contact duplication supported without item array');
+await page.locator('.cdl-section-editor').last().locator('.cdl-layout-section-actions').getByRole('button',{name:'Sil',exact:true}).click();
+await save();await open(fixture.plain_id);await page.locator('.cdl-section-title').first().waitFor();
+const savedModules=(await root()).innerBlocks;assert.equal(savedModules.length,3);assert.equal(savedModules[0].attributes.data.items[0].body,longStory);assert.equal(savedModules[0].attributes.data.variant,'image-right');assert.equal(savedModules[2].attributes.data.email,'hello@example.test');assert.equal(await page.evaluate(()=>wp.data.select('core/editor').getEditedPostContent()),contentBefore,'Content module native save keeps text bytes');
+const contentResponse=await page.request.get(base+'/?page_id='+fixture.plain_id);const contentOutput=await contentResponse.text();assert(contentOutput.includes('Marka hikâyesi')&&contentOutput.includes('tel:+902125550000'),'Saved modules render through native meta');assert(!contentOutput.includes('<iframe'),'No embedded map');
 // Classic editor uses a native normal-context metabox and the same page form.
 await page.goto(base+'/wp-admin/post.php?post='+fixture.classic_id+'&action=edit&layout_classic=1',{waitUntil:'domcontentloaded'});await page.locator('.cdl-layout-add > button').waitFor();assert.equal(await page.locator('#post #codela-page-layout-app').count(),1);assert.equal(await page.locator('#postdivrich').count(),1);
 await page.locator('#content-html').click();const originalClassic=await page.locator('#content').inputValue();await page.locator('#codela-page-layout').scrollIntoViewIfNeeded();await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Ürünler Yeni ürünler veya çok satanlar'}).click();assert.equal(await page.locator('.cdl-section-title[aria-expanded="true"]').count(),1,'New section opens automatically');await page.getByLabel('Bölüm başlığı',{exact:true}).last().fill('Classic alt panel');await Promise.all([page.waitForNavigation(),page.locator('#publish').click()]);
