@@ -63,6 +63,30 @@
   }
   registerBlockType('codela/page-layout',{apiVersion:3,title:'Codela Sayfa Düzeni',description:'Vitrin, kategoriler, ürünler ve tanıtımlar için tek düzen.',icon:'layout',category:'design',attributes:{schemaVersion:{type:'integer',default:1}},supports:{html:false,reusable:false,multiple:false,customClassName:false},edit:LayoutEdit,save:()=>h(InnerBlocks.Content)});
   Object.keys(names).forEach(type=>registerBlockType('codela/section-'+type,{apiVersion:3,title:names[type],icon:'screenoptions',category:'design',parent:['codela/page-layout'],attributes:{data:{type:'object',default:{}}},supports:{html:false,reusable:false,customClassName:false},edit:props=>h(SectionEdit,{...props,type}),save:()=>null}));
-  // A direct entry for new pages. Native history/undo still owns the insertion.
-  if(wp.editPost?.PluginDocumentSettingPanel){wp.plugins.registerPlugin('codela-page-layout-entry',{render:()=>{const postType=useSelect(s=>s('core/editor').getCurrentPostType(),[]);const exists=useSelect(s=>s('core/block-editor').getBlocks().some(b=>b.name==='codela/page-layout'),[]);const {insertBlock}=useDispatch('core/block-editor');if(postType!=='page')return null;return h(wp.editPost.PluginDocumentSettingPanel,{name:'codela-layout',title:'Codela Sayfa Düzeni'},h('p',null,'İçeriği tek listede düzenleyin. Görünümü sayfa önizlemesinde kontrol edin.'),h(Button,{variant:'secondary',disabled:exists,onClick:()=>insertBlock(createBlock('codela/page-layout'))},exists?'Düzen sayfaya eklendi':'Sayfa düzeni ekle'));}});}
+  // The workspace is a presentation mode over core/block-editor, not a second save path.
+  // Mixed-content pages retain the ordinary block editor and all their existing blocks.
+  if(wp.editPost?.PluginDocumentSettingPanel){
+    function PageLayoutWorkspaceEntry(){
+      const postType=useSelect(s=>s('core/editor').getCurrentPostType(),[]);
+      const blocks=useSelect(s=>s('core/block-editor').getBlocks(),[]);
+      const {insertBlock}=useDispatch('core/block-editor');
+      const [focused,setFocused]=useState(true);
+      const exists=blocks.some(b=>b.name==='codela/page-layout');
+      const layoutOnly=postType==='page'&&blocks.length===1&&blocks[0].name==='codela/page-layout';
+      useEffect(()=>{
+        const body=document.body;
+        body.classList.toggle('cdl-layout-workspace-active',layoutOnly&&focused);
+        return()=>body.classList.remove('cdl-layout-workspace-active');
+      },[layoutOnly,focused]);
+      if(postType!=='page')return null;
+      return h(wp.editPost.PluginDocumentSettingPanel,{name:'codela-layout',title:'Codela Sayfa Düzeni'},
+        !exists&&h(Fragment,null,
+          h('p',null,'Vitrin, kategori, ürün ve tanıtım bölümlerini tek bir panelde yönetin.'),
+          h(Button,{variant:'secondary',onClick:()=>insertBlock(createBlock('codela/page-layout'))},'Codela düzeni ekle')),
+        exists&&h(Fragment,null,
+          h('p',null,layoutOnly?'Bu sayfa Codela düzenini kullanıyor. Bloklar WordPress tarafından kaydedilir.':'Bu sayfada Codela düzeniyle birlikte normal bloklar bulunuyor. Hepsi korunur.'),
+          layoutOnly&&h(ToggleControl,{label:'Sade Codela düzenleme görünümü',checked:focused,onChange:setFocused,help:focused?'Bölüm kartları ön planda; kaydetme ve önizleme WordPress üzerinden.':'Standart Gutenberg araçları görünür.'})));
+    }
+    wp.plugins.registerPlugin('codela-page-layout-entry',{render:PageLayoutWorkspaceEntry});
+  }
 })(window.wp);
