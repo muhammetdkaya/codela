@@ -30,6 +30,7 @@
             key.preventDefault();close();
           }
         });
+        event.currentTarget.dataset.cdlPreviewReady='1';
       } catch(e) { /* Cross-origin preview filters retain the native close button/new-tab link. */ }
     };
     const refresh=async()=>{
