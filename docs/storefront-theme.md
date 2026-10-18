@@ -1,5 +1,11 @@
 # Codela — güncel Storefront durumu
 
+## 18 Ekim 2026 — 1.1.4 gerçek sayfa önizlemesi (kabul/yayın bekliyor)
+
+Eklenti **1.1.3 → 1.1.4**, editör varlık sürümü **1.0.1 → 1.0.2**. Son yayımlanan kompakt/odak modu korunur. Codela düzen başlığındaki Gerçek önizleme, native WordPress kayıt akışıyla taslak sayfayı taslak olarak kaydeder; yayındaki sayfada autosave kullanır. Aynı gerçek tema belgesi modal içindeki mobil/masaüstü iframe'de açılır; özel renderer, yeni içerik kaynağı, REST kayıt yolu veya mağazaya yeni JS eklenmez. Yenileme açık kullanıcı eylemidir; hatalı/kilitli düzenlerde engellenir. Önizleme hataları görünür ve yeniden deneme vardır.
+
+JavaScript sözdizimi yerelde geçti. Gerçek WP6.5.5/Woo9.0.2 ve güncel WP/Woo Chromium/WebKit testleri yeni mobil iframe, masaüstü genişliği, güncel taslak içeriği, published içeriği değiştirmeme, draft durumunu koruma ve geçersiz düzen kilidi için genişletildi; CI sonucu bekliyor. Tema ayrı repoda **0.1.135 → 0.1.136** mobil source sizes düzeltmesini taşır. İki depo yayını henüz doğrulanmadı; WordPress.org, mevcut içerik ve ana sayfa ataması değişmez. Fiziksel cihaz ve gerçek kullanıcı içerikli performans ayrı kabul. Sıradaki iş: yeni tema kaynağına pin'li gerçek kabul, PR CI ve delta FTP sonuçlarını doğrula; iki durum belgesini kanıtla güncelle.
+
 ## 18 Ekim 2026 — sayfa bölümleri uygulaması; kabul/yayın bekliyor
 
 Kullanıcı raporun uygulanmasını istedi. Eklenti 1.1.1 → 1.1.2, ayrı Page Sections API 1.0.0; tema 0.1.134 → 0.1.135 hazırlanıyor. Tek sayfa-owned post_content/InnerBlocks düzeni; 10 bölüm, tek ilk vitrin, 48 ürün bütçesi; altı kategori ve dört tanıtım görünümü; ortak Woo ürün kartı ve mevcut galeriden ayrılmış bağımsız yatay adaptör. Ana sayfanın eski ayrı renderer/CSS'i kaldırıldı; geçiş öncesi yalnız eski option verisini yeni sözleşmeye çeviren giriş adaptörü var. İçerik sessizce taşınmaz/yayınlanmaz; Codela → Tema → Sayfalar taslak aktarımı, açık ana sayfa ataması ve geri dönüş sunar. Yeni içerik sayfaları aynı editörü kullanır; global header/footer ayarları ayrı kalır.
@@ -432,5 +438,6 @@ Theme 0.1.0 → 0.1.1; plugin remains 1.1.1. Theme asset versions also move to
 - Tema 0.1.17 bununla Header alt menüsünde “Mobil alt menü” aç/kapa alanı sunar; asıl header/alt menü kaynakları bağımsız codela-storefront deposundadır. Dondurulmuş eklenti tema paketi, Hesabım ve diğer modüller değiştirilmez.
 - Eklenti sürümü 1.1.1 kalır; WordPress.org yayını yapılmaz. PHP lint ve `tools/test-theme-support.php` geçti: default/on/off, gerçek admin form checked çıktısı, hatalı değerler, CSRF/yetki ve bölüm izolasyonu. Köprü `07418c938e2d099e330e6c03d332a826e3c3b67f`, [Actions 38130707958](https://github.com/muhammetdkaya/codela/actions/runs/38130707958) validate + deploy başarılı: 983 dosya checksum ile doğrulandı, bootstrap geçişi ve public sağlık kontrolleri geçti. Free edition [38130707988](https://github.com/muhammetdkaya/codela/actions/runs/38130707988) başarılı.
 - Storefront 0.1.17 kaynak `5679b4a6ef9f24b1eb7fa0ac7d3fb9555c76dca8`, [Actions 38130928343](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38130928343) validate + FTPS deploy başarılı. Mevcut footer ve plugin-owned oturum içi Hesabım izolasyonu korunur. Sıradaki iş: canlı ayar ekranı ve gerçek iPhone Safari kabulü. FTPS dağıtımı tek başına oturum açılmış UI testini doğrulamaz; canlı ayar değiştirilmedi.
+
 
 
