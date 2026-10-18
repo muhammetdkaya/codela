@@ -1,10 +1,10 @@
 // Read-only lab measurements. No publishing, login or cache purge on production.
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
-const out=process.env.SF_REPORT_DIR,fixture=JSON.parse(fs.readFileSync(out+'/layout-fixture.json'));
+const out=process.env.SF_REPORT_DIR;fs.mkdirSync(out,{recursive:true});const fixture=fs.existsSync(out+'/layout-fixture.json')?JSON.parse(fs.readFileSync(out+'/layout-fixture.json')):null;
 const report={source:process.env.GITHUB_SHA,date:new Date().toISOString(),method:'Three independent cold Chromium mobile contexts, 390x844, 4x CPU, 150ms latency, 1.6Mbps down/0.75Mbps up; no server-cache purge. Synthetic fixture and public production are reported separately. Event durations are lab interactions, not field INP.',samples:[]};
 const save=()=>fs.writeFileSync(out+'/layout-cold-mobile.json',JSON.stringify(report,null,2));
 (async()=>{const browser=await chromium.launch();try{
-for(const [name,url] of Object.entries({fixture:'http://127.0.0.1:8891/?page_id='+fixture.page_id,production:'https://codela.dev/'})){
+for(const [name,url] of Object.entries({...fixture?{fixture:'http://127.0.0.1:8891/?page_id='+fixture.page_id}:{},production:'https://codela.dev/'})){
  for(let repeat=1;repeat<=3;repeat++){
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true}),page=await context.newPage();
   try{
