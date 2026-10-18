@@ -50,6 +50,20 @@ add_filter( 'the_content', static function( $content ) {
 add_action( 'add_meta_boxes_page', static function( $post ) {
     add_meta_box( 'codela-page-layout', 'Codela Sayfa Yerleşimi', static function( $post ) {
         echo '<div id="codela-page-layout-app"><p role="status">Sayfa yerleşimi yükleniyor…</p></div>';
+        // A page owns its sections; editing a page never silently replaces the public homepage.
+        $front = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0;
+        if ( 'publish' !== $post->post_status ) {
+            echo '<p class="cdl-layout-help" role="status">Bu sayfa henüz yayımlanmadı. Bölümler ziyaretçilere ancak sayfayı yayımladığınızda görünür.</p>';
+        } elseif ( $front === (int) $post->ID ) {
+            echo '<p class="cdl-layout-help" role="status">Bu sayfa aktif ana sayfadır. Kaydettiğiniz yerleşimler sitenin ana sayfasında görünür.</p>';
+        } else {
+            echo '<p class="cdl-layout-help" role="status">Bu sayfa ana sayfa olarak atanmadı. Yerleşimler yalnızca bu sayfanın kendi adresinde görünür. ';
+            echo '<a href="' . esc_url( get_permalink( $post ) ) . '" target="_blank" rel="noopener noreferrer">Sayfayı görüntüle</a>. ';
+            if ( current_user_can( 'manage_options' ) ) {
+                echo 'Ana sayfada göstermek için <a href="' . esc_url( admin_url( 'options-reading.php' ) ) . '">Ayarlar → Okuma</a> bölümünden bu sayfayı ana sayfa olarak seçin.';
+            }
+            echo '</p>';
+        }
         if ( ! use_block_editor_for_post( $post ) ) {
             wp_nonce_field( 'codela_page_layout', 'codela_page_layout_nonce' );
             echo '<input type="hidden" id="codela-page-layout-value" name="codela_page_layout" value="' . esc_attr( get_post_meta( $post->ID, CODELA_LAYOUT_META, true ) ) . '">';
