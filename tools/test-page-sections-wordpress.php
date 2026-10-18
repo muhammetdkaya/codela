@@ -70,7 +70,27 @@ wp_update_post(['ID'=>$second,'post_content'=>$native]);update_post_meta($second
 $classic_id=wp_insert_post(['post_type'=>'page','post_title'=>'Classic panel page','post_status'=>'publish','post_content'=>'Classic paragraph one'."\n\n".'Classic paragraph two','meta_input'=>[CODELA_LAYOUT_META=>wp_slash(serialize_block(codela_sections_root_block([$section('products','grid')])))] ]);
 // Test-only switch exercises the real Classic editor without changing product editor preferences.
 wp_mkdir_p(WP_CONTENT_DIR.'/mu-plugins');file_put_contents(WP_CONTENT_DIR.'/mu-plugins/layout-classic-fixture.php',"<?php add_filter('use_block_editor_for_post',static function(\$use,\$post){return isset(\$_GET['layout_classic'])?false:\$use;},10,2);");
+// Static content uses the same revisioned meta and native REST atomic validation.
+$content_children=[
+ $section('story','image-right',['title'=>'Hikâyemiz','items'=>[array_merge($item,['id'=>'story-item','title'=>'Özenli üretim','body'=>str_repeat('Uzun hikâye. ',80)])]]),
+ $section('info','grid',['title'=>'Değerlerimiz','items'=>[['id'=>'value-1','enabled'=>true,'title'=>'Kalite','body'=>'Özenli üretim'],['id'=>'empty-card','enabled'=>true,'title'=>'','body'=>'']]]),
+ $section('contact','grid',['title'=>'Bize ulaşın','phone'=>'+90 (212) 555 00 00','email'=>'hello@example.test','address'=>"Birinci satır\nİkinci satır",'hours'=>'09:00–18:00','directions_url'=>'https://example.com/map'])
+];
+$content_layout=serialize_block(codela_sections_root_block($content_children));
+$content_page=new WP_REST_Request('POST','/wp/v2/pages');$content_page->set_param('title','Content modules acceptance');$content_page->set_param('status','publish');$content_page->set_param('content',$native);$content_page->set_param('meta',[CODELA_LAYOUT_META=>$content_layout]);
+$content_result=rest_do_request($content_page);layout_check(201===$content_result->get_status(),'Content module REST save: '.wp_json_encode($content_result->get_data()));$content_id=$content_result->get_data()['id'];
+$content_html=do_blocks($content_layout);
+layout_check(3===substr_count($content_html,'<section class="sf-section '),'Three static content modules');
+layout_check(str_contains($content_html,'tel:+902125550000')&&str_contains($content_html,'mailto:hello@example.test'),'Safe contact actions');
+layout_check(!str_contains($content_html,'<iframe')&&!str_contains($content_html,'data-sf-gallery'),'No map/gallery in content modules');
+layout_check(str_contains($content_html,'.webp'),'Story reuses verified media helper');
+$bad_contact=$content_children;$bad_contact[2]['attrs']['data']['email']='invalid@';
+$invalid_contact=new WP_REST_Request('POST','/wp/v2/pages/'.$content_id);$invalid_contact->set_param('meta',[CODELA_LAYOUT_META=>serialize_block(codela_sections_root_block($bad_contact))]);$invalid_contact->set_param('content','MUST NOT REPLACE TEXT');
+layout_check(400===rest_do_request($invalid_contact)->get_status(),'Malformed contact rejects native save');
+layout_check(get_post_field('post_content',$content_id)===$native&&get_post_meta($content_id,CODELA_LAYOUT_META,true)===$content_layout,'Invalid contact preserves both native sources');
+layout_check(''===codela_sf_render_section(null,'contact',codela_sections_clean('contact',['id'=>'empty-contact'])),'Empty contact omitted');
+layout_check(str_contains(codela_sections_fallback('contact',codela_sections_clean('contact',$content_children[2]['attrs']['data'])),'mailto:hello@example.test'),'Theme-independent contact fallback');
 update_option('codela_layout_test_fixture',['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'image'=>$image,'category'=>$category,'content'=>$content]);
-file_put_contents(getenv('SF_REPORT_DIR').'/layout-fixture.json',wp_json_encode(['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'category'=>$category,'image'=>$image,'image2'=>$image2]));
+file_put_contents(getenv('SF_REPORT_DIR').'/layout-fixture.json',wp_json_encode(['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'category'=>$category,'image'=>$image,'image2'=>$image2,'content_id'=>$content_id]));
 echo "Real WP/Woo native meta, content isolation, atomic validation, permissions, revisions, SSR and shared assets passed.\n";
 

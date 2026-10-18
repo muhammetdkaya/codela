@@ -1,7 +1,7 @@
 <?php
 /** Page-owned layouts. Persistence belongs to core; presentation belongs to the active theme. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
-define( 'CODELA_PAGE_SECTIONS_VERSION', '1.3.0' );
+define( 'CODELA_PAGE_SECTIONS_VERSION', '1.4.0' );
 require_once __DIR__ . '/page-sections-schema.php';
 require_once __DIR__ . '/page-sections-migration.php';
 require_once __DIR__ . '/page-sections-screen.php';
@@ -16,7 +16,7 @@ add_action( 'init', static function() {
         'provides_context' => [ 'codela/layoutVersion' => 'schemaVersion' ],
         'render_callback' => static function( $attrs, $content ) { return '<div class="codela-page-layout">' . $content . '</div>'; },
     ] ) );
-    foreach ( [ 'hero', 'categories', 'products', 'promo' ] as $type ) {
+    foreach ( array_keys( codela_sections_variants() ) as $type ) {
         register_block_type( 'codela/section-' . $type, array_merge( $shared, [
             'parent' => [ 'codela/page-layout' ], 'uses_context' => [ 'codela/layoutVersion', 'postId' ],
             'attributes' => [ 'data' => [ 'type' => 'object', 'default' => [] ] ],
@@ -83,6 +83,7 @@ add_action( 'rest_api_init', static function() {
 
 /** Safe theme-independent fallback. Product prices are always live Woo data, never snapshots. */
 function codela_sections_fallback( string $type, array $data ): string {
+    if ( in_array( $type, [ 'story', 'info', 'contact' ], true ) ) { return codela_sections_content_fallback( $type, $data ); }
     $out = $data['title'] ? '<h2>' . esc_html( $data['title'] ) . '</h2>' : '';
     if ( 'products' === $type ) { return $out; }
     foreach ( $data['items'] as $item ) {
@@ -103,3 +104,33 @@ function codela_sections_fallback( string $type, array $data ): string {
 
 
 
+
+/** Semantic, script-free content fallback; theme decorates through its existing renderer. */
+function codela_sections_contact_rows( array $data ): array {
+    $rows = [];
+    foreach ( [ 'phone' => __( 'Telefon', 'codela-commerce-toolkit' ), 'email' => __( 'E-posta', 'codela-commerce-toolkit' ), 'address' => __( 'Adres', 'codela-commerce-toolkit' ), 'hours' => __( 'Çalışma saatleri', 'codela-commerce-toolkit' ) ] as $key => $label ) {
+        if ( empty( $data[ $key ] ) ) { continue; }
+        $url = 'phone' === $key ? 'tel:' . preg_replace( '/[^+0-9]/', '', $data[ $key ] ) : ( 'email' === $key ? 'mailto:' . $data[ $key ] : '' );
+        $value = esc_html( $data[ $key ] );
+        $rows[] = '<div class="codela-contact-row"><dt>' . esc_html( $label ) . '</dt><dd>' . ( $url ? '<a href="' . esc_url( $url ) . '">' . $value . '</a>' : $value ) . '</dd></div>';
+    }
+    return $rows;
+}
+function codela_sections_content_fallback( string $type, array $data ): string {
+    $body = '';
+    if ( 'contact' === $type ) {
+        $rows = codela_sections_contact_rows( $data );
+        $body = $rows ? '<dl class="codela-contact-list">' . implode( '', $rows ) . '</dl>' : '';
+        if ( $data['directions_url'] ) { $body .= '<a href="' . esc_url( $data['directions_url'] ) . '">' . esc_html__( 'Yol tarifi al', 'codela-commerce-toolkit' ) . '</a>'; }
+    } else {
+        foreach ( $data['items'] as $item ) {
+            if ( ! $item['enabled'] || ! $item['title'] && ! $item['body'] ) { continue; }
+            $body .= '<article>' . ( 'story' === $type && $item['image_id'] ? wp_get_attachment_image( $item['image_id'], 'large', false, [ 'loading' => 'lazy' ] ) : '' );
+            $body .= ( $item['title'] ? '<h3>' . esc_html( $item['title'] ) . '</h3>' : '' ) . ( $item['body'] ? '<p style="white-space:pre-line">' . esc_html( $item['body'] ) . '</p>' : '' );
+            if ( 'story' === $type && $item['button_url'] && $item['button_label'] ) { $body .= '<a href="' . esc_url( $item['button_url'] ) . '">' . esc_html( $item['button_label'] ) . '</a>'; }
+            $body .= '</article>';
+        }
+    }
+    if ( ! $body ) { return ''; }
+    return '<section>' . ( $data['title'] ? '<h2>' . esc_html( $data['title'] ) . '</h2>' : '' ) . ( $data['description'] ? '<p>' . esc_html( $data['description'] ) . '</p>' : '' ) . $body . '</section>';
+}
