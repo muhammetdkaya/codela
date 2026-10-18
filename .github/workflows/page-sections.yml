@@ -51,7 +51,11 @@ jobs:
           wp config set WP_SITEURL http://127.0.0.1:8891 --path=/tmp/layouts-wp
           wp config set DISABLE_WP_CRON true --raw --path=/tmp/layouts-wp
           wp core install --path=/tmp/layouts-wp --url=http://127.0.0.1:8891 --title='Layout acceptance' --admin_user=ci-admin --admin_password=ci-admin-local --admin_email=admin@example.test --skip-email
-          wp plugin install woocommerce --version=${{ matrix.woocommerce }} --activate --path=/tmp/layouts-wp
+          if [ "${{ matrix.woocommerce }}" = latest ]; then
+            wp plugin install woocommerce --activate --path=/tmp/layouts-wp
+          else
+            wp plugin install woocommerce --version=${{ matrix.woocommerce }} --activate --path=/tmp/layouts-wp
+          fi
           cp -R codela-commerce-toolkit /tmp/layouts-wp/wp-content/plugins/
           cp -R storefront-source/theme/codela-storefront /tmp/layouts-wp/wp-content/themes/
           wp plugin activate codela-commerce-toolkit --path=/tmp/layouts-wp

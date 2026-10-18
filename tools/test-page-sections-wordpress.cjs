@@ -11,5 +11,20 @@ const page=await browser.newPage({viewport:{width:1280,height:1000}});const erro
  const before=await page.evaluate(()=>wp.data.select('core/block-editor').getBlocks()[0].innerBlocks[1].attributes.data.items);await surface.getByLabel('Görünüm',{exact:true}).selectOption('carousel');assert.deepEqual(await page.evaluate(()=>wp.data.select('core/block-editor').getBlocks()[0].innerBlocks[1].attributes.data.items),before,'Variant preserves data');
  await surface.locator('.cdl-section-summary').nth(1).getByRole('button',{name:'Bölümü aşağı taşı',exact:true}).click();await page.waitForFunction(()=>{const doc=document.querySelector('iframe[name="editor-canvas"]')?.contentDocument||document;return doc.activeElement?.classList.contains('cdl-section-title');});
  await page.evaluate(()=>{const e=wp.data.select('core/block-editor'),root=e.getBlocks()[0],first=root.innerBlocks[1];wp.data.dispatch('core/block-editor').insertBlock(wp.blocks.createBlock(first.name,{data:{...first.attributes.data,id:'extra-test'}}),10,root.clientId);});await surface.getByText('En fazla 10 bölüm kullanabilirsiniz.',{exact:true}).waitFor();assert(await page.evaluate(()=>wp.data.select('core/editor').isPostSavingLocked()),'Invalid layout locks save');await page.evaluate(()=>wp.data.dispatch('core/editor').undo());await page.waitForFunction(()=>!wp.data.select('core/editor').isPostSavingLocked());
- await page.setViewportSize({width:390,height:844});await page.screenshot({path:process.env.SF_REPORT_DIR+'/layout-editor-'+engine.name()+'.png',fullPage:true});assert.deepEqual(errors,[]);await page.close();
+ await page.setViewportSize({width:390,height:844});await page.screenshot({path:process.env.SF_REPORT_DIR+'/layout-editor-'+engine.name()+'.png',fullPage:true});assert.deepEqual(errors,[]);
+ // Exercise explicit migration and rollback through the real authenticated forms.
+ page.on('dialog',dialog=>dialog.accept());
+ await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=theme-pages');
+ await page.getByRole('button',{name:'Mevcut içerikten taslak hazırla',exact:true}).click();
+ await page.waitForURL('**/wp-admin/post.php?post=**');
+ const migrated=Number(new URL(page.url()).searchParams.get('post'));
+ assert.notEqual(migrated,fixture.page_id,'Existing page never overwritten');
+ const live=await page.request.get(base+'/');assert.equal((await live.text()).match(/sf-section--categories/g)?.length,6,'Preparing draft leaves front page unchanged');
+ await page.waitForFunction(()=>!!window.wp?.apiFetch);await page.evaluate(id=>wp.apiFetch({path:'/wp/v2/pages/'+id,method:'POST',data:{status:'publish'}}),migrated);
+ await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=theme-pages');
+ await page.getByRole('button',{name:'Yayınlanan taslağı ana sayfa yap',exact:true}).click();await page.waitForLoadState('networkidle');
+ const activated=await page.request.get(base+'/');assert.equal((await activated.text()).match(/sf-section--categories/g)?.length,1,'Explicit activation uses migrated layout');
+ await page.getByRole('button',{name:'Önceki ana sayfa atamasına dön',exact:true}).click();await page.waitForLoadState('networkidle');
+ const restored=await page.request.get(base+'/');assert.equal((await restored.text()).match(/sf-section--categories/g)?.length,6,'Rollback restores previous front page');
+ await page.close();
 }finally{await browser.close();}}console.log('Real editors in Chromium/WebKit: variants, content preservation, reorder focus, limits, undo; frontend/assets at 390/1280 passed.');})().catch(e=>{console.error(e);process.exitCode=1;});
