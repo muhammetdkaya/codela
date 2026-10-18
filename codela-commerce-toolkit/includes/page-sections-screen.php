@@ -35,7 +35,7 @@ function codela_sections_page_content( $post ): string {
     return is_string( $layout ) && ! is_wp_error( codela_sections_validate_meta( $layout ) ) ? $content . $layout : $content;
 }
 add_filter( 'the_content', static function( $content ) {
-    if ( is_admin() || ! is_singular( 'page' ) || ! in_the_loop() || ! is_main_query() || has_block( 'codela/page-layout', $content ) ) { return $content; }
+    if ( is_admin() || ! is_singular( 'page' ) || ! in_the_loop() || ! is_main_query() || post_password_required( get_the_ID() ) || has_block( 'codela/page-layout', $content ) ) { return $content; }
     $layout = get_post_meta( get_the_ID(), CODELA_LAYOUT_META, true );
     // Append after core formats the original text. Feeding layout block comments to
     // do_blocks earlier would disable wpautop for ordinary Classic paragraphs.
@@ -46,6 +46,27 @@ add_filter( 'the_content', static function( $content ) {
     }
     return $content;
 }, 20 );
+
+
+/**
+ * Block templates may render core/post-content outside the classic main loop.
+ * The_content above remains the Classic fallback; this block-level hook uses
+ * WordPress's own post-content rendering and attaches the same validated meta
+ * only when the regular content filter did not already add it.
+ */
+add_filter( 'render_block_core/post-content', static function( $html, $block, $instance ) {
+    if ( is_admin() || ! is_singular( 'page' ) || ! $instance instanceof WP_Block || str_contains( $html, 'codela-page-layout' ) ) { return $html; }
+    $id = absint( $instance->context['postId'] ?? 0 );
+    if ( ! $id || $id !== (int) get_queried_object_id() || post_password_required( $id ) ) { return $html; }
+    $layout = get_post_meta( $id, CODELA_LAYOUT_META, true );
+    if ( ! is_string( $layout ) || '' === $layout || is_wp_error( codela_sections_validate_meta( $layout ) ) ) { return $html; }
+    $post = get_post( $id );
+    if ( ! $post || has_block( 'codela/page-layout', $post ) ) { return $html; }
+    foreach ( parse_blocks( $layout ) as $root ) {
+        if ( 'codela/page-layout' === ( $root['blockName'] ?? '' ) ) { return $html . render_block( $root ); }
+    }
+    return $html;
+}, 20, 3 );
 
 add_action( 'add_meta_boxes_page', static function( $post ) {
     add_meta_box( 'codela-page-layout', 'Codela Sayfa Yerleşimi', static function( $post ) {
