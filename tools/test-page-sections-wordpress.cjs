@@ -16,8 +16,8 @@ const open=async id=>{
  const welcome=page.locator('.components-modal__screen-overlay');if(await welcome.count())await page.keyboard.press('Escape');
  await page.locator('#codela-page-layout-app').waitFor({state:'attached'});
  // WordPress 7 has a native collapsed/resizable Meta Boxes pane. Use its own toggle.
- const paneToggle=page.getByRole('button',{name:'Meta Boxes',exact:true});
- if(!await page.locator('#codela-page-layout-app').isVisible()&&await paneToggle.count())await paneToggle.click();
+ await page.waitForFunction(()=>{const panel=document.getElementById('codela-page-layout-app');return panel?.getClientRects().length&&panel.checkVisibility?panel.checkVisibility()||!!document.querySelector('.edit-post-meta-boxes-main__presenter button'):!!document.querySelector('.edit-post-meta-boxes-main__presenter button')||panel?.offsetHeight>0;});
+ if(!await page.locator('#codela-page-layout-app').isVisible()){const toggle=page.locator('.edit-post-meta-boxes-main__presenter button').first();await toggle.focus();await page.keyboard.press('Enter');}
  await page.locator('#codela-page-layout-app').waitFor();await page.locator('#codela-page-layout').scrollIntoViewIfNeeded();
  assert(new URL(page.url()).pathname.endsWith('/post.php'),'Native page URL remains intact');
  assert.equal(await page.locator('#editor').count(),1,'Native WordPress editor remains');
