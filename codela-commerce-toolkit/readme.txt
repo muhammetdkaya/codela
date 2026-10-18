@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.1.6
+Stable tag: 1.1.7
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -290,6 +290,11 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 
 == Changelog ==
 
+= 1.1.7 =
+* Simplify native page sections: open new sections immediately, select multiple slider images, and group optional fields under extra settings.
+* Remove embedded frontend preview; retain native WordPress preview, autosave and revisions.
+* Add missing-content messages, section deletion undo and preventive product-budget guards. Reuse editor media metadata and avoid repeated layout parsing while typing.
+
 = 1.1.6 =
 * Move the Codela layout to a separate panel below the native page editor. Preserve WordPress content and publishing controls.
 
@@ -382,6 +387,7 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 * Initial WordPress.org release.
 * Added modular notifications, shipment tracking, stock alerts, bank-transfer notifications, order protection, support, and automation tools.
 * Added region-aware defaults, translation support, an HPOS compatibility declaration, and security hardening.
+
 
 
 

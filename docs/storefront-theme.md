@@ -1,5 +1,17 @@
 # Codela — güncel Storefront durumu
 
+## 18 Ekim 2026 — sayfa paneli kullanım ve stabilite (1.1.7; doğrulama/yayın bekliyor)
+
+Codela **1.1.6 → 1.1.7**, düzenleyici varlıkları **1.2.0 → 1.3.0**. Storefront **0.1.139 değişmedi**. Kullanıcı analizi onayladı: özel gerçek önizleme düğmesi/iframe/CSS kaldırıldı; WordPress'in kendi önizlemesi, normal sayfa editörü ve tek revizyonlu `_codela_page_layout` kaynağı korunur. Yeni bölüm otomatik açılır; bir bölüm düzenlenirken diğerleri kapanır. Slider/tanıtım toplu native medya seçimi, içerik öncelikli alanlar, isteğe bağlı ayarların talep üzerine açılması ve içerik adedi özeti eklendi. Eksik görsel/kategori ve erişilemeyen medya uyarıları, bölüm silme geri alması ve ürün/adet/çoğaltma/gösterme için önleyici bütçe kontrolleri vardır. 10 bölüm, 48 ürün ve tek ilk vitrin sözleşmesi değişmez.
+
+Panelde düzenleme sırasında serialize→parse kopyası kaldırıldı; değişen veri için immutable blok kapsayıcıları kopyalanır, parse edilmiş ağaç aynı meta değeri için tekrar kullanılır. En fazla 128 medya kaydı/pending isteği oturum içinde paylaşılır; başarısız istek yeniden denenebilir. Kapalı ek ayarlar mount edilmez. Yeni bağımlılık/renderer/kayıt yolu veya mağaza JS'i yok.
+
+**Doğrulama:** yerel JS sözdizimi başarılı; gerçek WordPress/Woo iki sürüm × Chromium/WebKit kayıt, metin izolasyonu, toplu medya, otomatik açılma, metadata tekrar istekleri, bölüm geri alma, bütçe ve Classic kabulü CI'da bekliyor. Yeni testler güncel 0.1.139 tema kaynağına sabitlenir. Kod hazır olması yayın kanıtı değildir; FTP henüz yapılmadı. WordPress.org yayını yok.
+
+**Açık işler:** dolu üretim sayfasında üç soğuk mobil LCP/CLS ve etkileşim ölçümü; fiziksel iPad/Safari dokunma kabulü. Önceki ürün LCP 3616ms ayrı açık iş; bu panel optimizasyonu o sorunu çözdü diye sunulmaz. Sıradaki adım: PR/gerçek kabul kapıları → mevcut delta FTPS → kaynak ve dağıtım kanıtını kaydet.
+
+
+
 ## 18 Ekim 2026 — düzeltme: mevcut sayfa editörünün altında Codela paneli (kabul/yayın bekliyor)
 
 Kullanıcı açıklaması önceki ayrı ekran kararını geçersiz kılar. WordPress Sayfa Düzenle ekranı, içerik alanı, başlık ve yayın kontrolleri korunur. Codela Sayfa Yerleşimi native normal-context metabox olarak içerik alanının altında bulunur; post.php başka ekrana yönlendirilmez. Yeni bölümler post_content içine eklenmez. Tek `_codela_page_layout` kayıtlı sayfa meta alanı native REST/kaydetme, autosave ve revizyonları kullanır. Aynı bölüm alanları, şema, renderer, Woo kartları ve galeri korunur; ayrı EditorProvider veya yönetim düzenleyicisi yoktur. Eski block-root içerikler kendiliğinden silinmez/taşınmaz; kullanıcı panelde taşı deyip normal Güncelle ile kaydeder. Normal metin ve karma sayfa içeriği korunur.

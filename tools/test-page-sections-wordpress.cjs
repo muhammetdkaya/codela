@@ -46,20 +46,66 @@ await page.locator('.cdl-section-editor').nth(1).getByRole('button',{name:'Böl�
 await page.locator('.cdl-section-title[aria-expanded="true"]').click();await page.locator('.cdl-section-editor').nth(2).getByRole('button',{name:'Bölümü sürükle',exact:true}).dragTo(page.locator('.cdl-section-editor').nth(4));assert.equal((await root()).innerBlocks[4].attributes.data.id,id);
 await page.locator('.cdl-section-title').first().click();await page.locator('.cdl-layout-item').first().getByRole('button',{name:/^1\./}).click();await page.getByRole('button',{name:'Görseli değiştir',exact:true}).first().click();await page.locator('.media-modal').waitFor();await page.locator('.media-modal-close').click();
 const marker='Alt panel taslak '+engine.name();await page.getByLabel('Başlık',{exact:true}).first().fill(marker);
-await page.getByRole('button',{name:'Gerçek önizleme',exact:true}).click();const preview=page.getByRole('dialog',{name:'Sayfa önizlemesi',exact:true});await preview.locator('iframe[data-cdl-preview-ready="1"]').waitFor();await preview.frameLocator('iframe').locator('.sf-section--hero .sf-section-copy').filter({hasText:marker}).waitFor();assert.equal(await preview.locator('iframe').evaluate(el=>Math.round(el.getBoundingClientRect().width)),390);
-const published=await page.request.get(base+'/?page_id='+fixture.page_id);assert(!(await published.text()).includes(marker),'Published layout is unchanged by preview');
-await preview.getByRole('button',{name:'Masaüstü',exact:true}).click();assert(await preview.locator('iframe').evaluate(el=>el.getBoundingClientRect().width>600));await page.keyboard.press('Escape');await preview.waitFor({state:'hidden'});
+assert.equal(await page.getByRole('button',{name:'Gerçek önizleme',exact:true}).count(),0,'Embedded real preview was removed');
+assert.equal(await page.locator('#codela-page-layout iframe').count(),0,'No embedded frontend document');
+// Core autosave/preview remains independent of the removed custom preview UI.
+await page.evaluate(()=>wp.data.dispatch('core/editor').autosave({isPreview:true}));
+const published=await page.request.get(base+'/?page_id='+fixture.page_id);assert(!(await published.text()).includes(marker),'Native autosave does not publish panel changes');
 await save();await open(fixture.page_id);await page.locator('.cdl-section-summary').first().waitFor();assert.equal((await root()).innerBlocks[0].attributes.data.items[0].title,marker);assert.equal(await page.evaluate(()=>wp.data.select('core/editor').getEditedPostContent()),nativeText,'Text bytes preserved after panel save/reload');
 assert.equal(await page.evaluate(()=>wp.data.select('core/block-editor').getBlocks().some(b=>b.name==='codela/page-layout')),false,'No layout block inserted into native content');
 await page.setViewportSize({width:390,height:844});await page.locator('#codela-page-layout').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.SF_REPORT_DIR+'/layout-below-editor-'+engine.name()+'.png',fullPage:true});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile panel fits');await page.setViewportSize({width:1280,height:1000});
 // Explicit legacy move is undoable and preserves unrelated paragraph content.
 await open(fixture.legacy_id);await page.getByRole('button',{name:'Mevcut düzeni alt panele taşı',exact:true}).click();await page.locator('.cdl-section-summary').first().waitFor();assert((await root()).innerBlocks.length===10);assert((await page.evaluate(()=>wp.data.select('core/editor').getEditedPostContent())).includes('Native page text is preserved'));await save();await open(fixture.legacy_id);await page.locator('.cdl-section-summary').first().waitFor();assert.equal(await page.evaluate(()=>wp.data.select('core/block-editor').getBlocks().some(b=>b.name==='codela/page-layout')),false);
 // Plain page gains only a meta section; native undo and save keep text intact.
-await open(fixture.plain_id);assert.equal(await page.locator('#codela-page-layout').getByText('Bu sayfa ana sayfa olarak atanmadı.',{exact:false}).count(),1,'Ordinary published page shows its actual destination');await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Ürünler Yeni ürünler veya çok satanlar'}).click();await page.evaluate(()=>wp.data.dispatch('core/editor').undo());await page.waitForFunction(()=>!wp.data.select('core/editor').getEditedPostAttribute('meta')._codela_page_layout||wp.blocks.parse(wp.data.select('core/editor').getEditedPostAttribute('meta')._codela_page_layout)[0].innerBlocks.length===0);await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Ürünler Yeni ürünler veya çok satanlar'}).click();await page.locator('.cdl-section-title').last().click();await page.getByLabel('Bölüm başlığı',{exact:true}).last().fill('Alt panel ürünleri');await save();await open(fixture.plain_id);await page.locator('.cdl-section-title').waitFor();assert.equal((await root()).innerBlocks[0].attributes.data.title,'Alt panel ürünleri');
+await open(fixture.plain_id);assert.equal(await page.locator('#codela-page-layout').getByText('Bu sayfa ana sayfa olarak atanmadı.',{exact:false}).count(),1,'Ordinary published page shows its actual destination');await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Ürünler Yeni ürünler veya çok satanlar'}).click();await page.evaluate(()=>wp.data.dispatch('core/editor').undo());await page.waitForFunction(()=>!wp.data.select('core/editor').getEditedPostAttribute('meta')._codela_page_layout||wp.blocks.parse(wp.data.select('core/editor').getEditedPostAttribute('meta')._codela_page_layout)[0].innerBlocks.length===0);await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Ürünler Yeni ürünler veya çok satanlar'}).click();assert.equal(await page.locator('.cdl-section-title[aria-expanded="true"]').count(),1,'New section opens automatically');await page.getByLabel('Bölüm başlığı',{exact:true}).last().fill('Alt panel ürünleri');await save();await open(fixture.plain_id);await page.locator('.cdl-section-title').waitFor();assert.equal((await root()).innerBlocks[0].attributes.data.title,'Alt panel ürünleri');
+// A fresh section opens at its content action; a second section collapses the first.
+await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Vitrin Fotoğraf ağırlıklı üst vitrin'}).click();
+assert.equal(await page.locator('.cdl-section-title[aria-expanded="true"]').count(),1);
+const hero=page.locator('.cdl-section-editor').first();
+assert(await hero.getByRole('button',{name:'Görselleri seç',exact:true}).isVisible());
+await hero.getByRole('button',{name:'Görselleri seç',exact:true}).click();
+const media=page.locator('.media-modal');await media.waitFor();
+await media.getByRole('tab',{name:'Media Library',exact:true}).click();
+await media.locator('.attachment[data-id="'+fixture.image+'"]').click();
+await media.locator('.attachment[data-id="'+fixture.image2+'"]').click({modifiers:['ControlOrMeta']});
+await media.locator('.media-button-select').click();await media.waitFor({state:'hidden'});
+await page.waitForFunction(()=>wp.blocks.parse(wp.data.select('core/editor').getEditedPostAttribute('meta')._codela_page_layout)[0].innerBlocks[0].attributes.data.items.length===2);
+const batch=(await root()).innerBlocks[0].attributes.data.items;
+assert.deepEqual(batch.map(item=>item.image_id).sort((a,b)=>a-b),[fixture.image,fixture.image2].sort((a,b)=>a-b));
+assert.notEqual(batch[0].id,batch[1].id,'Each selected image becomes a distinct editable slide');
+assert(await hero.getByLabel('Başlık',{exact:true}).first().isVisible(),'First selected slide opens for content');
+assert.equal(await hero.getByLabel('Mobil görsel · isteğe bağlı',{exact:true}).count(),0,'Advanced controls are not mounted until requested');
+await hero.getByLabel('Başlık',{exact:true}).first().fill('Toplu görsel başlığı');
+// Opening a section twice reuses media metadata instead of refetching each image.
+let mediaReads=0;const countMedia=request=>{if(/rest_route=%2Fwp%2Fv2%2Fmedia%2F|\/wp\/v2\/media\//.test(request.url()))mediaReads++;};page.on('request',countMedia);
+await hero.locator('.cdl-section-title').click();await hero.locator('.cdl-section-title').click();await hero.getByLabel('Başlık',{exact:true}).first().waitFor();
+assert.equal(mediaReads,0,'Selected media metadata is shared across field remounts');page.off('request',countMedia);
+await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Kategoriler 6 farklı kategori yerleşimi'}).click();
+const categories=page.locator('.cdl-section-editor').last();await categories.getByRole('button',{name:'+ Kategori ekle',exact:true}).click();
+await categories.getByText('Kategori seçilmediği için bu öğe sitede görünmeyecek.',{exact:true}).waitFor();
+await categories.getByRole('button',{name:'Layout lighting',exact:true}).click();
+assert.equal((await root()).innerBlocks.at(-1).attributes.data.items[0].term_id,fixture.category);
+assert.equal(await categories.getByText('Kategori seçilmediği için bu öğe sitede görünmeyecek.',{exact:true}).count(),0);
+await categories.locator('.cdl-layout-section-actions').getByRole('button',{name:'Sil',exact:true}).click();
+assert.equal((await root()).innerBlocks.length,2);await page.getByRole('button',{name:'Bölümü geri al',exact:true}).click();
+assert.equal((await root()).innerBlocks.at(-1).attributes.data.items[0].term_id,fixture.category,'Section undo preserves content');
+await save();await open(fixture.plain_id);assert.equal((await root()).innerBlocks[0].attributes.data.items[0].title,'Toplu görsel başlığı','Batch content survives native save/reload');
+// UI budget guards prevent invalid duplicate/add/quantity actions, not just failed saves.
+await page.evaluate(()=>{const meta=wp.data.select('core/editor').getEditedPostAttribute('meta'),root=wp.blocks.parse(meta._codela_page_layout)[0];const product=root.innerBlocks.find(b=>b.name==='codela/section-products');root.innerBlocks=Array.from({length:4},(_,i)=>wp.blocks.createBlock('codela/section-products',{data:{...product.attributes.data,id:'budget-'+i,limit:12}}));wp.data.dispatch('core/editor').editPost({meta:{...meta,_codela_page_layout:wp.blocks.serialize(root)}});});
+await page.locator('.cdl-section-title').first().click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled());
+await page.locator('.cdl-layout-add > button').click();assert(await page.getByRole('button',{name:'Ürünler Ürün sınırına ulaşıldı'}).isDisabled());
+await page.getByLabel('Ürün adedi',{exact:true}).selectOption('8');
+assert(await page.getByLabel('Ürün adedi',{exact:true}).locator('option[value="12"]').isEnabled(),'Own quantity is credited in capacity calculation');
+await page.locator('.cdl-section-title').nth(1).click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled(),'Four free slots do not permit duplicating twelve products');
+await page.locator('.cdl-section-title').first().click();await page.getByLabel('Ürün adedi',{exact:true}).selectOption('4');
+await page.getByRole('button',{name:'Çoğalt',exact:true}).click();assert.equal((await root()).innerBlocks.length,5);assert.equal((await root()).innerBlocks.reduce((n,b)=>n+b.attributes.data.limit,0),44);
+// Restore the saved user-facing fixture before moving to the next editor.
+await page.evaluate(async id=>{const record=await wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'});wp.data.dispatch('core/editor').editPost({meta:record.meta});},fixture.plain_id);
 // Classic editor uses a native normal-context metabox and the same page form.
 await page.goto(base+'/wp-admin/post.php?post='+fixture.classic_id+'&action=edit&layout_classic=1',{waitUntil:'domcontentloaded'});await page.locator('.cdl-layout-add > button').waitFor();assert.equal(await page.locator('#post #codela-page-layout-app').count(),1);assert.equal(await page.locator('#postdivrich').count(),1);
-await page.locator('#content-html').click();const originalClassic=await page.locator('#content').inputValue();await page.locator('#codela-page-layout').scrollIntoViewIfNeeded();await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Ürünler Yeni ürünler veya çok satanlar'}).click();await page.locator('.cdl-section-title').last().click();await page.getByLabel('Bölüm başlığı',{exact:true}).last().fill('Classic alt panel');await Promise.all([page.waitForNavigation(),page.locator('#publish').click()]);
+await page.locator('#content-html').click();const originalClassic=await page.locator('#content').inputValue();await page.locator('#codela-page-layout').scrollIntoViewIfNeeded();await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Ürünler Yeni ürünler veya çok satanlar'}).click();assert.equal(await page.locator('.cdl-section-title[aria-expanded="true"]').count(),1,'New section opens automatically');await page.getByLabel('Bölüm başlığı',{exact:true}).last().fill('Classic alt panel');await Promise.all([page.waitForNavigation(),page.locator('#publish').click()]);
 const classic=await page.evaluate(async id=>wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'}),fixture.classic_id);assert.equal(classic.content.raw.replace(/\r\n/g,'\n'),originalClassic.replace(/\r\n/g,'\n'),'Classic native form preserves text (HTML form CRLF normalized)');assert(classic.meta._codela_page_layout.includes('Classic alt panel'),'Classic native submit saves sections');const classicHtml=await (await page.request.get(base+'/?page_id='+fixture.classic_id)).text();assert(classicHtml.includes('<p>Classic paragraph one</p>')&&classicHtml.includes('<p>Classic paragraph two</p>'),'Native paragraph formatting survives the separate panel');
 await page.evaluate(async records=>{for(const record of records)await wp.apiFetch({path:'/wp/v2/pages/'+record.id,method:'POST',data:{content:record.content.raw,meta:{_codela_page_layout:record.meta._codela_page_layout}}});},originals);
-assert.deepEqual(errors,[]);console.log(engine.name()+' native bottom panel, text isolation, media, reorder, preview, save/reload, legacy and classic passed');
+assert.deepEqual(errors,[]);console.log(engine.name()+' native bottom panel, text isolation, batch media, cached reads, reorder, budget guards, section undo, native autosave, save/reload, legacy and classic passed');
 }finally{await browser.close();}}})().catch(error=>{console.error(error);process.exit(1);});
+

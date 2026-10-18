@@ -6,6 +6,7 @@ layout_check(function_exists('codela_sf_render_section'),'Current theme loaded')
 $term=wp_insert_term('Layout lighting','product_cat');$category=(int)$term['term_id'];
 $upload=wp_upload_dir();$path=$upload['path'].'/layout-fixture.png';$im=imagecreatetruecolor(1200,900);$bg=imagecolorallocate($im,207,194,176);imagefill($im,0,0,$bg);$fg=imagecolorallocate($im,235,225,208);imagefilledellipse($im,650,470,420,540,$fg);imagepng($im,$path);imagedestroy($im);
 $image=wp_insert_attachment(['post_mime_type'=>'image/png','post_title'=>'Layout fixture','post_status'=>'inherit'],$path);require_once ABSPATH.'wp-admin/includes/image.php';wp_update_attachment_metadata($image,wp_generate_attachment_metadata($image,$path));
+$image2=wp_insert_attachment(['post_mime_type'=>'image/png','post_title'=>'Layout fixture second','post_status'=>'inherit'],$path);wp_update_attachment_metadata($image2,wp_get_attachment_metadata($image));
 $ids=[];foreach(range(1,12) as $n){$p=new WC_Product_Simple();$p->set_name('Layout product '.$n);$p->set_status('publish');$p->set_regular_price('125');$p->set_image_id($image);$p->set_category_ids([$category]);$p->set_total_sales($n);$ids[]=$p->save();}
 $hidden=new WC_Product_Simple();$hidden->set_name('Hidden fixture');$hidden->set_regular_price('100');$hidden->set_status('publish');$hidden->set_catalog_visibility('hidden');$hidden->set_category_ids([$category]);$hidden_id=$hidden->save();
 $item=['id'=>wp_generate_uuid4(),'enabled'=>true,'image_id'=>$image,'mobile_image_id'=>$image,'term_id'=>$category,'title'=>'Doğal dokular','subtitle'=>'Yaşam alanınız için zamansız bir seçki.','button_label'=>'Keşfet','button_url'=>'/shop/'];
@@ -62,5 +63,6 @@ $classic_id=wp_insert_post(['post_type'=>'page','post_title'=>'Classic panel pag
 // Test-only switch exercises the real Classic editor without changing product editor preferences.
 wp_mkdir_p(WP_CONTENT_DIR.'/mu-plugins');file_put_contents(WP_CONTENT_DIR.'/mu-plugins/layout-classic-fixture.php',"<?php add_filter('use_block_editor_for_post',static function(\$use,\$post){return isset(\$_GET['layout_classic'])?false:\$use;},10,2);");
 update_option('codela_layout_test_fixture',['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'image'=>$image,'category'=>$category,'content'=>$content]);
-file_put_contents(getenv('SF_REPORT_DIR').'/layout-fixture.json',wp_json_encode(['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'category'=>$category]));
+file_put_contents(getenv('SF_REPORT_DIR').'/layout-fixture.json',wp_json_encode(['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'category'=>$category,'image'=>$image,'image2'=>$image2]));
 echo "Real WP/Woo native meta, content isolation, atomic validation, permissions, revisions, SSR and shared assets passed.\n";
+
