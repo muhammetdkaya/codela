@@ -1,5 +1,15 @@
 # Codela — güncel Storefront durumu
 
+## 18 Ekim 2026 — bağımsız Codela sayfa ekranı (1.1.5; kabul/yayın bekliyor)
+
+Kullanıcı alanların hâlâ Gutenberg içine eklenmesine itiraz etti. Önceki onayı gerçekten **Gutenberg'den ayrı Codela yönetim ekranı** içindi; 1.1.3 odak görünümü ve 1.1.4 önizleme bu hedefi karşılamıyordu. Bu kayıt önceki 'kompakt editör tamamlandı' yorumunu düzeltir.
+
+Eklenti 1.1.4 → 1.1.5; editör varlıkları 1.0.2 → 1.1.0. Tek layout kökü bulunan sayfalar doğrudan admin.php?page=codela-page-layout&post=ID ekranında açılır. Codela Tema/Sayfalar yeni taslağı bu ekranda oluşturur. Ekranda WordPress metin alanı, blok tuvali veya ekleme çerçevesi yok; Codela bölüm kartları doğrudan çizilir. Alanlar/medya/seçimler önceki ortak bileşenlerdir. Aynı native EditorProvider/core-data/block-editor veri kaynağı, native save/autosave, undo/redo, medya seçici, önizleme ve revizyonlar kullanılır. Yeni içerik deposu ya da ayrı kayıt API'si kurulmadı; eski CSS ile Gutenberg gizleme/odak yaklaşımı kaldırıldı.
+
+Düzenleme yetkisi ve native post lock kontrol edilir; heartbeat kilidi yeniler. Sürükleme WordPress'in aynı blok sırasını değiştirir; mobil/klavye için yukarı/aşağı kalır. Normal/metin veya karışık içerikli sayfalar otomatik dönüştürülmez. Mevcut sayfa içeriği ve ana sayfa ataması değiştirilmedi.
+
+Yerel PHP/JS sözdizimi ve şema/geçiş testi geçti. Gerçek WP/Woo Chromium/WebKit kabulü; ayrı URL ve sıfır Gutenberg tuvali, sıralama/undo, medya seçici, taslak kayıt/yayın, native revizyon, gerçek önizleme, 10 bölüm limiti ve normal sayfa koruması için genişletildi; CI ve FTP henüz bekliyor. Tema 0.1.136 değişmez; ürün LCP 3616ms açık işi bu kapsamda değiştirilmez. Sıradaki iş: ayrı ekranı gerçek iki WP/Woo ailesinde doğrula, mobil ekran görüntüsünü incele, sonra PR CI + delta FTP kanıtıyla kapat. Odak modu veya 'editöre blok ekle'yi bu hedefin teslimi sayma.
+
 ## 18 Ekim 2026 — responsive medya ve gerçek önizleme canlı; ürün hız bütçesi açık
 
 **Tema 0.1.135 → 0.1.136; Codela 1.1.3 → 1.1.4; editör varlıkları 1.0.1 → 1.0.2 canlı.** Mobil picture/source artık bölümün sizes değerini kullanır; dar kategoriler tam ekran görsel istemez. Önizleme yetenekleri queried autosave içeriğinden okunur. Kompakt Codela editörü korunarak native WordPress taslak/autosave belgesi mobil/masaüstü iframe'de açılır; yenileme, hata/kilit koruması ve iframe Escape vardır. İkinci renderer, içerik deposu veya kayıt API'si yok; kullanıcı içeriği/ana sayfa ataması değiştirilmedi.

@@ -75,18 +75,9 @@
   .cdl-layout-section-actions .components-button{min-height:44px}
 }
 
-/* Top-level editor chrome only disappears while a Codela-only page is in focus mode.
-   The WordPress title, preview, save, settings and publishing workflow stay available. */
-body.cdl-layout-workspace-active .block-editor-block-toolbar,
-body.cdl-layout-workspace-active .block-editor-block-breadcrumb,
-body.cdl-layout-workspace-active .block-editor-block-list__block-selection-button{display:none!important}
-.cdl-page-layout-editor .block-editor-default-block-appender{display:none}
-.cdl-page-layout-editor .block-editor-inserter__quick-inserter{display:none}
-.cdl-page-layout-editor .block-editor-block-list__layout{margin:0!important;padding:0!important}
-@media(max-width:600px){
-  body.cdl-layout-workspace-active .block-editor-block-toolbar{display:none!important}
-}
-
-
 /* The iframe loads the native frontend; no duplicated section/card presentation. */
 .cdl-layout-preview-modal{width:min(1440px,96vw);max-width:none}.cdl-layout-preview-viewport{margin:16px auto;max-width:100%;width:390px}.cdl-layout-preview-viewport[data-device=desktop]{width:1280px}.cdl-layout-preview-frame{display:block;width:100%;height:min(70vh,844px);min-height:300px;border:1px solid var(--surface-line,#ddd);background:#fff}.cdl-layout-preview-modal .cdl-layout-actions{display:flex;flex-wrap:wrap;gap:8px}.cdl-layout-preview-modal .components-button{min-height:44px}
+
+/* This screen is independent of the Gutenberg canvas; no editor chrome is hidden. */
+.codela-pages-screen{max-width:1120px;margin:24px auto 60px;padding-right:20px}.codela-pages-screen .cdl-page-layout-editor{max-width:none!important}.cdl-workspace-header{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:20px;padding:20px 24px;background:#fff;border:1px solid #e2e5ea;border-radius:18px}.cdl-workspace-header h1{padding:8px 0;font-size:24px;font-weight:600}.cdl-workspace-header a{text-decoration:none}.cdl-workspace-status{font-size:12px;color:#737b88}.cdl-workspace-title{padding:20px 24px;margin-bottom:16px;background:#fff;border:1px solid #e2e5ea;border-radius:18px}.cdl-workspace-title .components-base-control{margin:0}.cdl-layout-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cdl-layout-drag{cursor:grab;min-width:30px!important;padding:4px!important;color:var(--cdl-layout-muted)}.cdl-layout-drag:active{cursor:grabbing}.cdl-layout-drag:disabled{opacity:.25}.codela-pages-screen .components-button{min-height:44px}.codela-pages-screen .cdl-section-summary>.cdl-layout-type-icon{display:none}
+@media(max-width:600px){.codela-pages-screen{margin:12px 10px 40px 0;padding:0}.cdl-workspace-header,.cdl-workspace-title{padding:16px}.cdl-workspace-header .cdl-layout-actions{width:100%}.cdl-workspace-header h1{font-size:21px}.cdl-layout-heading .cdl-layout-actions{width:100%}}
