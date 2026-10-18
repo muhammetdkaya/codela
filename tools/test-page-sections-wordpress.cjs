@@ -1,6 +1,6 @@
 const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const base='http://127.0.0.1:8891',fixture=JSON.parse(fs.readFileSync(process.env.SF_REPORT_DIR+'/layout-fixture.json'));
-(async()=>{for(const engine of [chromium,webkit]){const browser=await engine.launch();try{
+(async()=>{for(const engine of [chromium,webkit]){const browser=await engine.launch();let debugPage;try{
 for(const width of [390,1280]){
  const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{window.codelaMetrics={lcp:0,cls:0};if(PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint'))new PerformanceObserver(list=>{for(const e of list.getEntries())window.codelaMetrics.lcp=e.startTime;}).observe({type:'largest-contentful-paint',buffered:true});if(PerformanceObserver.supportedEntryTypes.includes('layout-shift'))new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.codelaMetrics.cls+=e.value;}).observe({type:'layout-shift',buffered:true});});
@@ -8,7 +8,7 @@ for(const width of [390,1280]){
  await page.goto(base+'/?page_id='+fixture.classic_id,{waitUntil:'networkidle'});assert.equal(await page.locator('.wp-block-post-content p').filter({hasText:'Classic paragraph one'}).count(),1,'Plain text keeps native paragraph formatting beside meta sections');
  await page.goto(base+'/?page_id='+fixture.plain_id,{waitUntil:'networkidle'});assert.equal(await page.locator('link[href*="sections.css"],script[src*="gallery-horizontal"],script[src*="page-sections-editor"]').count(),0,'Plain pages load no layout assets');await context.close();
 }
-const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[];
+const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[];debugPage=page;
 page.on('pageerror',e=>{
  // WordPress 6.5's core template loader sometimes requests a redundant
  // //page REST template and rejects it via CORS; it is unrelated to Codela.
@@ -107,5 +107,5 @@ await page.locator('#content-html').click();const originalClassic=await page.loc
 const classic=await page.evaluate(async id=>wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'}),fixture.classic_id);assert.equal(classic.content.raw.replace(/\r\n/g,'\n'),originalClassic.replace(/\r\n/g,'\n'),'Classic native form preserves text (HTML form CRLF normalized)');assert(classic.meta._codela_page_layout.includes('Classic alt panel'),'Classic native submit saves sections');const classicHtml=await (await page.request.get(base+'/?page_id='+fixture.classic_id)).text();assert(classicHtml.includes('<p>Classic paragraph one</p>')&&classicHtml.includes('<p>Classic paragraph two</p>'),'Native paragraph formatting survives the separate panel');
 await page.evaluate(async records=>{for(const record of records)await wp.apiFetch({path:'/wp/v2/pages/'+record.id,method:'POST',data:{content:record.content.raw,meta:{_codela_page_layout:record.meta._codela_page_layout}}});},originals);
 assert.deepEqual(errors,[]);console.log(engine.name()+' native bottom panel, text isolation, batch media, cached reads, reorder, budget guards, section undo, native autosave, save/reload, legacy and classic passed');
-}finally{await browser.close();}}})().catch(error=>{console.error(error);process.exit(1);});
+}catch(error){if(debugPage&&!debugPage.isClosed()){await debugPage.screenshot({path:process.env.SF_REPORT_DIR+'/layout-failure-'+engine.name()+'.png',fullPage:true}).catch(()=>{});fs.writeFileSync(process.env.SF_REPORT_DIR+'/layout-failure-'+engine.name()+'.txt',await debugPage.locator('body').innerText().catch(()=>''));}throw error;}finally{await browser.close();}}})().catch(error=>{console.error(error);process.exit(1);});
 

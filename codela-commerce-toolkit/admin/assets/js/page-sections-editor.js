@@ -144,7 +144,9 @@
     const invalid=count>maxSections?'En fazla 10 bölüm kullanabilirsiniz.':products>maxProducts?'Hız bütçesi aşıldı: en fazla 48 ürün gösterilebilir.':heroes.length>1||heroes.length&&blocks[0].name!=='codela/section-hero'?'Tek vitrin olmalı ve ilk sırada bulunmalı.':'';
     useEffect(()=>{if(config.classic){const form=document.getElementById('post');const check=event=>{if(invalid){event.preventDefault();document.getElementById('codela-page-layout').scrollIntoView({block:'center'});}};form?.addEventListener('submit',check);return()=>form?.removeEventListener('submit',check);}const key='codela-layout-'+clientId;if(invalid)lockPostSaving(key);else unlockPostSaving(key);return()=>unlockPostSaving(key);},[invalid,clientId]);
     useEffect(()=>{const ids=new Set();blocks.forEach(block=>{const data=block.attributes.data||{};if(!data.id||ids.has(data.id)){const id=uuid();updateBlockAttributes(block.clientId,{data:{...fresh(block.name.replace('codela/section-','')),...data,id}});ids.add(id);}else ids.add(data.id);});},[blocks.map(b=>b.clientId+':'+b.attributes.data?.id).join('|')]);
-    const restoreBlocked=!!removed&&(count>=maxSections||removed.block.name==='codela/section-hero'&&heroes.length>0||productCount([removed.block])>remaining);
+    const alreadyRestored=!!removed&&blocks.some(block=>block.attributes.data?.id===removed.block.attributes.data?.id);
+    useEffect(()=>{if(alreadyRestored)setRemoved(null);},[alreadyRestored]);
+    const restoreBlocked=!!removed&&(alreadyRestored||count>=maxSections||removed.block.name==='codela/section-hero'&&heroes.length>0||productCount([removed.block])>remaining);
     const restore=()=>{
       if(!removed||restoreBlocked)return;
       const block=removed.block;
@@ -172,6 +174,8 @@
     const remaining=maxProducts-productCount(info.siblings),ownProducts=type==='products'&&data.enabled!==false?data.limit:0;
     const move=direction=>{(direction<0?moveBlocksUp:moveBlocksDown)([clientId],info.root);requestAnimationFrame(()=>heading.current?.focus());};
     const items=data.items||[],itemLimit=type==='categories'?12:8,updateItems=next=>patch('items',next);
+    const itemAlreadyRestored=!!removed&&items.some(item=>item.id===removed.item.id);
+    useEffect(()=>{if(itemAlreadyRestored)setRemoved(null);},[itemAlreadyRestored]);
     useEffect(()=>{if(!open)return;const frame=requestAnimationFrame(()=>fields.current?.querySelector('button:not(:disabled),input,select')?.focus());return()=>cancelAnimationFrame(frame);},[open]);
     const moveItem=(i,d)=>{const next=[...items];[next[i],next[i+d]]=[next[i+d],next[i]];updateItems(next);};
     const addItems=media=>{
