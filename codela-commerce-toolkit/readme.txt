@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.1.4
+Stable tag: 1.1.5
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -289,6 +289,9 @@ All included modules are free. Removes the licensing SDK, paid feature locks and
 Recommended update: fixes false automatic module deactivation when Zend OPcache is unavailable or not started and safely restores modules affected by that exact error.
 
 == Changelog ==
+
+= 1.1.5 =
+* Codela sayfa düzeni artık Gutenberg metin alanı yerine ayrı bir yönetim ekranında açılır; native sayfa kaydı, taslak, önizleme ve revizyonlar korunur.
 
 = 1.1.4 =
 * Sayfa düzeninde gerçek mobil/masaüstü önizleme, WordPress taslak ve autosave akışı üzerinden açılır.

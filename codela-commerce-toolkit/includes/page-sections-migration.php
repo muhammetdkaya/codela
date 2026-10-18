@@ -68,7 +68,9 @@ add_action( 'admin_post_codela_layout_rollback', static function() {
 function codela_sections_admin_pages(): void {
     $state = get_option( 'codela_layout_migration', [] ); $front = (int) get_option( 'page_on_front' );
     echo '<div class="cdl-card"><div class="cdl-card-head"><h3>Sayfa düzenleri</h3><p class="sub">Vitrin, kategori, ürün ve tanıtımları aynı sayfada sıralayın. Taslak, önizleme ve revizyonlar sayfaya aittir.</p></div><div class="cdl-card-body">';
-    echo '<p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=page' ) ) . '">Yeni sayfa düzenle</a> <a class="button" href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '">Tüm sayfalar</a></p>';
+    echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="codela_layout_new">';
+    wp_nonce_field( 'codela_layout_new' );
+    echo '<button class="button button-primary" type="submit">Yeni Codela sayfası</button> <a class="button" href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '">Tüm sayfalar</a></form>';
     if ( $front && current_user_can( 'edit_post', $front ) ) { echo '<p><a href="' . esc_url( get_edit_post_link( $front, 'raw' ) ) . '">Geçerli ana sayfayı düzenle →</a></p>'; }
     echo '<h4>Mevcut ana sayfayı taşı</h4><p>Görselleriniz ve seçimleriniz yeni bir taslağa aktarılır. Mevcut sayfa ve canlı görünüm değişmez. Taslağı yayınladıktan sonra burada ana sayfa olarak kullanabilirsiniz.</p>';
     $form = static function( $action, $label ) { echo '<form class="cdl-layout-action" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( $action ) . '">'; wp_nonce_field( $action ); echo '<button class="button" type="submit">' . esc_html( $label ) . '</button></form>'; };
