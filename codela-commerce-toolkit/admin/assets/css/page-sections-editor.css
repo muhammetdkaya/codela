@@ -74,3 +74,15 @@
   .cdl-layout-type-picker .cdl-layout-type-icon{display:none}
   .cdl-layout-section-actions .components-button{min-height:44px}
 }
+
+/* Top-level editor chrome only disappears while a Codela-only page is in focus mode.
+   The WordPress title, preview, save, settings and publishing workflow stay available. */
+body.cdl-layout-workspace-active .block-editor-block-toolbar,
+body.cdl-layout-workspace-active .block-editor-block-breadcrumb,
+body.cdl-layout-workspace-active .block-editor-block-list__block-selection-button{display:none!important}
+.cdl-page-layout-editor .block-editor-default-block-appender{display:none}
+.cdl-page-layout-editor .block-editor-inserter__quick-inserter{display:none}
+.cdl-page-layout-editor .block-editor-block-list__layout{margin:0!important;padding:0!important}
+@media(max-width:600px){
+  body.cdl-layout-workspace-active .block-editor-block-toolbar{display:none!important}
+}
