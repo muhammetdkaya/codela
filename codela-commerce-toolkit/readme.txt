@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -289,6 +289,11 @@ All included modules are free. Removes the licensing SDK, paid feature locks and
 Recommended update: fixes false automatic module deactivation when Zend OPcache is unavailable or not started and safely restores modules affected by that exact error.
 
 == Changelog ==
+
+= 1.1.3 =
+* Codela page layouts: compact mobile-first section cards, one add-section control and a focused editing view on pages consisting solely of a Codela layout.
+* Normal mixed-content pages remain in the native WordPress block editor; native page drafts, revisions, permissions, save and preview remain unchanged.
+* Editor CSS and JavaScript asset versions refreshed; no automatic page conversion, reassignment or publication.
 
 = 1.1.1 =
 * Storefront design: the theme's corner style is detected once (from a product's add-to-cart button) and saved, so every Codela component looks the same on every page, including out-of-stock products, the cart and checkout. The saved value can be changed manually; switching themes detects again.
