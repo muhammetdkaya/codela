@@ -1,7 +1,7 @@
 <?php
 /** Page-owned layouts. Persistence belongs to core; presentation belongs to the active theme. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
-define( 'CODELA_PAGE_SECTIONS_VERSION', '1.0.1' );
+define( 'CODELA_PAGE_SECTIONS_VERSION', '1.0.2' );
 require_once __DIR__ . '/page-sections-schema.php';
 require_once __DIR__ . '/page-sections-migration.php';
 
@@ -99,3 +99,4 @@ function codela_sections_fallback( string $type, array $data ): string {
     }
     return '<section>' . $out . '</section>';
 }
+

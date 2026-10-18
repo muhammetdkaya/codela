@@ -86,3 +86,7 @@ body.cdl-layout-workspace-active .block-editor-block-list__block-selection-butto
 @media(max-width:600px){
   body.cdl-layout-workspace-active .block-editor-block-toolbar{display:none!important}
 }
+
+
+/* The iframe loads the native frontend; no duplicated section/card presentation. */
+.cdl-layout-preview-modal{width:min(1440px,96vw);max-width:none}.cdl-layout-preview-viewport{margin:16px auto;max-width:100%;width:390px}.cdl-layout-preview-viewport[data-device=desktop]{width:1280px}.cdl-layout-preview-frame{display:block;width:100%;height:min(70vh,844px);min-height:300px;border:1px solid var(--surface-line,#ddd);background:#fff}.cdl-layout-preview-modal .cdl-layout-actions{display:flex;flex-wrap:wrap;gap:8px}.cdl-layout-preview-modal .components-button{min-height:44px}
