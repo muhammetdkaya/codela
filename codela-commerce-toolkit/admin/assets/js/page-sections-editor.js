@@ -21,6 +21,17 @@
     const pending=useRef(false),generation=useRef(0);
     useEffect(()=>()=>{generation.current++;},[]);
     const close=()=>{generation.current++;setOpen(false);setPreview(null);};
+    const connectFrame=event=>{
+      // Keyboard events do not bubble out of an iframe to the native Modal.
+      try {
+        const doc=event.currentTarget.contentDocument;
+        doc?.addEventListener('keydown',key=>{
+          if(key.key==='Escape'&&!key.defaultPrevented&&!doc.querySelector('dialog[open]')){
+            key.preventDefault();close();
+          }
+        });
+      } catch(e) { /* Cross-origin preview filters retain the native close button/new-tab link. */ }
+    };
     const refresh=async()=>{
       if(pending.current)return;
       const editor=wp.data.select('core/editor');
@@ -58,7 +69,7 @@
         busy&&h('div',{role:'status'},h(Spinner),'Önizleme hazırlanıyor…'),
         error&&h(Notice,{status:'error',isDismissible:false},error),
         preview&&h('div',{className:'cdl-layout-preview-viewport','data-device':device},
-          h('iframe',{key:preview.key,src:preview.url,title:'Gerçek sayfa önizlemesi',className:'cdl-layout-preview-frame'})),
+          h('iframe',{key:preview.key,src:preview.url,title:'Gerçek sayfa önizlemesi',className:'cdl-layout-preview-frame',onLoad:connectFrame})),
         preview&&h('p',null,h('a',{href:preview.url,target:'_blank',rel:'noopener'},'Yeni sekmede aç'))));
   }
   function ImageField({id,onChange,label}) {
