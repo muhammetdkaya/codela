@@ -11,7 +11,8 @@
   const variants=config.variants||{hero:{showcase:'Vitrin'},categories:{grid:'Izgara'},products:{grid:'Ürünler'},promo:{split:'Metin + görsel'}};
   const sectionNames=Object.keys(names).map(type=>'codela/section-'+type);
   const uuid=()=>globalThis.crypto?.randomUUID?.()||'section-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-  const fresh=(type)=>({schemaVersion:1,id:uuid(),enabled:true,variant:Object.keys(variants[type])[0],title:'',description:'',...(type==='products'?{source:'new',category_id:0,limit:4,show_all:true}:{items:[]})});
+  const defaults=(type)=>({schemaVersion:1,id:'',enabled:true,variant:Object.keys(variants[type])[0],title:'',description:'',...(type==='products'?{source:'new',category_id:0,limit:4,show_all:true}:{items:[]})});
+  const fresh=type=>({...defaults(type),id:uuid()});
   const emptyItem=()=>({id:uuid(),enabled:true,image_id:0,mobile_image_id:0,term_id:0,title:'',subtitle:'',button_label:'',button_url:'',focal_x:50,focal_y:50});
   const field=(label,value,onChange,maxLength=100)=>h(TextControl,{label,value:value||'',onChange,maxLength});
   function ImageField({id,onChange,label}) {
@@ -49,7 +50,7 @@
   }
   function SectionEdit({attributes,setAttributes,clientId,type}) {
     const [open,setOpen]=useState(false),[removed,setRemoved]=useState(null),heading=useRef();
-    const data={...fresh(type),...attributes.data};const patch=(key,value)=>setAttributes({data:{...data,[key]:value}});
+    const data={...defaults(type),...attributes.data};const patch=(key,value)=>setAttributes({data:{...data,[key]:value}});
     const info=useSelect(select=>{const editor=select('core/block-editor'),root=editor.getBlockRootClientId(clientId),siblings=editor.getBlocks(root);return{root,siblings,index:siblings.findIndex(b=>b.clientId===clientId)};},[clientId]);
     const {moveBlocksUp,moveBlocksDown,insertBlock,removeBlock}=useDispatch('core/block-editor');
     const index=info.index,count=info.siblings.length,hasHero=info.siblings.some(b=>b.name==='codela/section-hero');
