@@ -30,7 +30,7 @@ function codela_sections_page_content( $post ): string {
     if ( ! $post ) { return ''; }
     $content = (string) $post->post_content;
     // Existing block layouts keep rendering until an explicit move in the panel is saved.
-    if ( 'page' !== $post->post_type || has_block( 'codela/page-layout', get_post() ) ) { return $content; }
+    if ( 'page' !== $post->post_type || has_block( 'codela/page-layout', $post ) ) { return $content; }
     $layout = get_post_meta( $post->ID, CODELA_LAYOUT_META, true );
     return is_string( $layout ) && ! is_wp_error( codela_sections_validate_meta( $layout ) ) ? $content . $layout : $content;
 }
