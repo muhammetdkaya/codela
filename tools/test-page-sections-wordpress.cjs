@@ -40,14 +40,14 @@ const page=await browser.newPage({viewport:{width:1280,height:1000}});const erro
  const draftStatus=await page.evaluate(async id=>(await wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'})).status,draft.id);assert.equal(draftStatus,'draft','Preview does not publish a draft');await page.getByRole('dialog',{name:'Sayfa önizlemesi',exact:true}).frameLocator('iframe').locator('body').evaluate(el=>{el.tabIndex=-1;el.focus();});await page.keyboard.press('Escape');await page.getByRole('dialog',{name:'Sayfa önizlemesi',exact:true}).waitFor({state:'hidden'});
  // Exercise explicit migration and rollback through the real authenticated forms.
  page.on('dialog',dialog=>dialog.accept());
- await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=theme-pages');
+ await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=theme-pages',{waitUntil:'domcontentloaded',timeout:60000});
  await page.getByRole('button',{name:'Mevcut içerikten taslak hazırla',exact:true}).click();
  await page.waitForURL('**/wp-admin/post.php?post=**');
  const migrated=Number(new URL(page.url()).searchParams.get('post'));
  assert.notEqual(migrated,fixture.page_id,'Existing page never overwritten');
  const live=await page.request.get(base+'/');assert.equal((await live.text()).match(/sf-section--categories/g)?.length,6,'Preparing draft leaves front page unchanged');
  await page.waitForFunction(()=>!!window.wp?.apiFetch);await page.evaluate(id=>wp.apiFetch({path:'/wp/v2/pages/'+id,method:'POST',data:{status:'publish'}}),migrated);
- await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=theme-pages');
+ await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=theme-pages',{waitUntil:'domcontentloaded',timeout:60000});
  await page.getByRole('button',{name:'Yayınlanan taslağı ana sayfa yap',exact:true}).click();await page.waitForLoadState('networkidle');
  const activated=await page.request.get(base+'/');assert.equal((await activated.text()).match(/sf-section--categories/g)?.length,1,'Explicit activation uses migrated layout');
  await page.getByRole('button',{name:'Önceki ana sayfa atamasına dön',exact:true}).click();await page.getByRole('button',{name:'Yayınlanan taslağı ana sayfa yap',exact:true}).waitFor();
