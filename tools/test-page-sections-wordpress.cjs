@@ -10,6 +10,7 @@ for(const width of [390,1280]){
 const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[];
 page.on('pageerror',e=>{errors.push(e.message);console.error('ADMIN PAGE ERROR',e.stack);});page.on('dialog',dialog=>dialog.accept());
 await page.goto(base+'/wp-login.php');await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');await Promise.all([page.waitForURL('**/wp-admin/**'),page.locator('#wp-submit').click()]);await page.waitForLoadState('networkidle');
+const originals=await page.evaluate(ids=>Promise.all(ids.map(id=>wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'}))),[fixture.page_id,fixture.plain_id,fixture.legacy_id,fixture.classic_id]);
 const open=async id=>{
  await page.goto(base+'/wp-admin/post.php?post='+id+'&action=edit',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>!!window.wp?.data?.select('core/editor')?.getCurrentPostId());
@@ -50,5 +51,6 @@ await open(fixture.plain_id);await page.locator('.cdl-layout-add > button').clic
 await page.goto(base+'/wp-admin/post.php?post='+fixture.classic_id+'&action=edit&layout_classic=1',{waitUntil:'networkidle'});await page.locator('.cdl-layout-add > button').waitFor();assert.equal(await page.locator('#post #codela-page-layout-app').count(),1);assert.equal(await page.locator('#postdivrich').count(),1);
 await page.locator('#content-html').click();const originalClassic=await page.locator('#content').inputValue();await page.locator('#codela-page-layout').scrollIntoViewIfNeeded();await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Ürünler Yeni ürünler veya çok satanlar'}).click();await page.locator('.cdl-section-title').click();await page.getByLabel('Bölüm başlığı',{exact:true}).fill('Classic alt panel');await Promise.all([page.waitForNavigation(),page.locator('#publish').click()]);
 const classic=await page.evaluate(async id=>wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'}),fixture.classic_id);assert.equal(classic.content.raw.replace(/\r\n/g,'\n'),originalClassic.replace(/\r\n/g,'\n'),'Classic native form preserves text (HTML form CRLF normalized)');assert(classic.meta._codela_page_layout.includes('Classic alt panel'),'Classic native submit saves sections');
+await page.evaluate(async records=>{for(const record of records)await wp.apiFetch({path:'/wp/v2/pages/'+record.id,method:'POST',data:{content:record.content.raw,meta:{_codela_page_layout:record.meta._codela_page_layout}}});},originals);
 assert.deepEqual(errors,[]);console.log(engine.name()+' native bottom panel, text isolation, media, reorder, preview, save/reload, legacy and classic passed');
 }finally{await browser.close();}}})().catch(error=>{console.error(error);process.exit(1);});
