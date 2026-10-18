@@ -178,8 +178,12 @@
       // Resolve the native entity config before EditorProvider initializes (WP 6.5).
       // The same REST/core-data record remains the sole source of page state.
       (async()=>{
-        const post=await wp.data.resolveSelect('core').getEntityRecord('postType','page',config.postId,{context:'edit'});
+        const [post]=await Promise.all([
+          wp.data.resolveSelect('core').getEntityRecord('postType','page',config.postId,{context:'edit'}),
+          wp.data.resolveSelect('core').getCurrentUser()
+        ]);
         if(!post)throw new Error('Page unavailable');
+        wp.data.dispatch('core/editor').setEditedPost(post.type,post.id);
         const app=h(wp.components.SlotFillProvider,null,h(wp.editor.EditorProvider,{post,settings:config.settings,useSubRegistry:false},h(PageWorkspace)),h(wp.components.Popover.Slot));
         if(wp.element.createRoot)wp.element.createRoot(node).render(app);else wp.element.render(app,node);
       })().catch(()=>{node.textContent='Sayfa yüklenemedi. Bağlantınızı ve düzenleme yetkinizi kontrol edip sayfayı yenileyin.';node.setAttribute('role','alert');});

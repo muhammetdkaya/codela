@@ -56,6 +56,7 @@ function codela_sections_panel_prepare(): void {
     if ( $response->is_error() ) { wp_die( 'Sayfa verisi yüklenemedi.', '', [ 'response' => 403 ] ); }
     $context = new WP_Block_Editor_Context( [ 'post' => $post ] );
     $settings = get_block_editor_settings( [ 'allowedBlockTypes' => [ 'codela/page-layout', 'codela/section-hero', 'codela/section-categories', 'codela/section-products', 'codela/section-promo' ] ], $context );
+    $settings['autosaveInterval'] = AUTOSAVE_INTERVAL;
     $settings['styles'] = []; $settings['postLock'] = [ 'isLocked' => false, 'activePostLock' => implode( ':', $lock ) ];
     $revisions = wp_get_post_revisions( $id, [ 'numberposts' => 1 ] ); $revision = $revisions ? reset( $revisions ) : null;
     $config = [
