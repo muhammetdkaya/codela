@@ -175,9 +175,14 @@
   if(config.standalone){
     const node=document.getElementById('codela-page-layout-app');
     if(node){
-      wp.data.dispatch('core').receiveEntityRecords('postType','page',[config.post]);
-      const app=h(wp.components.SlotFillProvider,null,h(wp.editor.EditorProvider,{post:config.post,settings:config.settings,useSubRegistry:false},h(PageWorkspace)),h(wp.components.Popover.Slot));
-      if(wp.element.createRoot)wp.element.createRoot(node).render(app);else wp.element.render(app,node);
+      // Resolve the native entity config before EditorProvider initializes (WP 6.5).
+      // The same REST/core-data record remains the sole source of page state.
+      (async()=>{
+        const post=await wp.data.resolveSelect('core').getEntityRecord('postType','page',config.postId,{context:'edit'});
+        if(!post)throw new Error('Page unavailable');
+        const app=h(wp.components.SlotFillProvider,null,h(wp.editor.EditorProvider,{post,settings:config.settings,useSubRegistry:false},h(PageWorkspace)),h(wp.components.Popover.Slot));
+        if(wp.element.createRoot)wp.element.createRoot(node).render(app);else wp.element.render(app,node);
+      })().catch(()=>{node.textContent='Sayfa yüklenemedi. Bağlantınızı ve düzenleme yetkinizi kontrol edip sayfayı yenileyin.';node.setAttribute('role','alert');});
     }
   }
 })(window.wp);

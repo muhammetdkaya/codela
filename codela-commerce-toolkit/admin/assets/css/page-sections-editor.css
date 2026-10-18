@@ -16,11 +16,6 @@
 .cdl-layout-heading p{margin:5px 0 0}
 .cdl-layout-heading p,.cdl-layout-help{font:13px/1.55 system-ui,sans-serif;color:var(--cdl-layout-muted)}
 .cdl-layout-scope{align-self:center;font:12px/1.3 system-ui,sans-serif;color:var(--cdl-layout-muted)}
-.cdl-page-layout-editor .block-editor-inner-blocks,.cdl-page-layout-editor .block-editor-block-list__layout{width:100%;min-width:0}
-.cdl-page-layout-editor .block-editor-block-list__block[data-type="codela/section-hero"],
-.cdl-page-layout-editor .block-editor-block-list__block[data-type="codela/section-categories"],
-.cdl-page-layout-editor .block-editor-block-list__block[data-type="codela/section-products"],
-.cdl-page-layout-editor .block-editor-block-list__block[data-type="codela/section-promo"]{margin-block:0!important}
 .cdl-section-editor{border:1px solid var(--cdl-layout-line);border-radius:var(--cdl-layout-radius);padding:12px;background:var(--cdl-layout-surface);margin:9px 0;min-width:0}
 .cdl-section-editor.is-disabled{opacity:.68}
 .cdl-section-summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-height:52px}
