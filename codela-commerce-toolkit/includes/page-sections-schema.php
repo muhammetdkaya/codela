@@ -3,12 +3,20 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 function codela_sections_is_list( array $value ): bool { return [] === $value || array_keys( $value ) === range( 0, count( $value ) - 1 ); }
 function codela_sections_variants(): array {
-    return [
-        'hero' => [ 'showcase' => 'Vitrin' ],
-        'categories' => [ 'compact' => 'Kompakt kartlar · A', 'editorial' => 'Editoryal satırlar · B', 'bands' => 'Görsel bantlar · C', 'mosaic' => 'Bir büyük + iki küçük', 'carousel' => 'Yatay galeri', 'grid' => 'Sade ızgara' ],
-        'products' => [ 'grid' => 'Ortak ürün kartları' ],
-        'promo' => [ 'inset' => 'Çerçeveli görsel', 'split' => 'Metin + görsel', 'editorial' => 'Editoryal', 'banner' => 'Geniş görsel bant' ],
-    ];
+    static $registry = null;
+    if ( null !== $registry ) { return $registry; }
+    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ] ];
+    $declared = apply_filters( 'codela_page_section_variants', $defaults );
+    $registry = $defaults;
+    foreach ( $defaults as $type => $fallback ) {
+        $options = is_array( $declared[ $type ] ?? null ) ? $declared[ $type ] : [];
+        $clean = [];
+        foreach ( array_slice( $options, 0, 12, true ) as $key => $label ) {
+            if ( is_string( $key ) && preg_match( '/^[a-z][a-z0-9_-]{0,39}$/D', $key ) && is_string( $label ) && mb_strlen( $label ) <= 80 ) { $clean[ $key ] = sanitize_text_field( $label ); }
+        }
+        if ( $clean ) { $registry[ $type ] = $clean; }
+    }
+    return $registry;
 }
 function codela_sections_error( string $message ): WP_Error { return new WP_Error( 'codela_layout_invalid', $message, [ 'status' => 400 ] ); }
 function codela_sections_text( $value, int $limit, bool $multiline = false ) {
@@ -28,7 +36,7 @@ function codela_sections_clean( string $type, $raw ) {
     if ( ! isset( $variants[ $type ] ) || ! is_array( $raw ) || ( $raw && codela_sections_is_list( $raw ) ) ) { return codela_sections_error( 'Bölüm türü veya verisi geçersiz.' ); }
     if ( 1 !== ( $raw['schemaVersion'] ?? 1 ) ) { return codela_sections_error( 'Bu bölüm daha yeni bir Codela sürümü gerektiriyor. İçerik korunuyor.' ); }
     $data = [ 'schemaVersion' => 1, 'id' => $raw['id'] ?? '', 'enabled' => $raw['enabled'] ?? true, 'variant' => $raw['variant'] ?? array_key_first( $variants[ $type ] ) ];
-    if ( ! is_string( $data['id'] ) || ! preg_match( '/^[a-zA-Z0-9-]{1,64}$/D', $data['id'] ) || ! is_bool( $data['enabled'] ) || ! is_string( $data['variant'] ) || ! isset( $variants[ $type ][ $data['variant'] ] ) ) { return codela_sections_error( 'Bölüm kimliği, görünürlüğü veya görünümü geçersiz.' ); }
+    if ( ! is_string( $data['id'] ) || ! preg_match( '/^[a-zA-Z0-9-]{1,64}$/D', $data['id'] ) || ! is_bool( $data['enabled'] ) || ! is_string( $data['variant'] ) || ! preg_match( '/^[a-z][a-z0-9_-]{0,39}$/D', $data['variant'] ) || ( ( ! function_exists( 'current_theme_supports' ) || current_theme_supports( 'codela-page-sections' ) ) && ! isset( $variants[ $type ][ $data['variant'] ] ) ) ) { return codela_sections_error( 'Bölüm kimliği, görünürlüğü veya görünümü geçersiz.' ); }
     foreach ( [ 'title' => 100, 'description' => 300 ] as $key => $max ) {
         $data[ $key ] = codela_sections_text( $raw[ $key ] ?? '', $max, 'description' === $key );
         if ( is_wp_error( $data[ $key ] ) ) { return $data[ $key ]; }
