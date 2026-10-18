@@ -4,7 +4,8 @@ require_once CODELA_PLUGIN_DIR . 'includes/theme-settings-fields.php';
 $theme = wp_get_theme( 'codela-storefront' );
 $installed = $theme->exists();
 $active = 'codela-storefront' === get_template();
-$version = codela_theme_package_version();
+$is_overview = empty( $current_tab ) || 'theme' === $current_tab;
+$version = $is_overview ? codela_theme_package_version() : (string) $theme->get( 'Version' );
 $errors = codela_theme_requirements();
 $settings = codela_theme_settings();
 $sections = codela_theme_settings_sections();
@@ -17,7 +18,8 @@ if ( ! $errors && ! is_multisite() ) {
     if ( $installed && ! $active && current_user_can( 'switch_themes' ) ) { $actions['activate'] = __( 'Activate theme', 'codela-commerce-toolkit' ); }
 }
 ?>
-<div class="cdl-card" style="padding:28px;max-width:900px">
+<?php if ( $is_overview ) : ?>
+<div class="cdl-card"><div class="cdl-card-body">
     <h2><?php esc_html_e( 'Theme', 'codela-commerce-toolkit' ); ?> · Codela Storefront</h2>
     <p><?php esc_html_e( 'A lightweight WooCommerce block theme with full-screen menu, search and cart.', 'codela-commerce-toolkit' ); ?></p>
     <p><strong><?php echo esc_html( $active ? __( 'Active', 'codela-commerce-toolkit' ) : ( $installed ? __( 'Installed', 'codela-commerce-toolkit' ) : __( 'Not installed', 'codela-commerce-toolkit' ) ) ); ?></strong> · <?php echo esc_html( $installed ? $theme->get( 'Version' ) : $version ); ?></p>
@@ -34,8 +36,10 @@ if ( ! $errors && ! is_multisite() ) {
     <?php endforeach; ?>
     <?php if ( $installed ) : ?><a class="button" href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'View site', 'codela-commerce-toolkit' ); ?></a><?php endif; ?>
     </div>
-</div>
-<div class="cdl-card" style="padding:28px;max-width:900px;margin-top:20px">
+</div></div>
+<?php endif; ?>
+<?php if ( 'theme-pages' === ( $current_tab ?? '' ) && function_exists( 'codela_sections_admin_pages' ) ) { codela_sections_admin_pages(); return; } ?>
+<div class="cdl-card"><div class="cdl-card-body">
     <?php if ( ! $sections ) : ?>
         <h3><?php esc_html_e( 'Theme settings', 'codela-commerce-toolkit' ); ?></h3>
         <p><?php esc_html_e( 'Install or update Codela Storefront to load its settings. Settings are provided by the installed theme.', 'codela-commerce-toolkit' ); ?></p>
@@ -59,5 +63,4 @@ if ( ! $errors && ! is_multisite() ) {
         <p class="description"><?php esc_html_e( 'Colors and component appearance use Codela’s existing Store Appearance settings.', 'codela-commerce-toolkit' ); ?></p>
     <?php endif; ?>
 </div>
-
-
+</div>

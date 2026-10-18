@@ -6,8 +6,12 @@ define( 'CODELA_THEME_API_VERSION', '1.0.0' );
 define( 'CODELA_THEME_SETTINGS_API_VERSION', '1.1.0' );
 add_action( 'admin_enqueue_scripts', static function() {
     if ( ! current_user_can( 'manage_options' ) || 'codela-commerce-toolkit' !== ( $_GET['page'] ?? '' ) || 0 !== strpos( (string) ( $_GET['tab'] ?? '' ), 'theme-' ) ) { return; }
-    wp_enqueue_media();
-    wp_enqueue_script( 'codela-theme-settings', plugins_url( 'admin/assets/js/theme-settings.js', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ), [ 'media-views' ], '1.1.0', true );
+    $sections = codela_theme_settings_sections();
+    $id = substr( (string) ( $_GET['tab'] ?? '' ), 6 );
+    $needs_media = false;
+    foreach ( $sections[ $id ]['fields'] ?? [] as $field ) { if ( 'image' === $field['type'] || 'repeater' === $field['type'] ) { $needs_media = true; } }
+    if ( $needs_media ) { wp_enqueue_media(); }
+    wp_enqueue_script( 'codela-theme-settings', plugins_url( 'admin/assets/js/theme-settings.js', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ), $needs_media ? [ 'media-views' ] : [], '1.1.0', true );
     wp_enqueue_style( 'codela-theme-settings', plugins_url( 'admin/assets/css/theme-settings.css', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ), [], '1.1.0' );
 } );
 add_action( 'init', static function() {
@@ -83,6 +87,10 @@ function codela_theme_settings_sections(): array {
             $seen_fields[ $field['id'] ] = true; $fields[ $field['id'] ] = $field;
         }
         if ( $fields ) { $sections[ $section['id'] ] = [ 'id' => $section['id'], 'label' => sanitize_text_field( $section['label'] ), 'description' => sanitize_text_field( is_string( $section['description'] ?? null ) ? $section['description'] : '' ), 'fields' => $fields ]; }
+    }
+    if ( function_exists( 'codela_sections_admin_pages' ) ) {
+        foreach ( array_keys( $sections ) as $id ) { if ( 0 === strpos( $id, 'homepage' ) ) { unset( $sections[ $id ] ); } }
+        $sections = [ 'pages' => [ 'id' => 'pages', 'label' => 'Sayfalar', 'description' => 'Sayfaya özel Codela düzenleri.', 'fields' => [] ] ] + $sections;
     }
     return $sections;
 }
@@ -378,5 +386,6 @@ function codela_theme_search( WP_REST_Request $request ): WP_REST_Response {
     $response->header( 'Cache-Control', 'no-store, private' );
     return $response;
 }
+
 
 

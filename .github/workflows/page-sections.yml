@@ -1,0 +1,75 @@
+name: Page sections real WordPress acceptance
+on:
+  pull_request:
+    paths: ['codela-commerce-toolkit/includes/page-sections*.php', 'codela-commerce-toolkit/admin/assets/**/page-sections*', 'tools/test-page-sections*', '.github/workflows/page-sections.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wordpress: '6.5.5'
+            woocommerce: '9.0.2'
+          - wordpress: latest
+            woocommerce: latest
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-layout-local
+          MARIADB_DATABASE: layouts_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      SF_REPORT_DIR: ${{ github.workspace }}/qa/layouts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: muhammetdkaya/codela-storefront
+          ref: 76897e3a41f805edca8e36cc4a0ce44f656c4e97
+          path: storefront-source
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, mbstring, zip
+          tools: wp-cli
+          coverage: none
+      - name: Install isolated real WordPress and WooCommerce
+        run: |
+          mkdir -p /tmp/layouts-wp "$SF_REPORT_DIR"
+          wp core download --path=/tmp/layouts-wp --version=${{ matrix.wordpress }}
+          wp config create --path=/tmp/layouts-wp --dbname=layouts_ci --dbuser=root --dbpass=ci-layout-local --dbhost=127.0.0.1:3306
+          wp config set WP_HOME http://127.0.0.1:8891 --path=/tmp/layouts-wp
+          wp config set WP_SITEURL http://127.0.0.1:8891 --path=/tmp/layouts-wp
+          wp config set DISABLE_WP_CRON true --raw --path=/tmp/layouts-wp
+          wp core install --path=/tmp/layouts-wp --url=http://127.0.0.1:8891 --title='Layout acceptance' --admin_user=ci-admin --admin_password=ci-admin-local --admin_email=admin@example.test --skip-email
+          if [ "${{ matrix.woocommerce }}" = latest ]; then
+            wp plugin install woocommerce --activate --path=/tmp/layouts-wp
+          else
+            wp plugin install woocommerce --version=${{ matrix.woocommerce }} --activate --path=/tmp/layouts-wp
+          fi
+          cp -R codela-commerce-toolkit /tmp/layouts-wp/wp-content/plugins/
+          cp -R storefront-source/theme/codela-storefront /tmp/layouts-wp/wp-content/themes/
+          wp plugin activate codela-commerce-toolkit --path=/tmp/layouts-wp
+          wp theme activate codela-storefront --path=/tmp/layouts-wp
+          wp eval-file tools/test-page-sections-wordpress.php --path=/tmp/layouts-wp
+          php -S 127.0.0.1:8891 -t /tmp/layouts-wp > /tmp/layouts-server.log 2>&1 &
+      - name: Real editor and frontend acceptance
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium webkit
+          node tools/test-page-sections-wordpress.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: page-sections-${{ matrix.wordpress }}
+          path: qa/layouts/
+          if-no-files-found: ignore
