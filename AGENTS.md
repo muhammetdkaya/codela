@@ -1,5 +1,17 @@
 # Codela — güncel Storefront durumu
 
+## 18 Ekim 2026 — sayfa paneli kullanım ve stabilite (1.1.7; doğrulama/yayın bekliyor)
+
+Codela **1.1.6 → 1.1.7**, düzenleyici varlıkları **1.2.0 → 1.3.0**. Storefront **0.1.139 değişmedi**. Kullanıcı analizi onayladı: özel gerçek önizleme düğmesi/iframe/CSS kaldırıldı; WordPress'in kendi önizlemesi, normal sayfa editörü ve tek revizyonlu `_codela_page_layout` kaynağı korunur. Yeni bölüm otomatik açılır; bir bölüm düzenlenirken diğerleri kapanır. Slider/tanıtım toplu native medya seçimi, içerik öncelikli alanlar, isteğe bağlı ayarların talep üzerine açılması ve içerik adedi özeti eklendi. Eksik görsel/kategori ve erişilemeyen medya uyarıları, bölüm silme geri alması ve ürün/adet/çoğaltma/gösterme için önleyici bütçe kontrolleri vardır. 10 bölüm, 48 ürün ve tek ilk vitrin sözleşmesi değişmez.
+
+Panelde düzenleme sırasında serialize→parse kopyası kaldırıldı; değişen veri için immutable blok kapsayıcıları kopyalanır, parse edilmiş ağaç aynı meta değeri için tekrar kullanılır. En fazla 128 medya kaydı/pending isteği oturum içinde paylaşılır; başarısız istek yeniden denenebilir. Kapalı ek ayarlar mount edilmez. Yeni bağımlılık/renderer/kayıt yolu veya mağaza JS'i yok.
+
+**Doğrulama:** yerel JS sözdizimi başarılı; gerçek WordPress/Woo iki sürüm × Chromium/WebKit kayıt, metin izolasyonu, toplu medya, otomatik açılma, metadata tekrar istekleri, bölüm geri alma, bütçe ve Classic kabulü CI'da bekliyor. Yeni testler güncel 0.1.139 tema kaynağına sabitlenir. Kod hazır olması yayın kanıtı değildir; FTP henüz yapılmadı. WordPress.org yayını yok.
+
+**Açık işler:** dolu üretim sayfasında üç soğuk mobil LCP/CLS ve etkileşim ölçümü; fiziksel iPad/Safari dokunma kabulü. Önceki ürün LCP 3616ms ayrı açık iş; bu panel optimizasyonu o sorunu çözdü diye sunulmaz. Sıradaki adım: PR/gerçek kabul kapıları → mevcut delta FTPS → kaynak ve dağıtım kanıtını kaydet.
+
+
+
 ## 18 Ekim 2026 — sayfa yerleşimlerinin görünmemesi: düzeltildi ve canlı
 
 **Sorun:** Yerleşim editöründeki bölümler sayfaya ait tek `_codela_page_layout` meta alanına kaydediliyor; ana sayfa olarak başka bir sayfa atanmışsa bu bölümler doğal olarak o ana sayfada görünmez. Ayrıca seçili statik ana sayfanın meta bölümleri olsa bile önceki `homepage_mode=sections` seçimi eski ana sayfa renderer'ını çalıştırıp yeni bölümleri görünmez bırakabiliyordu.

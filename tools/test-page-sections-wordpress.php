@@ -4,8 +4,16 @@ function layout_check($ok,$msg){if(!$ok)throw new RuntimeException($msg);}
 wp_set_current_user(1);
 layout_check(function_exists('codela_sf_render_section'),'Current theme loaded');
 $term=wp_insert_term('Layout lighting','product_cat');$category=(int)$term['term_id'];
-$upload=wp_upload_dir();$path=$upload['path'].'/layout-fixture.png';$im=imagecreatetruecolor(1200,900);$bg=imagecolorallocate($im,207,194,176);imagefill($im,0,0,$bg);$fg=imagecolorallocate($im,235,225,208);imagefilledellipse($im,650,470,420,540,$fg);imagepng($im,$path);imagedestroy($im);
+// An uncompressed PNG makes the conversion path deterministic across native codecs.
+$upload=wp_upload_dir();$path=$upload['path'].'/layout-fixture.png';$im=imagecreatetruecolor(1200,900);$bg=imagecolorallocate($im,207,194,176);imagefill($im,0,0,$bg);mt_srand(20261018);for($y=0;$y<900;$y+=4){for($x=0;$x<1200;$x+=4){$noise=mt_rand(-18,18);$color=imagecolorallocate($im,207+$noise,194+$noise,176+$noise);imagefilledrectangle($im,$x,$y,$x+3,$y+3,$color);}}$fg=imagecolorallocate($im,235,225,208);imagefilledellipse($im,650,470,420,540,$fg);imagepng($im,$path,0);imagedestroy($im);
+// Reproduce an existing PNG uploaded before WebP output was enabled. New core
+// versions may otherwise convert the original during native metadata generation.
+$legacy_png_output=static function($formats){$formats['image/png']='image/png';return $formats;};
+add_filter('image_editor_output_format',$legacy_png_output,99);
 $image=wp_insert_attachment(['post_mime_type'=>'image/png','post_title'=>'Layout fixture','post_status'=>'inherit'],$path);require_once ABSPATH.'wp-admin/includes/image.php';wp_update_attachment_metadata($image,wp_generate_attachment_metadata($image,$path));
+remove_filter('image_editor_output_format',$legacy_png_output,99);
+$image2=wp_insert_attachment(['post_mime_type'=>'image/png','post_title'=>'Layout fixture second','post_status'=>'inherit'],$path);wp_update_attachment_metadata($image2,wp_get_attachment_metadata($image));
+$optimized=codela_sf_optimize_png($image);layout_check(!empty(codela_sf_png_webp_sources($image)),'Native codec creates a verified WebP manifest for section acceptance: '.wp_json_encode(['result'=>$optimized,'file'=>basename(get_attached_file($image)),'mime'=>get_post_mime_type($image)]));
 $ids=[];foreach(range(1,12) as $n){$p=new WC_Product_Simple();$p->set_name('Layout product '.$n);$p->set_status('publish');$p->set_regular_price('125');$p->set_image_id($image);$p->set_category_ids([$category]);$p->set_total_sales($n);$ids[]=$p->save();}
 $hidden=new WC_Product_Simple();$hidden->set_name('Hidden fixture');$hidden->set_regular_price('100');$hidden->set_status('publish');$hidden->set_catalog_visibility('hidden');$hidden->set_category_ids([$category]);$hidden_id=$hidden->save();
 $item=['id'=>wp_generate_uuid4(),'enabled'=>true,'image_id'=>$image,'mobile_image_id'=>$image,'term_id'=>$category,'title'=>'Doğal dokular','subtitle'=>'Yaşam alanınız için zamansız bir seçki.','button_label'=>'Keşfet','button_url'=>'/shop/'];
@@ -18,7 +26,8 @@ $invalid=codela_sections_root_block(array_merge($children,[$section('products','
 $old=get_post_field('post_content',$page_id);$classic=wp_update_post(['ID'=>$page_id,'post_content'=>wp_slash(serialize_block($invalid))],true);layout_check(is_wp_error($classic)&&get_post_field('post_content',$page_id)===$old,'Classic write also rejects invalid layout');
 wp_set_current_user(0);layout_check(rest_do_request(new WP_REST_Request('GET','/codela/v1/page-categories'))->get_status()>=400,'Private picker');$request->set_param('content',$content);layout_check(rest_do_request($request)->get_status()>=400,'Anonymous write denied');wp_set_current_user(1);
 $picker=new WP_REST_Request('GET','/codela/v1/page-categories');$picker->set_param('include',$category);$picked=rest_do_request($picker);layout_check(200===$picked->get_status()&&$picked->get_data()[0]['id']===$category,'Real category picker');
-$html=do_blocks($content);layout_check(substr_count($html,'sf-section--categories')===6,'All category variants render through real block context');layout_check(substr_count($html,'fetchpriority="high"')<=1,'Repeated rendering never adds more high-priority images');layout_check(!str_contains($html,'Hidden fixture'),'Woo visibility');layout_check(str_contains($html,'sf-ui-icon-button')&&str_contains($html,'woocommerce'),'Shared UI/Woo renderer');
+$html=do_blocks($content);layout_check(substr_count($html,'sf-section--categories')===6,'All category variants render through real block context');layout_check(substr_count($html,'fetchpriority="high"')<=1,'Repeated rendering never adds more high-priority images');layout_check(!str_contains($html,'Hidden fixture'),'Woo visibility');layout_check(str_contains($html,'.webp'),'Real section renderer reuses verified WebP');
+layout_check(str_contains($html,'sf-ui-icon-button')&&str_contains($html,'woocommerce'),'Shared UI/Woo renderer');
 $counter=0;add_filter('posts_pre_query',static function($pre,$query)use(&$counter){if('product'===$query->get('post_type')&&'ids'===$query->get('fields'))$counter++;return $pre;},10,2);$query=['category_id'=>$category,'source'=>'new','limit'=>8];codela_sf_section_product_query($query);codela_sf_section_product_query($query);layout_check(1===$counter,'Real WP_Query memoization');
 update_option('codela_theme_settings',['homepage_mode'=>'sections','homepage_slides'=>[$item], 'homepage_categories'=>[['term_id'=>$category,'image_id'=>$image,'description'=>'Preserved']], 'homepage_sections'=>[['enabled'=>true,'title'=>'Yeni ürünler','category_id'=>$category,'source'=>'new','limit'=>'4','show_all'=>true]]]);
 $blank_id=wp_insert_post(['post_type'=>'page','post_title'=>'Plain page','post_status'=>'publish','post_content'=>'<!-- wp:paragraph --><p>Plain page</p><!-- /wp:paragraph -->']);
@@ -62,5 +71,6 @@ $classic_id=wp_insert_post(['post_type'=>'page','post_title'=>'Classic panel pag
 // Test-only switch exercises the real Classic editor without changing product editor preferences.
 wp_mkdir_p(WP_CONTENT_DIR.'/mu-plugins');file_put_contents(WP_CONTENT_DIR.'/mu-plugins/layout-classic-fixture.php',"<?php add_filter('use_block_editor_for_post',static function(\$use,\$post){return isset(\$_GET['layout_classic'])?false:\$use;},10,2);");
 update_option('codela_layout_test_fixture',['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'image'=>$image,'category'=>$category,'content'=>$content]);
-file_put_contents(getenv('SF_REPORT_DIR').'/layout-fixture.json',wp_json_encode(['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'category'=>$category]));
+file_put_contents(getenv('SF_REPORT_DIR').'/layout-fixture.json',wp_json_encode(['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'category'=>$category,'image'=>$image,'image2'=>$image2]));
 echo "Real WP/Woo native meta, content isolation, atomic validation, permissions, revisions, SSR and shared assets passed.\n";
+
