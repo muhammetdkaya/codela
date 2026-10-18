@@ -10,7 +10,6 @@ for(const width of [390,1280]){
 const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[];
 page.on('pageerror',e=>{errors.push(e.message);console.error('ADMIN PAGE ERROR',e.stack);});page.on('dialog',dialog=>dialog.accept());
 await page.goto(base+'/wp-login.php');await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');await Promise.all([page.waitForURL('**/wp-admin/**'),page.locator('#wp-submit').click()]);await page.waitForLoadState('networkidle');
-const originals=await page.evaluate(ids=>Promise.all(ids.map(id=>wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'}))),[fixture.page_id,fixture.plain_id,fixture.legacy_id,fixture.classic_id]);
 const open=async id=>{
  await page.goto(base+'/wp-admin/post.php?post='+id+'&action=edit',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>!!window.wp?.data?.select('core/editor')?.getCurrentPostId());
@@ -27,7 +26,8 @@ const open=async id=>{
 };
 const root=()=>page.evaluate(()=>wp.blocks.parse(wp.data.select('core/editor').getEditedPostAttribute('meta')._codela_page_layout)[0]);
 const save=async()=>{await page.evaluate(async()=>{await wp.data.dispatch('core/editor').savePost();if(wp.data.select('core/editor').didPostSaveRequestFail())throw new Error('Native save failed');});};
-await open(fixture.page_id);await page.locator('.cdl-section-summary').first().waitFor();
+await open(fixture.page_id);const originals=await page.evaluate(ids=>Promise.all(ids.map(id=>wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'}))),[fixture.page_id,fixture.plain_id,fixture.legacy_id,fixture.classic_id]);
+await page.locator('.cdl-section-summary').first().waitFor();
 assert.equal(await page.locator('.cdl-section-summary').count(),10);assert(await page.locator('.cdl-layout-add > button').isDisabled(),'Ten-section UI guard');assert.equal(await page.locator('.cdl-layout-add > button').count(),1);
 const nativeText=await page.evaluate(()=>wp.data.select('core/editor').getEditedPostContent());assert(nativeText.includes('Native page text is preserved'));assert(!nativeText.includes('codela/page-layout'));
 await page.locator('.cdl-section-title').nth(1).click();const items=(await root()).innerBlocks[1].attributes.data.items;
