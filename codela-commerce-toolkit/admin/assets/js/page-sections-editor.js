@@ -98,7 +98,9 @@
   }
   function LayoutEdit({clientId}) {
     const blocks=useSelect(select=>select('core/block-editor').getBlocks(clientId),[clientId]);
-    const {updateBlockAttributes}=useDispatch('core/block-editor');const {lockPostSaving,unlockPostSaving}=useDispatch('core/editor');
+    const {updateBlockAttributes,updateBlockListSettings}=useDispatch('core/block-editor');const {lockPostSaving,unlockPostSaving}=useDispatch('core/editor');
+    // Declare the native child container without mounting an InnerBlocks canvas.
+    useEffect(()=>{updateBlockListSettings(clientId,{allowedBlocks:sectionNames,templateLock:false});},[clientId]);
     const count=blocks.length,heroes=blocks.filter(b=>b.name==='codela/section-hero');
     const products=blocks.reduce((n,b)=>n+(b.name==='codela/section-products'&&b.attributes.data?.enabled!==false?(b.attributes.data?.limit||4):0),0);
     const invalid=count>10?'En fazla 10 bölüm kullanabilirsiniz.':products>48?'Hız bütçesi aşıldı: en fazla 48 ürün gösterilebilir.':heroes.length>1||heroes.length&&blocks[0].name!=='codela/section-hero'?'Tek vitrin olmalı ve ilk sırada bulunmalı.':'';
@@ -183,6 +185,8 @@
           wp.data.resolveSelect('core').getCurrentUser()
         ]);
         if(!post)throw new Error('Page unavailable');
+        // Editor selectors read the default entity context, not the REST edit query cache.
+        wp.data.dispatch('core').receiveEntityRecords('postType','page',[post]);
         wp.data.dispatch('core/editor').setEditedPost(post.type,post.id);
         const app=h(wp.components.SlotFillProvider,null,h(wp.editor.EditorProvider,{post,settings:config.settings,useSubRegistry:false},h(PageWorkspace)),h(wp.components.Popover.Slot));
         if(wp.element.createRoot)wp.element.createRoot(node).render(app);else wp.element.render(app,node);
