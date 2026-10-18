@@ -42,7 +42,7 @@ $metaRequest->set_param('meta',[CODELA_LAYOUT_META=>'']);$metaRequest->set_param
 $revisionIds=wp_get_post_revisions($page_id);$withLayout=null;foreach($revisionIds as $revision){if(get_metadata('post',$revision->ID,CODELA_LAYOUT_META,true)===$content){$withLayout=$revision->ID;break;}}
 layout_check($withLayout,'Revision retains layout meta');wp_restore_post_revision($withLayout);layout_check(get_post_meta($page_id,CODELA_LAYOUT_META,true)===$content,'Native revision restores panel');
 wp_update_post(['ID'=>$second,'post_content'=>$native]);update_post_meta($second,CODELA_LAYOUT_META,wp_slash(serialize_block(codela_sections_root_block($other))));
-$classic_id=wp_insert_post(['post_type'=>'page','post_title'=>'Classic panel page','post_status'=>'publish','post_content'=>'Classic paragraph one'."\n\n".'Classic paragraph two']);
+$classic_id=wp_insert_post(['post_type'=>'page','post_title'=>'Classic panel page','post_status'=>'publish','post_content'=>'Classic paragraph one'."\n\n".'Classic paragraph two','meta_input'=>[CODELA_LAYOUT_META=>wp_slash(serialize_block(codela_sections_root_block([$section('products','grid')])))] ]);
 // Test-only switch exercises the real Classic editor without changing product editor preferences.
 wp_mkdir_p(WP_CONTENT_DIR.'/mu-plugins');file_put_contents(WP_CONTENT_DIR.'/mu-plugins/layout-classic-fixture.php',"<?php add_filter('use_block_editor_for_post',static function(\$use,\$post){return isset(\$_GET['layout_classic'])?false:\$use;},10,2);");
 update_option('codela_layout_test_fixture',['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'image'=>$image,'category'=>$category,'content'=>$content]);

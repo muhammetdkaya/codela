@@ -30,7 +30,7 @@ function codela_sections_page_content( $post ): string {
     if ( ! $post ) { return ''; }
     $content = (string) $post->post_content;
     // Existing block layouts keep rendering until an explicit move in the panel is saved.
-    if ( 'page' !== $post->post_type || has_block( 'codela/page-layout', $content ) ) { return $content; }
+    if ( 'page' !== $post->post_type || has_block( 'codela/page-layout', get_post() ) ) { return $content; }
     $layout = get_post_meta( $post->ID, CODELA_LAYOUT_META, true );
     return is_string( $layout ) && ! is_wp_error( codela_sections_validate_meta( $layout ) ) ? $content . $layout : $content;
 }
@@ -39,7 +39,12 @@ add_filter( 'the_content', static function( $content ) {
     $layout = get_post_meta( get_the_ID(), CODELA_LAYOUT_META, true );
     // Append after core formats the original text. Feeding layout block comments to
     // do_blocks earlier would disable wpautop for ordinary Classic paragraphs.
-    return is_string( $layout ) && '' !== $layout && ! is_wp_error( codela_sections_validate_meta( $layout ) ) ? $content . render_block( parse_blocks( $layout )[0] ) : $content;
+    if ( is_string( $layout ) && '' !== $layout && ! is_wp_error( codela_sections_validate_meta( $layout ) ) ) {
+        foreach ( parse_blocks( $layout ) as $root ) {
+            if ( 'codela/page-layout' === ( $root['blockName'] ?? '' ) ) { return $content . render_block( $root ); }
+        }
+    }
+    return $content;
 }, 20 );
 
 add_action( 'add_meta_boxes_page', static function( $post ) {
