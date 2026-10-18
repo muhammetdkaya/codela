@@ -25,7 +25,7 @@ const page=await browser.newPage({viewport:{width:1280,height:1000}});const erro
  await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=theme-pages');
  await page.getByRole('button',{name:'Yayınlanan taslağı ana sayfa yap',exact:true}).click();await page.waitForLoadState('networkidle');
  const activated=await page.request.get(base+'/');assert.equal((await activated.text()).match(/sf-section--categories/g)?.length,1,'Explicit activation uses migrated layout');
- await page.getByRole('button',{name:'Önceki ana sayfa atamasına dön',exact:true}).click();await page.waitForLoadState('networkidle');
+ await page.getByRole('button',{name:'Önceki ana sayfa atamasına dön',exact:true}).click();await page.getByRole('button',{name:'Yayınlanan taslağı ana sayfa yap',exact:true}).waitFor();
  const restored=await page.request.get(base+'/');assert.equal((await restored.text()).match(/sf-section--categories/g)?.length,6,'Rollback restores previous front page');
  await page.close();
 }finally{await browser.close();}}console.log('Real editors in Chromium/WebKit: variants, content preservation, reorder focus, limits, undo; frontend/assets at 390/1280 passed.');})().catch(e=>{console.error(e);process.exitCode=1;});
