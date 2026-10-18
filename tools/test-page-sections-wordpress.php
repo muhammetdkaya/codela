@@ -31,6 +31,9 @@ $metaRequest=new WP_REST_Request('POST','/wp/v2/pages/'.$page_id);$metaRequest->
 layout_check(200===$saved->get_status(),'Native meta save: '.wp_json_encode($saved->get_data()));
 layout_check(get_post_field('post_content',$page_id)===$native,'Panel never writes sections into text');
 layout_check(get_post_meta($page_id,CODELA_LAYOUT_META,true)===$content,'One native meta source');
+// A migrated site's older home display mode must not mask sections saved on the assigned homepage.
+$settings=codela_theme_settings();$settings['homepage_mode']='sections';update_option('codela_theme_settings',$settings);
+layout_check('sections'===codela_sf_home_mode(),'Legacy homepage mode remains selected during the native precedence test');
 layout_check(str_contains(codela_sections_page_content(get_post($page_id)),$native),'Effective content keeps native text');
 layout_check(str_contains(get_edit_post_link($page_id,'raw'),'post.php'),'Native edit links unchanged');
 $metaRequest->set_param('meta',[CODELA_LAYOUT_META=>serialize_block($invalid)]);$metaRequest->set_param('content','SHOULD NOT BE SAVED');layout_check(400===rest_do_request($metaRequest)->get_status(),'Invalid meta rejected atomically');
