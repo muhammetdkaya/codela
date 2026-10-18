@@ -102,7 +102,9 @@ await save();await open(fixture.plain_id);assert.equal((await root()).innerBlock
 await page.evaluate(()=>{const meta=wp.data.select('core/editor').getEditedPostAttribute('meta'),root=wp.blocks.parse(meta._codela_page_layout)[0];const product=root.innerBlocks.find(b=>b.name==='codela/section-products');root.innerBlocks=Array.from({length:4},(_,i)=>wp.blocks.createBlock('codela/section-products',{data:{...product.attributes.data,id:'budget-'+i,limit:12}}));wp.data.dispatch('core/editor').editPost({meta:{...meta,_codela_page_layout:wp.blocks.serialize(root)}});});
 await page.waitForFunction(()=>document.querySelectorAll('.cdl-section-title').length===4&&document.querySelector('.cdl-layout-heading p')?.textContent.includes('48 / 48'));
 await page.locator('.cdl-section-title').first().click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled());
-await page.locator('.cdl-layout-add > button').click();assert(await page.getByRole('button',{name:'Ürünler Ürün sınırına ulaşıldı'}).isDisabled());
+// Native WP7's resized metabox can clip the Add control at its bottom status strip in WebKit.
+// Use its real keyboard activation here; pointer add actions are exercised above.
+await page.locator('.cdl-layout-add > button').focus();await page.keyboard.press('Enter');await page.locator('.cdl-layout-type-picker').waitFor();assert(await page.getByRole('button',{name:'Ürünler Ürün sınırına ulaşıldı'}).isDisabled());
 await page.getByLabel('Ürün adedi',{exact:true}).selectOption('8');
 assert(await page.getByLabel('Ürün adedi',{exact:true}).locator('option[value="12"]').isEnabled(),'Own quantity is credited in capacity calculation');
 await page.locator('.cdl-section-title').nth(1).click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled(),'Four free slots do not permit duplicating twelve products');
