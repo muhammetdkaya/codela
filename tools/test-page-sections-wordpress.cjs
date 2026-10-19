@@ -133,7 +133,7 @@ await page.locator('.cdl-section-title').nth(1).click();
 const infoSection=page.locator('.cdl-section-editor').nth(1);
 await infoSection.getByLabel('Başlık',{exact:true}).first().fill('Özenli üretim');await infoSection.getByLabel('Metin',{exact:true}).first().fill('Kalıcı değerler.');
 await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'İletişim bilgileri Telefon, e-posta, adres ve saatler'}).click();
-await page.getByLabel('Telefon',{exact:true}).fill('+90 (212) 555 00 00');await page.getByLabel('E-posta',{exact:true}).fill('hello@example.test');await page.getByLabel('Adres',{exact:true}).fill('Adres birinci satır\nİkinci satır');await page.getByLabel('Çalışma saatleri',{exact:true}).fill('09:00–18:00');await page.getByLabel('Yol tarifi bağlantısı · isteğe bağlı',{exact:true}).fill('https://example.com/map');
+await page.getByLabel('Telefon',{exact:true}).fill('+90 (212) 555 00 00');await page.getByLabel('E-posta',{exact:true}).fill('hello@example.test');await page.getByLabel('Adres',{exact:true}).fill('Adres birinci satır\nİkinci satır');await page.getByLabel('Çalışma saatleri',{exact:true}).fill('09:00–18:00');await page.getByLabel('Yol tarifi bağlantısı · isteğe bağlı',{exact:true}).fill('/map/');
 await page.locator('.cdl-section-editor').last().locator('.cdl-layout-section-actions').getByRole('button',{name:'Çoğalt',exact:true}).click();
 assert.equal((await root()).innerBlocks.length,4,'Contact duplication supported without item array');
 await page.locator('.cdl-section-editor').last().locator('.cdl-layout-section-actions').getByRole('button',{name:'Sil',exact:true}).click();

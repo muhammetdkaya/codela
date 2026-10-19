@@ -30,4 +30,5 @@ for(const [name,url] of Object.entries({...fixture?{fixture:'http://127.0.0.1:88
 const median=values=>values.slice().sort((a,b)=>a-b)[1];report.summary={};
 for(const name of ['fixture','production']){const samples=report.samples.filter(s=>s.name===name&&!s.error&&s.status===200&&s.lcpMs>0);report.summary[name]=samples.length===3?{lcpMs:median(samples.map(s=>s.lcpMs)),cls:median(samples.map(s=>s.cls)),filled:samples.every(s=>s.sections>0),limits:{lcpMs:2800,cls:.1},withinBudget:median(samples.map(s=>s.lcpMs))<=2800&&median(samples.map(s=>s.cls))<=.1}:{complete:false};}
 save();console.log('LAYOUT_PERFORMANCE_SUMMARY '+JSON.stringify(report.summary));
+if(fixture)assert.equal(report.summary.fixture.withinBudget,true,'Ten filled sections must pass the unchanged 2800ms LCP / 0.1 CLS budget: '+JSON.stringify(report.summary.fixture));
 }finally{await browser.close();}})().catch(error=>{console.error(error);save();process.exitCode=1;});

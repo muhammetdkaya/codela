@@ -1,0 +1,89 @@
+name: Storefront native layout acceptance
+on:
+  pull_request:
+    paths: ['.github/workflows/storefront-layout.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wordpress: '7.1.3'
+            woocommerce: '11.2.1'
+          - wordpress: '6.5.5'
+            woocommerce: '9.0.2'
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-local
+          MARIADB_DATABASE: storefront_layout
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      SF_WP_DIR: /tmp/storefront-layout
+      SF_REPORT_DIR: ${{ github.workspace }}/qa/storefront-layout
+      SF_THEME_SOURCE: 0aadf964394d45f3d76b480e2cc4924b467db5d2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: muhammetdkaya/codela-storefront
+          ref: ff36b54e8ed38f53b3e64ee2a66633b0155e4879
+          path: theme-source
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, mbstring, zip
+          tools: wp-cli
+          coverage: none
+      - name: Install disposable WordPress WooCommerce and full Codela
+        env:
+          WP_VERSION: ${{ matrix.wordpress }}
+          WOO_VERSION: ${{ matrix.woocommerce }}
+        run: |
+          mkdir -p "$SF_WP_DIR" "$SF_REPORT_DIR"
+          wp core download --path="$SF_WP_DIR" --version="$WP_VERSION"
+          wp config create --path="$SF_WP_DIR" --dbname=storefront_layout --dbuser=root --dbpass=ci-root-local --dbhost=127.0.0.1:3306
+          wp config set WP_HOME http://127.0.0.1:8888 --path="$SF_WP_DIR"
+          wp config set WP_SITEURL http://127.0.0.1:8888 --path="$SF_WP_DIR"
+          wp config set DISABLE_WP_CRON true --raw --path="$SF_WP_DIR"
+          wp core install --path="$SF_WP_DIR" --url=http://127.0.0.1:8888 --title='Isolated layout acceptance' --admin_user=ci-admin --admin_password=ci-admin-local --admin_email=admin@example.test --skip-email
+          wp plugin install woocommerce --version="$WOO_VERSION" --activate --path="$SF_WP_DIR"
+          cp -R codela-commerce-toolkit "$SF_WP_DIR/wp-content/plugins/"
+          wp plugin activate codela-commerce-toolkit --path="$SF_WP_DIR"
+          cp -R theme-source/theme/codela-storefront "$SF_WP_DIR/wp-content/themes/"
+          wp theme activate codela-storefront --path="$SF_WP_DIR"
+          wp rewrite structure '/%postname%/' --path="$SF_WP_DIR"
+          wp eval-file theme-source/tests/wordpress-layout.php --path="$SF_WP_DIR"
+          printf '{"theme_source":"%s","plugin_source":"%s"}\n' "$SF_THEME_SOURCE" "$GITHUB_SHA" > "$SF_REPORT_DIR/sources.json"
+      - name: Start local server
+        env:
+          PHP_CLI_SERVER_WORKERS: 4
+        run: |
+          php -S 127.0.0.1:8888 -t "$SF_WP_DIR" tools/storefront-integration/router.php > "$SF_REPORT_DIR/server.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8888/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          tail -100 "$SF_REPORT_DIR/server.log"
+          exit 1
+      - name: Real native layout Chromium and WebKit acceptance
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium webkit
+          node theme-source/tests/wordpress-layout.cjs
+          SF_ENGINE=webkit node theme-source/tests/wordpress-layout.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storefront-layout-${{ matrix.wordpress }}-${{ matrix.woocommerce }}
+          path: qa/storefront-layout/
+          retention-days: 30

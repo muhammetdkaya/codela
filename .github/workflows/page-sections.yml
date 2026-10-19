@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
-          ref: 8ed81163fad89ef1041ddbe21e7d79e7b4bfe49a
+          ref: ff36b54e8ed38f53b3e64ee2a66633b0155e4879
           path: storefront-source
       - uses: shivammathur/setup-php@v2
         with:
@@ -68,7 +68,6 @@ jobs:
           npx playwright install --with-deps chromium webkit
           node tools/test-page-sections-wordpress.cjs
       - name: Measure filled layouts and public homepage (read only)
-        if: matrix.wordpress == 'latest'
         run: node tools/test-page-sections-performance.cjs
       - uses: actions/upload-artifact@v4
         if: always()
