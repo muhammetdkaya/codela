@@ -18,6 +18,11 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.goto(hub+'theme-demo');if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-demo-mobile.png',fullPage:true});
  await page.locator('[data-demo-view]').click();await page.locator('.sf-section').first().waitFor();assert.equal(await page.locator('.codela-page-layout').count(),1);assert.equal(await page.locator('.sf-section').count(),5);
  assert.equal(await page.locator('script[src*="theme-demo"],script[src*="page-sections-editor"],link[href*="theme-settings.css"]').count(),0,'Admin importer assets never reach shoppers');
- if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/demo-home-mobile.png',fullPage:true});
+ // Finish the native cross-document transition before capturing the complete document.
+ await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(document.activeViewTransition)await document.activeViewTransition.finished;await Promise.all(document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));});
+ const geometry=await page.evaluate(()=>({hero:document.querySelector('.sf-section--hero').getBoundingClientRect().height,height:document.documentElement.scrollHeight,footer:document.querySelector('.sf-footer').getBoundingClientRect().bottom+scrollY}));
+ assert(geometry.hero>=460,'Demo uses the real full-height gallery');assert(geometry.height-geometry.footer<220,'No empty document tail after the footer');
+ if(process.env.SF_REPORT_DIR){fs.writeFileSync(process.env.SF_REPORT_DIR+'/demo-geometry.json',JSON.stringify(geometry));await page.screenshot({path:process.env.SF_REPORT_DIR+'/demo-home-mobile.png',fullPage:true,animations:'disabled'});}
+
  assert.deepEqual(errors,[]);console.log('Real admin save/reload, three navigation entries, native menu manager, completed demo UI and mobile frontend passed.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
