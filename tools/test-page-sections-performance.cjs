@@ -20,7 +20,7 @@ for(const [name,url] of Object.entries({...fixture?{fixture:'http://127.0.0.1:88
    Object.assign(sample,{name,repeat,status:response.status()});
    const next=page.locator('.sf-section--hero [data-gallery-next]:visible').first();
    if(await next.count()){await next.click();await page.waitForTimeout(300);sample.interactionDurations=await page.evaluate(()=>window.layoutMetrics.events.map(e=>e.duration));}
-   report.samples.push(sample);save();console.log('LAYOUT_COLD_MOBILE '+JSON.stringify({name,repeat,status:sample.status,lcpMs:sample.lcpMs,cls:sample.cls,sections:sample.sections,bytes:sample.bytes,interactionDurations:sample.interactionDurations}));
+   report.samples.push(sample);save();console.log('LAYOUT_COLD_MOBILE '+JSON.stringify({name,repeat,status:sample.status,lcpMs:sample.lcpMs,cls:sample.cls,sections:sample.sections,bytes:sample.bytes,interactionDurations:sample.interactionDurations,lcpElement:sample.lcpElement,largestResources:sample.resources.filter(r=>r.bytes>15000).sort((a,b)=>a.start-b.start).slice(0,10).map(r=>({file:r.url.split('/').pop(),start:Math.round(r.start),duration:Math.round(r.duration),bytes:r.bytes}))}));
    if(name==='fixture'){assert.equal(sample.status,200);assert.equal(sample.sections,10);assert(sample.cls<=.1);}
    if(repeat===1)await page.screenshot({path:out+'/layout-'+name+'-mobile.png'});
   }catch(error){report.samples.push({name,repeat,error:error.message});save();if(name==='fixture')throw error;}
