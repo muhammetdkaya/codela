@@ -1,5 +1,11 @@
 # Codela — güncel Storefront durumu
 
+## İnceleme — 19 Ekim 2026: AZ Seramik fatura türü etiketi
+
+Türkiye checkout şemasında şirket fatura türü `Corporate` çeviri anahtarını kullanır; Türkçe PO ve MO kataloglarında karşılığı `Kurumsal` olarak doğrulandı. `company` veri değeri, şirket adı alanı, doğrulama, sipariş ve adres kayıtları değişmez. Classic checkout, Blocks ve adres arayüzleri mevcut ortak şemayı kullanmaya devam eder. Kaynak katalogda `Company` karşılığı da zaten `Kurumsal` olduğundan AZ Seramik'in kurulu sürümü veya harici çeviri paketi doğrulanmadan canlıdaki `Şirket` metninin kesin nedeni belirlenmiş sayılmaz.
+
+Eklenti 1.2.0 üzerinde inceleme dalıdır; sürüm/WordPress.org/FTPS/kararlı yayın yapılmadı. Yerel PHP yok; PR doğrulaması bekleniyor. Sayfa üst başlıkları ayrı codela-storefront değişikliğidir. Sıradaki: PR kontrolleri, kullanıcı incelemesi, kurulu AZ Seramik sürüm ve dil kaynağı kontrolü; ardından ayrı yayın adımı.
+
 ## Son doğrulanmış durum — 19 Ekim 2026: Tema yönetimi, demo ve native güncelleme CANLIDA
 
 Bu kayıt aşağıdaki bekleyen uygulama notlarını kapatır. **Codela 1.1.8 → 1.2.0**, tema settings API **1.1.0 → 1.2.0**, Storefront **0.1.141 → 0.1.142**.

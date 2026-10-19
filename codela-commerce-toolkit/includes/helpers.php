@@ -2190,6 +2190,7 @@ function codela_get_checkout_schema_for_region( ?string $region = null ) : array
     ];
 
     if ( $region === 'TR' ) {
+        $schema['type_company_label']    = __( 'Corporate', 'codela-commerce-toolkit' );
         $schema['labels']['personal_id'] = __( 'TCKN', 'codela-commerce-toolkit' );
         $schema['labels']['business_id'] = __( 'VKN', 'codela-commerce-toolkit' );
         $schema['labels']['tax_office']  = __( 'Tax Office', 'codela-commerce-toolkit' );
