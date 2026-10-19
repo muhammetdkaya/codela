@@ -30,13 +30,13 @@ jobs:
     env:
       SF_WP_DIR: /tmp/storefront-layout
       SF_REPORT_DIR: ${{ github.workspace }}/qa/storefront-layout
-      SF_THEME_SOURCE: 952d7041beed47529efe30624bdcaefa7d5c4e13
+      SF_THEME_SOURCE: 203e67d68449890a1320149789bfa422e53b84e5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
-          ref: 952d7041beed47529efe30624bdcaefa7d5c4e13
+          ref: 203e67d68449890a1320149789bfa422e53b84e5
           path: theme-source
       - uses: shivammathur/setup-php@v2
         with:
@@ -73,6 +73,7 @@ jobs:
             if curl --fail --silent http://127.0.0.1:8888/ > /dev/null; then exit 0; fi
             sleep 1
           done
+          tail -100 "$SF_REPORT_DIR/server.log"
           exit 1
       - name: Real native layout Chromium and WebKit acceptance
         run: |
