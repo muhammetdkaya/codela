@@ -132,8 +132,14 @@ function codela_theme_demo_page( string $key, array $state ): int {
 function codela_theme_demo_woo_page( string $key ): int {
     $id = (int) wc_get_page_id( $key );
     if ( $id > 0 && 'page' === get_post_type( $id ) && 'trash' !== get_post_status( $id ) ) { return $id; }
-    $pages = [ 'shop' => [ 'Mağaza', '' ], 'cart' => [ 'Sepet', '<!-- wp:woocommerce/cart /-->' ], 'checkout' => [ 'Ödeme', '<!-- wp:woocommerce/checkout /-->' ], 'myaccount' => [ 'Hesabım', '[woocommerce_my_account]' ] ];
-    return (int) codela_theme_demo_error( wc_create_page( esc_sql( $key ), 'woocommerce_' . $key . '_page_id', $pages[ $key ][0], $pages[ $key ][1] ) );
+    // Let WooCommerce generate its complete native block templates and locale.
+    // Scope its installer to this missing page, excluding sample policy pages.
+    $only_requested = static function( $pages ) use ( $key ) { return array_intersect_key( $pages, [ $key => true ] ); };
+    add_filter( 'woocommerce_create_pages', $only_requested, PHP_INT_MAX );
+    try { WC_Install::create_pages(); } finally { remove_filter( 'woocommerce_create_pages', $only_requested, PHP_INT_MAX ); }
+    $id = (int) wc_get_page_id( $key );
+    if ( $id <= 0 || 'page' !== get_post_type( $id ) ) { throw new RuntimeException( 'WooCommerce sayfası oluşturulamadı: ' . $key ); }
+    return $id;
 }
 function codela_theme_demo_menu( array $state ): int {
     $name = 'Codela Demo — Ev ve Dekorasyon'; $menu = wp_get_nav_menu_object( $name ); $marker = codela_theme_demo_key( 'menu', 'main' );

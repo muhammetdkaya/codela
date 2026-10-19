@@ -24,5 +24,9 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert(geometry.hero>=460,'Demo uses the real full-height gallery');assert(geometry.height-geometry.footer<220,'No empty document tail after the footer');
  if(process.env.SF_REPORT_DIR){fs.writeFileSync(process.env.SF_REPORT_DIR+'/demo-geometry.json',JSON.stringify(geometry));await page.screenshot({path:process.env.SF_REPORT_DIR+'/demo-home-mobile.png',fullPage:true,animations:'disabled'});}
 
+ const fixture=JSON.parse(fs.readFileSync(process.env.SF_REPORT_DIR+'/theme-setup.json','utf8'));
+ await page.goto(base+'/?add-to-cart='+fixture.simple_product,{waitUntil:'networkidle'});
+ await page.goto(fixture.cart_url);await page.locator('.wc-block-cart-items__row').first().waitFor();
+ await page.goto(fixture.checkout_url);await page.locator('.wc-block-checkout__form').waitFor();await page.locator('.wc-block-components-checkout-place-order-button').waitFor();
  assert.deepEqual(errors,[]);console.log('Real admin save/reload, three navigation entries, native menu manager, completed demo UI and mobile frontend passed.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
