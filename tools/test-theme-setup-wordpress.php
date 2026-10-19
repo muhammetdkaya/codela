@@ -19,6 +19,8 @@ add_filter('pre_http_request',static function($pre,$args,$url)use($source,$manif
 $original=wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Merchant page','post_content'=>'KEEP THIS CONTENT']);
 $original_menu=wp_create_nav_menu('Merchant menu');set_theme_mod('nav_menu_locations',['primary'=>$original_menu]);update_option('show_on_front','page');update_option('page_on_front',$original);
 $product=new WC_Product_Simple();$product->set_name('Merchant product');$product->set_regular_price('987');$product->set_status('publish');$existing_id=$product->save();
+// Force missing cart/checkout pages so activation defaults cannot mask a broken installer.
+foreach(['cart','checkout'] as $role){$old=wc_get_page_id($role);if($old>0)wp_trash_post($old);delete_option('woocommerce_'.$role.'_page_id');}
 $before=['currency'=>get_option('woocommerce_currency'),'tax'=>get_option('woocommerce_calc_taxes'),'users'=>count_users()['total_users']];
 $failed=codela_theme_demo_step(false);setup_check($failed['completed']===0&&$failed['error'],'Media failure stays resumable');
 setup_check(0===count(get_posts(['post_type'=>'attachment','meta_key'=>'_codela_demo_key','numberposts'=>-1])),'Failed download adds no media');
@@ -26,6 +28,8 @@ $bad_image=false;$first=codela_theme_demo_step(false);setup_check(1===$first['co
 $lease=codela_theme_demo_lock();$blocked=false;try{codela_theme_demo_step(false);}catch(RuntimeException $e){$blocked=true;}finally{codela_theme_demo_unlock($lease);}setup_check($blocked,'Concurrent imports excluded');
 for($i=0;$i<60;++$i){$result=codela_theme_demo_step(false);setup_check(!$result['error'],'Demo: '.$result['error']);if($result['done'])break;}
 setup_check($result['done'],'Demo completes');$state=get_option(CODELA_DEMO_STATE);
+setup_check(has_block('woocommerce/filled-cart-block',get_post_field('post_content',$state['woo']['cart'])),'Complete native cart block template');
+setup_check(has_block('woocommerce/checkout-fields-block',get_post_field('post_content',$state['woo']['checkout'])),'Complete native checkout block template');
 setup_check(count($state['media'])===10&&count($state['product'])===10&&count($state['page'])===3,'All promised records');
 foreach($state['media'] as $id){$meta=wp_get_attachment_metadata($id);setup_check(!empty($meta['sizes']),'Native responsive image sizes');}
 $variable=wc_get_product($state['product']['terra-vazo']);setup_check($variable->is_type('variable')&&count($variable->get_children())===2,'Native variable product');setup_check(count($variable->get_available_variations())===2,'Purchasable variations');
@@ -58,5 +62,5 @@ wp_set_current_user(1);$_SERVER['REQUEST_METHOD']='GET';$_REQUEST['nonce']=wp_cr
 ob_start();try{do_action('wp_ajax_codela_theme_demo');}catch(SetupAjaxStopped $e){}$denied=json_decode(ob_get_clean(),true);
 setup_check(isset($denied['success'])&&!$denied['success']&&get_option(CODELA_DEMO_STATE)===$journal,'GET cannot mutate demo');
 $_SERVER['REQUEST_METHOD']='POST';
-if(getenv('SF_REPORT_DIR')){wp_mkdir_p(getenv('SF_REPORT_DIR'));file_put_contents(getenv('SF_REPORT_DIR').'/theme-setup.json',wp_json_encode(['wordpress'=>get_bloginfo('version'),'woocommerce'=>WC_VERSION,'demo'=>$result,'native_upgrade'=>true,'counts'=>$counts]));}
+if(getenv('SF_REPORT_DIR')){wp_mkdir_p(getenv('SF_REPORT_DIR'));file_put_contents(getenv('SF_REPORT_DIR').'/theme-setup.json',wp_json_encode(['wordpress'=>get_bloginfo('version'),'woocommerce'=>WC_VERSION,'demo'=>$result,'native_upgrade'=>true,'counts'=>$counts,'simple_product'=>$state['product']['atlas-saksi'],'cart_url'=>get_permalink($state['woo']['cart']),'checkout_url'=>get_permalink($state['woo']['checkout'])]));}
 echo "Real WP/Woo demo retry, concurrency, idempotency, variations, native ownership, corrupt package rejection and native update preservation passed.\n";
