@@ -45,5 +45,18 @@ wp_update_themes();$updates=get_site_transient('update_themes');setup_check(isse
 $bad_package=true;$skin=new WP_Ajax_Upgrader_Skin();$upgrader=new Theme_Upgrader($skin);$failed_upgrade=$upgrader->upgrade('codela-storefront');setup_check(in_array('codela_theme_download',$skin->get_errors()->get_error_codes(),true),'Corrupt package rejected');wp_clean_themes_cache();setup_check(wp_get_theme('codela-storefront')->get('Version')==='0.1.141','Corrupt package keeps installed theme');
 $bad_package=false;$settings=codela_theme_settings();$layout=get_post_meta($state['page']['home'],CODELA_LAYOUT_META,true);wp_update_themes();$skin=new WP_Ajax_Upgrader_Skin();$upgrader=new Theme_Upgrader($skin);$upgraded=$upgrader->upgrade('codela-storefront');setup_check(true===$upgraded,'Native upgrade succeeded: '.wp_json_encode($skin->get_errors()));wp_clean_themes_cache();setup_check(wp_get_theme('codela-storefront')->get('Version')==='0.1.142','Installed version changed');setup_check(codela_theme_settings()===$settings&&get_post_meta($state['page']['home'],CODELA_LAYOUT_META,true)===$layout,'Demo → customization → upgrade preserves data');
 setup_check(!is_file(ABSPATH.'.maintenance'),'Native updater leaves maintenance mode');
+// Exercise the actual authenticated AJAX handler with a valid subscriber nonce and a GET.
+class SetupAjaxStopped extends RuntimeException {}
+if(!defined('DOING_AJAX'))define('DOING_AJAX',true);
+add_filter('wp_die_ajax_handler',static function(){return static function(){throw new SetupAjaxStopped();};});
+$subscriber=wp_create_user('setup-subscriber','subscriber-test-local','subscriber@example.test');
+setup_check(!is_wp_error($subscriber),'Subscriber fixture');wp_set_current_user($subscriber);
+$_SERVER['REQUEST_METHOD']='POST';$_REQUEST['nonce']=wp_create_nonce('codela_theme_demo');
+$journal=get_option(CODELA_DEMO_STATE);ob_start();try{do_action('wp_ajax_codela_theme_demo');}catch(SetupAjaxStopped $e){}$denied=json_decode(ob_get_clean(),true);
+setup_check(isset($denied['success'])&&!$denied['success']&&get_option(CODELA_DEMO_STATE)===$journal,'Subscriber with valid nonce cannot import');
+wp_set_current_user(1);$_SERVER['REQUEST_METHOD']='GET';$_REQUEST['nonce']=wp_create_nonce('codela_theme_demo');
+ob_start();try{do_action('wp_ajax_codela_theme_demo');}catch(SetupAjaxStopped $e){}$denied=json_decode(ob_get_clean(),true);
+setup_check(isset($denied['success'])&&!$denied['success']&&get_option(CODELA_DEMO_STATE)===$journal,'GET cannot mutate demo');
+$_SERVER['REQUEST_METHOD']='POST';
 if(getenv('SF_REPORT_DIR')){wp_mkdir_p(getenv('SF_REPORT_DIR'));file_put_contents(getenv('SF_REPORT_DIR').'/theme-setup.json',wp_json_encode(['wordpress'=>get_bloginfo('version'),'woocommerce'=>WC_VERSION,'demo'=>$result,'native_upgrade'=>true,'counts'=>$counts]));}
 echo "Real WP/Woo demo retry, concurrency, idempotency, variations, native ownership, corrupt package rejection and native update preservation passed.\n";

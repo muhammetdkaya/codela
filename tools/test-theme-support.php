@@ -36,6 +36,6 @@ try{
  expect(!codela_theme_save_appearance(['accent_color'=>'#abcdef','mobile_dock_enabled'=>['1']]),'Malformed checkbox rejected');
  $current_tab='theme';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$html=ob_get_clean();
  expect(str_contains($html,'nav-menus.php?action=locations')&&str_contains($html,'options-reading.php'),'Core screen links');expect(substr_count($html,'<form')===1,'One appearance form');expect(!str_contains($html,'theme_values[brand]')&&!str_contains($html,'theme_values[menu_id]'),'No duplicated WordPress identity/menu');
- if(getenv('RENDER_THEME_SETTINGS'))file_put_contents(getenv('RENDER_THEME_SETTINGS'),'<html><body>'.$html.'</body></html>');
+ if(getenv('RENDER_THEME_SETTINGS'))file_put_contents(getenv('RENDER_THEME_SETTINGS'),'<html><body><div class="codela-wrap cdl-settings-wrap"><div class="cdl-settings-layout"><aside class="cdl-settings-sidebar"></aside><div class="cdl-settings-content">'.$html.'</div></div></div></body></html>');
 }finally{unlink($theme_root.'/config/settings.json');rmdir($theme_root.'/config');rmdir($theme_root);}
 echo "Native ownership, atomic settings, rendered hub, release cache and updater integration passed.\n";

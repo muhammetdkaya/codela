@@ -7,6 +7,7 @@ $installed = $theme->exists(); $active = 'codela-storefront' === get_template();
 $tab = $current_tab ?? 'theme';
 $sections = codela_theme_settings_sections();
 ?>
+<div class="cdl-layout cdl-theme-hub">
 <div class="cdl-card"><div class="cdl-card-body cdl-theme-summary">
     <div><h2>Codela Storefront</h2><p><?php echo esc_html( $active ? 'Etkin tema' : ( $installed ? 'Kurulu tema' : 'Tema kurulu değil' ) ); ?><?php if ( $installed ) { echo ' · ' . esc_html( $theme->get( 'Version' ) ); } ?></p></div>
     <?php if ( $active ) : ?><a class="button" href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank" rel="noopener">Mağazayı görüntüle</a><?php endif; ?>
@@ -69,3 +70,5 @@ $sections = codela_theme_settings_sections();
 </form>
 <?php else : ?><div class="cdl-card"><div class="cdl-card-body"><p>Tema ayarlarını kullanmak için Codela Storefront’u yükleyin. Kurulum ve sürüm kontrolü Güncelleme sekmesindedir.</p><a class="button" href="<?php echo esc_url( codela_theme_admin_url( 'updates' ) ); ?>">Güncellemeye git</a></div></div><?php endif; ?>
 <?php endif; ?>
+
+</div>

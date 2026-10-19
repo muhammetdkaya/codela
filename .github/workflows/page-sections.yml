@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
-          ref: bbb41aeac8875f31595dee10c76b464c6412d93d
+          ref: e08e217e9eb6de2b2e38eee567733de62e7f05db
           path: storefront-source
       - uses: shivammathur/setup-php@v2
         with:

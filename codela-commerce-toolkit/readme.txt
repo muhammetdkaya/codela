@@ -220,9 +220,19 @@ license texts and source references are included in
 
 = Which external services can Codela connect to? =
 
-Codela connects to external services only when the related feature is configured and enabled. The details are below.
+Codela connects to external services for the enabled features described below. Storefront update checks also run through the native WordPress updater when that theme is installed.
 
 The plugin uses the following external services only in the circumstances described below.
+
+= GitHub — Storefront updates and optional demo =
+
+For an installed Codela Storefront theme, native WordPress update checks retrieve the stable release manifest from raw.githubusercontent.com/muhammetdkaya/codela-storefront/stable/manifest.json. A requested theme installation or update downloads its verified release ZIP from github.com/muhammetdkaya/codela-storefront/releases. Successful metadata checks are cached for 12 hours.
+
+Only after an administrator clicks the demo installation button, the installer downloads the ten example product images from the same repository's versioned demos directory on raw.githubusercontent.com. Images are stored in the site's own media library. Ordinary visitors do not contact GitHub for demo images or management scripts. These requests send ordinary HTTP request information; no order, customer, credential or payment payload is submitted to GitHub.
+
+* Service: https://github.com/muhammetdkaya/codela-storefront
+* Terms: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+* Privacy: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
 
 = Twilio WhatsApp API =
 
