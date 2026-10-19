@@ -20,7 +20,7 @@ for(const [name,url] of Object.entries({...fixture?{fixture:'http://127.0.0.1:88
    Object.assign(sample,{name,repeat,status:response.status()});
    const next=page.locator('.sf-section--hero [data-gallery-next]:visible').first();
    if(await next.count()){await next.click();await page.waitForTimeout(300);sample.interactionDurations=await page.evaluate(()=>window.layoutMetrics.events.map(e=>e.duration));}
-   report.samples.push(sample);save();console.log('LAYOUT_COLD_MOBILE '+JSON.stringify({name,repeat,status:sample.status,lcpMs:sample.lcpMs,cls:sample.cls,sections:sample.sections,bytes:sample.bytes,interactionDurations:sample.interactionDurations}));
+   report.samples.push(sample);save();console.log('LAYOUT_COLD_MOBILE '+JSON.stringify({name,repeat,status:sample.status,lcpMs:sample.lcpMs,cls:sample.cls,sections:sample.sections,bytes:sample.bytes,interactionDurations:sample.interactionDurations,lcpElement:sample.lcpElement,largestResources:sample.resources.filter(r=>r.bytes>15000).sort((a,b)=>a.start-b.start).slice(0,10).map(r=>({file:r.url.split('/').pop(),start:Math.round(r.start),duration:Math.round(r.duration),bytes:r.bytes}))}));
    if(name==='fixture'){assert.equal(sample.status,200);assert.equal(sample.sections,10);assert(sample.cls<=.1);}
    if(repeat===1)await page.screenshot({path:out+'/layout-'+name+'-mobile.png'});
   }catch(error){report.samples.push({name,repeat,error:error.message});save();if(name==='fixture')throw error;}
@@ -30,4 +30,5 @@ for(const [name,url] of Object.entries({...fixture?{fixture:'http://127.0.0.1:88
 const median=values=>values.slice().sort((a,b)=>a-b)[1];report.summary={};
 for(const name of ['fixture','production']){const samples=report.samples.filter(s=>s.name===name&&!s.error&&s.status===200&&s.lcpMs>0);report.summary[name]=samples.length===3?{lcpMs:median(samples.map(s=>s.lcpMs)),cls:median(samples.map(s=>s.cls)),filled:samples.every(s=>s.sections>0),limits:{lcpMs:2800,cls:.1},withinBudget:median(samples.map(s=>s.lcpMs))<=2800&&median(samples.map(s=>s.cls))<=.1}:{complete:false};}
 save();console.log('LAYOUT_PERFORMANCE_SUMMARY '+JSON.stringify(report.summary));
+if(fixture)assert.equal(report.summary.fixture.withinBudget,true,'Ten filled sections must pass the unchanged 2800ms LCP / 0.1 CLS budget: '+JSON.stringify(report.summary.fixture));
 }finally{await browser.close();}})().catch(error=>{console.error(error);save();process.exitCode=1;});

@@ -42,7 +42,7 @@ const open=async id=>{
  // The mounted metabox and core/editor store, not networkidle, are the readiness contract.
 };
 const root=()=>page.evaluate(()=>wp.blocks.parse(wp.data.select('core/editor').getEditedPostAttribute('meta')._codela_page_layout)[0]);
-const save=async()=>{await page.evaluate(async()=>{await wp.data.dispatch('core/editor').savePost();if(wp.data.select('core/editor').didPostSaveRequestFail())throw new Error('Native save failed');});};
+const save=async()=>{await page.evaluate(async()=>{await wp.data.dispatch('core/editor').savePost();const editor=wp.data.select('core/editor');if(editor.didPostSaveRequestFail()){const error=editor.getLastPostSaveError?.();throw new Error('Native save failed: '+JSON.stringify({code:error?.code,message:error?.message,data:error?.data,isSavingPost:editor.isSavingPost?.(),isEditedPostDirty:editor.isEditedPostDirty?.()}));}});};
 await open(fixture.page_id);assert.equal(await page.locator('#codela-page-layout').getByText('Bu sayfa aktif ana sayfadır.',{exact:false}).count(),1,'Assigned front page status is visible');const originals=await page.evaluate(ids=>Promise.all(ids.map(id=>wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'}))),[fixture.page_id,fixture.plain_id,fixture.legacy_id,fixture.classic_id]);
 await page.locator('.cdl-section-summary').first().waitFor();
 assert.equal(await page.locator('.cdl-section-summary').count(),10);assert(await page.locator('.cdl-layout-add > button').isDisabled(),'Ten-section UI guard');assert.equal(await page.locator('.cdl-layout-add > button').count(),1);
@@ -133,7 +133,7 @@ await page.locator('.cdl-section-title').nth(1).click();
 const infoSection=page.locator('.cdl-section-editor').nth(1);
 await infoSection.getByLabel('Başlık',{exact:true}).first().fill('Özenli üretim');await infoSection.getByLabel('Metin',{exact:true}).first().fill('Kalıcı değerler.');
 await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'İletişim bilgileri Telefon, e-posta, adres ve saatler'}).click();
-await page.getByLabel('Telefon',{exact:true}).fill('+90 (212) 555 00 00');await page.getByLabel('E-posta',{exact:true}).fill('hello@example.test');await page.getByLabel('Adres',{exact:true}).fill('Adres birinci satır\nİkinci satır');await page.getByLabel('Çalışma saatleri',{exact:true}).fill('09:00–18:00');await page.getByLabel('Yol tarifi bağlantısı · isteğe bağlı',{exact:true}).fill('https://example.com/map');
+await page.getByLabel('Telefon',{exact:true}).fill('+90 (212) 555 00 00');await page.getByLabel('E-posta',{exact:true}).fill('hello@example.test');await page.getByLabel('Adres',{exact:true}).fill('Adres birinci satır\nİkinci satır');await page.getByLabel('Çalışma saatleri',{exact:true}).fill('09:00–18:00');await page.getByLabel('Yol tarifi bağlantısı · isteğe bağlı',{exact:true}).fill('/map/');
 await page.locator('.cdl-section-editor').last().locator('.cdl-layout-section-actions').getByRole('button',{name:'Çoğalt',exact:true}).click();
 assert.equal((await root()).innerBlocks.length,4,'Contact duplication supported without item array');
 await page.locator('.cdl-section-editor').last().locator('.cdl-layout-section-actions').getByRole('button',{name:'Sil',exact:true}).click();

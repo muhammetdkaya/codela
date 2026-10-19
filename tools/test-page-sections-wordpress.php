@@ -73,7 +73,7 @@ wp_mkdir_p(WP_CONTENT_DIR.'/mu-plugins');file_put_contents(WP_CONTENT_DIR.'/mu-p
 $content_children=[
  $section('story','image-right',['title'=>'Hikâyemiz','items'=>[array_merge($item,['id'=>'story-item','title'=>'Özenli üretim','body'=>str_repeat('Uzun hikâye. ',80)])]]),
  $section('info','grid',['title'=>'Değerlerimiz','items'=>[['id'=>'value-1','enabled'=>true,'title'=>'Kalite','body'=>'Özenli üretim'],['id'=>'empty-card','enabled'=>true,'title'=>'','body'=>'']]]),
- $section('contact','grid',['title'=>'Bize ulaşın','phone'=>'+90 (212) 555 00 00','email'=>'hello@example.test','address'=>"Birinci satır\nİkinci satır",'hours'=>'09:00–18:00','directions_url'=>'https://example.com/map'])
+ $section('contact','grid',['title'=>'Bize ulaşın','phone'=>'+90 (212) 555 00 00','email'=>'hello@example.test','address'=>"Birinci satır\nİkinci satır",'hours'=>'09:00–18:00','directions_url'=>'/map/'])
 ];
 $content_layout=serialize_block(codela_sections_root_block($content_children));
 $content_page=new WP_REST_Request('POST','/wp/v2/pages');$content_page->set_param('title','Content modules acceptance');$content_page->set_param('status','publish');$content_page->set_param('content',$native);$content_page->set_param('meta',[CODELA_LAYOUT_META=>$content_layout]);
