@@ -4,7 +4,7 @@
 
 Türkiye checkout şemasında şirket fatura türü `Corporate` çeviri anahtarını kullanır; Türkçe PO ve MO kataloglarında karşılığı `Kurumsal` olarak doğrulandı. `company` veri değeri, şirket adı alanı, doğrulama, sipariş ve adres kayıtları değişmez. Classic checkout, Blocks ve adres arayüzleri mevcut ortak şemayı kullanmaya devam eder. Kaynak katalogda `Company` karşılığı da zaten `Kurumsal` olduğundan AZ Seramik'in kurulu sürümü veya harici çeviri paketi doğrulanmadan canlıdaki `Şirket` metninin kesin nedeni belirlenmiş sayılmaz.
 
-Eklenti 1.2.0 üzerinde inceleme dalıdır; sürüm/WordPress.org/FTPS/kararlı yayın yapılmadı. Yerel PHP yok; PR doğrulaması bekleniyor. Sayfa üst başlıkları ayrı codela-storefront değişikliğidir. Sıradaki: PR kontrolleri, kullanıcı incelemesi, kurulu AZ Seramik sürüm ve dil kaynağı kontrolü; ardından ayrı yayın adımı.
+Eklenti 1.2.0 üzerinde inceleme dalıdır; sürüm/WordPress.org/FTPS/kararlı yayın yapılmadı. Yerel PHP yoktu; [PR #17](https://github.com/muhammetdkaya/codela/pull/17) kod kaynağı `49b701b011ce95d164075fbcb14c55f9aa03984e` için [PHP/JS/browser CI 39316678655](https://github.com/muhammetdkaya/codela/actions/runs/39316678655) ve [free-edition CI 39316630137](https://github.com/muhammetdkaya/codela/actions/runs/39316630137) **success**. Bu kayıt yalnız dokümantasyondur; doğrulanan runtime değişmedi. Sayfa üst başlıkları ayrı codela-storefront değişikliğidir. Sıradaki: kullanıcı incelemesi, kurulu AZ Seramik sürüm ve dil kaynağı kontrolü; ardından ayrı yayın adımı.
 
 ## Son doğrulanmış durum — 19 Ekim 2026: Tema yönetimi, demo ve native güncelleme CANLIDA
 
