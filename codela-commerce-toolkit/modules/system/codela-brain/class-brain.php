@@ -468,6 +468,9 @@ class Brain {
             }
         }
 
+        if ( function_exists( 'codela_theme_update_brain_tasks' ) ) {
+            $brain_tasks = array_merge( $brain_tasks, codela_theme_update_brain_tasks() );
+        }
         return $brain_tasks;
     }
 
@@ -1079,3 +1082,4 @@ class Brain {
         return 'codela_brain_' . sanitize_key( $suffix );
     }
 }
+
