@@ -1,0 +1,49 @@
+<?php
+/** Actual WP/Woo records and native Theme_Upgrader, inside an isolated test site. */
+function setup_check($ok,$message){if(!$ok)throw new RuntimeException($message);}
+wp_set_current_user(1);$source=rtrim(getenv('SF_SOURCE_DIR'),'/');
+setup_check(is_dir($source.'/demos/ev-dekorasyon/1.0.0'),'Exact demo assets required');
+require_once ABSPATH.'wp-admin/includes/nav-menu.php';require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
+$manifest=json_decode(file_get_contents($source.'/dist/manifest.json'),true);$bad_image=true;$bad_package=false;
+add_filter('pre_http_request',static function($pre,$args,$url)use($source,$manifest,&$bad_image,&$bad_package){
+ if(str_starts_with($url,CODELA_DEMO_IMAGES)){if($bad_image)return new WP_Error('fixture_timeout','Fixture timeout');$bytes=file_get_contents($source.'/demos/ev-dekorasyon/1.0.0/'.basename($url));}
+ elseif(CODELA_THEME_RELEASE_URL===$url)$bytes=wp_json_encode($manifest);
+ elseif($manifest['package']===$url)$bytes=$bad_package?'corrupt-package':file_get_contents($source.'/dist/'.basename($url));
+ elseif(str_contains($url,'api.wordpress.org/themes/update-check'))$bytes=wp_json_encode(['themes'=>[],'no_update'=>[],'translations'=>[]]);
+ elseif(str_contains($url,'api.wordpress.org/core/version-check'))$bytes=wp_json_encode(['offers'=>[]]);
+ elseif(str_contains($url,'api.wordpress.org/plugins/update-check'))$bytes=wp_json_encode(['plugins'=>[],'no_update'=>[],'translations'=>[]]);
+ else return $pre;
+ if(!empty($args['stream'])){file_put_contents($args['filename'],$bytes);$bytes='';}
+ return ['headers'=>[],'body'=>$bytes,'response'=>['code'=>200,'message'=>'OK'],'cookies'=>[]];
+},10,3);
+$original=wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Merchant page','post_content'=>'KEEP THIS CONTENT']);
+$original_menu=wp_create_nav_menu('Merchant menu');set_theme_mod('nav_menu_locations',['primary'=>$original_menu]);update_option('show_on_front','page');update_option('page_on_front',$original);
+$product=new WC_Product_Simple();$product->set_name('Merchant product');$product->set_regular_price('987');$product->set_status('publish');$existing_id=$product->save();
+$before=['currency'=>get_option('woocommerce_currency'),'tax'=>get_option('woocommerce_calc_taxes'),'users'=>count_users()['total_users']];
+$failed=codela_theme_demo_step(false);setup_check($failed['completed']===0&&$failed['error'],'Media failure stays resumable');
+setup_check(0===count(get_posts(['post_type'=>'attachment','meta_key'=>'_codela_demo_key','numberposts'=>-1])),'Failed download adds no media');
+$bad_image=false;$first=codela_theme_demo_step(false);setup_check(1===$first['completed'],'Retry continues same job');
+$lease=codela_theme_demo_lock();$blocked=false;try{codela_theme_demo_step(false);}catch(RuntimeException $e){$blocked=true;}finally{codela_theme_demo_unlock($lease);}setup_check($blocked,'Concurrent imports excluded');
+for($i=0;$i<60;++$i){$result=codela_theme_demo_step(false);setup_check(!$result['error'],'Demo: '.$result['error']);if($result['done'])break;}
+setup_check($result['done'],'Demo completes');$state=get_option(CODELA_DEMO_STATE);
+setup_check(count($state['media'])===10&&count($state['product'])===10&&count($state['page'])===3,'All promised records');
+foreach($state['media'] as $id){$meta=wp_get_attachment_metadata($id);setup_check(!empty($meta['sizes']),'Native responsive image sizes');}
+$variable=wc_get_product($state['product']['terra-vazo']);setup_check($variable->is_type('variable')&&count($variable->get_children())===2,'Native variable product');setup_check(count($variable->get_available_variations())===2,'Purchasable variations');
+setup_check(get_option('page_on_front')==$original&&get_theme_mod('nav_menu_locations')['primary']==$original_menu,'Unchecked assignments unchanged');
+setup_check(get_post_field('post_content',$original)==='KEEP THIS CONTENT'&&wc_get_product($existing_id)->get_regular_price()==='987','Merchant content preserved');
+setup_check(get_option('woocommerce_currency')===$before['currency']&&get_option('woocommerce_calc_taxes')===$before['tax']&&count_users()['total_users']===$before['users'],'Currency, taxes and users preserved');
+$counts=[wp_count_posts('product')->publish,wp_count_posts('attachment')->inherit,count(wp_get_nav_menu_items($state['menu']['main']))];$again=codela_theme_demo_step(true);setup_check($again['done'],'Completed start is no-op');
+setup_check($counts===[wp_count_posts('product')->publish,wp_count_posts('attachment')->inherit,count(wp_get_nav_menu_items($state['menu']['main']))],'No duplicates');
+wp_update_post(['ID'=>$state['page']['about'],'post_title'=>'Merchant edited About']);setup_check(codela_theme_demo_page('about',$state)===$state['page']['about']&&get_the_title($state['page']['about'])==='Merchant edited About','Completed demo record keeps edits');
+$state['configure']=true;codela_theme_demo_configure($state);setup_check(get_option('page_on_front')==$state['page']['home']&&get_theme_mod('nav_menu_locations')['primary']==$state['menu']['main'],'Explicit assignment uses native records');
+setup_check(str_contains(codela_sf_menu(),'Merchant edited About'),'Frontend uses assigned WP menu');
+update_option('blogname','Native Site Name');update_option('codela_theme_settings',['brand'=>'FORBIDDEN BRAND','menu_id'=>$original_menu,'footer_text'=>'Keep note','accent_color'=>'#123456']);
+setup_check(str_contains(codela_sf_footer(),'Native Site Name')&&!str_contains(codela_sf_footer(),'FORBIDDEN BRAND'),'Native site identity');setup_check(str_contains(codela_sf_menu(),'Merchant edited About'),'Old menu option cannot override native location');setup_check(apply_filters('codela_store_appearance_accent_color','#ffffff')==='#123456','One accent');
+setup_check(codela_theme_save_appearance(['accent_color'=>'#456789','corner_style'=>'round','font_style'=>'theme','mobile_dock_enabled'=>'0','product_gallery_thumbnails'=>'1','footer_text'=>'Keep note']),'Actual schema saves');setup_check(!isset(codela_theme_settings()['brand'],codela_theme_settings()['menu_id']),'Retired fields removed');
+$style_path=get_theme_root().'/codela-storefront/style.css';$style=file_get_contents($style_path);file_put_contents($style_path,str_replace('Version: 0.1.142','Version: 0.1.141',$style));wp_clean_themes_cache();delete_site_transient('codela_storefront_release');
+wp_update_themes();$updates=get_site_transient('update_themes');setup_check(isset($updates->response['codela-storefront'])&&$updates->response['codela-storefront']['new_version']==='0.1.142','Native WP notification');
+$bad_package=true;$skin=new WP_Ajax_Upgrader_Skin();$upgrader=new Theme_Upgrader($skin);$failed_upgrade=$upgrader->upgrade('codela-storefront');setup_check(in_array('codela_theme_download',$skin->get_errors()->get_error_codes(),true),'Corrupt package rejected');wp_clean_themes_cache();setup_check(wp_get_theme('codela-storefront')->get('Version')==='0.1.141','Corrupt package keeps installed theme');
+$bad_package=false;$settings=codela_theme_settings();$layout=get_post_meta($state['page']['home'],CODELA_LAYOUT_META,true);wp_update_themes();$skin=new WP_Ajax_Upgrader_Skin();$upgrader=new Theme_Upgrader($skin);$upgraded=$upgrader->upgrade('codela-storefront');setup_check(true===$upgraded,'Native upgrade succeeded: '.wp_json_encode($skin->get_errors()));wp_clean_themes_cache();setup_check(wp_get_theme('codela-storefront')->get('Version')==='0.1.142','Installed version changed');setup_check(codela_theme_settings()===$settings&&get_post_meta($state['page']['home'],CODELA_LAYOUT_META,true)===$layout,'Demo → customization → upgrade preserves data');
+setup_check(!is_file(ABSPATH.'.maintenance'),'Native updater leaves maintenance mode');
+if(getenv('SF_REPORT_DIR')){wp_mkdir_p(getenv('SF_REPORT_DIR'));file_put_contents(getenv('SF_REPORT_DIR').'/theme-setup.json',wp_json_encode(['wordpress'=>get_bloginfo('version'),'woocommerce'=>WC_VERSION,'demo'=>$result,'native_upgrade'=>true,'counts'=>$counts]));}
+echo "Real WP/Woo demo retry, concurrency, idempotency, variations, native ownership, corrupt package rejection and native update preservation passed.\n";

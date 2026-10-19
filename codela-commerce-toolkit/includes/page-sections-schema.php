@@ -124,3 +124,8 @@ function codela_sections_validate_content( string $content ) {
     return $walk( parse_blocks( $content ) );
 }
 
+
+
+function codela_sections_root_block( array $children ): array {
+    return [ 'blockName' => 'codela/page-layout', 'attrs' => [ 'schemaVersion' => 1 ], 'innerBlocks' => $children, 'innerHTML' => '', 'innerContent' => array_fill( 0, count( $children ), null ) ];
+}

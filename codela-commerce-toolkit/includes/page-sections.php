@@ -3,7 +3,6 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 define( 'CODELA_PAGE_SECTIONS_VERSION', '1.4.0' );
 require_once __DIR__ . '/page-sections-schema.php';
-require_once __DIR__ . '/page-sections-migration.php';
 require_once __DIR__ . '/page-sections-screen.php';
 
 add_action( 'init', static function() {
@@ -134,3 +133,4 @@ function codela_sections_content_fallback( string $type, array $data ): string {
     if ( ! $body ) { return ''; }
     return '<section>' . ( $data['title'] ? '<h2>' . esc_html( $data['title'] ) . '</h2>' : '' ) . ( $data['description'] ? '<p>' . esc_html( $data['description'] ) . '</p>' : '' ) . $body . '</section>';
 }
+

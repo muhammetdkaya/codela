@@ -32,10 +32,12 @@ function codela_theme_render_fields( array $fields, array $values, string $prefi
                 foreach ( wp_get_nav_menus() as $menu ) { $options[ $menu->term_id ] = $menu->name; }
             }
             echo '<select' . $attrs . '>';
-            foreach ( $options as $option => $label ) { echo '<option value="' . esc_attr( $option ) . '"'; selected( (string) $value, (string) $option ); echo '>' . esc_html( $label ) . '</option>'; }
+            foreach ( $options as $option => $label ) { if ( 'select' === $type ) { $label = __( $label, 'codela-storefront' ); } echo '<option value="' . esc_attr( $option ) . '"'; selected( (string) $value, (string) $option ); echo '>' . esc_html( $label ) . '</option>'; }
             echo '</select>';
         } elseif ( 'image' === $type ) {
             echo '<div class="cdl-theme-image"><input type="hidden"' . $attrs . ' value="' . esc_attr( $value ) . '"><img alt=""' . ( empty( $value ) ? ' hidden' : ' src="' . esc_url( wp_get_attachment_image_url( absint( $value ), 'thumbnail' ) ?: '' ) . '"' ) . '><button type="button" class="button" data-media>Görsel seç</button> <button type="button" class="button-link" data-media-clear>Görseli kaldır</button></div>';
+        } elseif ( 'color' === $type ) {
+            echo '<input type="color"' . $attrs . ' value="' . esc_attr( $value ) . '">';
         } elseif ( 'textarea' === $type ) {
             echo '<textarea rows="3"' . $attrs . ' maxlength="' . esc_attr( $field['maxlength'] ) . '">' . esc_html( $value ) . '</textarea>';
         } else {
@@ -51,3 +53,4 @@ function codela_theme_render_row( array $field, array $row, string $name, string
     codela_theme_render_fields( $field['fields'], $row, $name . '[' . $index . ']', $field['id'] . '-' . $index . '-' );
     echo '</div>';
 }
+

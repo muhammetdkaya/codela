@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
+(async()=>{const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']}:{});try{
+ const page=await browser.newPage({viewport:{width:1280,height:960}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/wp-login.php');await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');await Promise.all([page.waitForNavigation(),page.locator('#wp-submit').click()]);
+ const hub=base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=';
+ await page.goto(hub+'theme');await page.getByRole('heading',{name:'WordPress ayarları'}).waitFor();
+ const themeNav=page.locator('[data-group=theme] .cdl-sidebar-children');assert.deepEqual((await themeNav.locator('.cdl-settings-sidebar-text').allTextContents()).map(s=>s.trim()),['Görünüm','Demo kurulumu','Güncelleme']);
+ assert.equal(await page.locator('input[name="theme_values[brand]"],select[name="theme_values[menu_id]"]').count(),0);
+ await page.locator('input[name="theme_values[accent_color]"]').fill('#234567');await page.locator('input[name="theme_values[footer_text]"]').fill('Tarayıcı kabul notu');
+ await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Görünümü kaydet',exact:true}).click()]);assert.equal(await page.locator('input[name="theme_values[accent_color]"]').inputValue(),'#234567');assert.equal(await page.locator('input[name="theme_values[footer_text]"]').inputValue(),'Tarayıcı kabul notu');
+ await page.getByRole('link',{name:'Ana menü',exact:true}).click();await page.locator('#menu-locations-wrap').waitFor();assert(!/does not support navigation menus/.test(await page.locator('body').innerText()));
+ await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor();assert(await page.locator('[data-demo-start]').isDisabled(),'Completed demo cannot import again');
+ assert.equal(await page.locator('progress').getAttribute('value'),await page.locator('progress').getAttribute('max'));
+ await page.setViewportSize({width:390,height:844});await page.goto(hub+'theme');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile theme hub fits');
+ if(process.env.SF_REPORT_DIR){fs.mkdirSync(process.env.SF_REPORT_DIR,{recursive:true});await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-hub-mobile.png',fullPage:true});}
+ await page.goto(hub+'theme-demo');if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-demo-mobile.png',fullPage:true});
+ await page.locator('[data-demo-view]').click();await page.locator('.sf-section').first().waitFor();assert.equal(await page.locator('.codela-page-layout').count(),1);assert.equal(await page.locator('.sf-section').count(),5);
+ assert.equal(await page.locator('script[src*="theme-demo"],script[src*="page-sections-editor"],link[href*="theme-settings.css"]').count(),0,'Admin importer assets never reach shoppers');
+ if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/demo-home-mobile.png',fullPage:true});
+ assert.deepEqual(errors,[]);console.log('Real admin save/reload, three navigation entries, native menu manager, completed demo UI and mobile frontend passed.');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

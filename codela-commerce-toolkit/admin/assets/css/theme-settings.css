@@ -2,3 +2,7 @@
 
 
 .cdl-layout-action{display:inline-block;margin:8px 12px 8px 0}.cdl-theme-field{color:var(--text)}
+
+.cdl-theme-summary,.cdl-theme-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.cdl-theme-actions{justify-content:flex-start;margin:18px 0}.cdl-theme-actions form{margin:0}.cdl-theme-field input[type=color]{width:72px;height:40px;padding:4px}.cdl-demo-progress{width:100%;height:12px;accent-color:var(--cdl-primary,#720eec)}.cdl-demo-options{display:grid;gap:12px;margin:20px 0}.cdl-demo-status{overflow-wrap:anywhere}.cdl-theme-summary h2{margin-top:0}
+
+#codela-theme-demo [hidden]{display:none!important}

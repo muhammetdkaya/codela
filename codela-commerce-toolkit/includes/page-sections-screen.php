@@ -118,20 +118,3 @@ add_action( 'admin_enqueue_scripts', static function( $hook ) {
     wp_add_inline_script( 'codela-page-sections-editor', 'window.codelaPageSections=' . wp_json_encode( $config ) . ';', 'before' );
 } );
 
-/** Codela's list is only a shortcut to the normal WordPress page editor. */
-add_action( 'admin_post_codela_layout_new', static function() {
-    if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'edit_pages' ) ) { wp_die( 'Yetkiniz yok.', '', [ 'response' => 403 ] ); }
-    check_admin_referer( 'codela_layout_new' );
-    $id = wp_insert_post( [ 'post_type' => 'page', 'post_title' => 'Yeni Sayfa', 'post_status' => 'draft', 'post_content' => '' ], true );
-    if ( is_wp_error( $id ) ) { wp_die( esc_html( $id->get_error_message() ) ); }
-    wp_safe_redirect( get_edit_post_link( $id, 'raw' ) ); exit;
-} );
-// Retain old bookmarks as a one-way compatibility link; never redirect post.php away.
-add_action( 'admin_menu', static function() {
-    $hook = add_submenu_page( null, 'Codela Sayfa Yerleşimi', 'Codela Sayfa Yerleşimi', 'edit_pages', 'codela-page-layout', '__return_null' );
-    add_action( 'load-' . $hook, static function() {
-        $id = absint( $_GET['post'] ?? 0 );
-        if ( ! $id || 'page' !== get_post_type( $id ) || ! current_user_can( 'edit_post', $id ) ) { wp_die( 'Yetkiniz yok.', '', [ 'response' => 403 ] ); }
-        wp_safe_redirect( get_edit_post_link( $id, 'raw' ) ); exit;
-    } );
-} );

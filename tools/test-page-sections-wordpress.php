@@ -42,7 +42,6 @@ layout_check(get_post_field('post_content',$page_id)===$native,'Panel never writ
 layout_check(get_post_meta($page_id,CODELA_LAYOUT_META,true)===$content,'One native meta source');
 // A migrated site's older home display mode must not mask sections saved on the assigned homepage.
 $settings=codela_theme_settings();$settings['homepage_mode']='sections';update_option('codela_theme_settings',$settings);
-layout_check('sections'===codela_sf_home_mode(),'Legacy homepage mode remains selected during the native precedence test');
 
  // Block themes can render the native post-content block when in_the_loop() is false.
  // Its block context must recover the same page-owned meta without any second store.
@@ -93,4 +92,5 @@ layout_check(str_contains(codela_sections_fallback('contact',codela_sections_cle
 update_option('codela_layout_test_fixture',['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'image'=>$image,'category'=>$category,'content'=>$content]);
 file_put_contents(getenv('SF_REPORT_DIR').'/layout-fixture.json',wp_json_encode(['page_id'=>$page_id,'other_id'=>$second,'plain_id'=>$blank_id,'legacy_id'=>$legacy_id,'classic_id'=>$classic_id,'category'=>$category,'image'=>$image,'image2'=>$image2,'content_id'=>$content_id]));
 echo "Real WP/Woo native meta, content isolation, atomic validation, permissions, revisions, SSR and shared assets passed.\n";
+
 

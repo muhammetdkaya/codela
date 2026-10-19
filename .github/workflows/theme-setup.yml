@@ -1,0 +1,78 @@
+name: Native theme setup acceptance
+on:
+  pull_request:
+    paths: ['codela-commerce-toolkit/includes/theme-*.php', 'codela-commerce-toolkit/includes/page-sections*.php', 'codela-commerce-toolkit/includes/storefront-design.php', 'codela-commerce-toolkit/admin/**', 'codela-commerce-toolkit/data/storefront-demo.json', 'tools/test-theme-setup*', '.github/workflows/theme-setup.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wordpress: '6.5.5'
+            woocommerce: '9.0.2'
+          - wordpress: latest
+            woocommerce: latest
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-setup-local
+          MARIADB_DATABASE: setup_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      SF_SOURCE_DIR: ${{ github.workspace }}/storefront-source
+      SF_REPORT_DIR: ${{ github.workspace }}/qa/setup
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: muhammetdkaya/codela-storefront
+          ref: bbb41aeac8875f31595dee10c76b464c6412d93d
+          path: storefront-source
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, mbstring, zip
+          tools: wp-cli
+          coverage: none
+      - name: Package actual source and install isolated WordPress
+        run: |
+          (cd storefront-source && GITHUB_SHA=$(git rev-parse HEAD) python3 scripts/build-package.py)
+          mkdir -p /tmp/setup-wp "$SF_REPORT_DIR"
+          wp core download --path=/tmp/setup-wp --version=${{ matrix.wordpress }}
+          wp config create --path=/tmp/setup-wp --dbname=setup_ci --dbuser=root --dbpass=ci-setup-local --dbhost=127.0.0.1:3306
+          wp config set WP_HOME http://127.0.0.1:8895 --path=/tmp/setup-wp
+          wp config set WP_SITEURL http://127.0.0.1:8895 --path=/tmp/setup-wp
+          wp config set FS_METHOD direct --path=/tmp/setup-wp
+          wp config set DISABLE_WP_CRON true --raw --path=/tmp/setup-wp
+          wp core install --path=/tmp/setup-wp --url=http://127.0.0.1:8895 --title='Theme setup acceptance' --admin_user=ci-admin --admin_password=ci-admin-local --admin_email=admin@example.test --skip-email
+          if [ "${{ matrix.woocommerce }}" = latest ]; then
+            wp plugin install woocommerce --activate --path=/tmp/setup-wp
+          else
+            wp plugin install woocommerce --version=${{ matrix.woocommerce }} --activate --path=/tmp/setup-wp
+          fi
+          cp -R codela-commerce-toolkit /tmp/setup-wp/wp-content/plugins/
+          cp -R storefront-source/theme/codela-storefront /tmp/setup-wp/wp-content/themes/
+          wp plugin activate codela-commerce-toolkit --path=/tmp/setup-wp
+          wp theme activate codela-storefront --path=/tmp/setup-wp
+          wp eval-file tools/test-theme-setup-wordpress.php --path=/tmp/setup-wp
+          php -S 127.0.0.1:8895 -t /tmp/setup-wp > /tmp/setup-server.log 2>&1 &
+      - name: Real admin and frontend browser acceptance
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+          node tools/test-theme-setup-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: theme-setup-${{ matrix.wordpress }}
+          path: qa/setup/
+          if-no-files-found: ignore
