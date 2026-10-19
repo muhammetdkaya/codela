@@ -3,16 +3,14 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 define( 'CODELA_THEME_API_VERSION', '1.0.0' );
-define( 'CODELA_THEME_SETTINGS_API_VERSION', '1.1.0' );
+define( 'CODELA_THEME_SETTINGS_API_VERSION', '1.2.0' );
 add_action( 'admin_enqueue_scripts', static function() {
-    if ( ! current_user_can( 'manage_options' ) || 'codela-commerce-toolkit' !== ( $_GET['page'] ?? '' ) || 0 !== strpos( (string) ( $_GET['tab'] ?? '' ), 'theme-' ) ) { return; }
-    $sections = codela_theme_settings_sections();
-    $id = substr( (string) ( $_GET['tab'] ?? '' ), 6 );
-    $needs_media = false;
-    foreach ( $sections[ $id ]['fields'] ?? [] as $field ) { if ( 'image' === $field['type'] || 'repeater' === $field['type'] ) { $needs_media = true; } }
-    if ( $needs_media ) { wp_enqueue_media(); }
-    wp_enqueue_script( 'codela-theme-settings', plugins_url( 'admin/assets/js/theme-settings.js', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ), $needs_media ? [ 'media-views' ] : [], '1.1.0', true );
-    wp_enqueue_style( 'codela-theme-settings', plugins_url( 'admin/assets/css/theme-settings.css', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ), [], '1.1.0' );
+    if ( ! current_user_can( 'manage_options' ) || 'codela-commerce-toolkit' !== ( $_GET['page'] ?? '' ) || ! in_array( $_GET['tab'] ?? '', [ 'theme', 'theme-demo', 'theme-updates' ], true ) ) { return; }
+    wp_enqueue_style( 'codela-theme-settings', plugins_url( 'admin/assets/css/theme-settings.css', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ), [ 'codela-admin-dark' ], '2.0.0' );
+    if ( 'theme-demo' === ( $_GET['tab'] ?? '' ) ) {
+        wp_enqueue_script( 'codela-theme-demo', plugins_url( 'admin/assets/js/theme-demo.js', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ), [], '1.0.0', true );
+        wp_localize_script( 'codela-theme-demo', 'codelaThemeDemo', [ 'url' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'codela_theme_demo' ) ] );
+    }
 } );
 add_action( 'init', static function() {
     if ( 'tr_TR' === determine_locale() ) {
@@ -22,11 +20,11 @@ add_action( 'init', static function() {
 
 function codela_theme_settings(): array {
     $value = get_option( 'codela_theme_settings', [] );
-    return wp_parse_args( is_array( $value ) ? $value : [], [ 'brand' => '', 'menu_id' => 0, 'hero_product_id' => 0 ] );
+    return is_array( $value ) ? $value : [];
 }
 
 function codela_theme_admin_url( string $section = '' ): string {
-    $tab = $section ? 'theme-' . sanitize_key( $section ) : 'theme';
+    $tab = in_array( $section, [ 'demo', 'updates' ], true ) ? 'theme-' . $section : 'theme';
     return admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $tab );
 }
 
@@ -37,7 +35,7 @@ function codela_theme_admin_url( string $section = '' ): string {
 /** Validate a bounded declarative field, with only one level of repeatable rows. */
 function codela_theme_field_schema( $field, bool $nested = false ): ?array {
     if ( ! is_array( $field ) || ! is_string( $field['id'] ?? null ) || ! preg_match( '/^[a-z][a-z0-9_]{0,39}$/D', $field['id'] ) || ! is_string( $field['label'] ?? null ) ) { return null; }
-    $types = [ 'text', 'textarea', 'url', 'menu', 'product', 'checkbox', 'image', 'category', 'select' ];
+    $types = [ 'text', 'textarea', 'url', 'menu', 'product', 'checkbox', 'color', 'image', 'category', 'select' ];
     if ( ! $nested ) { $types[] = 'repeater'; }
     if ( ! in_array( $field['type'] ?? '', $types, true ) ) { return null; }
     $type = $field['type'];
@@ -88,10 +86,6 @@ function codela_theme_settings_sections(): array {
         }
         if ( $fields ) { $sections[ $section['id'] ] = [ 'id' => $section['id'], 'label' => sanitize_text_field( $section['label'] ), 'description' => sanitize_text_field( is_string( $section['description'] ?? null ) ? $section['description'] : '' ), 'fields' => $fields ]; }
     }
-    if ( function_exists( 'codela_sections_admin_pages' ) ) {
-        foreach ( array_keys( $sections ) as $id ) { if ( 0 === strpos( $id, 'homepage' ) ) { unset( $sections[ $id ] ); } }
-        $sections = [ 'pages' => [ 'id' => 'pages', 'label' => 'Sayfalar', 'description' => 'Sayfaya özel Codela düzenleri.', 'fields' => [] ] ] + $sections;
-    }
     return $sections;
 }
 
@@ -133,6 +127,11 @@ function codela_theme_clean_value( array $field, $raw, bool &$valid ) {
         $value = 'textarea' === $type ? sanitize_textarea_field( $value ) : sanitize_text_field( $value );
         return function_exists( 'mb_substr' ) ? mb_substr( $value, 0, $field['maxlength'] ) : substr( $value, 0, $field['maxlength'] );
     }
+    if ( 'color' === $type ) {
+        $color = sanitize_hex_color( (string) $raw );
+        if ( ! $color || 7 !== strlen( $color ) ) { $valid = false; return ''; }
+        return strtolower( $color );
+    }
     if ( 'select' === $type ) {
         if ( ! array_key_exists( (string) $raw, $field['options'] ) ) { $valid = false; }
         return (string) $raw;
@@ -153,19 +152,6 @@ function codela_theme_clean_value( array $field, $raw, bool &$valid ) {
     $valid = false; return '';
 }
 
-function codela_theme_save_section( string $section_id, $submitted ): bool {
-    $sections = codela_theme_settings_sections();
-    if ( ! isset( $sections[ $section_id ] ) || ! is_array( $submitted ) ) { return false; }
-    $values = get_option( 'codela_theme_settings', [] );
-    $values = is_array( $values ) ? $values : []; $valid = true;
-    foreach ( $sections[ $section_id ]['fields'] as $key => $field ) {
-        $values[ $key ] = codela_theme_clean_value( $field, $submitted[ $key ] ?? ( 'checkbox' === $field['type'] || 'repeater' === $field['type'] ? '' : $field['default'] ), $valid );
-        if ( ! $valid ) { return false; }
-    }
-    update_option( 'codela_theme_settings', $values, false );
-    return true;
-}
-
 
 function codela_theme_requirements(): array {
     global $wp_version;
@@ -175,103 +161,10 @@ function codela_theme_requirements(): array {
     return $errors;
 }
 
-function codela_theme_package_dir(): string {
-    return CODELA_PLUGIN_DIR . 'theme-package/codela-storefront/';
-}
-
-/** The plugin copy is a frozen bootstrap fallback; theme development lives in codela-storefront. */
-function codela_theme_manifest_valid( $data ): bool {
-    return is_array( $data )
-        && is_string( $data['version'] ?? null )
-        && is_string( $data['sha256'] ?? null )
-        && 'codela-storefront' === ( $data['theme'] ?? '' )
-        && preg_match( '/^\d+\.\d+\.\d+$/D', $data['version'] ?? '' )
-        && preg_match( '/^[a-f0-9]{64}$/D', $data['sha256'] ?? '' )
-        && 'https://codela.dev/wp-content/themes/codela-storefront/support/packages/codela-storefront-' . $data['version'] . '.zip' === ( $data['package'] ?? '' );
-}
-
-function codela_theme_remote_package(): ?array {
-    static $resolved = false, $package = null;
-    if ( $resolved ) { return $package; }
-    $resolved = true;
-    $data = get_transient( 'codela_storefront_manifest' );
-    if ( false === $data ) {
-        $response = wp_safe_remote_get( 'https://codela.dev/wp-content/themes/codela-storefront/support/packages/manifest.json', [
-            'timeout' => 3, 'redirection' => 0, 'limit_response_size' => 8192,
-        ] );
-        $data = ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response )
-            ? json_decode( wp_remote_retrieve_body( $response ), true ) : null;
-        $data = codela_theme_manifest_valid( $data ) ? $data : [];
-        set_transient( 'codela_storefront_manifest', $data, 60 );
-    }
-    $local = get_file_data( codela_theme_package_dir() . 'style.css', [ 'Version' => 'Version' ] )['Version'];
-    if ( codela_theme_manifest_valid( $data ) && version_compare( $data['version'], $local, '>=' ) ) { $package = $data; }
-    return $package;
-}
-
-function codela_theme_package_version(): string {
-    $remote = codela_theme_remote_package();
-    return $remote ? $remote['version'] : get_file_data( codela_theme_package_dir() . 'style.css', [ 'Version' => 'Version' ] )['Version'];
-}
-
-
-/** Fixed vendor package with checksum; frozen local fallback when metadata is unavailable. */
-function codela_theme_build_zip() {
-    require_once ABSPATH . 'wp-admin/includes/file.php';
-    require_once ABSPATH . 'wp-admin/includes/class-pclzip.php';
-    $remote = codela_theme_remote_package();
-    if ( $remote ) {
-        $zip = wp_tempnam( 'codela-storefront.zip' );
-        if ( ! $zip ) { return new WP_Error( 'codela_theme_temp', 'A temporary file could not be created.' ); }
-        $response = wp_safe_remote_get( $remote['package'], [
-            'timeout' => 30, 'redirection' => 0, 'stream' => true, 'filename' => $zip,
-            'limit_response_size' => 5 * 1024 * 1024,
-        ] );
-        if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) || ! hash_equals( $remote['sha256'], (string) hash_file( 'sha256', $zip ) ) ) {
-            wp_delete_file( $zip );
-            return new WP_Error( 'codela_theme_download', 'The Codela theme package could not be verified. Try again.' );
-        }
-        $entries = ( new PclZip( $zip ) )->listContent();
-        $index = false; $style = false;
-        if ( is_array( $entries ) ) {
-            foreach ( $entries as $entry ) {
-                $name = $entry['filename'];
-                if ( 0 !== strpos( $name, 'codela-storefront/' ) || false !== strpos( $name, '\\' ) || in_array( '..', explode( '/', $name ), true ) ) {
-                    wp_delete_file( $zip );
-                    return new WP_Error( 'codela_theme_archive', 'Invalid theme archive.' );
-                }
-                $index = $index || 'codela-storefront/templates/index.html' === $name;
-                $style = $style || 'codela-storefront/style.css' === $name;
-            }
-        }
-        if ( ! $index || ! $style ) {
-            wp_delete_file( $zip );
-            return new WP_Error( 'codela_theme_archive', 'Incomplete theme archive.' );
-        }
-        return $zip;
-    }
-    $dir = realpath( codela_theme_package_dir() );
-    if ( ! $dir || ! is_readable( $dir . '/templates/index.html' ) ) {
-        return new WP_Error( 'codela_theme_source', __( 'The theme package is incomplete. Update Codela and try again.', 'codela-commerce-toolkit' ) );
-    }
-    $files = [];
-    foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) ) as $file ) {
-        if ( $file->isLink() ) { return new WP_Error( 'codela_theme_source', 'Invalid theme package.' ); }
-        if ( $file->isFile() ) { $files[] = $file->getPathname(); }
-    }
-    $zip = wp_tempnam( 'codela-storefront.zip' );
-    if ( ! $zip ) { return new WP_Error( 'codela_theme_temp', __( 'A temporary file could not be created.', 'codela-commerce-toolkit' ) ); }
-    $archive = new PclZip( $zip );
-    $result = $archive->create( $files, PCLZIP_OPT_REMOVE_PATH, dirname( $dir ) );
-    if ( 0 === $result ) {
-        wp_delete_file( $zip );
-        return new WP_Error( 'codela_theme_zip', __( 'The theme ZIP could not be created.', 'codela-commerce-toolkit' ) );
-    }
-    return $zip;
-}
-
+require_once __DIR__ . '/theme-updates.php';
+if ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) { require_once __DIR__ . '/theme-demo.php'; }
 function codela_theme_authorize( string $operation ): void {
-    $caps = [ 'install' => 'install_themes', 'update' => 'update_themes', 'activate' => 'switch_themes', 'download' => 'install_themes', 'save' => 'manage_options' ];
+    $caps = [ 'install' => 'install_themes', 'update' => 'update_themes', 'activate' => 'switch_themes', 'download' => 'install_themes', 'save' => 'manage_options', 'check' => 'update_themes' ];
     if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $caps[ $operation ] ) || ! current_user_can( 'manage_options' ) || ! current_user_can( $caps[ $operation ] ) ) {
         wp_die( esc_html__( 'You are not allowed to perform this action.', 'codela-commerce-toolkit' ), '', [ 'response' => 403 ] );
     }
@@ -282,12 +175,17 @@ function codela_theme_authorize( string $operation ): void {
 add_action( 'admin_post_codela_theme', function() {
     $operation = sanitize_key( wp_unslash( $_POST['operation'] ?? '' ) );
     codela_theme_authorize( $operation );
+    if ( 'check' === $operation ) {
+        delete_site_transient( 'codela_storefront_release' );
+        wp_clean_themes_cache();
+        wp_update_themes();
+        wp_safe_redirect( codela_theme_admin_url( 'updates' ) ); exit;
+    }
     if ( 'save' === $operation ) {
-        $section = sanitize_key( wp_unslash( $_POST['section'] ?? '' ) );
-        if ( ! codela_theme_save_section( $section, $_POST['theme_values'] ?? [] ) ) {
+        if ( ! codela_theme_save_appearance( $_POST['theme_values'] ?? [] ) ) {
             wp_die( esc_html__( 'Invalid theme settings section or values.', 'codela-commerce-toolkit' ), '', [ 'response' => 400 ] );
         }
-        wp_safe_redirect( codela_theme_admin_url( $section ) ); exit;
+        wp_safe_redirect( codela_theme_admin_url() ); exit;
     }
     if ( 'download' === $operation ) {
         $zip = codela_theme_build_zip();
@@ -309,7 +207,7 @@ add_action( 'admin_post_codela_theme', function() {
     }
     if ( 'install' === $operation && $theme->exists() ) { wp_die( esc_html__( 'The theme is already installed. Use Update.', 'codela-commerce-toolkit' ) ); }
     if ( 'update' === $operation && ( ! $theme->exists() || 'codela-storefront' !== $theme->get( 'TextDomain' ) || version_compare( codela_theme_package_version(), $theme->get( 'Version' ), '<=' ) ) ) {
-        wp_die( esc_html__( 'There is no newer bundled theme version to install.', 'codela-commerce-toolkit' ) );
+        wp_die( esc_html__( 'There is no newer compatible theme version available.', 'codela-commerce-toolkit' ) );
     }
     require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
     // Keep WordPress filesystem credential prompts and upgrade/rollback behavior.
@@ -324,23 +222,13 @@ add_action( 'admin_post_codela_theme', function() {
         request_filesystem_credentials( $url, '', true, false, [ 'action', 'operation' ] );
         $skin->footer(); exit;
     }
-    $zip = codela_theme_build_zip();
-    if ( is_wp_error( $zip ) ) { $skin->error( $zip ); $skin->footer(); exit; }
-    $inject = static function( $value ) use ( $zip ) {
-        $value = is_object( $value ) ? clone $value : new stdClass();
-        $value->response['codela-storefront'] = [ 'theme' => 'codela-storefront', 'new_version' => codela_theme_package_version(), 'url' => 'https://codela.dev', 'package' => $zip ];
-        return $value;
-    };
-    try {
-        if ( 'update' === $operation ) {
-            add_filter( 'site_transient_update_themes', $inject, 999 );
-            $result = $upgrader->upgrade( 'codela-storefront' );
-        } else {
-            $result = $upgrader->install( $zip );
-        }
-    } finally {
-        remove_filter( 'site_transient_update_themes', $inject, 999 );
-        wp_delete_file( $zip );
+    $remote = codela_theme_remote_package();
+    if ( ! $remote ) { $skin->error( new WP_Error( 'codela_release_unavailable', 'Sürüm bilgisi alınamadı. Yeniden kontrol edin.' ) ); $skin->footer(); exit; }
+    if ( 'update' === $operation ) {
+        wp_clean_themes_cache(); wp_update_themes();
+        $upgrader->upgrade( 'codela-storefront' );
+    } else {
+        $upgrader->install( $remote['package'] );
     }
     echo '<p><a class="button button-primary" href="' . esc_url( codela_theme_admin_url() ) . '">' . esc_html__( 'Back to Codela theme settings', 'codela-commerce-toolkit' ) . '</a></p>';
     $skin->footer();
@@ -389,3 +277,19 @@ function codela_theme_search( WP_REST_Request $request ): WP_REST_Response {
 
 
 
+
+
+/** Validate every declared appearance group before the single write. */
+function codela_theme_save_appearance( $submitted ): bool {
+    if ( ! is_array( $submitted ) ) { return false; }
+    $values = []; $valid = true;
+    foreach ( codela_theme_settings_sections() as $section ) {
+        foreach ( $section['fields'] as $key => $field ) {
+            $values[ $key ] = codela_theme_clean_value( $field, $submitted[ $key ] ?? ( 'checkbox' === $field['type'] ? '' : $field['default'] ), $valid );
+        }
+    }
+    if ( ! $valid || ! $values ) { return false; }
+    // No historical homepage, brand or menu option is retained by a new save.
+    update_option( 'codela_theme_settings', $values, false );
+    return true;
+}

@@ -6,6 +6,11 @@
  */
 
 defined( 'ABSPATH' ) || exit;
+// Storefront owns its presentation. The independent plugin controls remain for other themes.
+if ( 'codela-storefront' === get_template() ) {
+    echo '<div class="codela-card"><div class="codela-card-body"><p>Mağaza görünümü etkin Codela Storefront teması tarafından yönetiliyor.</p><a class="button" href="' . esc_url( codela_theme_admin_url() ) . '">Tema görünümünü düzenle</a></div></div>';
+    return;
+}
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
 $codela_store_appearance_settings = function_exists( 'codela_store_appearance_get_settings' )
@@ -334,3 +339,4 @@ $codela_store_appearance_product_label = $codela_store_appearance_product_labels
 </noscript>
 
 <?php // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound ?>
+

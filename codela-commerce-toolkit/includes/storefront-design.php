@@ -68,6 +68,11 @@ if ( ! function_exists( 'codela_storefront_design_tokens' ) ) {
      * null in automatic mode before the theme radius has been detected.
      */
     function codela_storefront_design_tokens( ?array $design = null ): ?array {
+        if ( null === $design && function_exists( 'codela_theme_settings' ) && 'codela-storefront' === get_template() ) {
+            $theme = codela_theme_settings();
+            $corner = $theme['corner_style'] ?? 'round'; $font = 'theme';
+            $design = [ 'fit' => 'manual', 'corner' => isset( codela_storefront_corners()[ $corner ] ) ? $corner : 'round', 'font' => isset( codela_storefront_fonts()[ $font ] ) ? $font : 'theme' ];
+        }
         $design = $design ?? codela_storefront_design();
         if ( 'manual' === $design['fit'] ) {
             $corner = codela_storefront_corners()[ $design['corner'] ];
@@ -221,3 +226,4 @@ if ( ! function_exists( 'codela_storefront_design_enqueue' ) ) {
         }
     }
 }
+

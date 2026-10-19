@@ -1,0 +1,242 @@
+<?php
+/** Resumable demo installation. Each request performs one bounded native WP/Woo operation. */
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+const CODELA_DEMO_STATE = 'codela_storefront_demo';
+const CODELA_DEMO_IMAGES = 'https://raw.githubusercontent.com/muhammetdkaya/codela-storefront/main/demos/ev-dekorasyon/1.0.0/';
+
+function codela_theme_demo_manifest(): array {
+    static $data;
+    if ( null === $data ) { $data = json_decode( file_get_contents( CODELA_PLUGIN_DIR . 'data/storefront-demo.json' ), true, 32, JSON_THROW_ON_ERROR ); }
+    return $data;
+}
+function codela_theme_demo_requirements(): array {
+    $demo = codela_theme_demo_manifest(); $theme = wp_get_theme( 'codela-storefront' ); $errors = [];
+    if ( 'codela-storefront' !== get_template() || ! $theme->exists() || version_compare( $theme->get( 'Version' ), $demo['requires']['theme'], '<' ) ) { $errors[] = 'Codela Storefront ' . $demo['requires']['theme'] . '+ etkin olmalı.'; }
+    if ( ! defined( 'CODELA_VERSION' ) || version_compare( CODELA_VERSION, $demo['requires']['codela'], '<' ) || ! function_exists( 'wc_get_product' ) || ! function_exists( 'codela_sections_validate_meta' ) ) { $errors[] = 'Güncel Codela ve WooCommerce etkin olmalı.'; }
+    if ( is_multisite() ) { $errors[] = 'Demo kurulumu şu anda tek site içindir.'; }
+    return $errors;
+}
+function codela_theme_demo_jobs(): array {
+    $demo = codela_theme_demo_manifest(); $jobs = [];
+    foreach ( $demo['images'] as $i => $item ) { $jobs[] = [ 'media', $i ]; }
+    foreach ( $demo['categories'] as $i => $item ) { $jobs[] = [ 'category', $i ]; }
+    foreach ( $demo['products'] as $i => $item ) { $jobs[] = [ 'product', $i ]; }
+    foreach ( [ 'home', 'about', 'contact' ] as $key ) { $jobs[] = [ 'page', $key ]; }
+    foreach ( [ 'shop', 'cart', 'checkout', 'myaccount' ] as $key ) { $jobs[] = [ 'woo', $key ]; }
+    $jobs[] = [ 'menu', 'main' ]; $jobs[] = [ 'configure', 'site' ]; $jobs[] = [ 'verify', 'all' ];
+    return $jobs;
+}
+function codela_theme_demo_key( string $type, string $key ): string {
+    $demo = codela_theme_demo_manifest(); return $demo['id'] . ':' . $demo['version'] . ':' . $type . ':' . $key;
+}
+function codela_theme_demo_post( string $type, string $key, string $post_type ): int {
+    $marker = codela_theme_demo_key( $type, $key );
+    $ids = get_posts( [ 'post_type' => $post_type, 'post_status' => 'any', 'meta_key' => '_codela_demo_key', 'meta_value' => $marker, 'numberposts' => 2, 'fields' => 'ids', 'suppress_filters' => true ] );
+    if ( count( $ids ) > 1 ) { throw new RuntimeException( 'Bu demo kaydı birden fazla bulundu: ' . $key ); }
+    return (int) ( $ids[0] ?? 0 );
+}
+function codela_theme_demo_error( $result ) {
+    if ( is_wp_error( $result ) ) { throw new RuntimeException( $result->get_error_message() ); }
+    if ( ! $result ) { throw new RuntimeException( 'İçerik kaydedilemedi.' ); }
+    return $result;
+}
+function codela_theme_demo_media( array $item ): int {
+    $id = codela_theme_demo_post( 'media', $item['key'], 'attachment' );
+    if ( $id ) {
+        if ( ! wp_attachment_is_image( $id ) || ! is_file( get_attached_file( $id ) ) ) { throw new RuntimeException( 'Demo görseli silinmiş veya değiştirilmiş: ' . $item['alt'] ); }
+        return $id;
+    }
+    require_once ABSPATH . 'wp-admin/includes/file.php'; require_once ABSPATH . 'wp-admin/includes/media.php'; require_once ABSPATH . 'wp-admin/includes/image.php';
+    $file = wp_tempnam( $item['file'] );
+    if ( ! $file ) { throw new RuntimeException( 'Geçici görsel dosyası oluşturulamadı.' ); }
+    try {
+        $response = wp_safe_remote_get( CODELA_DEMO_IMAGES . rawurlencode( $item['file'] ), [ 'timeout' => 30, 'redirection' => 0, 'stream' => true, 'filename' => $file, 'limit_response_size' => 1024 * 1024 ] );
+        if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) || ! hash_equals( $item['sha256'], (string) hash_file( 'sha256', $file ) ) || 'image/webp' !== wp_get_image_mime( $file ) ) { throw new RuntimeException( 'Demo görseli indirilemedi veya doğrulanamadı. Yeniden deneyin.' ); }
+        $id = (int) codela_theme_demo_error( media_handle_sideload( [ 'name' => $item['file'], 'tmp_name' => $file ], 0, $item['alt'], [ 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'media', $item['key'] ), '_wp_attachment_image_alt' => $item['alt'] ] ] ) );
+        return $id;
+    } finally { if ( is_file( $file ) ) { wp_delete_file( $file ); } }
+}
+function codela_theme_demo_category( array $item, array $state ): int {
+    $slug = 'codela-demo-ev-' . $item['key']; $term = get_term_by( 'slug', $slug, 'product_cat' );
+    $marker = codela_theme_demo_key( 'category', $item['key'] );
+    if ( $term ) {
+        if ( $marker !== get_term_meta( $term->term_id, '_codela_demo_key', true ) ) { throw new RuntimeException( 'Kategori adresi başka içerikte kullanılıyor: ' . $slug ); }
+        return (int) $term->term_id;
+    }
+    $result = codela_theme_demo_error( wp_insert_term( $item['name'], 'product_cat', [ 'slug' => $slug ] ) ); $id = (int) $result['term_id'];
+    update_term_meta( $id, '_codela_demo_key', $marker ); update_term_meta( $id, 'thumbnail_id', $state['media'][ $item['image'] ] );
+    return $id;
+}
+function codela_theme_demo_product( array $item, array $state ): int {
+    $id = codela_theme_demo_post( 'product', $item['key'], 'product' );
+    if ( $id && get_post_meta( $id, '_codela_demo_ready', true ) ) { return $id; }
+    $sku_id = wc_get_product_id_by_sku( $item['sku'] );
+    if ( $sku_id && $sku_id !== $id ) { throw new RuntimeException( 'Örnek ürün kodu zaten kullanılıyor: ' . $item['sku'] ); }
+    if ( ! $id ) { $id = (int) codela_theme_demo_error( wp_insert_post( [ 'post_type' => 'product', 'post_status' => 'draft', 'post_title' => $item['name'], 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'product', $item['key'] ) ] ], true ) ); }
+    $product = empty( $item['variations'] ) ? new WC_Product_Simple( $id ) : new WC_Product_Variable( $id );
+    $product->set_name( $item['name'] ); $product->set_sku( $item['sku'] ); $product->set_description( wp_kses_post( $item['description'] ) );
+    $product->set_short_description( $item['short_description'] ); $product->set_category_ids( [ $state['category'][ $item['category'] ] ] );
+    $product->set_image_id( $state['media'][ $item['image'] ] ); $product->set_featured( $item['featured'] ); $product->set_catalog_visibility( 'visible' );
+    $product->set_tax_status( 'none' ); $product->set_status( 'draft' );
+    if ( empty( $item['variations'] ) ) {
+        $product->set_regular_price( $item['price'] ); $product->set_manage_stock( true ); $product->set_stock_quantity( $item['stock'] );
+    } else {
+        $attribute = new WC_Product_Attribute(); $attribute->set_name( 'Boyut' ); $attribute->set_options( array_column( $item['variations'], 'name' ) ); $attribute->set_visible( true ); $attribute->set_variation( true );
+        $product->set_attributes( [ $attribute ] ); $product->set_manage_stock( false );
+    }
+    codela_theme_demo_error( $product->save() );
+    foreach ( $item['variations'] ?? [] as $variant ) {
+        $key = $item['key'] . '-' . $variant['key']; $child_id = codela_theme_demo_post( 'variation', $key, 'product_variation' );
+        if ( ! $child_id ) { $child_id = (int) codela_theme_demo_error( wp_insert_post( [ 'post_type' => 'product_variation', 'post_parent' => $id, 'post_status' => 'draft', 'post_title' => $item['name'] . ' — ' . $variant['name'], 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'variation', $key ) ] ], true ) ); }
+        $child = new WC_Product_Variation( $child_id ); $child->set_parent_id( $id ); $child->set_attributes( [ 'boyut' => $variant['name'] ] ); $child->set_regular_price( $variant['price'] );
+        $child->set_manage_stock( true ); $child->set_stock_quantity( $item['stock'] ); $child->set_status( 'publish' ); codela_theme_demo_error( $child->save() );
+    }
+    $product->set_status( 'publish' ); codela_theme_demo_error( $product->save() );
+    if ( ! empty( $item['variations'] ) ) { WC_Product_Variable::sync( $id ); }
+    update_post_meta( $id, '_codela_demo_ready', 1 ); return $id;
+}
+function codela_theme_demo_section( string $type, string $key, array $data ): array {
+    $clean = codela_sections_clean( $type, array_merge( [ 'id' => 'demo-' . $key, 'schemaVersion' => 1, 'enabled' => true ], $data ) ); codela_theme_demo_error( $clean );
+    return [ 'blockName' => 'codela/section-' . $type, 'attrs' => [ 'data' => $clean ], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ];
+}
+function codela_theme_demo_layout( string $key, array $state ): string {
+    $media = $state['media']; $demo = codela_theme_demo_manifest(); $sections = [];
+    $image = static function( $key, $title, $url = '' ) use ( $media ) { return [ 'id' => 'item-' . $key, 'enabled' => true, 'image_id' => $media[ $key ], 'title' => $title, 'button_label' => $url ? 'Koleksiyonu keşfet' : '', 'button_url' => $url ]; };
+    if ( 'home' === $key ) {
+        $sections[] = codela_theme_demo_section( 'hero', 'hero', [ 'variant' => 'showcase', 'items' => [ $image( 'terra-vazo', 'Doğal dokular, sade yaşam', get_permalink( $state['product']['terra-vazo'] ) ), $image( 'luna-abajur', 'Evinize sıcak bir dokunuş', get_permalink( $state['product']['luna-abajur'] ) ) ] ] );
+        $items = [];
+        foreach ( array_slice( $demo['categories'], 0, 4 ) as $category ) { $row = $image( $category['image'], $category['name'] ); $row['term_id'] = $state['category'][ $category['key'] ]; $items[] = $row; }
+        $sections[] = codela_theme_demo_section( 'categories', 'categories', [ 'variant' => 'editorial', 'title' => 'Kategorileri keşfet', 'items' => $items ] );
+        $sections[] = codela_theme_demo_section( 'products', 'new', [ 'title' => 'Yeni ürünler', 'limit' => 8 ] );
+        $sections[] = codela_theme_demo_section( 'promo', 'promo', [ 'variant' => 'split', 'items' => [ $image( 'aria-yan-sehpa', 'Yaşam alanınıza yer açın', get_permalink( $state['product']['aria-yan-sehpa'] ) ) ] ] );
+        $sections[] = codela_theme_demo_section( 'products', 'selection', [ 'title' => 'Dekoratif dokunuşlar', 'category_id' => $state['category']['dekoratif-obje'], 'limit' => 4 ] );
+    } elseif ( 'about' === $key ) {
+        $row = $image( 'nora-kase', 'Sade yaşamdan ilham alıyoruz' ); $row['body'] = 'Doğal dokuların ve yalın formların bir araya geldiği yaşam alanlarını seviyoruz. Bu örnek koleksiyon, Codela mağazanızın hikâyesini anlatmanız için hazırlandı. Metinleri ve görselleri Sayfalar bölümünden kendi markanıza göre değiştirebilirsiniz.';
+        $sections[] = codela_theme_demo_section( 'story', 'story', [ 'variant' => 'image-left', 'title' => 'Hikâyemiz', 'items' => [ $row ] ] );
+        $sections[] = codela_theme_demo_section( 'info', 'values', [ 'title' => 'Bizim için değerli olanlar', 'items' => [ [ 'id' => 'value-1', 'title' => 'Sadelik', 'body' => 'Günlük yaşama uyum sağlayan yalın formlar.' ], [ 'id' => 'value-2', 'title' => 'Doku', 'body' => 'Doğadan ilham alan yüzeyler ve sıcak tonlar.' ], [ 'id' => 'value-3', 'title' => 'Özen', 'body' => 'Her ayrıntıda dengeli bir mağaza deneyimi.' ] ] ] );
+    } else {
+        $sections[] = codela_theme_demo_section( 'contact', 'contact', [ 'title' => 'İletişim', 'description' => 'Bu bilgiler örnektir. Yayına geçmeden önce kendi iletişim bilgilerinizle değiştirin.', 'email' => 'merhaba@example.com', 'address' => 'Örnek mağaza adresi — kendi adresinizi ekleyin.', 'hours' => 'Hafta içi 09.00–18.00 (örnek)' ] );
+    }
+    $root = codela_sections_root_block( $sections ); codela_theme_demo_error( codela_sections_validate_root( $root ) );
+    $content = serialize_block( $root ); codela_theme_demo_error( codela_sections_validate_meta( $content ) ); return $content;
+}
+function codela_theme_demo_page( string $key, array $state ): int {
+    $id = codela_theme_demo_post( 'page', $key, 'page' );
+    if ( $id && get_post_meta( $id, '_codela_demo_ready', true ) ) { return $id; }
+    $titles = [ 'home' => 'Ana Sayfa', 'about' => 'Hakkımızda', 'contact' => 'İletişim' ];
+    $layout = codela_theme_demo_layout( $key, $state );
+    $data = [ 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $titles[ $key ], 'post_name' => 'codela-demo-' . $key, 'post_content' => '', 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'page', $key ), CODELA_LAYOUT_META => wp_slash( $layout ), '_codela_demo_ready' => 1 ] ];
+    if ( $id ) { $data['ID'] = $id; }
+    return (int) codela_theme_demo_error( wp_insert_post( $data, true ) );
+}
+function codela_theme_demo_woo_page( string $key ): int {
+    $id = (int) wc_get_page_id( $key );
+    if ( $id > 0 && 'page' === get_post_type( $id ) && 'trash' !== get_post_status( $id ) ) { return $id; }
+    $pages = [ 'shop' => [ 'Mağaza', '' ], 'cart' => [ 'Sepet', '<!-- wp:woocommerce/cart /-->' ], 'checkout' => [ 'Ödeme', '<!-- wp:woocommerce/checkout /-->' ], 'myaccount' => [ 'Hesabım', '[woocommerce_my_account]' ] ];
+    return (int) codela_theme_demo_error( wc_create_page( esc_sql( $key ), 'woocommerce_' . $key . '_page_id', $pages[ $key ][0], $pages[ $key ][1] ) );
+}
+function codela_theme_demo_menu( array $state ): int {
+    $name = 'Codela Demo — Ev ve Dekorasyon'; $menu = wp_get_nav_menu_object( $name ); $marker = codela_theme_demo_key( 'menu', 'main' );
+    if ( $menu && $marker !== get_term_meta( $menu->term_id, '_codela_demo_key', true ) ) { throw new RuntimeException( 'Demo menüsünün adı başka bir menü tarafından kullanılıyor.' ); }
+    $id = $menu ? (int) $menu->term_id : (int) codela_theme_demo_error( wp_create_nav_menu( $name ) ); update_term_meta( $id, '_codela_demo_key', $marker );
+    $links = [ 'home' => $state['page']['home'], 'shop' => $state['woo']['shop'], 'about' => $state['page']['about'], 'contact' => $state['page']['contact'] ]; $position = 0;
+    foreach ( $links as $key => $object_id ) {
+        $post_id = codela_theme_demo_post( 'menu-item', $key, 'nav_menu_item' );
+        if ( $post_id && get_post_meta( $post_id, '_codela_demo_ready', true ) ) { continue; }
+        if ( ! $post_id ) { $post_id = (int) codela_theme_demo_error( wp_insert_post( [ 'post_type' => 'nav_menu_item', 'post_status' => 'draft', 'post_title' => get_the_title( $object_id ), 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'menu-item', $key ) ] ], true ) ); }
+        codela_theme_demo_error( wp_update_nav_menu_item( $id, $post_id, [ 'menu-item-object-id' => $object_id, 'menu-item-object' => 'page', 'menu-item-type' => 'post_type', 'menu-item-title' => get_the_title( $object_id ), 'menu-item-status' => 'publish', 'menu-item-position' => ++$position ] ) );
+        update_post_meta( $post_id, '_codela_demo_ready', 1 );
+    }
+    return $id;
+}
+function codela_theme_demo_configure( array $state ): void {
+    if ( ! $state['configure'] ) { return; }
+    foreach ( [ 'page_on_front' => $state['page']['home'], 'show_on_front' => 'page' ] as $key => $target ) {
+        $current = get_option( $key );
+        if ( (string) $current !== (string) $state['previous'][ $key ] && (string) $current !== (string) $target ) { throw new RuntimeException( 'Ana sayfa seçimi kurulum sırasında değişti. İçerikler hazır; atamayı WordPress → Ayarlar → Okuma üzerinden yapın.' ); }
+    }
+    $locations = get_theme_mod( 'nav_menu_locations', [] );
+    if ( (int) ( $locations['primary'] ?? 0 ) !== (int) $state['previous']['menu'] && (int) ( $locations['primary'] ?? 0 ) !== $state['menu']['main'] ) { throw new RuntimeException( 'Ana menü ataması kurulum sırasında değişti. Menüyü WordPress üzerinden seçin.' ); }
+    update_option( 'page_on_front', $state['page']['home'] ); update_option( 'show_on_front', 'page' ); $locations['primary'] = $state['menu']['main']; set_theme_mod( 'nav_menu_locations', $locations );
+}
+function codela_theme_demo_verify( array $state ): void {
+    foreach ( [ 'media' => 'attachment', 'product' => 'product', 'page' => 'page' ] as $type => $post_type ) {
+        foreach ( $state[ $type ] as $id ) { if ( $post_type !== get_post_type( $id ) || 'trash' === get_post_status( $id ) ) { throw new RuntimeException( 'Demo içeriği silinmiş. İlgili WordPress içeriğini kontrol edin.' ); } }
+    }
+    foreach ( $state['page'] as $id ) { codela_theme_demo_error( codela_sections_validate_meta( get_post_meta( $id, CODELA_LAYOUT_META, true ) ) ); }
+    if ( ! wp_get_nav_menu_object( $state['menu']['main'] ) ) { throw new RuntimeException( 'Demo menüsü bulunamadı.' ); }
+}
+function codela_theme_demo_public_state( array $state ): array {
+    return [ 'started' => ! empty( $state ), 'done' => ! empty( $state['done'] ), 'completed' => (int) ( $state['cursor'] ?? 0 ), 'total' => count( codela_theme_demo_jobs() ), 'message' => $state['message'] ?? '', 'error' => $state['error'] ?? '', 'home' => ! empty( $state['page']['home'] ) ? get_permalink( $state['page']['home'] ) : '' ];
+}
+
+/** A database-backed lease excludes double clicks, multiple tabs and parallel administrators. */
+function codela_theme_demo_lock(): string {
+    global $wpdb;
+    $key = 'codela_storefront_demo_lock'; $old = get_option( $key );
+    if ( is_array( $old ) && (int) ( $old['expires'] ?? 0 ) < time() ) {
+        $wpdb->delete( $wpdb->options, [ 'option_name' => $key, 'option_value' => maybe_serialize( $old ) ] ); wp_cache_delete( $key, 'options' );
+    }
+    $token = wp_generate_uuid4();
+    if ( ! add_option( $key, [ 'token' => $token, 'expires' => time() + 5 * MINUTE_IN_SECONDS ], '', false ) ) { throw new RuntimeException( 'Kurulum başka bir istekte devam ediyor. Biraz sonra tekrar deneyin.' ); }
+    return $token;
+}
+function codela_theme_demo_unlock( string $token ): void {
+    global $wpdb;
+    $key = 'codela_storefront_demo_lock'; $lock = get_option( $key );
+    if ( is_array( $lock ) && ( $lock['token'] ?? '' ) === $token ) { $wpdb->delete( $wpdb->options, [ 'option_name' => $key, 'option_value' => maybe_serialize( $lock ) ] ); wp_cache_delete( $key, 'options' ); }
+}
+function codela_theme_demo_step( bool $configure ): array {
+    $token = codela_theme_demo_lock();
+    try {
+        $errors = codela_theme_demo_requirements(); if ( $errors ) { throw new RuntimeException( implode( ' ', $errors ) ); }
+        $state = get_option( CODELA_DEMO_STATE, [] ); $demo = codela_theme_demo_manifest();
+        if ( ! $state ) {
+            $locations = get_theme_mod( 'nav_menu_locations', [] );
+            $state = [ 'id' => $demo['id'], 'version' => $demo['version'], 'cursor' => 0, 'configure' => $configure, 'previous' => [ 'show_on_front' => get_option( 'show_on_front' ), 'page_on_front' => get_option( 'page_on_front' ), 'menu' => $locations['primary'] ?? 0 ], 'media' => [], 'category' => [], 'product' => [], 'page' => [], 'woo' => [], 'menu' => [] ];
+            update_option( CODELA_DEMO_STATE, $state, false );
+        }
+        if ( $state['id'] !== $demo['id'] || $state['version'] !== $demo['version'] ) { throw new RuntimeException( 'Bu sitede farklı bir demo sürümünün kaydı var. İçerikler korunuyor.' ); }
+        if ( ! empty( $state['done'] ) ) { return codela_theme_demo_public_state( $state ); }
+        $jobs = codela_theme_demo_jobs(); [ $type, $index ] = $jobs[ $state['cursor'] ];
+        $labels = [ 'media' => 'Görseller', 'category' => 'Kategoriler', 'product' => 'Ürünler', 'page' => 'Sayfalar', 'woo' => 'Mağaza sayfaları', 'menu' => 'Menü', 'configure' => 'WordPress atamaları', 'verify' => 'Son kontrol' ];
+        try {
+            if ( in_array( $type, [ 'media', 'category', 'product' ], true ) ) {
+                $collection = [ 'media' => 'images', 'category' => 'categories', 'product' => 'products' ][ $type ]; $item = $demo[ $collection ][ $index ];
+                $callback = 'codela_theme_demo_' . ( 'media' === $type ? 'media' : $type );
+                $state[ $type ][ $item['key'] ] = $callback( $item, $state );
+            } elseif ( 'page' === $type ) { $state['page'][ $index ] = codela_theme_demo_page( $index, $state );
+            } elseif ( 'woo' === $type ) { $state['woo'][ $index ] = codela_theme_demo_woo_page( $index );
+            } elseif ( 'menu' === $type ) { $state['menu']['main'] = codela_theme_demo_menu( $state );
+            } elseif ( 'configure' === $type ) { codela_theme_demo_configure( $state );
+            } else { codela_theme_demo_verify( $state ); }
+            ++$state['cursor']; $state['done'] = $state['cursor'] === count( $jobs ); $state['error'] = '';
+            $state['message'] = $state['done'] ? 'Demo kurulumu tamamlandı. Örnek iletişim ve ürün bilgilerini kendi içeriğinizle değiştirin.' : $labels[ $type ] . ' · ' . $state['cursor'] . '/' . count( $jobs );
+        } catch ( Throwable $error ) { $state['error'] = $error->getMessage(); }
+        update_option( CODELA_DEMO_STATE, $state, false ); return codela_theme_demo_public_state( $state );
+    } finally { codela_theme_demo_unlock( $token ); }
+}
+add_action( 'wp_ajax_codela_theme_demo', static function() {
+    if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) { wp_send_json_error( [ 'message' => 'POST isteği gerekli.' ], 405 ); }
+    check_ajax_referer( 'codela_theme_demo', 'nonce' );
+    foreach ( [ 'manage_options', 'edit_theme_options', 'manage_woocommerce', 'upload_files', 'publish_pages', 'publish_products' ] as $cap ) { if ( ! current_user_can( $cap ) ) { wp_send_json_error( [ 'message' => 'Demo kurulumu için yetkiniz yok.' ], 403 ); } }
+    try { $state = codela_theme_demo_step( '1' === ( $_POST['configure'] ?? '' ) ); } catch ( Throwable $error ) { wp_send_json_error( [ 'message' => $error->getMessage() ], 409 ); }
+    wp_send_json_success( $state );
+} );
+
+function codela_theme_demo_screen(): void {
+    $state = codela_theme_demo_public_state( get_option( CODELA_DEMO_STATE, [] ) ); $errors = codela_theme_demo_requirements();
+    ?>
+    <div class="cdl-card"><div class="cdl-card-body" id="codela-theme-demo" data-state="<?php echo esc_attr( wp_json_encode( $state ) ); ?>">
+        <h3>Ev ve Dekorasyon</h3><p>10 örnek ürün, 10 özgün görsel, ürün kategorileri, ana sayfa, hakkımızda, iletişim ve WordPress menüsü. Varyasyonlu ürün örneği dahildir.</p>
+        <p>Görseller yalnızca kurulum sırasında GitHub’dan indirilir ve medya kütüphanenize kaydedilir. Mevcut içerikler silinmez veya üzerine yazılmaz. Sipariş, müşteri, ödeme, para birimi ve vergi ayarlarınız değiştirilmez. Fiyat ve stoklar örnektir.</p>
+        <?php foreach ( $errors as $error ) : ?><p role="alert"><?php echo esc_html( $error ); ?></p><?php endforeach; ?>
+        <?php if ( ! $state['started'] ) : ?><label class="cdl-demo-options"><span><input type="checkbox" data-demo-configure checked> Demo ana sayfasını ve ana menüsünü ata. Mevcut seçimler değişir; içerikleri korunur.</span></label><?php endif; ?>
+        <progress class="cdl-demo-progress" max="<?php echo esc_attr( $state['total'] ); ?>" value="<?php echo esc_attr( $state['completed'] ); ?>"></progress>
+        <p class="cdl-demo-status" role="status" aria-live="polite"><?php echo esc_html( $state['error'] ?: ( $state['message'] ?: 'Kuruluma hazır.' ) ); ?></p>
+        <div class="cdl-theme-actions"><button class="button button-primary" type="button" data-demo-start <?php disabled( (bool) $errors || $state['done'] ); ?>><?php echo esc_html( $state['done'] ? 'Demo yüklendi' : ( $state['started'] ? 'Kaldığı yerden devam et' : 'Demoyu yükle' ) ); ?></button><button class="button" type="button" data-demo-pause hidden>Duraklat</button><a class="button" href="<?php echo esc_url( $state['home'] ?: home_url( '/' ) ); ?>" data-demo-view <?php if ( ! $state['done'] ) { echo 'hidden'; } ?>>Demoyu görüntüle</a></div>
+        <p>İçerikleri WordPress → Sayfalar ve Ürünler üzerinden düzenleyebilirsiniz. Kesilen kurulum tamamlanan kayıtları tekrar oluşturmaz.</p>
+        <noscript>Demo kurulumu için bu yönetim ekranında JavaScript etkin olmalıdır.</noscript>
+    </div></div>
+    <?php
+}

@@ -139,7 +139,9 @@ if ( '' === $current_tab ) {
     $current_tab = 'genel';
 }
 $theme_sections = function_exists( 'codela_theme_settings_sections' ) ? codela_theme_settings_sections() : [];
-$theme_tabs = array_map( static function( $id ) { return 'theme-' . $id; }, array_keys( $theme_sections ) );
+$theme_tabs = [ 'theme-demo', 'theme-updates' ];
+$theme_navigation = [ 'theme' => 'Görünüm', 'theme-demo' => 'Demo kurulumu', 'theme-updates' => 'Güncelleme' ];
+if ( 'codela-storefront' === get_template() ) { unset( $module_tabs['store-appearance'] ); }
 $valid_tabs  = array_merge( [ 'genel', 'security', 'theme' ], $theme_tabs, array_keys( $module_tabs ) );
 // Child tab'ları da geçerli kıl
 foreach ( $child_tabs as $_children ) {
@@ -267,13 +269,12 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                             <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Theme', 'codela-commerce-toolkit' ); ?></span>
                         </a>
                     </div>
-                    <?php if ( $theme_sections ) : ?>
+                    <?php if ( $theme_navigation ) : ?>
                     <div class="cdl-sidebar-children">
-                        <?php foreach ( $theme_sections as $theme_section ) :
-                            $theme_tab = 'theme-' . $theme_section['id']; ?>
+                        <?php foreach ( $theme_navigation as $theme_tab => $theme_label ) : ?>
                             <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $theme_tab === $current_tab ? 'is-active' : '' ); ?>">
                                 <a class="cdl-sidebar-child-link" href="<?php echo esc_url( _wpc_settings_tab_url( $theme_tab ) ); ?>">
-                                    <span class="cdl-settings-sidebar-text"><?php echo esc_html( $theme_section['label'] ); ?></span>
+                                    <span class="cdl-settings-sidebar-text"><?php echo esc_html( $theme_label ); ?></span>
                                 </a>
                             </div>
                         <?php endforeach; ?>
@@ -420,4 +421,5 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
     </div>
 </div>
 <?php // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound ?>
+
 
