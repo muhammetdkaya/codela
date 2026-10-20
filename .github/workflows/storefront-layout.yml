@@ -30,13 +30,13 @@ jobs:
     env:
       SF_WP_DIR: /tmp/storefront-layout
       SF_REPORT_DIR: ${{ github.workspace }}/qa/storefront-layout
-      SF_THEME_SOURCE: 63b4646aa5e8efbf156eef484d54dbbad14a7b40
+      SF_THEME_SOURCE: 49545c8316b7dae725e856eab7a9a20aee39fe02
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
-          ref: 63b4646aa5e8efbf156eef484d54dbbad14a7b40
+          ref: 49545c8316b7dae725e856eab7a9a20aee39fe02
           path: theme-source
       - uses: shivammathur/setup-php@v2
         with:
