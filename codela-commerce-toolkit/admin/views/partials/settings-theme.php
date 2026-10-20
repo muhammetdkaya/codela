@@ -69,6 +69,7 @@ $sections = codela_theme_settings_sections();
     <div class="cdl-theme-actions"><button type="submit" class="codela-btn">Görünümü kaydet</button></div>
 </form>
 <?php else : ?><div class="cdl-card"><div class="cdl-card-body"><p>Tema ayarlarını kullanmak için Codela Storefront’u yükleyin. Kurulum ve sürüm kontrolü Güncelleme sekmesindedir.</p><a class="cdl-btn-secondary" href="<?php echo esc_url( codela_theme_admin_url( 'updates' ) ); ?>">Güncellemeye git</a></div></div><?php endif; ?>
+<?php if ( $active ) { codela_theme_render_integrations(); } ?>
 <?php endif; ?>
 
 </div>

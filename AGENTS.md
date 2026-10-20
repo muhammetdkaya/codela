@@ -1,5 +1,12 @@
 # Codela — güncel Storefront durumu
 
+## Son devam noktası — 20 Ekim 2026: Codela 1.2.2 hazırlanıyor
+
+Eklenti1.2.1→1.2.2. Mevcut Tema → Görünüm paneline yalnız etkin temanın korumalı entegrasyon formunu sunabilmesi için codela_theme_settings_integrations kancası eklendi; manage_options kontrolü korunur. Storefront0.1.154 Google ayarlarını bu alanda sunar, kimlik bilgisi/OAuth işleme temada kalır. Eski temalarda kanca boş çalışır. Dondurulmuş tema paketi ve WordPress.org yayını değişmedi.
+
+Yerel tema-köprü testleri, capability/kanca testi ve PHP lint başarılı. CI/dağıtım bekleniyor; tamamlandı deneme. Sonraki adım CI ve canlı dağıtımı doğrulayıp1.2.2 yükleme ZIPini üretmek. Storefront153 header/boş sepet düzeltmesi zaten yayında;154 kalan hesap/Google işleri içindir.
+
+
 ## Son doğrulanmış devam noktası — 20 Ekim 2026: Codela 1.2.1 canlı
 
 **Sürüm:** Codela 1.2.0 → 1.2.1. [PR #18](https://github.com/muhammetdkaya/codela/pull/18), kaynak `e01c85cbdcfcb51bcf81275ed49d58f9a3e19ab5`; merge ağacı test edilen `041b27c84fd96c4e16b2e98a1ee97e509f085c34` ile aynıdır.

@@ -5,6 +5,7 @@ define( 'CODELA_VERSION', '1.2.0' ); define( 'WC_VERSION', '9.0' ); define( 'HOU
 $wp_version = '6.5'; $hooks = []; $options = []; $caps = []; $nonce_ok = false; $multisite = false; $requests = 0; $transients = []; $response = null;
 function is_admin(){return true;}
 function add_action($key,$callback,...$rest){$GLOBALS['hooks'][$key][]=$callback;}
+function do_action($key,...$args){foreach($GLOBALS['hooks'][$key]??[] as $fn){$fn(...$args);}}
 function add_filter($key,$callback,...$rest){$GLOBALS['hooks'][$key][]=$callback;}
 function __($s,...$args){return $s;} function esc_html__($s,...$args){return $s;} function esc_html($s){return htmlspecialchars((string)$s,ENT_QUOTES);} function esc_attr($s){return esc_html($s);} function esc_url($s){return esc_html($s);} function esc_html_e($s,...$args){echo esc_html($s);}
 function current_user_can($cap){return !empty($GLOBALS['caps'][$cap]);} function wp_die($msg,...$args){throw new RuntimeException($msg);} function check_admin_referer(...$args){if(!$GLOBALS['nonce_ok'])throw new RuntimeException('nonce');} function is_multisite(){return $GLOBALS['multisite'];}
@@ -54,3 +55,8 @@ $transients['codela_storefront_release']['manifest']['package']=CODELA_THEME_PAC
 expect(codela_theme_update_brain_tasks()===[],'Installed version has no update task');
 $caps=[];expect(codela_theme_update_brain_tasks()===[],'No privileged task for users without update permission');
 echo "Theme update Brain cache, action URL, current version and capability passed.\n";
+
+// Optional integrations are rendered only for a capable administrator.
+$integration_calls=0;add_action('codela_theme_settings_integrations',function()use(&$integration_calls){$integration_calls++;});
+$caps=[];codela_theme_render_integrations();expect($integration_calls===0,'Integrations remain admin-only');
+$caps=['manage_options'=>true];codela_theme_render_integrations();expect($integration_calls===1,'Active theme integration shares the existing panel');

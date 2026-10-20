@@ -30,6 +30,11 @@ function codela_theme_admin_url( string $section = '' ): string {
     return admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $tab );
 }
 
+/** Active themes may append their own protected integration forms to the hub. */
+function codela_theme_render_integrations(): void {
+    if ( current_user_can( 'manage_options' ) ) { do_action( 'codela_theme_settings_integrations' ); }
+}
+
 /**
  * A theme-owned, declarative UI schema. No executable theme code is included in
  * the Codela admin; only these supported field types can be rendered or saved.
