@@ -39,3 +39,18 @@ try{
  if(getenv('RENDER_THEME_SETTINGS'))file_put_contents(getenv('RENDER_THEME_SETTINGS'),'<html><body><div class="codela-wrap cdl-settings-wrap"><div class="cdl-settings-layout"><aside class="cdl-settings-sidebar"></aside><div class="cdl-settings-content">'.$html.'</div></div></div></body></html>');
 }finally{unlink($theme_root.'/config/settings.json');rmdir($theme_root.'/config');rmdir($theme_root);}
 echo "Native ownership, atomic settings, rendered hub, release cache and updater integration passed.\n";
+
+
+// Panel entry uses the existing cache; Brain never performs network IO itself.
+$transients['codela_storefront_release']=['manifest'=>$release,'checked_at'=>time()];
+$caps=['manage_options'=>true,'update_themes'=>true];
+$before=$requests; codela_theme_check_from_panel();
+expect($requests===$before,'Panel reuses the release cache');
+$tasks=codela_theme_update_brain_tasks();
+expect(count($tasks)===1 && $tasks[0]['actions'][0]['payload']['url']===codela_theme_admin_url('updates'),'Brain offers review of a newer theme');
+expect($requests===$before,'Brain rendering has zero external requests');
+$transients['codela_storefront_release']['manifest']['version']='0.1.141';
+$transients['codela_storefront_release']['manifest']['package']=CODELA_THEME_PACKAGE_URL.'v0.1.141/codela-storefront-0.1.141.zip';
+expect(codela_theme_update_brain_tasks()===[],'Installed version has no update task');
+$caps=[];expect(codela_theme_update_brain_tasks()===[],'No privileged task for users without update permission');
+echo "Theme update Brain cache, action URL, current version and capability passed.\n";

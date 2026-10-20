@@ -15,7 +15,9 @@
     root.querySelector('[data-add]').disabled = rows.length >= Number(root.dataset.max);
     root.querySelector('[data-row-status]').textContent = `${rows.length} satır`;
   };
-  document.querySelectorAll('.cdl-theme-repeater').forEach(root => {
+  const init = () => document.querySelectorAll('.cdl-theme-repeater').forEach(root => {
+    if (root.dataset.initialized) return;
+    root.dataset.initialized = '1';
     let serial = 0, dragging;
     sync(root);
     root.addEventListener('click', event => {
@@ -50,6 +52,8 @@
     });
     root.addEventListener('dragend', () => dragging = null);
   });
+  init();
+  window.jQuery(document).on('codela:page-init codela:view-loaded', init);
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-media],[data-media-clear]'); if (!button) return;
     const host = button.closest('.cdl-theme-image'), input = host.querySelector('input'), image = host.querySelector('img');
@@ -62,3 +66,4 @@
     }); picker.open();
   });
 })();
+

@@ -4,13 +4,15 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 define( 'CODELA_THEME_API_VERSION', '1.0.0' );
 define( 'CODELA_THEME_SETTINGS_API_VERSION', '1.2.0' );
+// The panel changes tabs through AJAX: enqueue its small shared assets on
+// every Codela entry, not only when the first URL already names the theme tab.
 add_action( 'admin_enqueue_scripts', static function() {
-    if ( ! current_user_can( 'manage_options' ) || 'codela-commerce-toolkit' !== ( $_GET['page'] ?? '' ) || ! in_array( $_GET['tab'] ?? '', [ 'theme', 'theme-demo', 'theme-updates' ], true ) ) { return; }
-    wp_enqueue_style( 'codela-theme-settings', plugins_url( 'admin/assets/css/theme-settings.css', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ), [ 'codela-admin-dark' ], '2.0.0' );
-    if ( 'theme-demo' === ( $_GET['tab'] ?? '' ) ) {
-        wp_enqueue_script( 'codela-theme-demo', plugins_url( 'admin/assets/js/theme-demo.js', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ), [], '1.0.0', true );
-        wp_localize_script( 'codela-theme-demo', 'codelaThemeDemo', [ 'url' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'codela_theme_demo' ) ] );
-    }
+    if ( ! current_user_can( 'manage_options' ) || 'codela-commerce-toolkit' !== ( $_GET['page'] ?? '' ) ) { return; }
+    $base = CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php';
+    wp_enqueue_style( 'codela-theme-settings', plugins_url( 'admin/assets/css/theme-settings.css', $base ), [ 'codela-admin-dark' ], '2.1.0' );
+    wp_enqueue_script( 'codela-theme-settings', plugins_url( 'admin/assets/js/theme-settings.js', $base ), [ 'jquery' ], '2.1.0', true );
+    wp_enqueue_script( 'codela-theme-demo', plugins_url( 'admin/assets/js/theme-demo.js', $base ), [ 'jquery' ], '1.1.0', true );
+    wp_localize_script( 'codela-theme-demo', 'codelaThemeDemo', [ 'url' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'codela_theme_demo' ) ] );
 } );
 add_action( 'init', static function() {
     if ( 'tr_TR' === determine_locale() ) {
@@ -293,3 +295,4 @@ function codela_theme_save_appearance( $submitted ): bool {
     update_option( 'codela_theme_settings', $values, false );
     return true;
 }
+

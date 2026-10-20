@@ -10,5 +10,19 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  await page.locator('input[type=color]').fill('#123456');await page.locator('input[type=checkbox]').check();await page.locator('input[name="theme_values[footer_text]"]').fill('Özel not');
  const data=await page.locator('form').evaluate(form=>Object.fromEntries(new FormData(form)));assert.equal(data['theme_values[accent_color]'],'#123456');assert.equal(data['theme_values[mobile_dock_enabled]'],'1');assert.equal(data['theme_values[footer_text]'],'Özel not');
  const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile hub does not overflow');
+ // The first document can be another Codela tab. Existing scripts must bind
+ // a newly inserted theme/demo view exactly once after each panel event.
+ await page.addScriptTag({content:`window.panelListeners=[];window.jQuery=()=>({on:(events,fn)=>window.panelListeners.push(fn)});`});
+ await page.addScriptTag({content:fs.readFileSync('codela-commerce-toolkit/admin/assets/js/theme-demo.js','utf8')});
+ await page.evaluate(()=>{
+  window.codelaThemeDemo={url:'/ajax',nonce:'fixture'};window.demoCalls=0;
+  window.fetch=async()=>{window.demoCalls++;return{ok:true,json:async()=>({success:true,data:{total:1,completed:1,done:true,message:'Done'}})}};
+  document.querySelector('.cdl-settings-content').innerHTML='<div id="codela-theme-demo" data-state="{&quot;done&quot;:false}"><button data-demo-start>Start</button><button data-demo-pause hidden>Pause</button><p role="status"></p><progress></progress><a data-demo-view hidden></a></div>';
+  window.panelListeners.forEach(fn=>fn());window.panelListeners.forEach(fn=>fn());
+ });
+ await page.locator('[data-demo-start]').click();
+ await page.waitForFunction(()=>window.demoCalls===1 && document.querySelector('[data-demo-start]').disabled);
+ assert.equal(await page.evaluate(()=>window.demoCalls),1,'AJAX-inserted demo initializes once without reload');
  console.log('Single theme appearance form, native links, field submission and mobile layout passed.');
 }finally{await browser.close();fs.unlinkSync(path);}})().catch(e=>{console.error(e);process.exitCode=1;});
+
