@@ -1,11 +1,16 @@
 # Codela — güncel Storefront durumu
 
-## 20 Ekim 2026 — Codela 1.2.0 → 1.2.1, kabul bekliyor
+## Son doğrulanmış devam noktası — 20 Ekim 2026: Codela 1.2.1 canlı
 
-Tema ayarları CSS ve küçük yönetim scriptleri tüm Codela panel girişlerinde yüklenir; AJAX sekme değişiminde demo/repeater bir kez bağlanır. Demo ekranından ayrılınca yeni batch başlatılmaz. Minimal ayar satırları mevcut Codela button/card/input bileşenlerini kullanır. Brain, kurulu Storefront için doğrulanmış önbellekli yeni sürümü ve Güncelleme bağlantısını gösterir. Kontrol yalnız yetkili panel girişinde, mevcut 12 saat başarı/15 dakika hata önbelleğiyle çalışır; Brain render/mağaza ziyaretçisi ağ isteği başlatmaz. Native güncelleme yetki/nonce/paket doğrulaması korunur.
+**Sürüm:** Codela 1.2.0 → 1.2.1. [PR #18](https://github.com/muhammetdkaya/codela/pull/18), kaynak `e01c85cbdcfcb51bcf81275ed49d58f9a3e19ab5`; merge ağacı test edilen `041b27c84fd96c4e16b2e98a1ee97e509f085c34` ile aynıdır.
 
-Ayrı tema 0.1.151 PR #70 hesap/masaüstü ürün kaybını ve header/kart/mobil sepeti düzeltir. PHP/JS ve cache/AJAX yaşam döngüsü kontrolleri hazırlanıyor; CI, gerçek yönetici oturumu, FTPS ve WordPress.org yayını yapılmış sayılmaz. Sıradaki: testleri geçir, GitHub PR kaynağını doğrula; iki bileşenin dağıtımını ayrı kaydet.
+**Biten:** Tema ayarlarının CSS/JS dosyaları tüm Codela panel girişlerinde hazırdır; AJAX geçişinde demo/repeater tek kez bağlanır, demo ekranından ayrılınca yeni batch başlamaz. Tema ayarları mevcut Codela button/card/input görünümü ve sade responsive alan satırlarını kullanır. Brain, yetkili panel girişinde mevcut 12 saat başarı/15 dakika hata önbelleğinden tema sürümünü kontrol eder; yeni kararlı sürüm varsa Güncelleme bağlantısı gösterir. Brain render ve mağaza ziyaretçisi ağ isteği başlatmaz. Native yetki/nonce/paket doğrulaması korunur.
 
+**Doğrulama:** PHP/JS, cache/AJAX lifecycle ve free-edition kontrolleri başarılı. [Tema yönetimi 39366476356](https://github.com/muhammetdkaya/codela/actions/runs/39366476356): WP6.5.5/Woo9.0.2 ve güncel WP/Woo gerçek yönetici oturumunda genel ayardan Tema/Demo geçişi, belge yenilenmeden stiller ve çalışan kontroller, kayıt ve native sepet/ödeme başarılı. [Tam Storefront matrisi 39366476326](https://github.com/muhammetdkaya/codela/actions/runs/39366476326): tema `026e757bdff6beb1a977537d7272bd56f8718a16`, iki nesil WP/Woo × Chromium/WebKit geçti. İlk güncel ortam WordPress indirmesinde DNS timeout verdi; kod değişmeden yeniden koşu geçti. Mobil ayar ve hesap görüntüleri incelendi.
+
+**Dağıtım:** [Ana dal validate+FTPS 39367049497](https://github.com/muhammetdkaya/codela/actions/runs/39367049497), gerçek deploy günlüğü **03:59:14Z**: 995 dosya doğrulandı, 9 aktarıldı/986 sunucuda kullanıldı. Public HTML e01c85cb release yolunu kullanır. WordPress.org yayını yapılmadı; diğer mağazalarda eklenti 1.2.1 kurulmuş sayılmaz.
+
+**Ayrı tema:** Storefront 0.1.151 [PR #70](https://github.com/muhammetdkaya/codela-storefront/pull/70), hesap/masaüstü ürün restorasyonu, arama/ikon/kompakt ürün sepeti. Tema dağıtım ve stable durumu kendi deposunun AGENTS/teknik belgesinden izlenir. Önceki fiziksel Safari/gerçek ödeme ve LCP kabul işleri açık; bu iş yeni performans kabulü değildir.
 
 ## Son doğrulanmış durum — 19 Ekim 2026: Tema yönetimi, demo ve native güncelleme CANLIDA
 
