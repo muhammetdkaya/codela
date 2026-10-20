@@ -6,10 +6,24 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  const page=await browser.newPage({viewport:{width:390,height:844}});await page.setContent(fs.readFileSync(path,'utf8'));
  for(const file of ['admin.css','mobile/mobile.css','css/theme-settings.css'])await page.addStyleTag({content:fs.readFileSync('codela-commerce-toolkit/admin/assets/'+file,'utf8')});
  await page.locator('a[href*="nav-menus.php"]').click({trial:true});
- assert.equal(await page.locator('form').count(),1);assert.equal(await page.locator('a[href*="nav-menus.php"]').count(),1);
- await page.locator('input[type=color]').fill('#123456');await page.locator('input[type=checkbox]').check();await page.locator('input[name="theme_values[footer_text]"]').fill('Özel not');
- const data=await page.locator('form').evaluate(form=>Object.fromEntries(new FormData(form)));assert.equal(data['theme_values[accent_color]'],'#123456');assert.equal(data['theme_values[mobile_dock_enabled]'],'1');assert.equal(data['theme_values[footer_text]'],'Özel not');
+ assert.equal(await page.locator('form').count(),process.env.STOREFRONT_GOOGLE_SOURCE?2:1);assert.equal(await page.locator('a[href*="nav-menus.php"]').count(),1);
+ await page.locator('input[type=color]').fill('#123456');await page.locator('input[name="theme_values[mobile_dock_enabled]"]').check();await page.locator('input[name="theme_values[footer_text]"]').fill('Özel not');
+ const data=await page.locator('form').first().evaluate(form=>Object.fromEntries(new FormData(form)));assert.equal(data['theme_values[accent_color]'],'#123456');assert.equal(data['theme_values[mobile_dock_enabled]'],'1');assert.equal(data['theme_values[footer_text]'],'Özel not');
  const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile hub does not overflow');
+ if(process.env.STOREFRONT_GOOGLE_SOURCE){
+  const original=await page.locator('.cdl-settings-content').innerHTML();
+  // AJAX navigation inserts the same server-rendered fragment without a reload.
+  await page.locator('.cdl-settings-content').evaluate((el,html)=>{el.innerHTML=html},original);
+  const form=page.locator('#sf-google-settings form');
+  assert.equal(await form.locator('input[name=sf_google_secret]').inputValue(),'');
+  assert(!await page.content().then(html=>html.includes('secret-not-rendered')));
+  assert.equal(await form.locator('input[name=sf_google_id]').inputValue(),'fixture.apps.googleusercontent.com');
+  await form.locator('input[name=sf_google_secret]').fill('new-fixture-secret');
+  await form.locator('button[type=submit]').click({trial:true});
+  const submitted=await form.evaluate(el=>Object.fromEntries(new FormData(el)));
+  assert.equal(submitted.action,'codela_sf_google_save');assert.equal(submitted.sf_google_secret,'new-fixture-secret');assert(!Object.keys(submitted).some(k=>k.startsWith('theme_values')));
+  for(const width of [390,1280]){await page.setViewportSize({width,height:900});await form.scrollIntoViewIfNeeded();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await form.locator('button').click({trial:true});fs.mkdirSync('qa',{recursive:true});await page.screenshot({path:`qa/theme-google-${width}.png`,fullPage:true});}
+ }
  // The first document can be another Codela tab. Existing scripts must bind
  // a newly inserted theme/demo view exactly once after each panel event.
  await page.addScriptTag({content:`window.panelListeners=[];window.jQuery=()=>({on:(events,fn)=>window.panelListeners.push(fn)});`});

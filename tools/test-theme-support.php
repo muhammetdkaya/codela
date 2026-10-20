@@ -35,8 +35,9 @@ try{
  expect(codela_theme_settings()===['accent_color'=>'#abcdef','mobile_dock_enabled'=>false,'footer_text'=>'safe note'],'Single clean source removes retired options');
  $before=codela_theme_settings();expect(!codela_theme_save_appearance(['accent_color'=>'red','mobile_dock_enabled'=>'1']),'Invalid color rejected');expect($before===codela_theme_settings(),'Invalid form is atomic');
  expect(!codela_theme_save_appearance(['accent_color'=>'#abcdef','mobile_dock_enabled'=>['1']]),'Malformed checkbox rejected');
+ if(getenv('STOREFRONT_GOOGLE_SOURCE')){require getenv('STOREFRONT_GOOGLE_SOURCE');$options['codela_sf_google_client_id']='fixture.apps.googleusercontent.com';$options['codela_sf_google_client_secret']='secret-not-rendered';}
  $current_tab='theme';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$html=ob_get_clean();
- expect(str_contains($html,'nav-menus.php?action=locations')&&str_contains($html,'options-reading.php'),'Core screen links');expect(substr_count($html,'<form')===1,'One appearance form');expect(!str_contains($html,'theme_values[brand]')&&!str_contains($html,'theme_values[menu_id]'),'No duplicated WordPress identity/menu');
+ expect(str_contains($html,'nav-menus.php?action=locations')&&str_contains($html,'options-reading.php'),'Core screen links');expect(substr_count($html,'<form')===(getenv('STOREFRONT_GOOGLE_SOURCE')?2:1),'Separate appearance and optional integration forms');expect(!str_contains($html,'theme_values[brand]')&&!str_contains($html,'theme_values[menu_id]'),'No duplicated WordPress identity/menu');
  if(getenv('RENDER_THEME_SETTINGS'))file_put_contents(getenv('RENDER_THEME_SETTINGS'),'<html><body><div class="codela-wrap cdl-settings-wrap"><div class="cdl-settings-layout"><aside class="cdl-settings-sidebar"></aside><div class="cdl-settings-content">'.$html.'</div></div></div></body></html>');
 }finally{unlink($theme_root.'/config/settings.json');rmdir($theme_root.'/config');rmdir($theme_root);}
 echo "Native ownership, atomic settings, rendered hub, release cache and updater integration passed.\n";
