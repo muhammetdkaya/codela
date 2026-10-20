@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
-          ref: 92aff73b099ae2840b40d7f4626bd0ffd538bd19
+          ref: da5844f7d1ea05b7beaf7e2d02afd1f632d29614
           path: storefront-source
       - run: |
           npm install --no-save --package-lock=false playwright@1.62.1

@@ -4,7 +4,7 @@ const path=require('node:path').join(require('node:os').tmpdir(),'codela-theme-s
 execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{...process.env,RENDER_THEME_SETTINGS:path}});
 (async()=>{const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']}:{});try{
  const page=await browser.newPage({viewport:{width:390,height:844}});await page.setContent(fs.readFileSync(path,'utf8'));
- for(const file of ['admin.css','mobile/mobile.css','css/theme-settings.css'])await page.addStyleTag({content:fs.readFileSync('codela-commerce-toolkit/admin/assets/'+file,'utf8')});
+ for(const file of ['admin.css','mobile/mobile.css','css/theme-settings.css'])await page.addStyleTag({content:fs.readFileSync('codela-commerce-toolkit/admin/assets/'+file,'utf8').replace(/^\uFEFF/,'')});
  await page.locator('a[href*="nav-menus.php"]').click({trial:true});
  assert.equal(await page.locator('form').count(),process.env.STOREFRONT_GOOGLE_SOURCE?2:1);assert.equal(await page.locator('a[href*="nav-menus.php"]').count(),1);
  await page.locator('input[type=color]').fill('#123456');await page.locator('input[type=checkbox][name="theme_values[mobile_dock_enabled]"]').check();await page.locator('input[name="theme_values[footer_text]"]').fill('Özel not');
@@ -22,7 +22,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
   await form.locator('button[type=submit]').click({trial:true});
   const submitted=await form.evaluate(el=>Object.fromEntries(new FormData(el)));
   assert.equal(submitted.action,'codela_sf_google_save');assert.equal(submitted.sf_google_secret,'new-fixture-secret');assert(!Object.keys(submitted).some(k=>k.startsWith('theme_values')));
-  for(const width of [390,1280]){await page.setViewportSize({width,height:900});await form.scrollIntoViewIfNeeded();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await form.locator('button').click({trial:true});fs.mkdirSync('qa',{recursive:true});await page.screenshot({path:`qa/theme-google-${width}.png`,fullPage:true});}
+  for(const width of [390,1280]){await page.setViewportSize({width,height:900});await form.scrollIntoViewIfNeeded();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await form.locator('button').click({trial:true});if(width===390)assert((await form.boundingBox()).width>250,'Mobile panel uses the available width');for(const id of ['#sf-google-id','#sf-google-secret','#sf-google-callback'])assert((await form.locator(id).boundingBox()).height>=44,'All credential fields use the shared input component');fs.mkdirSync('qa',{recursive:true});await page.screenshot({path:`qa/theme-google-${width}.png`,fullPage:true});}
  }
  // The first document can be another Codela tab. Existing scripts must bind
  // a newly inserted theme/demo view exactly once after each panel event.

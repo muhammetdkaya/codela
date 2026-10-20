@@ -38,7 +38,7 @@ try{
  if(getenv('STOREFRONT_GOOGLE_SOURCE')){require getenv('STOREFRONT_GOOGLE_SOURCE');$options['codela_sf_google_client_id']='fixture.apps.googleusercontent.com';$options['codela_sf_google_client_secret']='secret-not-rendered';}
  $current_tab='theme';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$html=ob_get_clean();
  expect(str_contains($html,'nav-menus.php?action=locations')&&str_contains($html,'options-reading.php'),'Core screen links');expect(substr_count($html,'<form')===(getenv('STOREFRONT_GOOGLE_SOURCE')?2:1),'Separate appearance and optional integration forms');expect(!str_contains($html,'theme_values[brand]')&&!str_contains($html,'theme_values[menu_id]'),'No duplicated WordPress identity/menu');
- if(getenv('RENDER_THEME_SETTINGS'))file_put_contents(getenv('RENDER_THEME_SETTINGS'),'<html><body><div class="codela-wrap cdl-settings-wrap"><div class="cdl-settings-layout"><aside class="cdl-settings-sidebar"></aside><div class="cdl-settings-content">'.$html.'</div></div></div></body></html>');
+ if(getenv('RENDER_THEME_SETTINGS'))file_put_contents(getenv('RENDER_THEME_SETTINGS'),'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div class="codela-wrap cdl-settings-wrap"><div class="cdl-settings-layout"><aside class="cdl-settings-sidebar"></aside><div class="cdl-settings-content">'.$html.'</div></div></div></body></html>');
 }finally{unlink($theme_root.'/config/settings.json');rmdir($theme_root.'/config');rmdir($theme_root);}
 echo "Native ownership, atomic settings, rendered hub, release cache and updater integration passed.\n";
 
@@ -60,4 +60,4 @@ echo "Theme update Brain cache, action URL, current version and capability passe
 // Optional integrations are rendered only for a capable administrator.
 $integration_calls=0;add_action('codela_theme_settings_integrations',function()use(&$integration_calls){$integration_calls++;});
 $caps=[];codela_theme_render_integrations();expect($integration_calls===0,'Integrations remain admin-only');
-$caps=['manage_options'=>true];codela_theme_render_integrations();expect($integration_calls===1,'Active theme integration shares the existing panel');
+$caps=['manage_options'=>true];ob_start();codela_theme_render_integrations();ob_end_clean();expect($integration_calls===1,'Active theme integration shares the existing panel');
