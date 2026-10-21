@@ -141,6 +141,7 @@ if ( '' === $current_tab ) {
 $theme_sections = function_exists( 'codela_theme_settings_sections' ) ? codela_theme_settings_sections() : [];
 $theme_tabs = [ 'theme-demo', 'theme-updates' ];
 // Legacy theme tabs remain accepted, but there is one visible destination.
+if ( 'codela-storefront' === get_template() ) { unset( $module_tabs['store-appearance'] ); }
 $valid_tabs  = array_merge( [ 'genel', 'security', 'theme' ], $theme_tabs, array_keys( $module_tabs ) );
 // Child tab'ları da geçerli kıl
 foreach ( $child_tabs as $_children ) {

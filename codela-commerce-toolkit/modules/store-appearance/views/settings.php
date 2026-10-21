@@ -6,22 +6,9 @@
  */
 
 defined( 'ABSPATH' ) || exit;
-// Storefront has a fixed layout; only the shared accent remains configurable.
+// Storefront owns its presentation. The independent plugin controls remain for other themes.
 if ( 'codela-storefront' === get_template() ) {
-    $codela_shared_accent = \Codela\Includes\StoreAppearance::get_accent_color();
-    ?>
-    <div class="cdl-card"><div class="cdl-card-body">
-        <h3>Vitrin Tasarımı</h3>
-        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-            <?php wp_nonce_field( 'codela_save_module_settings' ); ?>
-            <input type="hidden" name="action" value="codela_save_module_settings">
-            <input type="hidden" name="codela_module_slug" value="store-appearance">
-            <div class="cdl-theme-field"><label for="cdl-storefront-accent">Vurgu rengi</label><input type="color" id="cdl-storefront-accent" name="accent_color" value="<?php echo esc_attr( $codela_shared_accent ); ?>"></div>
-            <p>Tema ve Codela bileşenleri aynı rengi kullanır.</p>
-            <button class="codela-btn" type="submit"><?php esc_html_e( 'Save Changes', 'codela-commerce-toolkit' ); ?></button>
-        </form>
-    </div></div>
-    <?php
+    echo '<div class="codela-card"><div class="codela-card-body"><p>Mağaza görünümü etkin Codela Storefront teması tarafından yönetiliyor.</p><a class="button" href="' . esc_url( codela_theme_admin_url() ) . '">Tema görünümünü düzenle</a></div></div>';
     return;
 }
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

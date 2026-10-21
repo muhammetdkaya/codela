@@ -241,7 +241,7 @@ function codela_theme_demo_screen(): void {
         <progress class="cdl-demo-progress" max="<?php echo esc_attr( $state['total'] ); ?>" value="<?php echo esc_attr( $state['completed'] ); ?>"></progress>
         <p class="cdl-demo-status" role="status" aria-live="polite"><?php echo esc_html( $state['error'] ?: ( $state['message'] ?: 'Kuruluma hazır.' ) ); ?></p>
         <div class="cdl-theme-actions"><button class="button button-primary" type="button" data-demo-start <?php disabled( (bool) $errors || $state['done'] ); ?>><?php echo esc_html( $state['done'] ? 'Demo yüklendi' : ( $state['started'] ? 'Kaldığı yerden devam et' : 'Demoyu yükle' ) ); ?></button><button class="button" type="button" data-demo-pause hidden>Duraklat</button><a class="button" href="<?php echo esc_url( $state['home'] ?: home_url( '/' ) ); ?>" data-demo-view <?php if ( ! $state['done'] ) { echo 'hidden'; } ?>>Demoyu görüntüle</a></div>
-        
+
         <noscript>Demo kurulumu için bu yönetim ekranında JavaScript etkin olmalıdır.</noscript>
     </div></div>
     <?php

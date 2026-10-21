@@ -158,6 +158,15 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
         </div>
     </div>
 
+    <?php if ( 'codela-storefront' === get_template() ) : ?>
+    <div class="codela-card" id="cdl-storefront-design">
+        <div class="codela-card-head"><h3><?php esc_html_e( 'Storefront design', 'codela-commerce-toolkit' ); ?></h3></div>
+        <div class="codela-card-body">
+            <div class="cdl-theme-field"><label for="cdl-storefront-accent">Vurgu rengi</label><input type="color" id="cdl-storefront-accent" name="sf_accent" value="<?php echo esc_attr( \Codela\Includes\StoreAppearance::get_accent_color() ); ?>"></div>
+            <p>Tema ve Codela bileşenleri aynı rengi kullanır.</p>
+        </div>
+    </div>
+    <?php else : ?>
     <?php
     $sf_design  = function_exists( 'codela_storefront_design' ) ? codela_storefront_design() : [ 'fit' => 'auto', 'corner' => 'round', 'font' => 'theme' ];
     $sf_corners = function_exists( 'codela_storefront_corners' ) ? codela_storefront_corners() : [];
@@ -273,6 +282,8 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
 })();', [] );
     ?>
     <?php codela_enqueue_inline_script( 'codela-storefront-design-admin', 'document.querySelectorAll(\'#cdl-storefront-design input[type="radio"]\').forEach(function(r){r.addEventListener("change",function(){var name=this.name;document.querySelectorAll(\'#cdl-storefront-design input[name="\'+name+\'"]\').forEach(function(o){var c=o.closest(".cdl-design-card, .cdl-sf-corner");if(c)c.classList.toggle("is-active",o.checked);});if(name==="sf_fit"){var m=this.value==="manual"&&this.checked;document.querySelectorAll(".cdl-sf-manual").forEach(function(row){row.hidden=!m;});document.querySelectorAll(".cdl-sf-auto").forEach(function(row){row.hidden=m;});}});});', [] ); ?>
+
+    <?php endif; ?>
 
     <div class="codela-save-bar">
         <button type="submit" class="codela-btn codela-btn--save">
@@ -861,3 +872,4 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
     });
 });<?php } )  ); ?>
 <?php // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound ?>
+

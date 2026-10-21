@@ -15,7 +15,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert.equal(await page.locator('input[name="theme_values[brand]"],select[name="theme_values[menu_id]"]').count(),0);
  await page.locator('input[name="theme_values[footer_text]"]').fill('Tarayıcı kabul notu');
  await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Görünümü kaydet',exact:true}).click()]);assert.equal(await page.locator('input[name="theme_values[accent_color]"]').count(),0,'Shared accent is not duplicated');assert.equal(await page.locator('input[name="theme_values[footer_text]"]').inputValue(),'Tarayıcı kabul notu');
- await page.goto(hub+'store-appearance');await page.locator('input[name="accent_color"]').fill('#234567');await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:/Save Changes|Değişiklikleri Kaydet/i}).click()]);assert.equal(await page.locator('input[name="accent_color"]').inputValue(),'#234567');
+ await page.goto(hub+'genel');await page.locator('input[name="sf_accent"]').fill('#234567');await Promise.all([page.waitForNavigation(),page.locator('.codela-save-bar button[type=submit]').click()]);assert.equal(await page.locator('input[name="sf_accent"]').inputValue(),'#234567');
  await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor();assert(await page.locator('[data-demo-start]').isDisabled(),'Completed demo cannot import again');
  assert.equal(await page.locator('progress').getAttribute('value'),await page.locator('progress').getAttribute('max'));
  await page.setViewportSize({width:390,height:844});await page.goto(hub+'theme');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile theme hub fits');
