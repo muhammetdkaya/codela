@@ -676,4 +676,3 @@
     /* Force horizontal scroll on table wrapper */
     .cdl-table-wrap > div { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
 }
-
