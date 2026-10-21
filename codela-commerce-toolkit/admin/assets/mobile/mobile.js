@@ -16,6 +16,8 @@
     var mobileI18n = (typeof codelaAdmin !== 'undefined' && codelaAdmin.i18n) ? codelaAdmin.i18n : {};
     var menuLabel  = mobileI18n.menu || 'Menu';
     var closeLabel = mobileI18n.close || 'Close';
+    var closeTimer;
+    var mobileQuery = window.matchMedia('(max-width: 1100px)');
 
     function escapeHtml(value) {
         return $('<div>').text(String(value || '')).html();
@@ -91,6 +93,31 @@
         var pageTitle = $page.find('.codela-primary-nav__link.is-active .codela-primary-nav__label').text().trim() || menuLabel;
         $overlay.find('.cdl-sidebar-popup-head-title').text(pageTitle);
 
+        // Reuse the existing actions and labels; the original search controller
+        // remains the only owner of the modal, index and keyboard shortcuts.
+        var $actions = $('<div class="cdl-sidebar-popup-actions"></div>');
+        $page.find('[data-cdl-search-toggle], .cdl-header-notif__btn').each(function() {
+            var $source = $(this);
+            var $action = $source.clone(false).removeAttr('id data-cdl-search-toggle aria-expanded');
+            $action.addClass('cdl-sidebar-popup-action');
+            $action.append($('<span class="cdl-sidebar-popup-action-label"></span>').text($source.attr('aria-label')));
+            $action.on('click', function(e) {
+                e.preventDefault();
+                closeSidebarPopup();
+                // Search returns focus here when closed, not to a hidden menu item.
+                $page.find('.cdl-sidebar-toggle').first().trigger('focus');
+                if ($source.is('[data-cdl-search-toggle]')) {
+                    $source[0].click();
+                } else {
+                    var href = $source.attr('href');
+                    if (typeof window.codelaNavigateToUrl === 'function') window.codelaNavigateToUrl(href, true);
+                    else window.location.href = href;
+                }
+            });
+            $actions.append($action);
+        });
+        if ($actions.children().length) $body.append($actions);
+
         // Clone sidebar groups
         $sb.find('.cdl-settings-sidebar-group, .cdl-settings-sidebar-footer-link').each(function() {
             $body.append($(this).clone(true));
@@ -114,6 +141,7 @@
         });
 
 
+        clearTimeout(closeTimer);
         $overlay.css({ display: 'flex', pointerEvents: 'all' });
         $overlay[0].offsetWidth; // force reflow
         $overlay.addClass('is-open');
@@ -123,7 +151,8 @@
     function closeSidebarPopup() {
         var $overlay = $('#cdl-sidebar-popup-overlay');
         $overlay.removeClass('is-open').css('pointerEvents', 'none');
-        setTimeout(function() { $overlay.css('display', 'none'); }, 280);
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(function() { $overlay.css('display', 'none'); }, 280);
     }
 
     /* ── Inject hamburger into header __left ───────────────────────────────── */
@@ -131,6 +160,7 @@
         $page.find('.cdl-settings-sidebar').each(function() {
             var $headerLeft = $page.find('.cdl-compact-header__left');
             if (!$headerLeft.length) return;
+            $page.addClass('cdl-has-mobile-menu');
             if ($headerLeft.find('.cdl-sidebar-toggle').length) return;
             var $btn = $('<button type="button" class="cdl-sidebar-toggle" aria-label="' + escapeHtml(menuLabel) + '">' + hamburgerSvg + '</button>');
             $headerLeft.prepend($btn);
@@ -163,6 +193,10 @@
         closeSidebarPopup();
     });
 
+    mobileQuery.addEventListener('change', function(e) {
+        if (!e.matches) closeSidebarPopup();
+    });
+
     // Expose for direct calls if needed
     window.CdlMobile = {
         openSidebarPopup:  openSidebarPopup,
@@ -171,3 +205,4 @@
     };
 
 })(jQuery);
+
