@@ -16,6 +16,25 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.locator('input[name="theme_values[footer_text]"]').fill('Tarayıcı kabul notu');
  await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Görünümü kaydet',exact:true}).click()]);assert.equal(await page.locator('input[name="theme_values[accent_color]"]').count(),0,'Shared accent is not duplicated');assert.equal(await page.locator('input[name="theme_values[footer_text]"]').inputValue(),'Tarayıcı kabul notu');
  await page.goto(hub+'genel');await page.locator('input[name="sf_accent"]').fill('#234567');await Promise.all([page.waitForNavigation(),page.locator('.codela-save-bar button[type=submit]').click()]);assert.equal(await page.locator('input[name="sf_accent"]').inputValue(),'#234567');
+
+ // Exercise the real WordPress media modal, including native compat autosave.
+ await page.goto(base+'/wp-admin/upload.php?mode=grid');
+ await page.locator('.attachments .attachment').first().click();
+ let modal=page.locator('.media-modal');
+ await modal.locator('input[type=checkbox][name$="[codela_sf_mobile_fill]"]').waitFor();
+ const compatSaved=()=>page.waitForResponse(r=>r.url().includes('admin-ajax.php')&&(r.request().postData()||'').includes('action=save-attachment-compat'));
+ let saved=await Promise.all([compatSaved(),modal.locator('input[type=checkbox][name$="[codela_sf_mobile_fill]"]').uncheck()]);
+ assert.equal((await saved[0].json()).success,true,'Native media compat save accepts the image nonce');
+ saved=await Promise.all([compatSaved(),modal.locator('select[name$="[codela_sf_focus]"]').selectOption('bottom-right')]);
+ assert.equal((await saved[0].json()).success,true);
+ await page.keyboard.press('Escape');
+ await page.goto(base+'/wp-admin/upload.php?mode=grid');
+ await page.locator('.attachments .attachment').first().click();
+ modal=page.locator('.media-modal');
+ assert.equal(await modal.locator('input[type=checkbox][name$="[codela_sf_mobile_fill]"]').isChecked(),false,'Mobile contain persists after a full page reload');
+ assert.equal(await modal.locator('select[name$="[codela_sf_focus]"]').inputValue(),'bottom-right','Focal point persists through native media editing');
+ if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/image-framing-editor.png',fullPage:true});
+ await page.keyboard.press('Escape');
  await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor();assert(await page.locator('[data-demo-start]').isDisabled(),'Completed demo cannot import again');
  assert.equal(await page.locator('progress').getAttribute('value'),await page.locator('progress').getAttribute('max'));
  await page.setViewportSize({width:390,height:844});await page.goto(hub+'theme');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile theme hub fits');
