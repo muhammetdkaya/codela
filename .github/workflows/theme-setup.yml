@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
-          ref: e08e217e9eb6de2b2e38eee567733de62e7f05db
+          ref: b42775c7ec08017f58d016ec5f6c910a53f80ccf
           path: storefront-source
       - uses: shivammathur/setup-php@v2
         with:
@@ -76,3 +76,4 @@ jobs:
           name: theme-setup-${{ matrix.wordpress }}
           path: qa/setup/
           if-no-files-found: ignore
+

@@ -732,6 +732,7 @@
     pausedSlugs = pausedSlugs || [];
     $('.codela-module-card').each(function(){
       var $card = $(this), info = codelaGetModuleInfo($card);
+      if ($card.hasClass('cdl-theme-card')) return;
       (info.children || []).forEach(function(child){
         child.active = activeSlugs.indexOf(child.slug) !== -1;
         child.selected = selectedSlugs.indexOf(child.slug) !== -1;
@@ -2684,4 +2685,5 @@ jQuery(function($){
   })();
 
 });
+
 
