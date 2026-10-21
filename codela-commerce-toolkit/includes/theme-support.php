@@ -9,7 +9,7 @@ define( 'CODELA_THEME_SETTINGS_API_VERSION', '1.2.0' );
 add_action( 'admin_enqueue_scripts', static function() {
     if ( ! current_user_can( 'manage_options' ) || 'codela-commerce-toolkit' !== ( $_GET['page'] ?? '' ) ) { return; }
     $base = CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php';
-    wp_enqueue_style( 'codela-theme-settings', plugins_url( 'admin/assets/css/theme-settings.css', $base ), [ 'codela-admin-dark' ], '2.1.0' );
+    wp_enqueue_style( 'codela-theme-settings', plugins_url( 'admin/assets/css/theme-settings.css', $base ), [ 'codela-admin-dark' ], '2.2.0' );
     wp_enqueue_script( 'codela-theme-settings', plugins_url( 'admin/assets/js/theme-settings.js', $base ), [ 'jquery' ], '2.1.0', true );
     wp_enqueue_script( 'codela-theme-demo', plugins_url( 'admin/assets/js/theme-demo.js', $base ), [ 'jquery' ], '1.1.0', true );
     wp_localize_script( 'codela-theme-demo', 'codelaThemeDemo', [ 'url' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'codela_theme_demo' ) ] );
@@ -25,9 +25,24 @@ function codela_theme_settings(): array {
     return is_array( $value ) ? $value : [];
 }
 
+/** Move the formerly effective theme accent once; later edits have one owner. */
+add_action( 'admin_init', static function() {
+    if ( ! current_user_can( 'manage_options' ) || 'codela-storefront' !== get_template()
+        || get_option( 'codela_theme_shared_appearance_migrated', false )
+        || ! class_exists( '\Codela\Includes\StoreAppearance' ) ) { return; }
+    $legacy = codela_theme_settings();
+    $accent = sanitize_hex_color( $legacy['accent_color'] ?? '' );
+    if ( $accent ) {
+        $settings = \Codela\Includes\StoreAppearance::get_settings();
+        $settings['accent_color'] = $accent;
+        if ( ! \Codela\Includes\StoreAppearance::save_settings( $settings ) ) { return; }
+    }
+    update_option( 'codela_theme_shared_appearance_migrated', 1, false );
+} );
+
 function codela_theme_admin_url( string $section = '' ): string {
-    $tab = in_array( $section, [ 'demo', 'updates' ], true ) ? 'theme-' . $section : 'theme';
-    return admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $tab );
+    $anchor = in_array( $section, [ 'demo', 'updates' ], true ) ? '#codela-theme-' . $section : '';
+    return admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=theme' ) . $anchor;
 }
 
 /** Active themes may append their own protected integration forms to the hub. */
@@ -300,4 +315,5 @@ function codela_theme_save_appearance( $submitted ): bool {
     update_option( 'codela_theme_settings', $values, false );
     return true;
 }
+
 

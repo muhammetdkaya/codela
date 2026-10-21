@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -300,6 +300,11 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 
 == Changelog ==
 
+= 1.2.3 =
+* Consolidated theme settings, demo and updates into one compact page.
+* Added theme status and management to the modules grid.
+* Fixed narrow-screen preference controls and shared Storefront accent ownership.
+
 = 1.2.2 =
 * Active theme integrations can render protected settings inside the existing Codela theme appearance panel.
 * Storefront Google login uses this panel with its existing credentials and nonce validation.
@@ -414,6 +419,7 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 * Initial WordPress.org release.
 * Added modular notifications, shipment tracking, stock alerts, bank-transfer notifications, order protection, support, and automation tools.
 * Added region-aware defaults, translation support, an HPOS compatibility declaration, and security hardening.
+
 
 
 
