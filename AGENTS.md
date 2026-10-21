@@ -471,7 +471,7 @@ Bu kural tema ve eklentinin gerçek sürüm yükseltmeleri için geçerlidir; ku
 - Modern WordPress blok tema, theme.json ve Interactivity API kullanılır. Sepet işlemlerinde WooCommerce Store API esas alınır; para, stok ve miktar hesabının kaynağı sunucudur.
 - **Tema Codela eklentisine bağımlıdır; eklenti temadan bağımsız çalışır.**
 - Tema ayarları mevcut Codela ayar sayfasında yönetilir. Ortak görünüm ayarları yeniden oluşturulmaz.
-- Tema paneli Görünüm / Demo kurulumu / Güncelleme sekmeleridir. WordPress site kimliği, menü ve sayfa atamaları tekrarlanmaz; görünüm aynı formda kısa gruplardır. Sayfa içerikleri native sayfa alt panelindedir.
+- Tema paneli tek sayfadır: kurulum/güncelleme, kompakt Header/Ürün/Footer ayarları, Google entegrasyonu ve demo birlikte sunulur; ayrı tema alt sayfaları ve WordPress bağlantı kartı yoktur. Vurgu rengi Genel → Vitrin Tasarımı alanından gelir; Storefront fontu temadan miras, köşeleri sabit 12px'tir. Diğer temalardaki eklenti tasarım seçenekleri korunur. Sayfa içerikleri native sayfa alt panelindedir.
 - Küçük değişikliklerde de mevcut codela.dev otomatik dağıtımı açık kalır. Bağlantılı değişiklikleri topluca yap, yalnız ilgili dosyaları incele ve dağıtım sonuçlarını gereksiz tekrarlarla sorgulama. WordPress.org yayını ayrı yetki gerektirir.
 - Tasarım sade ve ürün odaklıdır. Kullanıcının aradığı özgünlük, karmaşık veya bilim kurgu dekorları eklemek anlamına gelmez. Sayfaları kullanım amacı ve örneklerle değerlendirerek tek tek geliştir.
 - Header: logo solda; arama, sepet ve menü sağda.
