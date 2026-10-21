@@ -234,15 +234,16 @@ function codela_theme_demo_screen(): void {
     $state = codela_theme_demo_public_state( get_option( CODELA_DEMO_STATE, [] ) ); $errors = codela_theme_demo_requirements();
     ?>
     <div class="cdl-card"><div class="cdl-card-body" id="codela-theme-demo" data-state="<?php echo esc_attr( wp_json_encode( $state ) ); ?>">
-        <h3>Ev ve Dekorasyon</h3><p>10 örnek ürün, 10 özgün görsel, ürün kategorileri, ana sayfa, hakkımızda, iletişim ve WordPress menüsü. Varyasyonlu ürün örneği dahildir.</p>
-        <p>Görseller yalnızca kurulum sırasında GitHub’dan indirilir ve medya kütüphanenize kaydedilir. Mevcut içerikler silinmez veya üzerine yazılmaz. Sipariş, müşteri, ödeme, para birimi ve vergi ayarlarınız değiştirilmez. Fiyat ve stoklar örnektir.</p>
+        <h3>Demo kurulumu</h3><p>10 örnek ürün, 10 özgün görsel, ürün kategorileri, ana sayfa, hakkımızda, iletişim ve WordPress menüsü. Varyasyonlu ürün örneği dahildir.</p>
+        <details><summary>İçerik ve kurulum bilgileri</summary><p>Görseller kurulumda indirilir. Mevcut içerik, sipariş, müşteri ve mağaza ayarları korunur; fiyat ve stoklar örnektir. Kesilen kurulum aynı kayıtları tekrar oluşturmaz.</p></details>
         <?php foreach ( $errors as $error ) : ?><p role="alert"><?php echo esc_html( $error ); ?></p><?php endforeach; ?>
         <?php if ( ! $state['started'] ) : ?><label class="cdl-demo-options"><span><input type="checkbox" data-demo-configure checked> Demo ana sayfasını ve ana menüsünü ata. Mevcut seçimler değişir; içerikleri korunur.</span></label><?php endif; ?>
         <progress class="cdl-demo-progress" max="<?php echo esc_attr( $state['total'] ); ?>" value="<?php echo esc_attr( $state['completed'] ); ?>"></progress>
         <p class="cdl-demo-status" role="status" aria-live="polite"><?php echo esc_html( $state['error'] ?: ( $state['message'] ?: 'Kuruluma hazır.' ) ); ?></p>
         <div class="cdl-theme-actions"><button class="button button-primary" type="button" data-demo-start <?php disabled( (bool) $errors || $state['done'] ); ?>><?php echo esc_html( $state['done'] ? 'Demo yüklendi' : ( $state['started'] ? 'Kaldığı yerden devam et' : 'Demoyu yükle' ) ); ?></button><button class="button" type="button" data-demo-pause hidden>Duraklat</button><a class="button" href="<?php echo esc_url( $state['home'] ?: home_url( '/' ) ); ?>" data-demo-view <?php if ( ! $state['done'] ) { echo 'hidden'; } ?>>Demoyu görüntüle</a></div>
-        <p>İçerikleri WordPress → Sayfalar ve Ürünler üzerinden düzenleyebilirsiniz. Kesilen kurulum tamamlanan kayıtları tekrar oluşturmaz.</p>
+        
         <noscript>Demo kurulumu için bu yönetim ekranında JavaScript etkin olmalıdır.</noscript>
     </div></div>
     <?php
 }
+
