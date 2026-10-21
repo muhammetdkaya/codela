@@ -1,5 +1,16 @@
 # Codela — güncel Storefront durumu
 
+## Son doğrulanmış devam noktası — 21 Ekim 2026: Codela 1.2.3 canlı
+
+Codela **1.2.2 → 1.2.3**, [PR #21](https://github.com/muhammetdkaya/codela/pull/21), kaynak `2d143bd252dff9d88e779fc2d94864cd3b71242d`; merge ağacı test edilen `faba586b8493126df74d811126af6fc4a2945ee0` ile aynıdır. Tema tek sayfada kurulum/güncelleme, kompakt görünüm, Google ve demo sunar. WordPress bağlantı kartı, görünüm tekrarı ve tema alt sayfaları kaldırıldı; eski URL'ler aynı panele gider. Modüllerde Hızlı İşlemler sonrasına tema durumu/yönetim kutusu eklendi ve toplu modül işlemlerinden ayrıldı. Genel → Vitrin Tasarımı rengi modül açmayı gerektirmeden kaydeder; eski etkin tema rengi bir kez korunarak aktarılır. Storefront'ta font tema, köşe sabit 12px; başka temalardaki bağımsız görünüm seçenekleri korunur. Tercih kontrolleri dar sütunlara ve uzun kanal etiketlerine uyarlanır; izin kayıt mantığı değişmez.
+
+**Doğrulama:** [39583759768](https://github.com/muhammetdkaya/codela/actions/runs/39583759768) PHP/JS, bridge yetki/nonce/atomik kayıt/cache, renk aktarımı ve 320–1440px Chromium form testleri başarılı. [39583759157](https://github.com/muhammetdkaya/codela/actions/runs/39583759157) WP6.5.5/Woo9.0.2 ve WP7.1.3/Woo11.2.1 tam eklentide native demo/kurulum/güncelleme, bozuk ZIP reddi, AJAX panel, Genel/Tema kaydı ve mağaza kontrollerini geçti; kabul Storefront `b42775c7ec08017f58d016ec5f6c910a53f80ccf` kaynağına pinliydi. İlk denemede renk kontrolünün isteğe bağlı modül sekmesine bağlanması yakalandı; finalde Genel'e taşındı. Sonraki Storefront arama breakpoint düzeltmeleri kendi Chromium/WebKit kapılarında doğrulandı.
+
+**Canlı:** [39584046094](https://github.com/muhammetdkaya/codela/actions/runs/39584046094) validate, FTPS ve performans ölçümü başarılı. Gerçek deploy **10:23:50Z**: `995 files verified`, 14 dosya aktarıldı/981 sunucuda kullanıldı. [Google ortak panel kontrolü 39584046164](https://github.com/muhammetdkaya/codela/actions/runs/39584046164) ve free-edition39584046033 başarılı. Mobil gerçek panel görüntüsü incelendi. WordPress.org yayını yapılmadı; diğer müşteri kurulumları güncellenmiş sayılmaz.
+
+**Ayrı tema/sıradaki:** Storefront **0.1.156** [PR #74](https://github.com/muhammetdkaya/codela-storefront/pull/74), kaynak `d3606e53a74381afa2a367d6fce19a4faf19a169`. Tema PR CI39584643207 başarılı; ana dal dağıtımı/kararlı yayın kendi devam kaydından izlenir. Fiziksel cihaz, gerçek Google/gateway ve önceki LCP hedefleri açık kalır; demo canlıda çalıştırılmadı.
+
+
 ## 21 Ekim 2026 — Tek tema paneli ve responsive Hesabım (hazırlanıyor)
 
 Tema 0.1.155 → 0.1.156; eklenti 1.2.2 → 1.2.3. Kullanıcının yeni kararı önceki Görünüm/Demo/Güncelleme alt sayfaları kararının yerini alır: Tema tek sayfadır; kurulum/güncelleme, kompakt Header/Ürün/Footer formu, Google entegrasyonu ve demo aynı yerde sunulur. WordPress bağlantı kartı ve Ortak görünüm grubu kaldırılır. Vurgu renginin kaynağı Vitrin Tasarımıdır; eski etkin tema rengi yetkili yönetici girişinde bir defa ortak ayara aktarılır. Storefront fontu temadan miras, köşeler sabit 12px; başka temalarda eklentinin bağımsız tasarım seçenekleri korunur.
