@@ -1,5 +1,11 @@
 # Codela — güncel Storefront durumu
 
+## 24 Ekim 2026 — PR #17 Kurumsal fatura etiketi
+
+PR #17, güncel main `63ddb224395a453873258e106de80e0dd4bcf43e` ile eşitlendi. AGENTS.md üst bölümündeki eşzamanlı eklemeler güncel kayıtlar korunarak çözüldü. Türkiye ortak checkout şemasındaki tek runtime değişikliği `Corporate` çeviri anahtarıdır; Türkçe katalog karşılığı `Kurumsal`, bireysel etiket `Bireysel` olarak doğrulandı. `company` veri değeri, adres/ödeme tüketicileri ve vergi doğrulama kodu değişmez. Eklenti sürümü 1.2.3 korunur.
+
+Güncel birleşik kaynak için CI yeniden çalıştırılacak; eski PR testleri yeni kaynak için başarı sayılmaz. Main birleştirmesi ve codela.dev otomatik dağıtımı sonuçları ayrıca kaydedilecek. AZ Seramik kurulu sürümü, etkin çeviri kaynağı ve gerçek checkout görünümü henüz doğrulanmadı. WordPress.org yayını yapılmadı.
+
 ## Son doğrulanmış devam noktası — 21 Ekim 2026: Codela 1.2.3 canlı
 
 Codela **1.2.2 → 1.2.3**, [PR #21](https://github.com/muhammetdkaya/codela/pull/21), kaynak `2d143bd252dff9d88e779fc2d94864cd3b71242d`; merge ağacı test edilen `faba586b8493126df74d811126af6fc4a2945ee0` ile aynıdır. Tema tek sayfada kurulum/güncelleme, kompakt görünüm, Google ve demo sunar. WordPress bağlantı kartı, görünüm tekrarı ve tema alt sayfaları kaldırıldı; eski URL'ler aynı panele gider. Modüllerde Hızlı İşlemler sonrasına tema durumu/yönetim kutusu eklendi ve toplu modül işlemlerinden ayrıldı. Genel → Vitrin Tasarımı rengi modül açmayı gerektirmeden kaydeder; eski etkin tema rengi bir kez korunarak aktarılır. Storefront'ta font tema, köşe sabit 12px; başka temalardaki bağımsız görünüm seçenekleri korunur. Tercih kontrolleri dar sütunlara ve uzun kanal etiketlerine uyarlanır; izin kayıt mantığı değişmez.
