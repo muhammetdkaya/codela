@@ -1,5 +1,15 @@
 # Codela — güncel Storefront durumu
 
+## Son doğrulanmış devam noktası — 24 Ekim 2026: Kurumsal fatura etiketi
+
+[PR #17](https://github.com/muhammetdkaya/codela/pull/17) güncel main ile eşitlendi ve `719cf82b0d7956cca9a62a711aa60ffb1f865e32` olarak birleştirildi. AGENTS.md eşzamanlı ekleme çakışması güncel kayıtlar korunarak çözüldü. Türkiye ortak checkout şeması `Corporate` anahtarını kullanır; kaynak PO ve derlenmiş MO üzerinde `Corporate → Kurumsal`, `Individual → Bireysel` doğrulandı. Tek runtime değişikliği etikettir; `company` veri değeri, Classic/Blocks ödeme, adres kaydı ve TCKN/VKN doğrulama kodları değişmedi. Eklenti sürümü **1.2.3** korunur; bağımsız tema değiştirilmedi.
+
+**Doğrulama:** Test kaynağı `61ad386bf6ccc409be1283ccf9f3210d4c6f3556` ile merge dosya ağacı aynıdır (`de53dc596d8613b5eb2201f2617cd5c71e059b60`). [PHP/JS, tema tarayıcı ve dağıtım güvenlik kontrolleri](https://github.com/muhammetdkaya/codela/actions/runs/40070846816), [free-edition](https://github.com/muhammetdkaya/codela/actions/runs/40070840874), [izole WordPress modül çıktısı/dar ekran kontrolleri](https://github.com/muhammetdkaya/codela/actions/runs/40070840883) başarılı. Main [free-edition](https://github.com/muhammetdkaya/codela/actions/runs/40071041915) de başarılı. Yerel PHP bulunmadığından PHP kontrolleri GitHub CI üzerinde yürütüldü.
+
+**Dağıtım:** [40071041905](https://github.com/muhammetdkaya/codela/actions/runs/40071041905) validate, deploy ve layout-performance aşamalarının tamamı başarılı. 24 Ekim 2026 **09:40:36 Türkiye saati**: codela.dev üzerinde `719cf82b0d7956cca9a62a711aa60ffb1f865e32` dağıtıldı; **995 dosya doğrulandı, 1 dosya aktarıldı, 994 sunucuda yeniden kullanıldı**. Özel geri alma paketi saklandı. WordPress.org yayını yapılmadı.
+
+**Açık kalan:** AZ Seramik kurulu eklenti sürümü, etkin çeviri kaynağı, gerçek ödeme/adres ekranlarında Bireysel–Kurumsal geçişi ve gerçek gateway işlemi doğrulanmadı. codela.dev dağıtımı AZ Seramik güncellemesi değildir. Sıradaki adım hedef kurulumda sürüm/çeviri kaynağını doğrulayıp ilgili checkout ve adres görünümünü kontrol etmektir; önceki fiziksel cihaz ve ödeme sağlayıcısı kabulleri kapanmış sayılmaz.
+
 ## Son doğrulanmış devam noktası — 21 Ekim 2026: Codela 1.2.3 canlı
 
 Codela **1.2.2 → 1.2.3**, [PR #21](https://github.com/muhammetdkaya/codela/pull/21), kaynak `2d143bd252dff9d88e779fc2d94864cd3b71242d`; merge ağacı test edilen `faba586b8493126df74d811126af6fc4a2945ee0` ile aynıdır. Tema tek sayfada kurulum/güncelleme, kompakt görünüm, Google ve demo sunar. WordPress bağlantı kartı, görünüm tekrarı ve tema alt sayfaları kaldırıldı; eski URL'ler aynı panele gider. Modüllerde Hızlı İşlemler sonrasına tema durumu/yönetim kutusu eklendi ve toplu modül işlemlerinden ayrıldı. Genel → Vitrin Tasarımı rengi modül açmayı gerektirmeden kaydeder; eski etkin tema rengi bir kez korunarak aktarılır. Storefront'ta font tema, köşe sabit 12px; başka temalardaki bağımsız görünüm seçenekleri korunur. Tercih kontrolleri dar sütunlara ve uzun kanal etiketlerine uyarlanır; izin kayıt mantığı değişmez.

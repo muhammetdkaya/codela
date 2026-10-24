@@ -1,10 +1,14 @@
 # Codela — güncel Storefront durumu
 
-## 24 Ekim 2026 — PR #17 Kurumsal fatura etiketi
+## Son doğrulanmış devam noktası — 24 Ekim 2026: Kurumsal fatura etiketi
 
-PR #17, güncel main `63ddb224395a453873258e106de80e0dd4bcf43e` ile eşitlendi. AGENTS.md üst bölümündeki eşzamanlı eklemeler güncel kayıtlar korunarak çözüldü. Türkiye ortak checkout şemasındaki tek runtime değişikliği `Corporate` çeviri anahtarıdır; Türkçe katalog karşılığı `Kurumsal`, bireysel etiket `Bireysel` olarak doğrulandı. `company` veri değeri, adres/ödeme tüketicileri ve vergi doğrulama kodu değişmez. Eklenti sürümü 1.2.3 korunur.
+[PR #17](https://github.com/muhammetdkaya/codela/pull/17) güncel main ile eşitlendi ve `719cf82b0d7956cca9a62a711aa60ffb1f865e32` olarak birleştirildi. AGENTS.md eşzamanlı ekleme çakışması güncel kayıtlar korunarak çözüldü. Türkiye ortak checkout şeması `Corporate` anahtarını kullanır; kaynak PO ve derlenmiş MO üzerinde `Corporate → Kurumsal`, `Individual → Bireysel` doğrulandı. Tek runtime değişikliği etikettir; `company` veri değeri, Classic/Blocks ödeme, adres kaydı ve TCKN/VKN doğrulama kodları değişmedi. Eklenti sürümü **1.2.3** korunur; bağımsız tema değiştirilmedi.
 
-Güncel birleşik kaynak için CI yeniden çalıştırılacak; eski PR testleri yeni kaynak için başarı sayılmaz. Main birleştirmesi ve codela.dev otomatik dağıtımı sonuçları ayrıca kaydedilecek. AZ Seramik kurulu sürümü, etkin çeviri kaynağı ve gerçek checkout görünümü henüz doğrulanmadı. WordPress.org yayını yapılmadı.
+**Doğrulama:** Test kaynağı `61ad386bf6ccc409be1283ccf9f3210d4c6f3556` ile merge dosya ağacı aynıdır (`de53dc596d8613b5eb2201f2617cd5c71e059b60`). [PHP/JS, tema tarayıcı ve dağıtım güvenlik kontrolleri](https://github.com/muhammetdkaya/codela/actions/runs/40070846816), [free-edition](https://github.com/muhammetdkaya/codela/actions/runs/40070840874), [izole WordPress modül çıktısı/dar ekran kontrolleri](https://github.com/muhammetdkaya/codela/actions/runs/40070840883) başarılı. Main [free-edition](https://github.com/muhammetdkaya/codela/actions/runs/40071041915) de başarılı. Yerel PHP bulunmadığından PHP kontrolleri GitHub CI üzerinde yürütüldü.
+
+**Dağıtım:** [40071041905](https://github.com/muhammetdkaya/codela/actions/runs/40071041905) validate, deploy ve layout-performance aşamalarının tamamı başarılı. 24 Ekim 2026 **09:40:36 Türkiye saati**: codela.dev üzerinde `719cf82b0d7956cca9a62a711aa60ffb1f865e32` dağıtıldı; **995 dosya doğrulandı, 1 dosya aktarıldı, 994 sunucuda yeniden kullanıldı**. Özel geri alma paketi saklandı. WordPress.org yayını yapılmadı.
+
+**Açık kalan:** AZ Seramik kurulu eklenti sürümü, etkin çeviri kaynağı, gerçek ödeme/adres ekranlarında Bireysel–Kurumsal geçişi ve gerçek gateway işlemi doğrulanmadı. codela.dev dağıtımı AZ Seramik güncellemesi değildir. Sıradaki adım hedef kurulumda sürüm/çeviri kaynağını doğrulayıp ilgili checkout ve adres görünümünü kontrol etmektir; önceki fiziksel cihaz ve ödeme sağlayıcısı kabulleri kapanmış sayılmaz.
 
 ## Son doğrulanmış devam noktası — 21 Ekim 2026: Codela 1.2.3 canlı
 
