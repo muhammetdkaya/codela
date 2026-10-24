@@ -1,5 +1,12 @@
 # Codela — güncel Storefront durumu
 
+## 24 Ekim 2026 — Bildirim sayacı codela.dev yayını doğrulandı
+
+Kullanıcı onayıyla [PR #23](https://github.com/muhammetdkaya/codela/pull/23) `a6e5cbfa07ed35b45f4707a78635af25eb39abba` olarak birleştirildi. Kaynak `1c6f82b4b29119976b2b556cfdba6a061c62532d` için [mobil/sayaç/PHP güvenlik testleri](https://github.com/muhammetdkaya/codela/actions/runs/40077506969) ve [gerçek WordPress/Woo endpoint kabulü](https://github.com/muhammetdkaya/codela/actions/runs/40077507002) başarılı. [Main dağıtımı](https://github.com/muhammetdkaya/codela/actions/runs/40077840592) validate, deploy ve layout-performance aşamalarının tümü başarılı: 08:25:09 UTC, 996 dosya doğrulandı, 3 dosya aktarıldı ve 993 dosya sunucuda yeniden kullanıldı. Özel geri alma artefaktı saklandı. Sürüm 1.2.3 korundu; WordPress.org yayını yapılmadı.
+
+**AZ Seramik henüz güncellenmedi.** Yönetici oturumu ve normal paket yükleme yolu mevcut; kurulu dosyaların güvenli geri alma kopyası ve hedef fark kontrolü için hosting erişimi bekleniyor. Kurulu 1.2.3'ün repo ile byte-byte aynı olduğu varsayılmamalı. Hosting erişimi sonrası yalnız ilgili eklentiyi yedekle/karşılaştır, onaylanmış düzeltmeyi uygula ve gerçek masaüstü/mobil sayaç davranışını doğrula. Müşteri siparişi veya sahte canlı bildirim oluşturma. Önceki taslak kayıtları bu kaynak için tamamlandı; AZ uygulaması açık kalır.
+
+
 ## 24 Ekim 2026 — Mobil yönetim menüsü bildirim düzeltmesi (taslak)
 
 Kullanıcının sonraki onayıyla otomatik sayaç yenileme de eklendi: yalnız görünür Codela yönetim panelinde 30 saniyelik sorgu; gizli sekmede durur ve dönüşte gereken sorguyu yapar. Tek istek, 15 saniye timeout, hata halinde son bilinen sayı ve 60–300 saniye geri çekilme; 401/403 sonrası yeniden yüklemeye kadar durma. Masaüstü ve açık mobil kopya eşzamanlı güncellenir. Ayrı nonce, manage_options ve POST korumalı uç nokta yalnız sayı/yerelleştirilmiş etiket döndürür; Brain önbelleği zorla temizlenmez. Gerçek push veya kesin teslim süresi değildir. Sayaç yaşam döngüsü, PHP yetki sınırları ve gerçek WordPress endpoint testleri eklendi; son PR CI sonuçları esas alınmalıdır. Bu ekleme yayın onayı değildir, taslak henüz dağıtılmadı.
