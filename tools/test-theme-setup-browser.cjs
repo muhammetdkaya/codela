@@ -6,6 +6,25 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.goto(base+'/wp-login.php');await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');await Promise.all([page.waitForNavigation(),page.locator('#wp-submit').click()]);
  const hub=base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=';
  await page.goto(hub+'genel');await page.evaluate(()=>window.themeNavigationProbe=true);
+
+ // Count endpoint: real WordPress authentication, nonce and route, read-only.
+ const countApi=await page.evaluate(async()=>{
+   const config=window.codelaHeaderNotifications;
+   if(!config)throw new Error('Missing notification controller configuration');
+   async function request(method,nonce){
+     const data=new URLSearchParams({action:'codela_header_notification_count',nonce});
+     const response=await fetch(config.ajaxUrl+(method==='GET'?'?'+data:''),{method,credentials:'same-origin',headers:method==='POST'?{'Content-Type':'application/x-www-form-urlencoded'}:{},body:method==='POST'?data:undefined});
+     return {status:response.status,body:await response.json()};
+   }
+   return {valid:await request('POST',config.nonce),invalid:await request('POST','invalid'),get:await request('GET',config.nonce)};
+ });
+ assert.equal(countApi.valid.status,200);assert.equal(countApi.valid.body.success,true);
+ assert.deepEqual(Object.keys(countApi.valid.body.data).sort(),['count','label']);
+ assert(Number.isSafeInteger(countApi.valid.body.data.count)&&countApi.valid.body.data.count>=0);
+ assert.equal(typeof countApi.valid.body.data.label,'string');
+ assert.equal(countApi.invalid.status,403);assert.equal(countApi.invalid.body.success,false);
+ assert.equal(countApi.get.status,405);assert.equal(countApi.get.body.success,false);
+
  await page.locator('.cdl-settings-sidebar-item[href*="tab=theme"]').first().click();
  await page.locator('#codela-theme-updates').waitFor();
  assert(await page.evaluate(()=>window.themeNavigationProbe),'Theme opens through AJAX without a reload');
@@ -41,7 +60,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  if(process.env.SF_REPORT_DIR){fs.mkdirSync(process.env.SF_REPORT_DIR,{recursive:true});await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-hub-mobile.png',fullPage:true});}
  await page.goto(hub+'theme-demo');if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-demo-mobile.png',fullPage:true});
  await page.locator('[data-demo-view]').click();await page.locator('.sf-section').first().waitFor();assert.equal(await page.locator('.codela-page-layout').count(),1);assert.equal(await page.locator('.sf-section').count(),5);
- assert.equal(await page.locator('script[src*="theme-demo"],script[src*="page-sections-editor"],link[href*="theme-settings.css"]').count(),0,'Admin importer assets never reach shoppers');
+ assert.equal(await page.locator('script[src*="header-notifications.js"],script[src*="theme-demo"],script[src*="page-sections-editor"],link[href*="theme-settings.css"]').count(),0,'Admin importer assets never reach shoppers');
  // Finish the native cross-document transition before capturing the complete document.
  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(document.activeViewTransition)await document.activeViewTransition.finished;await Promise.all(document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));});
  const geometry=await page.evaluate(()=>({hero:document.querySelector('.sf-section--hero').getBoundingClientRect().height,height:document.documentElement.scrollHeight,footer:document.querySelector('.sf-footer').getBoundingClientRect().bottom+scrollY}));
