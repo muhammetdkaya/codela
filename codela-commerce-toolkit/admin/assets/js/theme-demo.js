@@ -1,8 +1,10 @@
 /* One user-started request at a time; durable progress belongs to WordPress. */
 (() => {
     'use strict';
+    const init = () => {
     const root = document.getElementById('codela-theme-demo');
-    if (!root) return;
+    if (!root || root.dataset.initialized) return;
+    root.dataset.initialized = '1';
     const start = root.querySelector('[data-demo-start]'), pause = root.querySelector('[data-demo-pause]');
     const status = root.querySelector('[role="status"]'), progress = root.querySelector('progress'), view = root.querySelector('[data-demo-view]');
     let running = false, stop = false, state = JSON.parse(root.dataset.state);
@@ -28,8 +30,12 @@
                 if (!response.ok || !result.success) throw new Error(result.data?.message || 'İstek tamamlanamadı. Sayfayı yenileyip devam edin.');
                 render(result.data);
                 if (state.error) break;
-            } while (!state.done && !stop);
+            } while (!state.done && !stop && root.isConnected);
         } catch (error) { status.textContent = error.message || 'Bağlantı kesildi. Yeniden deneyerek devam edebilirsiniz.'; }
         finally { running = false; pause.hidden = true; start.disabled = state.done; start.textContent = state.done ? 'Demo yüklendi' : 'Kaldığı yerden devam et'; }
     });
+    };
+    init();
+    window.jQuery(document).on('codela:page-init codela:view-loaded', init);
 })();
+

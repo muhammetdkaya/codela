@@ -340,3 +340,4 @@ $codela_store_appearance_product_label = $codela_store_appearance_product_labels
 
 <?php // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound ?>
 
+

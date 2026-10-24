@@ -88,3 +88,36 @@ function codela_theme_build_zip() {
     if ( ! $index || ! $style ) { wp_delete_file( $zip ); return new WP_Error( 'codela_theme_archive', 'Tema paketi eksik.' ); }
     return $zip;
 }
+
+
+/** Management-only checks share the existing 12h success / 15m failure cache. */
+function codela_theme_check_from_panel(): void {
+    if ( ! current_user_can( 'update_themes' ) || ! wp_get_theme( 'codela-storefront' )->exists() ) { return; }
+    codela_theme_remote_package();
+}
+add_action( 'admin_init', static function() {
+    if ( 'codela-commerce-toolkit' === ( $_GET['page'] ?? '' ) ) { codela_theme_check_from_panel(); }
+} );
+add_action( 'wp_ajax_codela_load_view', static function() {
+    // The normal panel callback owns nonce validation. Only a cached, read-only
+    // check runs here; no install, settings mutation or privileged response.
+    codela_theme_check_from_panel();
+}, 1 );
+
+/** Brain consumes validated cached metadata; rendering never contacts GitHub. */
+function codela_theme_update_brain_tasks(): array {
+    if ( ! is_admin() || ! current_user_can( 'update_themes' ) ) { return []; }
+    $theme = wp_get_theme( 'codela-storefront' );
+    $cached = get_site_transient( 'codela_storefront_release' );
+    $release = $cached['manifest'] ?? null;
+    if ( ! $theme->exists() || ! codela_theme_manifest_valid( $release ) || ! version_compare( $release['version'], $theme->get( 'Version' ), '>' ) ) { return []; }
+    return [[
+        'id' => 'codela_storefront_update', 'module' => 'theme', 'module_label' => 'Codela Storefront',
+        'title' => 'Tema güncellemesi hazır', 'desc' => $theme->get( 'Version' ) . ' → ' . $release['version'],
+        'reason' => 'Yeni kararlı sürüm yayımlandı.', 'suggestion' => 'Değişiklikleri inceleyip tema panelinden güncelleyebilirsiniz.',
+        'severity' => 'info', 'category' => 'maintenance', 'icon' => 'refresh-cw',
+        'confidence' => 1, 'source' => 'Codela Storefront', 'last_seen_ts' => (int) ( $cached['checked_at'] ?? 0 ),
+        'actions' => [[ 'type' => 'primary', 'action' => 'open_url', 'label' => 'Güncellemeyi incele',
+            'payload' => [ 'url' => codela_theme_admin_url( 'updates' ) ], 'icon' => 'arrow-right' ]],
+    ]];
+}

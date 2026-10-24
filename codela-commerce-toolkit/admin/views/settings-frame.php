@@ -140,7 +140,7 @@ if ( '' === $current_tab ) {
 }
 $theme_sections = function_exists( 'codela_theme_settings_sections' ) ? codela_theme_settings_sections() : [];
 $theme_tabs = [ 'theme-demo', 'theme-updates' ];
-$theme_navigation = [ 'theme' => 'Görünüm', 'theme-demo' => 'Demo kurulumu', 'theme-updates' => 'Güncelleme' ];
+// Legacy theme tabs remain accepted, but there is one visible destination.
 if ( 'codela-storefront' === get_template() ) { unset( $module_tabs['store-appearance'] ); }
 $valid_tabs  = array_merge( [ 'genel', 'security', 'theme' ], $theme_tabs, array_keys( $module_tabs ) );
 // Child tab'ları da geçerli kıl
@@ -261,26 +261,10 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
             </div>
 
             <div class="cdl-settings-sidebar-group">
-                <?php $theme_child_active = 'theme' === $current_tab || in_array( $current_tab, $theme_tabs, true ); ?>
-                <div class="cdl-settings-sidebar-group-parent <?php echo esc_attr( $theme_child_active ? 'is-child-active is-open' : '' ); ?>" data-group="theme">
-                    <div class="cdl-sidebar-parent-row">
-                        <a href="<?php echo esc_url( _wpc_settings_tab_url( 'theme' ) ); ?>" class="cdl-settings-sidebar-item cdl-sidebar-parent <?php echo esc_attr( 'theme' === $current_tab ? 'is-active' : '' ); ?>" data-has-settings="1">
-                            <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'layout' ) ); ?></span>
-                            <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Theme', 'codela-commerce-toolkit' ); ?></span>
-                        </a>
-                    </div>
-                    <?php if ( $theme_navigation ) : ?>
-                    <div class="cdl-sidebar-children">
-                        <?php foreach ( $theme_navigation as $theme_tab => $theme_label ) : ?>
-                            <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $theme_tab === $current_tab ? 'is-active' : '' ); ?>">
-                                <a class="cdl-sidebar-child-link" href="<?php echo esc_url( _wpc_settings_tab_url( $theme_tab ) ); ?>">
-                                    <span class="cdl-settings-sidebar-text"><?php echo esc_html( $theme_label ); ?></span>
-                                </a>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                    <?php endif; ?>
-                </div>
+                <a href="<?php echo esc_url( _wpc_settings_tab_url( 'theme' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( 'theme' === $current_tab || in_array( $current_tab, $theme_tabs, true ) ? 'is-active' : '' ); ?>">
+                    <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'layout' ) ); ?></span>
+                    <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Theme', 'codela-commerce-toolkit' ); ?></span>
+                </a>
             </div>
 
             <?php if ( ! empty( $module_tabs ) ) : ?>
@@ -421,5 +405,6 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
     </div>
 </div>
 <?php // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound,WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound ?>
+
 
 

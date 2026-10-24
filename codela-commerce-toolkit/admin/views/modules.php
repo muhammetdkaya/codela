@@ -199,6 +199,22 @@ if ( empty( $codela_card_stats ) ) {
                         </button>
                     </div>
                 </div>
+                <?php if ( current_user_can( 'manage_options' ) ) :
+                    $codela_storefront_theme = wp_get_theme( 'codela-storefront' );
+                    $codela_storefront_installed = $codela_storefront_theme->exists();
+                    $codela_storefront_active = 'codela-storefront' === get_template();
+                ?>
+                <div class="codela-module-card cdl-theme-card <?php echo $codela_storefront_active ? 'is-active' : ''; ?>" data-cat="genel">
+                    <div class="wmc-icon" aria-hidden="true"><?php echo wp_kses_post( codela_render_icon( 'layout' ) ); ?></div>
+                    <div class="wmc-content">
+                        <h3>Codela Storefront</h3>
+                        <span class="wmc-desc"><?php echo esc_html( $codela_storefront_active ? 'Etkin tema' : ( $codela_storefront_installed ? 'Kurulu · Etkin değil' : 'Tema kurulu değil' ) ); ?><?php if ( $codela_storefront_installed ) { echo ' · ' . esc_html( $codela_storefront_theme->get( 'Version' ) ); } ?></span>
+                    </div>
+                    <div class="wmc-footer">
+                        <a class="cdl-btn-secondary" href="<?php echo esc_url( codela_theme_admin_url() ); ?>"><?php echo esc_html( $codela_storefront_installed ? 'Temayı yönet' : 'Tema kurulumu' ); ?></a>
+                    </div>
+                </div>
+                <?php endif; ?>
             <?php $codela_card_index = 0; foreach ( $codela_modules as $codela_module_row ) :
                 $codela_slug         = $codela_module_row['slug'];
                 $codela_module       = $codela_module_row['mod'];
@@ -376,3 +392,4 @@ if ( empty( $codela_card_stats ) ) {
            <?php require CODELA_PLUGIN_DIR . 'admin/views/partials/module-detail-popup.php'; ?>
             </div></div></div></div>
 <?php // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound ?>
+

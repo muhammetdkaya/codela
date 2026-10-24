@@ -86,6 +86,13 @@ add_action('admin_post_codela_save_global_settings', function () {
     if ( $max_mb > 200 ) $max_mb = 200;
     $current['log_max_size_mb'] = $max_mb;
 
+    if ( isset( $_POST['sf_accent'] ) && 'codela-storefront' === get_template() ) {
+        $accent = is_string( $_POST['sf_accent'] ) ? sanitize_hex_color( wp_unslash( $_POST['sf_accent'] ) ) : null;
+        if ( ! $accent ) { wp_die( esc_html__( 'Invalid color.', 'codela-commerce-toolkit' ), '', [ 'response' => 400 ] ); }
+        $appearance = \Codela\Includes\StoreAppearance::get_settings();
+        $appearance['accent_color'] = $accent;
+        if ( ! \Codela\Includes\StoreAppearance::save_settings( $appearance ) ) { wp_die( esc_html__( 'Settings could not be saved.', 'codela-commerce-toolkit' ) ); }
+    }
     $ok = update_option('codela_settings', $current, false);
 
     // Storefront design (shared by conversion widgets, gallery, sticky cart).
@@ -264,3 +271,4 @@ add_action( 'admin_post_codela_save_module_settings', function() {
 
     $module->handle_save_settings();
 } );
+

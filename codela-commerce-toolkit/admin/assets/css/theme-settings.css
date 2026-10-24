@@ -8,3 +8,24 @@
 #codela-theme-demo [hidden]{display:none!important}
 
 .cdl-theme-hub .cdl-theme-summary{flex-direction:row}.cdl-theme-hub>.cdl-card,.cdl-theme-hub>form>.cdl-card{flex-shrink:0}
+
+
+/* Layout only: shared Codela cards, buttons, fields and palette own appearance. */
+.cdl-theme-hub{gap:16px;min-height:0;overflow:visible}
+.cdl-theme-hub>form{gap:16px;flex:0 0 auto}
+.cdl-theme-appearance{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
+.cdl-theme-appearance>.cdl-theme-actions{grid-column:1/-1;margin:0}
+.cdl-theme-hub .cdl-theme-appearance .cdl-theme-field{grid-template-columns:minmax(0,1fr) auto;column-gap:16px;padding-block:10px}
+.cdl-theme-hub .cdl-theme-appearance .cdl-theme-field:has(input[type=text],textarea,select){grid-template-columns:minmax(0,1fr)}
+.cdl-theme-hub .cdl-theme-appearance .cdl-theme-field>.description{grid-column:1/-1;font-size:12px;margin:0}
+.cdl-theme-hub :is(#codela-theme-demo,#codela-theme-updates){scroll-margin-top:24px}
+.cdl-theme-hub .cdl-card-body>h3{margin:0 0 12px;font-size:15px}
+.cdl-theme-hub .cdl-card-body>p,.cdl-theme-field .description{color:var(--text-muted);font-size:13px;line-height:1.5;margin-block:6px 12px}
+.cdl-theme-hub .cdl-theme-field{max-width:720px;margin:0;padding:14px 0;border-bottom:1px solid var(--surface-line);grid-template-columns:minmax(130px,1fr) minmax(0,1.4fr);align-items:center;column-gap:24px}
+.cdl-theme-hub .cdl-theme-field:last-child{border-bottom:0}
+.cdl-theme-field>.description{grid-column:2}
+.cdl-theme-field>input[type=hidden]{display:none}
+.cdl-theme-field>input[type=checkbox]{justify-self:start}
+.cdl-theme-hub .cdl-theme-summary h2{font-size:18px;margin-bottom:4px}
+@media(max-width:600px){.cdl-theme-hub .cdl-theme-field{grid-template-columns:1fr;gap:8px}.cdl-theme-field>.description{grid-column:1}.cdl-theme-hub .cdl-theme-actions{gap:8px}}
+
