@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -299,6 +299,12 @@ All included modules are free. Removes the licensing SDK, paid feature locks and
 Recommended update: fixes false automatic module deactivation when Zend OPcache is unavailable or not started and safely restores modules affected by that exact error.
 
 == Changelog ==
+
+= 1.2.4 =
+* Fix: Keep the mobile admin notification action aligned with the shared menu shape.
+* Improvement: Refresh notification counts only in visible admin panels, with timeout, retry backoff and session expiry protection.
+* Fix: Use the correct Turkish corporate invoice label.
+* Distribution: Package the latest fixes as a distinct version for manual WordPress updates without FTP or GitHub Actions.
 
 = 1.2.3 =
 * Consolidated theme settings, demo and updates into one compact page.

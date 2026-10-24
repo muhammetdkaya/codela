@@ -1,5 +1,19 @@
 # Codela — güncel Storefront durumu
 
+## 24 Ekim 2026 — Actions kullanmadan 1.2.4 paket hazırlığı
+
+Codela **1.2.3 → 1.2.4**: main üzerindeki PR #23 mobil bildirim biçimi/otomatik sayaç ve PR #17 Kurumsal etiketi düzeltmeleri farklı kurulumların sürüm kontrolünde ayırt edilebilsin diye paketlenir. Bu çalışmanın runtime farkı yalnız plugin header ve CODELA_VERSION değeridir; readme sürüm/notları güncellendi. WordPress.org yayını talep edilmedi.
+
+996 paket dosyasının tümü `2e6b87495062163b179c6f847b98f9fd1702ce0d` ağacındaki Git blob hash'leriyle karşılaştırıldı; yalnız iki amaçlı sürüm/not dosyası farklıdır. Tek köklü ZIP CRC ve sürüm kontrolleri geçti: 7552100 bayt, SHA256 `8f1cdc1464342b207694c61668701106f3edc664065df0f727ca64f566db42b1`. Geliştirme araçları, testler ve Git dosyaları ZIP'te yoktur. Son dört runtime dosyası eski 1.2.3 Library ZIP'inden değil güncel depodan alınmıştır.
+
+Yerel free-edition kontrolü ve module-toggle state-machine testi başarılı. Runtime için önceki başarılı gerçek GitHub koşuları yeniden doğrulandı: 40077506969 (mobil/sayaç/güvenlik), 40077507002 (WP/Woo endpoint), 40077840592 (main doğrulama/dağıtım). Bunlar yeni 1.2.4 koşusu değildir. Bu ortamda PHP yok; tarayıcı binary indirmesi başarısız, yeni PHP/browser/gerçek mağaza kabulü çalıştırılmadı. Kullanıcının kota talebi nedeniyle commit [skip ci] ile gönderilir; yeni FTP veya Actions çalışması başlatılmaz.
+
+Tema **0.1.158** korunur: mevcut Release ve stable manifest doğrulandı, yeniden üretilen ZIP `bac55c73a46f91ab89dfca2a6aea99983cdeb7f85c2f2cbcd0a288d0fb4c3d47` ile aynıdır. Yerel 24 paket, cart-race ve cart-sync testleri geçti. Eski tema PR #14/#66/#67 ve eklenti PR #16 güncel kodla karşılandığı için kapatıldı; eski dallar birleştirilmedi.
+
+**Açık:** Eklenti GitHub Release/ZIP eki henüz yayımlanmadı: bağlantı araçlarında Release yazma yok, tarayıcı GitHub oturumu kapalı. Sıradaki adım hazırlanmış 1.2.4 kaynağı için v1.2.4 Release oluşturup bu doğrulanmış ZIP'i eklemek. AZ Seramik ve diğer müşteri kurulumlarına yükleme yapılmadı. Tema güncellemesi Codela → Tema → Şimdi kontrol et → Şimdi güncelle; eklenti paketi native Eklentiler → Yeni ekle → Eklenti yükle üzerinden yüklenir. Tam WP/Woo güncel tema matrisi, codela PR #14 performans bütçesi, fiziksel cihaz ve gerçek Google/ödeme kabulü tamamlandı denmez.
+
+
+
 ## 24 Ekim 2026 — Bildirim sayacı codela.dev yayını doğrulandı
 
 Kullanıcı onayıyla [PR #23](https://github.com/muhammetdkaya/codela/pull/23) `a6e5cbfa07ed35b45f4707a78635af25eb39abba` olarak birleştirildi. Kaynak `1c6f82b4b29119976b2b556cfdba6a061c62532d` için [mobil/sayaç/PHP güvenlik testleri](https://github.com/muhammetdkaya/codela/actions/runs/40077506969) ve [gerçek WordPress/Woo endpoint kabulü](https://github.com/muhammetdkaya/codela/actions/runs/40077507002) başarılı. [Main dağıtımı](https://github.com/muhammetdkaya/codela/actions/runs/40077840592) validate, deploy ve layout-performance aşamalarının tümü başarılı: 08:25:09 UTC, 996 dosya doğrulandı, 3 dosya aktarıldı ve 993 dosya sunucuda yeniden kullanıldı. Özel geri alma artefaktı saklandı. Sürüm 1.2.3 korundu; WordPress.org yayını yapılmadı.
