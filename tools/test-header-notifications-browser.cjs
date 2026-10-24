@@ -22,7 +22,7 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js')).replace('</bo
       assert.equal(data.get('action'), 'codela_header_notification_count');
       assert.equal(data.get('nonce'), 'test-nonce');
       if (hold) { held = route; return; }
-      return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ success: true, data: reply }) });
+      return route.fulfill({ status, contentType: 'application/json', body: status === 400 ? '0' : JSON.stringify({ success: true, data: reply }) });
     });
     await page.goto('https://fixture.test/');
     await page.waitForFunction(() => window.codelaHeaderNotificationPoller);
@@ -72,6 +72,14 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js')).replace('</bo
     const stoppedCount = count;
     await tick(300000); assert.equal(count, stoppedCount, 'Expired authorization stops polling');
     assert.equal(await source.getAttribute('aria-label'), '2 unread notifications');
+    // WordPress's real unauthenticated dispatcher uses 400 / 0, not 403.
+    status = 400;
+    await page.goto('https://fixture.test/');
+    await page.waitForFunction(() => window.codelaHeaderNotificationPoller);
+    const loggedOut = page.waitForResponse('https://fixture.test/count');
+    await tick(30000); await loggedOut; await page.waitForTimeout(0);
+    const loggedOutCount = count;
+    await tick(300000); assert.equal(count, loggedOutCount, 'WordPress logged-out response stops polling');
     assert.deepEqual(errors, []);
     console.log('Header counter: foreground cadence, zero/large counts, open/closed mobile sync, visibility resume, single flight, backoff and authorization expiry passed.');
   } finally { await browser.close(); }
