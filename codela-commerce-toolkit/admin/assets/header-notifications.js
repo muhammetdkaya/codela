@@ -62,7 +62,8 @@
         latest = data;
         render(data);
       }).fail(function (xhr) {
-        if (xhr.status === 401 || xhr.status === 403) stopped = true;
+        // Logged-out WordPress AJAX dispatch returns 400 / 0 for authenticated-only actions.
+        if (xhr.status === 401 || xhr.status === 403 || (xhr.status === 400 && String(xhr.responseText).trim() === '0')) stopped = true;
         else failed();
       }).always(function () {
         request = null;
