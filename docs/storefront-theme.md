@@ -2,6 +2,8 @@
 
 ## 24 Ekim 2026 — Mobil yönetim menüsü bildirim düzeltmesi (taslak)
 
+Kullanıcının sonraki onayıyla otomatik sayaç yenileme de eklendi: yalnız görünür Codela yönetim panelinde 30 saniyelik sorgu; gizli sekmede durur ve dönüşte gereken sorguyu yapar. Tek istek, 15 saniye timeout, hata halinde son bilinen sayı ve 60–300 saniye geri çekilme; 401/403 sonrası yeniden yüklemeye kadar durma. Masaüstü ve açık mobil kopya eşzamanlı güncellenir. Ayrı nonce, manage_options ve POST korumalı uç nokta yalnız sayı/yerelleştirilmiş etiket döndürür; Brain önbelleği zorla temizlenmez. Gerçek push veya kesin teslim süresi değildir. Sayaç yaşam döngüsü, PHP yetki sınırları ve gerçek WordPress endpoint testleri eklendi; son PR CI sonuçları esas alınmalıdır. Bu ekleme yayın onayı değildir, taslak henüz dağıtılmadı.
+
 [PR #23](https://github.com/muhammetdkaya/codela/pull/23): AZ Seramik yönetim panelinde mobil Bildirimler eyleminin aşırı oval görünümü yeniden üretildi. Masaüstü düğmesinin `border-radius: 50% !important` kuralı mobil klona taşınıyordu; yalnız popup eylemlerindeki mevcut 12px kurala öncelik eklendi. Masaüstü düğmesi, gezinme ve ayarlar değişmez. Gerçek CSS ve mobil kontrolcü ile 320/390/768/1100px açık/koyu tema ve etkileşim regresyon testi eklendi. Yerel Node sözdizimi/modül testleri başarılı; son kaynak için GitHub CI sonucu kontrol edilmelidir. Eklenti sürümü 1.2.3 korunur. Taslak dal henüz birleştirilmedi veya dağıtılmadı; AZ Seramik kurulu dosyaları değişmedi. codela.dev dağıtımı AZ güncellemesi yerine geçmez.
 
 
