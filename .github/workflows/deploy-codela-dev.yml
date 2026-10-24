@@ -44,9 +44,12 @@ jobs:
           python3 tools/test-deploy-materialize.py
       - name: Theme settings browser acceptance
         run: |
-          npm install --no-save --package-lock=false playwright@1.62.1
+          npm install --no-save --package-lock=false playwright@1.62.1 jquery@3.7.1
           npx playwright install --with-deps chromium
           node tools/test-theme-settings-browser.cjs
+          node tools/test-mobile-menu-browser.cjs
+          node tools/test-header-notifications-browser.cjs
+          php tools/test-header-notifications.php
   deploy:
     if: github.event_name != 'pull_request'
     needs: validate

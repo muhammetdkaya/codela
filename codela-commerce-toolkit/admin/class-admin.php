@@ -128,6 +128,20 @@ class Admin {
         wp_enqueue_script( 'codela-admin', CODELA_PLUGIN_URL . 'admin/assets/admin.js', [ 'jquery' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/admin.js' ), true );
         wp_enqueue_script( 'codela-mobile', CODELA_PLUGIN_URL . 'admin/assets/mobile/mobile.js', [ 'codela-admin' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/mobile/mobile.js' ), true );
 
+        if ( current_user_can( 'manage_options' ) ) {
+            wp_enqueue_script(
+                'codela-header-notifications',
+                CODELA_PLUGIN_URL . 'admin/assets/header-notifications.js',
+                [ 'jquery', 'codela-admin' ],
+                filemtime( CODELA_PLUGIN_DIR . 'admin/assets/header-notifications.js' ),
+                true
+            );
+            wp_localize_script( 'codela-header-notifications', 'codelaHeaderNotifications', [
+                'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+                'nonce'   => wp_create_nonce( 'codela_header_notifications' ),
+            ] );
+        }
+
         // Store Appearance participates in the AJAX settings shell. Keep its
         // lightweight controller available before a module is enabled so the
         // first settings visit never depends on a manual page refresh.
@@ -304,8 +318,31 @@ class Admin {
         add_action( 'wp_ajax_codela_brain_inline_action',     [ $this, 'ajax_brain_inline_action' ] );
         add_action( 'wp_ajax_codela_load_view',              [ $this, 'ajax_load_view' ] );
         add_action( 'wp_ajax_codela_save_appearance_mode',    [ $this, 'ajax_save_appearance_mode' ] );
+        add_action( 'wp_ajax_codela_header_notification_count', [ $this, 'ajax_header_notification_count' ] );
 
         add_action( 'admin_post_codela_debug_clear_log', [ $this, 'handle_debug_clear_log' ] );
+    }
+
+    /** Return only the existing cached Brain count, never notification contents. */
+    public function ajax_header_notification_count() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( [ 'message' => __( 'Unauthorized access.', 'codela-commerce-toolkit' ) ], 403 );
+        }
+        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+            wp_send_json_error( [ 'message' => __( 'Invalid request.', 'codela-commerce-toolkit' ) ], 405 );
+        }
+        if ( ! isset( $_POST['nonce'] ) || ! is_string( $_POST['nonce'] ) || false === check_ajax_referer( 'codela_header_notifications', 'nonce', false ) ) {
+            wp_send_json_error( [ 'message' => __( 'Security verification failed.', 'codela-commerce-toolkit' ) ], 403 );
+        }
+
+        // Reuse Brain's normal short-lived cache; polling must not invalidate it.
+        $count = max( 0, $this->get_urgent_brain_count() );
+        $label = $count > 0
+            /* translators: %d: number of unread notifications. */
+            ? sprintf( _n( '%d unread notification', '%d unread notifications', $count, 'codela-commerce-toolkit' ), $count )
+            : __( 'Notifications', 'codela-commerce-toolkit' );
+
+        wp_send_json_success( [ 'count' => $count, 'label' => $label ] );
     }
 
     public function handle_debug_clear_log(): void {
