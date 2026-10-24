@@ -20,12 +20,14 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js'));
         const search = overlay.getByRole('button', { name: 'Ara', exact: true });
         await menu.click();
         const check = async label => {
+          await notification.waitFor({ state: 'visible' });
+          await overlay.evaluate(async el => { await Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {}))); });
           const geometry = await notification.evaluate(el => {
             const r = el.getBoundingClientRect(), style = getComputedStyle(el);
             return { radius: style.borderTopLeftRadius, height: r.height, width: r.width, left: r.left, right: r.right, viewport: innerWidth };
           });
           assert.equal(geometry.radius, '12px', `${width}/${dark}/${label}: rectangular notification target`);
-          assert(geometry.height >= 44 && geometry.width > 44, 'Touch target has usable dimensions');
+          assert(geometry.height >= 44 && geometry.width > 44, `${width}/${dark}/${label}: touch target ${JSON.stringify(geometry)}`);
           assert(geometry.left >= 0 && geometry.right <= geometry.viewport, 'Notification fits viewport');
           assert.equal(await search.evaluate(e => getComputedStyle(e).borderTopLeftRadius), '12px', 'Search and notifications share shape');
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow');
@@ -44,7 +46,10 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js'));
         assert(await page.locator('#fixture-search').isVisible(), 'Search remains usable');
         await page.getByRole('button', { name: 'Close search' }).click();
         assert(await menu.evaluate(e => e === document.activeElement), 'Search restores menu focus');
-        await page.goBack(); await page.goForward();
+        await page.goBack();
+        await page.waitForFunction(() => document.querySelector('#status').textContent === 'History ');
+        await page.goForward();
+        await page.waitForFunction(() => document.querySelector('#status').textContent === 'History ?view=brain');
         await menu.click(); await check('history/reopen');
         await notification.click();
         assert.equal(await page.locator('#status').textContent(), 'Navigation 2 ?view=brain', 'No duplicate handlers after reopen/history');
