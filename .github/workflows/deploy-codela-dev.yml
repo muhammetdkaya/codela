@@ -48,6 +48,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tools/test-theme-settings-browser.cjs
           node tools/test-mobile-menu-browser.cjs
+          node tools/test-header-notifications-browser.cjs
   deploy:
     if: github.event_name != 'pull_request'
     needs: validate
