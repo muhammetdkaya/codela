@@ -1,5 +1,7 @@
 name: Page sections real WordPress acceptance
 on:
+  push:
+    branches: [fix/hero-eyebrow-20261028-candidate]
   pull_request:
     paths: ['codela-commerce-toolkit/includes/page-sections*.php', 'codela-commerce-toolkit/admin/assets/**/page-sections*', 'tools/test-page-sections*', '.github/workflows/page-sections.yml']
   workflow_dispatch:
@@ -31,17 +33,43 @@ jobs:
       SF_REPORT_DIR: ${{ github.workspace }}/qa/layouts
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
-          ref: e08e217e9eb6de2b2e38eee567733de62e7f05db
+          ref: d2110e726d7326e7b00c09c13d08037fb136a863
           path: storefront-source
+          persist-credentials: false
+      - name: Record exact plugin and theme sources
+        env:
+          EXPECTED_PLUGIN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p "$SF_REPORT_DIR"
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          plugin = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          theme = subprocess.check_output(['git', '-C', 'storefront-source', 'rev-parse', 'HEAD'], text=True).strip()
+          assert plugin == os.environ['EXPECTED_PLUGIN_SHA'], 'Plugin source mismatch'
+          assert theme == 'd2110e726d7326e7b00c09c13d08037fb136a863', 'Theme source mismatch'
+          Path(os.environ['SF_REPORT_DIR'], 'source-shas.json').write_text(json.dumps({'plugin_sha': plugin, 'theme_sha': theme}, indent=2) + '\n')
+          PY
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: mysqli, gd, mbstring, zip
           tools: wp-cli
           coverage: none
+      - name: Validate plugin label schema and editor
+        run: |
+          php tools/test-page-sections.php
+          node --check codela-commerce-toolkit/admin/assets/js/page-sections-editor.js
+          node tools/test-page-sections-label.cjs
+          python3 -m py_compile tools/release-plugin-github.py
+          python3 tools/release-plugin-github.py --source "$(git rev-parse HEAD)" --version 1.2.5 --out "$RUNNER_TEMP/plugin-candidate"
+          cp "$RUNNER_TEMP/plugin-candidate/"*.manifest.json "$SF_REPORT_DIR/"
       - name: Install isolated real WordPress and WooCommerce
         run: |
           mkdir -p /tmp/layouts-wp "$SF_REPORT_DIR"

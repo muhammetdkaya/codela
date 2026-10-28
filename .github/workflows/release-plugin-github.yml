@@ -1,0 +1,103 @@
+name: Release plugin on GitHub only
+on:
+  push:
+    branches: [main]
+    paths: ['.releases/plugin.json']
+permissions:
+  contents: write
+concurrency:
+  group: codela-plugin-github-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'muhammetdkaya/codela' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate explicit request and successful exact-source CI
+        id: request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          request = json.loads(Path('.releases/plugin.json').read_text())
+          assert request.get('confirm') == 'PUBLISH_GITHUB_ONLY', 'Explicit GitHub-only approval required'
+          version, source, theme = (request.get(k, '') for k in ('version', 'source_sha', 'theme_sha'))
+          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version), 'Invalid version'
+          assert re.fullmatch(r'[0-9a-f]{40}', source), 'Full plugin SHA required'
+          assert re.fullmatch(r'[0-9a-f]{40}', theme), 'Full theme SHA required'
+          assert isinstance(request.get('request_id'), str) and request['request_id'].strip(), 'Request ID required'
+          subprocess.run(['git', 'merge-base', '--is-ancestor', source, 'HEAD'], check=True)
+          for key, repo, expected, path in [
+              ('plugin_ci_run', 'muhammetdkaya/codela', source, '.github/workflows/page-sections.yml'),
+              ('theme_ci_run', 'muhammetdkaya/codela-storefront', theme, '.github/workflows/showcase-viewport.yml'),
+          ]:
+              run_id = request.get(key)
+              assert isinstance(run_id, int) and not isinstance(run_id, bool) and run_id > 0, 'CI run ID required'
+              run = json.loads(subprocess.check_output(['gh', 'api', 'repos/' + repo + '/actions/runs/' + str(run_id)]))
+              assert run['head_sha'] == expected and run['path'] == path, 'CI source/workflow mismatch'
+              assert run['status'] == 'completed' and run['conclusion'] == 'success', 'Exact-source CI must pass'
+          tag = 'v' + version
+          refs = json.loads(subprocess.check_output(['gh', 'api', 'repos/muhammetdkaya/codela/git/matching-refs/tags/' + tag]))
+          assert not any(ref['ref'] == 'refs/tags/' + tag for ref in refs), 'Existing tags are never overwritten'
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write('version=' + version + '\nsource_sha=' + source + '\ntheme_sha=' + theme + '\ntag=' + tag + '\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.request.outputs.source_sha }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring
+          coverage: none
+      - name: Verify source and build a deterministic plugin-only ZIP
+        env:
+          SOURCE_SHA: ${{ steps.request.outputs.source_sha }}
+          RELEASE_VERSION: ${{ steps.request.outputs.version }}
+          THEME_SHA: ${{ steps.request.outputs.theme_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          grep -F "ref: $THEME_SHA" .github/workflows/page-sections.yml
+          python3 tools/check-free-edition.py
+          find codela-commerce-toolkit -name '*.php' -type f -print0 | xargs -0 -n1 -P4 php -l > /tmp/plugin-release-lint.log
+          php tools/test-page-sections.php
+          node tools/test-page-sections-label.cjs
+          python3 tools/release-plugin-github.py --source "$SOURCE_SHA" --version "$RELEASE_VERSION" --out "$RUNNER_TEMP/plugin-release"
+      - name: Create draft release and verify downloaded artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ steps.request.outputs.source_sha }}
+          RELEASE_VERSION: ${{ steps.request.outputs.version }}
+          RELEASE_TAG: ${{ steps.request.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/plugin-release"
+          gh release create "$RELEASE_TAG" "codela-commerce-toolkit-$RELEASE_VERSION.zip" "codela-commerce-toolkit-$RELEASE_VERSION.manifest.json" --repo muhammetdkaya/codela --target "$SOURCE_SHA" --draft --title "Codela $RELEASE_VERSION" --notes "Manual WordPress plugin update. Source: $SOURCE_SHA. GitHub only; no FTP, live installation or WordPress.org publication."
+          mkdir verified
+          gh release download "$RELEASE_TAG" --repo muhammetdkaya/codela --dir verified --pattern "codela-commerce-toolkit-$RELEASE_VERSION.zip" --pattern "codela-commerce-toolkit-$RELEASE_VERSION.manifest.json"
+          cmp "codela-commerce-toolkit-$RELEASE_VERSION.zip" "verified/codela-commerce-toolkit-$RELEASE_VERSION.zip"
+          cmp "codela-commerce-toolkit-$RELEASE_VERSION.manifest.json" "verified/codela-commerce-toolkit-$RELEASE_VERSION.manifest.json"
+          gh release edit "$RELEASE_TAG" --repo muhammetdkaya/codela --draft=false --latest
+          gh release view "$RELEASE_TAG" --repo muhammetdkaya/codela --json url,isDraft,tagName,assets > release-result.json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          data = json.loads(Path('release-result.json').read_text())
+          assert not data['isDraft'] and data['tagName'] == os.environ['RELEASE_TAG']
+          print(data['url'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plugin-github-release-${{ steps.request.outputs.version }}
+          path: ${{ runner.temp }}/plugin-release/
+          if-no-files-found: ignore
