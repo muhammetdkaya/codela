@@ -16,6 +16,21 @@ foreach(['javascript:alert(1)','//evil.test','/\\evil.test','https://store.test/
 check(is_wp_error(codela_sections_clean('hero',['id'=>'s','schemaVersion'=>2])),'Future schema');check(is_wp_error(codela_sections_clean('hero',['id'=>'s','items'=>[['id'=>'a','image_id'=>99]]])),'Non-image');check(!is_wp_error(codela_sections_clean('hero',['id'=>'s','items'=>[['id'=>'a','image_id'=>1000]]])),'Deleted ID preserved');check(is_wp_error(codela_sections_clean('categories',['id'=>'s','variant'=>'unknown'])),'Variant');check(is_wp_error(codela_sections_clean('categories',['id'=>'s','items'=>[['id'=>'a'],['id'=>'a']]])),'Item IDs');check(is_wp_error(codela_sections_clean('products',['id'=>'s','limit'=>100])),'Bounded query');check(is_wp_error(codela_sections_clean('promo',['id'=>'s','title'=>str_repeat('x',101)])),'Title length');check(is_wp_error(codela_sections_validate_content(block_content([$root,$root]))),'One root');check(is_wp_error(codela_sections_validate_content(block_content([section('products','orphan')]))),'No orphan');
 echo "Schema, bounds, URLs, IDs, nesting and budget passed.\n";
 
+$hero_data = ['id'=>'hero-label','items'=>[['id'=>'slide','image_id'=>10,'mobile_image_id'=>11,'title'=>'El Yapımı','focal_x'=>25,'focal_y'=>75]]];
+$clean_hero = static function($value) use ($hero_data) { $data=$hero_data;$data['items'][0]['eyebrow']=$value;return codela_sections_clean('hero',$data); };
+check(codela_sections_clean('hero',$hero_data)['items'][0]['eyebrow']==='', 'Legacy heroes default to no label');
+foreach(['','   ','<b></b>'] as $value){check($clean_hero($value)['items'][0]['eyebrow']==='', 'Empty labels stay empty');}
+$labeled=$clean_hero('  <b>Kadın girişimci</b> · El yapımı  ');
+check($labeled['items'][0]['eyebrow']==='Kadın girişimci · El yapımı', 'Hero label is sanitized plain text');
+check($labeled['items'][0]['image_id']===10&&$labeled['items'][0]['mobile_image_id']===11&&$labeled['items'][0]['title']==='El Yapımı'&&$labeled['items'][0]['focal_x']===25.0&&$labeled['items'][0]['focal_y']===75.0, 'Label does not replace existing content or focal points');
+check($clean_hero(str_repeat('ğ',80))['items'][0]['eyebrow']===str_repeat('ğ',80), '80 Unicode characters accepted');
+foreach([str_repeat('ğ',81),[],123,true] as $value){check(is_wp_error($clean_hero($value)), 'Bad label type or length rejected without truncation');}
+$invalid_label_root=codela_sections_root_block([section('hero','hero',['items'=>[['id'=>'slide','eyebrow'=>str_repeat('x',81)]]])]);
+check(is_wp_error(codela_sections_validate_root($invalid_label_root)), 'Invalid label rejects complete root');
+foreach(['promo','categories','story','info'] as $type){$data=$hero_data;$data['items'][0]['eyebrow']='Not a hero';check(!array_key_exists('eyebrow',codela_sections_clean($type,$data)['items'][0]), 'Label is hero-only: '.$type);}
+echo "Optional hero label: sanitization, Unicode bounds, legacy/blank behavior, isolation and content preservation passed.\n";
+
+
 $story=section('story','story',['items'=>[['id'=>'story-item','body'=>str_repeat('A',1200),'title'=>'Story']]]);
 $info=section('info','info',['items'=>[['id'=>'card','title'=>'Value','body'=>'A short explanation']]]);
 $contact=section('contact','contact',['phone'=>'+90 (212) 555 00 00','email'=>'hello@example.test','address'=>"Line one\nLine two",'hours'=>'09:00–18:00','directions_url'=>'https://example.test/map']);

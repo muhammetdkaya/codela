@@ -120,6 +120,7 @@
       open&&h('div',{className:'cdl-layout-fields'},
         type==='categories'&&h(CategoryField,{label:'Bağlanacak kategori',value:item.term_id||0,onChange:v=>patch('term_id',v),allowAll:false}),
         type!=='info'&&h(ImageField,{label:type==='story'?'Görsel · isteğe bağlı':type==='categories'?'Kategori görseli · boşsa kategori görseli kullanılır':'Görsel',id:item.image_id||0,onChange:v=>patch('image_id',v)}),
+        type==='hero'&&field('Başlık üstü etiket · isteğe bağlı',item.eyebrow,v=>patch('eyebrow',v),80),
         field('Başlık',item.title,v=>patch('title',v)),
         contentType?h(TextareaControl,{label:'Metin',value:item.body||'',maxLength:type==='story'?2000:500,onChange:v=>patch('body',v)}):h(TextareaControl,{label:'Alt metin',value:item.subtitle||'',maxLength:300,onChange:v=>patch('subtitle',v)}),
         h(Advanced,null,

@@ -1,5 +1,13 @@
 # Codela — güncel Storefront durumu
 
+## 28 Ekim 2026 — Codela 1.2.5 Vitrin etiketi (GitHub-only aday)
+
+Eklenti 1.2.4 → 1.2.5; page-sections asset 1.4.0 → 1.4.1. Native sayfa panelindeki hero öğesine başlıktan önce opsiyonel `eyebrow` alanı eklendi. Ortak düz metin sanitizasyonu, 80 Unicode karakter sınırı ve atomik doğrulama kullanılır. Eski/boş değer etiketsiz kalır; mevcut görseller, mobil kaynak, odak noktası ve diğer içerik alanları korunur. Yeni Storefront teması alanı render eder; eski eklenti temizleyicisi alanı atacağından tema tek başına yeterli değildir.
+
+Önceki yerel sürümde PHP WASM şema/üç lint ve ItemEditor Node testleri geçti. Çalışma ortamı daha sonra kullanılamaz oldu; bu aday güncel a1d8afe kaynağından bağlantı araçlarıyla yeniden kuruldu ve sürümlendi. Önceki yerel hash veya test sonucu bu yeni kesin adayın kabulü sayılmaz. Yeni PHP/JS ve tam eklenti + kesin tema SHA pinli native WP/Woo Chromium/WebKit kontrolleri bekliyor. Browser fixture hero için ok yokluğu, klavye, sıfır dolgulu sayaç ve etiket save/reload davranışını içerir.
+
+Kapsam yalnız GitHub kaynak/izole test ve başarılıysa GitHub paketidir. Main/Release henüz tamamlanmadı; FTP, AZ kurulumu, WordPress.org ve e-posta işlemi yapılmadı. `.releases/wordpress-org*.json` dosyalarına dokunulmaz. Main runtime push'u FTP tetiklediğinden final main kaydı [skip ci] kullanmalı; dağıtım iş akışı çalıştırılmamalı. Sonraki: iki kesin kaynak SHA'nın CI sonuçlarını doğrula; yalnız GitHub release ZIP'ini tam kaynak alt dizininden üret, dosya/sürüm/hash eşleşmesini doğrula ve gerçek sonucu kaydet.
+
 ## 24 Ekim 2026 — Actions kullanmadan 1.2.4 paket hazırlığı
 
 Codela **1.2.3 → 1.2.4**: main üzerindeki PR #23 mobil bildirim biçimi/otomatik sayaç ve PR #17 Kurumsal etiketi düzeltmeleri farklı kurulumların sürüm kontrolünde ayırt edilebilsin diye paketlenir. Bu çalışmanın runtime farkı yalnız plugin header ve CODELA_VERSION değeridir; readme sürüm/notları güncellendi. WordPress.org yayını talep edilmedi.

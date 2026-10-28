@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.2.4
+Stable tag: 1.2.5
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -299,6 +299,11 @@ All included modules are free. Removes the licensing SDK, paid feature locks and
 Recommended update: fixes false automatic module deactivation when Zend OPcache is unavailable or not started and safely restores modules affected by that exact error.
 
 == Changelog ==
+
+= 1.2.5 =
+* Improvement: Add an optional plain-text label above each showcase slide title in the native page layout panel.
+* Safety: Validate label type and 80-character limit without changing saved media, focal points or other slide content.
+* Distribution: Prepared for a GitHub-only manual update; no WordPress.org or live-site publication is implied.
 
 = 1.2.4 =
 * Fix: Keep the mobile admin notification action aligned with the shared menu shape.

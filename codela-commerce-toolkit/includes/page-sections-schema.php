@@ -77,6 +77,10 @@ function codela_sections_clean( string $type, $raw ) {
             // Existing non-image attachments are rejected; deleted IDs are preserved for repair.
             if ( 'term_id' !== $key && $clean[ $key ] && get_post( $clean[ $key ] ) && ! wp_attachment_is_image( $clean[ $key ] ) ) { return codela_sections_error( 'Bir görsel dosyası seçin.' ); }
         }
+        if ( 'hero' === $type ) {
+            $clean['eyebrow'] = codela_sections_text( $item['eyebrow'] ?? '', 80 );
+            if ( is_wp_error( $clean['eyebrow'] ) ) { return $clean['eyebrow']; }
+        }
         foreach ( [ 'title' => 100, 'subtitle' => 300, 'button_label' => 40 ] as $key => $max_length ) {
             $clean[ $key ] = codela_sections_text( $item[ $key ] ?? '', $max_length, 'subtitle' === $key );
             if ( is_wp_error( $clean[ $key ] ) ) { return $clean[ $key ]; }

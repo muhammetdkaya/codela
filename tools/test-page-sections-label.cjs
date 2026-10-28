@@ -1,0 +1,21 @@
+/* Exercise the real ItemEditor function without claiming browser/WordPress acceptance. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('codela-commerce-toolkit/admin/assets/js/page-sections-editor.js','utf8');
+const component=source.slice(source.indexOf('  function ItemEditor('),source.indexOf('  function AddSection('));
+assert(component.startsWith('  function ItemEditor('));
+const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(Boolean)});
+const context={h,useState:value=>[value,()=>{}],names:{hero:'Vitrin',promo:'Tanıtım',categories:'Kategoriler',story:'Hikâye',info:'Bilgi'},field:(label,value,onChange,maxLength=100)=>h('TextControl',{label,value:value||'',onChange,maxLength}),Button:'Button',CategoryField:'CategoryField',ImageField:'ImageField',TextareaControl:'TextareaControl',Advanced:'Advanced',ToggleControl:'ToggleControl',Fragment:'Fragment',RangeControl:'RangeControl'};
+vm.createContext(context);vm.runInContext(component,context);
+const flatten=node=>typeof node==='object'?[node,...node.children.flatMap(flatten)]:[];
+const original={id:'slide',enabled:true,image_id:10,mobile_image_id:11,title:'El Yapımı',subtitle:'Doku',button_label:'Keşfet',button_url:'/shop/',focal_x:25,focal_y:75};
+let updates=[];
+const render=(type,item)=>flatten(context.ItemEditor({type,item,index:0,total:1,autoOpen:true,onChange:next=>updates.push(next)}));
+const controls=render('hero',original),label=controls.find(n=>n.props.label==='Başlık üstü etiket · isteğe bağlı');
+assert(label,'Hero editor offers the optional label');assert.equal(label.props.maxLength,80);assert.equal(label.props.value,'');
+assert(controls.indexOf(label)<controls.findIndex(n=>n.props.label==='Başlık'),'Label appears above title');
+label.props.onChange('Kadın girişimci · El yapımı');
+assert.deepEqual({...updates[0]},{...original,eyebrow:'Kadın girişimci · El yapımı'});assert(!('eyebrow' in original),'Editing does not mutate old item');
+const saved=render('hero',updates[0]).find(n=>n.props.label==='Başlık üstü etiket · isteğe bağlı');assert.equal(saved.props.value,updates[0].eyebrow);saved.props.onChange('');assert.equal(updates[1].eyebrow,'');
+for(const type of ['promo','categories','story','info'])assert(!render(type,original).some(n=>n.props.label==='Başlık üstü etiket · isteğe bağlı'),type+' gets no hero label control');
+assert.match(fs.readFileSync('codela-commerce-toolkit/includes/page-sections.php','utf8'),/CODELA_PAGE_SECTIONS_VERSION', '1\.4\.1'/,'Editor asset cache version changes');
+console.log('Hero editor label: optional/legacy, order, maxLength, immutable updates, clear/reopen, type isolation and asset version passed.');
