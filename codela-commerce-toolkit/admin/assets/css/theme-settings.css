@@ -1,31 +1,147 @@
-.cdl-theme-field{display:grid;gap:7px;margin:18px 0;max-width:640px}.cdl-theme-field>label{font-weight:600}.cdl-theme-field :is(select,textarea,input.regular-text){max-width:100%;width:100%}.cdl-theme-field input[type=checkbox]{width:20px;height:20px}.cdl-theme-repeater{margin:24px 0}.cdl-theme-repeater>legend{font-size:16px;font-weight:600}.cdl-theme-row{border:1px solid var(--surface-line);background:var(--surface-strong);border-radius:var(--r-md);padding:18px;margin:12px 0}.cdl-theme-row-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cdl-theme-row-tools [data-remove]{margin-left:auto}.cdl-theme-row-tools [data-drag]{cursor:grab}.cdl-theme-image{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.cdl-theme-image img{width:88px;height:88px;object-fit:cover;border-radius:var(--r-sm)}.cdl-theme-image img[hidden]{display:none}
+/* Theme settings extend Codela's shared cards, rows, controls and palette. */
+.cdl-theme-field {
+    display: grid;
+    gap: 8px;
+    margin: 18px 0;
+    min-width: 0;
+    max-width: 640px;
+    color: var(--text);
+}
+.cdl-theme-field > label,
+.cdl-theme-field-copy > label { font-weight: 600; line-height: 1.45; }
+.cdl-theme-field :is(select, textarea, input.regular-text) { width: 100%; max-width: 100%; box-sizing: border-box; }
+.cdl-theme-field input[type=color] { width: 72px; height: 40px; padding: 4px; border: 1px solid var(--surface-line); border-radius: var(--r-xs); background: var(--surface-strong); }
+.cdl-theme-hub .cdl-theme-field input[type=color] { width: 64px; height: 44px; }
+.cdl-theme-field > input[type=checkbox] { width: 20px; height: 20px; }
+.cdl-theme-field > input[type=hidden] { display: none; }
 
+.cdl-settings-content > .cdl-theme-hub {
+    min-height: 0;
+    gap: 22px;
+    container: codela-theme / inline-size;
+}
+.cdl-theme-hub > *,
+.cdl-theme-hub > form > * { min-width: 0; flex-shrink: 0; }
+.cdl-theme-hub > form.cdl-theme-appearance { display: block; margin: 0; flex: 0 0 auto; }
+.cdl-theme-hub :is(.codela-card-body, .cdl-card-body) { gap: 16px; }
+.cdl-theme-hub :is(p, ul, dl) { margin: 0; }
+.cdl-theme-hub :is(p, .description) { color: var(--text-2); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.cdl-theme-hub :is(#codela-theme-demo, #codela-theme-updates, #sf-google-settings) { scroll-margin-top: 24px; }
+.cdl-theme-hub .cdl-card-head-text { flex: 1; min-width: 0; }
+.cdl-theme-summary .cdl-card-head-row { flex-wrap: wrap; }
+.cdl-theme-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid var(--surface-line);
+    border-radius: var(--r-full);
+    color: var(--text-2);
+    background: var(--surface-soft);
+    font-size: 12px;
+    font-weight: 600;
+}
+.cdl-theme-badge.is-active { color: var(--text); }
+.cdl-theme-badge.is-active::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
 
-.cdl-layout-action{display:inline-block;margin:8px 12px 8px 0}.cdl-theme-field{color:var(--text)}
+.cdl-theme-versions { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 16px; }
+.cdl-theme-versions > div { min-width: 0; }
+.cdl-theme-versions dt { margin-bottom: 5px; color: var(--text-2); font-size: 12px; }
+.cdl-theme-versions dd { margin: 0; color: var(--text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cdl-theme-hub .cdl-theme-update-status { padding-top: 16px; border-top: 1px solid var(--surface-line); color: var(--text); }
+.cdl-theme-hub .cdl-theme-notice { padding: 12px 14px; border: 1px solid var(--surface-line); border-radius: var(--r-sm); background: var(--surface-soft); }
+.cdl-theme-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+.cdl-theme-hub .cdl-theme-actions { margin: 0; }
+.cdl-theme-actions form { margin: 0; }
+.cdl-theme-hub :is(.codela-btn, .cdl-btn-secondary) { min-height: 44px; justify-content: center; box-sizing: border-box; line-height: 1.4; text-align: center; font-family: inherit; }
+.cdl-theme-hub :is(button, a, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cdl-theme-hub button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.cdl-theme-details { border-top: 1px solid var(--surface-line); padding-top: 4px; color: var(--text-2); }
+.cdl-theme-details > summary { padding-block: 12px; cursor: pointer; color: var(--text); font-size: 13px; font-weight: 600; }
+.cdl-theme-details > :not(summary) { margin-bottom: 12px; }
+.cdl-theme-details ul { padding-inline-start: 20px; list-style: disc; font-size: 13px; line-height: 1.7; }
 
-.cdl-theme-summary,.cdl-theme-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.cdl-theme-actions{justify-content:flex-start;margin:18px 0}.cdl-theme-actions form{margin:0}.cdl-theme-field input[type=color]{width:72px;height:40px;padding:4px}.cdl-demo-progress{width:100%;height:12px;accent-color:var(--cdl-primary,#720eec)}.cdl-demo-options{display:grid;gap:12px;margin:20px 0}.cdl-demo-status{overflow-wrap:anywhere}.cdl-theme-summary h2{margin-top:0}
+.cdl-theme-appearance .codela-card-body { gap: 0; }
+.cdl-theme-section + .cdl-theme-section { border-top: 1px solid var(--surface-line); }
+.cdl-theme-section > h4 { margin: 0; padding: 18px 24px 6px; color: var(--text-2); font-size: 12px; line-height: 1.5; font-weight: 600; }
+.cdl-theme-hub .cdl-theme-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 24px;
+    margin: 0;
+    padding: 16px 24px;
+    max-width: none;
+    border-bottom: 1px solid var(--surface-line);
+}
+.cdl-theme-hub .cdl-theme-field:last-child { border-bottom: 0; }
+.cdl-theme-field-copy { gap: 5px; }
+.cdl-theme-field-copy > label { color: var(--text); font-size: 14px; cursor: pointer; }
+.cdl-theme-hub .cdl-theme-field > label { color: var(--text); font-size: 14px; cursor: pointer; }
+.cdl-theme-control { min-width: 0; }
+.cdl-theme-hub .cdl-theme-field--checkbox { grid-template-columns: minmax(0, 1fr) 44px; }
+.cdl-theme-hub .codela-switch { display: block; width: 44px; height: 44px; }
+.cdl-theme-hub .codela-switch .codela-slider { inset: 10px 1px; }
+.cdl-theme-hub .cdl-theme-field > .description { grid-column: 2; }
+.cdl-theme-save-row { display: flex; justify-content: flex-end; padding: 18px 24px; border-top: 1px solid var(--surface-line); }
 
-#codela-theme-demo [hidden]{display:none!important}
+/* Existing theme-owned integrations keep their form, nonce and field names. */
+.cdl-theme-hub #sf-google-settings .cdl-card-body { padding: 0; gap: 0; }
+.cdl-theme-hub #sf-google-settings h3 { padding: 20px 24px 0; margin: 0; font-size: 16px; line-height: 1.35; }
+.cdl-theme-hub #sf-google-settings .cdl-card-body > p { padding: 6px 24px 20px; }
+.cdl-theme-hub #sf-google-settings form { margin: 0; }
+.cdl-theme-hub #sf-google-settings .cdl-theme-field { grid-template-columns: minmax(140px, 1fr) minmax(0, 1fr); }
+.cdl-theme-hub #sf-google-settings .cdl-theme-actions { justify-content: flex-end; padding: 18px 24px; border-top: 1px solid var(--surface-line); }
+.cdl-theme-hub #sf-google-settings form > p { padding: 16px 24px; }
+.cdl-theme-hub #sf-google-callback { font-size: 12px; }
+.cdl-theme-hub #sf-google-clear { accent-color: var(--accent); }
 
-.cdl-theme-hub .cdl-theme-summary{flex-direction:row}.cdl-theme-hub>.cdl-card,.cdl-theme-hub>form>.cdl-card{flex-shrink:0}
+.cdl-demo-options { display: flex; align-items: center; gap: 20px; }
+.cdl-demo-options .cdl-list-info { min-width: 0; }
+.cdl-demo-options label { font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; }
+.cdl-demo-options .description { margin-top: 5px; }
+.cdl-demo-progress { display: block; width: 100%; height: 8px; border: 0; border-radius: var(--r-full); overflow: hidden; accent-color: var(--accent); background: var(--surface-line); }
+.cdl-demo-progress::-webkit-progress-bar { background: var(--surface-line); border-radius: var(--r-full); }
+.cdl-demo-progress::-webkit-progress-value { background: var(--accent); border-radius: var(--r-full); }
+.cdl-demo-progress::-moz-progress-bar { background: var(--accent); border-radius: var(--r-full); }
+.cdl-demo-status { overflow-wrap: anywhere; }
+#codela-theme-demo [hidden], .cdl-theme-image img[hidden] { display: none !important; }
 
+.cdl-theme-repeater { min-width: 0; margin: 0; padding: 18px 24px; border: 0; }
+.cdl-theme-repeater > legend { font-size: 14px; font-weight: 600; padding-top: 18px; color: var(--text); }
+.cdl-theme-row { border: 1px solid var(--surface-line); background: var(--surface-soft); border-radius: var(--r-sm); padding: 12px; margin: 12px 0; }
+.cdl-theme-row-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cdl-theme-row-tools [data-remove] { margin-inline-start: auto; }
+.cdl-theme-row-tools [data-drag] { cursor: grab; }
+.cdl-theme-image { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cdl-theme-image img { width: 72px; height: 72px; object-fit: cover; border-radius: var(--r-xs); }
+.cdl-layout-action { display: inline-block; margin: 8px 12px 8px 0; }
 
-/* Layout only: shared Codela cards, buttons, fields and palette own appearance. */
-.cdl-theme-hub{gap:16px;min-height:0;overflow:visible}
-.cdl-theme-hub>form{gap:16px;flex:0 0 auto}
-.cdl-theme-appearance{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
-.cdl-theme-appearance>.cdl-theme-actions{grid-column:1/-1;margin:0}
-.cdl-theme-hub .cdl-theme-appearance .cdl-theme-field{grid-template-columns:minmax(0,1fr) auto;column-gap:16px;padding-block:10px}
-.cdl-theme-hub .cdl-theme-appearance .cdl-theme-field:has(input[type=text],textarea,select){grid-template-columns:minmax(0,1fr)}
-.cdl-theme-hub .cdl-theme-appearance .cdl-theme-field>.description{grid-column:1/-1;font-size:12px;margin:0}
-.cdl-theme-hub :is(#codela-theme-demo,#codela-theme-updates){scroll-margin-top:24px}
-.cdl-theme-hub .cdl-card-body>h3{margin:0 0 12px;font-size:15px}
-.cdl-theme-hub .cdl-card-body>p,.cdl-theme-field .description{color:var(--text-muted);font-size:13px;line-height:1.5;margin-block:6px 12px}
-.cdl-theme-hub .cdl-theme-field{max-width:720px;margin:0;padding:14px 0;border-bottom:1px solid var(--surface-line);grid-template-columns:minmax(130px,1fr) minmax(0,1.4fr);align-items:center;column-gap:24px}
-.cdl-theme-hub .cdl-theme-field:last-child{border-bottom:0}
-.cdl-theme-field>.description{grid-column:2}
-.cdl-theme-field>input[type=hidden]{display:none}
-.cdl-theme-field>input[type=checkbox]{justify-self:start}
-.cdl-theme-hub .cdl-theme-summary h2{font-size:18px;margin-bottom:4px}
-@media(max-width:600px){.cdl-theme-hub .cdl-theme-field{grid-template-columns:1fr;gap:8px}.cdl-theme-field>.description{grid-column:1}.cdl-theme-hub .cdl-theme-actions{gap:8px}}
+@container codela-theme (max-width: 600px) {
+    .cdl-theme-versions { grid-template-columns: 1fr 1fr; }
+    .cdl-theme-versions > div:last-child { grid-column: 1 / -1; }
+    .cdl-theme-hub .cdl-theme-field:not(.cdl-theme-field--checkbox),
+    .cdl-theme-hub #sf-google-settings .cdl-theme-field { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .cdl-theme-hub .cdl-theme-field > .description { grid-column: 1; }
+    .cdl-theme-badge { margin-inline-start: auto; }
+}
+@media (max-width: 600px) {
+    .cdl-theme-hub .cdl-theme-field { padding: 16px; }
+    .cdl-theme-section > h4 { padding-inline: 16px; }
+    .cdl-theme-hub :is(.cdl-theme-save-row, #sf-google-settings .cdl-theme-actions) { padding: 16px; }
+    .cdl-theme-save-row .codela-btn,
+    #sf-google-settings .cdl-theme-actions .codela-btn { width: 100%; }
+    .cdl-theme-actions { gap: 8px; }
+    .cdl-theme-hub .cdl-theme-actions > :is(form, a) { flex: 1 1 150px; }
+    .cdl-theme-actions form > button { width: 100%; }
+    .cdl-theme-repeater { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cdl-theme-hub *, .cdl-theme-hub *::before { transition: none !important; }
+}
+@media (forced-colors: active) {
+    .cdl-theme-hub .codela-switch .codela-slider { border: 1px solid ButtonText; }
+    .cdl-theme-hub .codela-switch input:checked + .codela-slider { background: Highlight; forced-color-adjust: none; }
+}
+
 

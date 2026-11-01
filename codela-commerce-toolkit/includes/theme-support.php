@@ -9,8 +9,8 @@ define( 'CODELA_THEME_SETTINGS_API_VERSION', '1.2.0' );
 add_action( 'admin_enqueue_scripts', static function() {
     if ( ! current_user_can( 'manage_options' ) || 'codela-commerce-toolkit' !== ( $_GET['page'] ?? '' ) ) { return; }
     $base = CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php';
-    wp_enqueue_style( 'codela-theme-settings', plugins_url( 'admin/assets/css/theme-settings.css', $base ), [ 'codela-admin-dark' ], '2.2.0' );
-    wp_enqueue_script( 'codela-theme-settings', plugins_url( 'admin/assets/js/theme-settings.js', $base ), [ 'jquery' ], '2.1.0', true );
+    wp_enqueue_style( 'codela-theme-settings', plugins_url( 'admin/assets/css/theme-settings.css', $base ), [ 'codela-admin-dark' ], '3.0.0' );
+    wp_enqueue_script( 'codela-theme-settings', plugins_url( 'admin/assets/js/theme-settings.js', $base ), [ 'jquery' ], '2.2.0', true );
     wp_enqueue_script( 'codela-theme-demo', plugins_url( 'admin/assets/js/theme-demo.js', $base ), [ 'jquery' ], '1.1.0', true );
     wp_localize_script( 'codela-theme-demo', 'codelaThemeDemo', [ 'url' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'codela_theme_demo' ) ] );
 } );
@@ -315,5 +315,6 @@ function codela_theme_save_appearance( $submitted ): bool {
     update_option( 'codela_theme_settings', $values, false );
     return true;
 }
+
 
 
