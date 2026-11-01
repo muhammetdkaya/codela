@@ -1,8 +1,10 @@
-## 1 Kasım 2026 — Codela 1.2.5 GitHub yayını hazırlanıyor
+## 1 Kasım 2026 — Codela 1.2.5 GitHub’da yayımlandı
 
-Kullanıcı GitHub yayınını istedi. Eklenti 1.2.4 → 1.2.5; tema 0.1.192 değişmez. PR #24 tema ayar tasarımı ve başarılı yerel PHP/Chromium testleri korunur. Header, CODELA_VERSION, build işareti ve readme aynı sürüme getirildi. GitHub ZIP yayını, açık sürüm/kaynak SHA bildirimini okuyan ayrı bir iş akışıdır; kaynak commit'ten tek köklü deterministik ZIP ve SHA256 üretir. FTP ve WordPress.org iş akışları tetiklenmez.
+Eklenti **1.2.4 → 1.2.5**, tema **0.1.192 değişmedi**. [PR #24](https://github.com/muhammetdkaya/codela/pull/24) birleştirildi; kaynak ve v1.2.5 etiketi `ef89feaecb3c016a41042d8039967f80dffa5397`. Tema ayarları ortak Codela kart/başlık/liste/switch/düğme tasarımını kullanır; native kayıt, yetki/nonce ve demo/güncelleme motorları korunur. Ürün sürümü, CODELA_VERSION, build işareti ve readme 1.2.5 ile eşleşir.
 
-Yayın henüz doğrulanmadı. Sıradaki: PR #24'ü [skip ci] ile birleştir, merge SHA için .releases/github.json bildirimini gönder ve GitHub Release/asset digest eşleşmesini doğrula. Kaynak/test hazırlığı ile yayımlanmış Release ayrı durumlardır.
+[GitHub Release v1.2.5](https://github.com/muhammetdkaya/codela/releases/tag/v1.2.5) yayımlandı; taslak veya ön sürüm değildir. [Yayın koşusu 41295624228](https://github.com/muhammetdkaya/codela/actions/runs/41295624228) başarılı: PHP lint, tema schema/updater/render/cache/yetki testleri ve deterministik paket doğrulaması geçti. ZIP **996 dosya / 7.592.703 bayt**, tek `codela-commerce-toolkit/` kökü. SHA256 `f86a0d628f6886837cbd4ef4d3eb7466f405b9824cee137a325769bf8c13800c`; yayın günlüğü, Release notu ve GitHub asset digest eşleşir. ZIP ve checksum eki mevcuttur. Önceki yerel Chromium açık/koyu altı genişlik ve Google/repeater/demo kontrolleri geçerlidir; yeni gerçek WP/Woo/cihaz kabulü iddia edilmez.
+
+Yayın yalnız GitHub’dadır; FTP, WordPress.org veya müşteri mağazası kurulumu yapılmadı. Yeni yayın akışı yalnız açık `.releases/github.json` sürüm/kaynak bildirimi ile çalışır. Sıradaki adım ZIP'in WordPress üzerinden kurulması ve gerçek yönetim panelinin kontrolüdür; tema paketi güncellenmez.
 
 # Codela — güncel Storefront durumu
 
