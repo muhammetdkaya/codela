@@ -14,8 +14,8 @@ function get_site_transient($k){return $GLOBALS['transients'][$k]??false;}functi
 function wp_safe_remote_get(...$args){++$GLOBALS['requests'];return $GLOBALS['response'];}function wp_remote_retrieve_response_code($r){return $r['code']??0;}function wp_remote_retrieve_body($r){return $r['body']??'';}
 class WP_Error{} function is_wp_error($v){return $v instanceof WP_Error;}
 function sanitize_key($v){return preg_replace('/[^a-z0-9_-]/','',strtolower($v));} function sanitize_text_field($v){return trim(strip_tags((string)$v));}function sanitize_textarea_field($v){return sanitize_text_field($v);}function wp_unslash($v){return stripslashes((string)$v);} function absint($v){return abs((int)$v);}function sanitize_hex_color($v){return preg_match('/^#[a-f0-9]{6}$/i',$v)?$v:null;}function esc_url_raw($v,...$args){return $v;}
-function get_template(){return 'codela-storefront';}function admin_url($p){return '/wp-admin/'.$p;}function home_url($p){return 'https://store.test'.$p;}function wp_nonce_field(...$args){echo '<input name="_wpnonce" value="test" type="hidden">';}function submit_button($label='Save'){echo '<button>'.esc_html($label).'</button>';}function checked($v){if($v)echo 'checked="checked"';}function selected($a,$b){if((string)$a===(string)$b)echo 'selected';}function wp_date($f,$ts){return date($f,$ts);}function wp_get_nav_menus(){return [];}
-function wp_get_theme($slug){return new class{function exists(){return true;}function get($k){return $k==='TextDomain'?'codela-storefront':'0.1.141';}function get_stylesheet_directory(){return $GLOBALS['theme_root'];}};}
+function get_template(){return $GLOBALS['active_template']??'codela-storefront';}function admin_url($p){return '/wp-admin/'.$p;}function home_url($p){return 'https://store.test'.$p;}function wp_nonce_field(...$args){echo '<input name="_wpnonce" value="test" type="hidden">';}function submit_button($label='Save'){echo '<button>'.esc_html($label).'</button>';}function checked($v){if($v)echo 'checked="checked"';}function selected($a,$b){if((string)$a===(string)$b)echo 'selected';}function wp_date($f,$ts){return date($f,$ts);}function wp_get_nav_menus(){return [];}
+function wp_get_theme($slug){return new class{function exists(){return $GLOBALS['theme_installed']??true;}function get($k){return $k==='TextDomain'?'codela-storefront':'0.1.141';}function get_stylesheet_directory(){return $GLOBALS['theme_root'];}};}
 function expect($v,$message){if(!$v)throw new RuntimeException($message);}
 require CODELA_PLUGIN_DIR.'includes/theme-support.php';
 $_SERVER['REQUEST_METHOD']='POST';
@@ -26,7 +26,7 @@ expect(codela_theme_manifest_valid($release),'Valid stable feed');foreach(['pack
 $response=['code'=>200,'body'=>json_encode($release)];expect(codela_theme_remote_package()===$release,'Release fetched');codela_theme_remote_package();expect($requests===1,'Repeat checks are cached');expect($last_ttl===12*3600,'12-hour successful cache');$transients=[];$response=['code'=>503];expect(codela_theme_remote_package()===null,'Failure is not reported as a current version');expect($last_ttl===15*60,'Bounded failure retry');$transients=[];$response=['code'=>200,'body'=>json_encode($release)];
 $update=$hooks['update_themes_codela.dev'][0];$info=$update(false,['UpdateURI'=>'https://codela.dev/codela-storefront'],'codela-storefront');expect($info['package']===$release['package'],'Native WordPress gets package');expect($update('untouched',[],'another-theme')==='untouched','Other themes untouched');$wp_version='6.4';$info=$update(false,['UpdateURI'=>'https://codela.dev/codela-storefront'],'codela-storefront');expect($info['package']==='','Incompatible releases cannot install');$wp_version='6.5';
 $theme_root=sys_get_temp_dir().'/codela-theme-schema-'.bin2hex(random_bytes(4));mkdir($theme_root.'/config',0777,true);
-$schema=['schema_version'=>1,'settings_api'=>'1.1.0','sections'=>[['id'=>'appearance','label'=>'Appearance','fields'=>[['id'=>'accent_color','type'=>'color','default'=>'#720eec','label'=>'Accent']]],['id'=>'header','label'=>'Header','fields'=>[['id'=>'mobile_dock_enabled','type'=>'checkbox','default'=>true,'label'=>'Dock']]],['id'=>'footer','label'=>'Footer','fields'=>[['id'=>'footer_text','type'=>'text','label'=>'Note','maxlength'=>100]]]]];
+$schema=['schema_version'=>1,'settings_api'=>'1.1.0','sections'=>[['id'=>'appearance','label'=>'Appearance','fields'=>[['id'=>'accent_color','type'=>'color','default'=>'#720eec','label'=>'Accent']]],['id'=>'header','label'=>'Header','fields'=>[['id'=>'mobile_dock_enabled','type'=>'checkbox','default'=>true,'label'=>'Dock','description'=>'Show mobile navigation without changing other settings.']]],['id'=>'footer','label'=>'Footer','fields'=>[['id'=>'footer_text','type'=>'text','label'=>'Note','maxlength'=>100]]]]];
 file_put_contents($theme_root.'/config/settings.json',json_encode($schema));
 try{
  expect(count(codela_theme_settings_sections())===3,'Declared appearance groups loaded');
@@ -39,6 +39,24 @@ try{
  $current_tab='theme';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$html=ob_get_clean();
  expect(!str_contains($html,'nav-menus.php?action=locations')&&!str_contains($html,'options-reading.php'),'No redundant WordPress links');expect(substr_count($html,'operation" value="save"')===1,'One appearance form');expect(str_contains($html,'id="codela-theme-updates"')&&str_contains($html,'id="codela-theme-demo"'),'Update and demo share the hub');expect(!str_contains($html,'theme_values[brand]')&&!str_contains($html,'theme_values[menu_id]'),'No duplicated WordPress identity/menu');
  if(getenv('RENDER_THEME_SETTINGS'))file_put_contents(getenv('RENDER_THEME_SETTINGS'),'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>input,select,textarea{box-sizing:border-box}</style></head><body><div class="codela-wrap cdl-settings-wrap"><div class="cdl-settings-layout"><aside class="cdl-settings-sidebar"></aside><div class="cdl-settings-content">'.$html.'</div></div></div></body></html>');
+ // Every operational state must retain the native action boundary after the redesign.
+ $render_hub=static function(){ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';return ob_get_clean();};
+ $caps=['manage_options'=>true];$limited=$render_hub();
+ expect(!str_contains($limited,'name="operation" value="check"')&&!str_contains($limited,'name="operation" value="update"'),'Read-only administrators cannot gain updater actions through the new card');
+ $caps=['manage_options'=>true,'update_themes'=>true,'install_themes'=>true,'switch_themes'=>true];
+ $active_template='other-theme';$inactive=$render_hub();
+ expect(str_contains($inactive,'name="operation" value="activate"')&&!str_contains($inactive,'id="sf-google-settings"'),'Installed inactive theme offers activation without rendering active integrations');
+ $theme_installed=false;$missing=$render_hub();
+ expect(str_contains($missing,'name="operation" value="install"')&&!str_contains($missing,'name="operation" value="activate"'),'Missing theme offers install without activation');
+ $theme_installed=true;$active_template='codela-storefront';$multisite=true;$network=$render_hub();
+ expect(!str_contains($network,'name="operation" value="update"')&&!str_contains($network,'name="operation" value="install"'),'Multisite retains native network management');$multisite=false;
+ $transients=[];$response=['code'=>503];$unavailable=$render_hub();
+ expect(str_contains($unavailable,'Sürüm bilgisi kontrol edilemedi.')&&!str_contains($unavailable,'Tema güncel.'),'Unavailable release is never presented as up to date');
+ $transients=[];$response=['code'=>200,'body'=>json_encode($release)];
+ if(getenv('RENDER_THEME_REPEATER')){
+  $repeater=codela_theme_field_schema(['id'=>'slides','label'=>'Slides','type'=>'repeater','max_items'=>3,'fields'=>[['id'=>'title','label'=>'Slide title','type'=>'text','description'=>'A title for this slide.']]]);
+  ob_start();codela_theme_render_fields([$repeater],[]);file_put_contents(getenv('RENDER_THEME_REPEATER'),ob_get_clean());
+ }
 }finally{unlink($theme_root.'/config/settings.json');rmdir($theme_root.'/config');rmdir($theme_root);}
 echo "Native ownership, atomic settings, rendered hub, release cache and updater integration passed.\n";
 
@@ -74,3 +92,4 @@ expect(\Codela\Includes\StoreAppearance::get_accent_color()==='#123456','Preserv
 $hooks['admin_init'][0]();
 expect(\Codela\Includes\StoreAppearance::get_accent_color()==='#654321','Vitrin edits are not overwritten by retired theme values');
 echo "Single shared color migration and subsequent editing passed.\n";
+

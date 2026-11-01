@@ -1,0 +1,31 @@
+name: Publish Codela GitHub release
+on:
+  push:
+    branches: [main]
+    paths: ['.releases/github.json']
+permissions:
+  contents: write
+concurrency:
+  group: codela-github-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate and package the authorized source
+        run: |
+          php -l codela-commerce-toolkit/codela-commerce-toolkit.php
+          php tools/test-theme-support.php
+          python3 tools/build-github-release.py
+      - name: Publish verified ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python3 -c 'import json; print(json.load(open(".releases/github.json"))["version"])')
+          SOURCE=$(python3 -c 'import json; print(json.load(open(".releases/github.json"))["source_sha"])')
+          gh release create "v$VERSION" "dist/codela-commerce-toolkit-$VERSION.zip" "dist/codela-commerce-toolkit-$VERSION.zip.sha256" --target "$SOURCE" --title "Codela $VERSION" --notes-file dist/release-notes.md --draft
+          gh release edit "v$VERSION" --draft=false --latest

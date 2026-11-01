@@ -1,4 +1,20 @@
+## 1 Kasım 2026 — Codela 1.2.5 GitHub yayını hazırlanıyor
+
+Kullanıcı GitHub yayınını istedi. Eklenti 1.2.4 → 1.2.5; tema 0.1.192 değişmez. PR #24 tema ayar tasarımı ve başarılı yerel PHP/Chromium testleri korunur. Header, CODELA_VERSION, build işareti ve readme aynı sürüme getirildi. GitHub ZIP yayını, açık sürüm/kaynak SHA bildirimini okuyan ayrı bir iş akışıdır; kaynak commit'ten tek köklü deterministik ZIP ve SHA256 üretir. FTP ve WordPress.org iş akışları tetiklenmez.
+
+Yayın henüz doğrulanmadı. Sıradaki: PR #24'ü [skip ci] ile birleştir, merge SHA için .releases/github.json bildirimini gönder ve GitHub Release/asset digest eşleşmesini doğrula. Kaynak/test hazırlığı ile yayımlanmış Release ayrı durumlardır.
+
 # Codela — güncel Storefront durumu
+
+## 1 Kasım 2026 — Tema ayarları ortak Codela arayüzüne uyarlandı
+
+Tema yönetimi, eklentinin Genel ayar ekranındaki `codela-card`, başlık/ikon, liste satırı, switch ve düğme bileşenlerini kullanır. Tema durumu, kurulu/kararlı sürümler, son kontrol ve native işlemler tek karttadır. Header/Ürün/Footer alanları tek görünüm kartında ve tek kayıt formunda hizalanır. Google formu mevcut temadan gelir; alanları aynı ölçü ve renklerle düzenlenir. Demo kurulumu da ortak kart, düğme ve erişilebilir ilerleme alanını kullanır. Yeni alt sayfa, görünüm seçeneği, font, ikon paketi veya bağımlılık eklenmedi.
+
+Checkbox alanlarında gerçek etiket, açıklama bağlantısı, 44px hedef ve kapalı değeri gönderen hidden alan korunur. Repeater kopyaları açıklama kimliğini de günceller. Görünüm kaydı, Google kimlik bilgileri, tema işlemleri ve demo ayrı native akışlarda kalır. Mevcut ayarlar, şema doğrulama, yetki/nonce, güncelleme ve demo sunucu motorları değiştirilmedi. CSS/JS önbellek sürümleri 3.0.0 / 2.2.0 oldu; ürün sürümleri Codela 1.2.4 ve Storefront 0.1.192 olarak kaldı.
+
+Doğrulama: yerel PHP 8.3 sözdizimi ve üretim schema/updater/render testleri; Chromium 153 üzerinde 320/390/600/768/1024/1440px × açık/koyu 12 görünümde taşma ve 44px anahtar; etiket/Space ile aç-kapa, kapalı form değeri ve diğer alanların korunması; reduced-motion; mevcut Storefront Google formunun ayrı POST/boş secret davranışı; AJAX sonrası tekrar bağlanmayan repeater/demo; satır ekleme, sıralama, silme ve açıklama ilişkileri başarılı. Sürüm servisi hatası, kurulu olmayan/etkin olmayan tema, sınırlı yetki ve multisite aksiyon görünürlüğü de kontrol edildi. Masaüstü/mobil açık ve koyu ekran çıktıları incelendi. Bunlar izole üretim PHP/CSS/JS testleridir; gerçek WP/Woo kurulumu veya fiziksel Safari kabulü değildir.
+
+Kaynak `codex/theme-settings-design-2026-11-01` dalı için hazırlanmıştır. GitHub PR incelemesi sonrası paket/yayın yapılabilir; bu çalışmada main, Release, FTP veya müşteri kurulumu değişmez. Mevcut kota tercihi doğrultusunda yerel testler kullanıldı; commit `[skip ci]` taşır. Sonraki adım PR farkını inceleyip eklenti güncellemesini yayımlamaktır. Mağaza temasının frontend dosyaları ve dondurulmuş ilk kurulum paketi değişmedi.
 
 ## 24 Ekim 2026 — Actions kullanmadan 1.2.4 paket hazırlığı
 
@@ -638,6 +654,7 @@ Theme 0.1.0 → 0.1.1; plugin remains 1.1.1. Theme asset versions also move to
 - Tema 0.1.17 bununla Header alt menüsünde “Mobil alt menü” aç/kapa alanı sunar; asıl header/alt menü kaynakları bağımsız codela-storefront deposundadır. Dondurulmuş eklenti tema paketi, Hesabım ve diğer modüller değiştirilmez.
 - Eklenti sürümü 1.1.1 kalır; WordPress.org yayını yapılmaz. PHP lint ve `tools/test-theme-support.php` geçti: default/on/off, gerçek admin form checked çıktısı, hatalı değerler, CSRF/yetki ve bölüm izolasyonu. Köprü `07418c938e2d099e330e6c03d332a826e3c3b67f`, [Actions 38130707958](https://github.com/muhammetdkaya/codela/actions/runs/38130707958) validate + deploy başarılı: 983 dosya checksum ile doğrulandı, bootstrap geçişi ve public sağlık kontrolleri geçti. Free edition [38130707988](https://github.com/muhammetdkaya/codela/actions/runs/38130707988) başarılı.
 - Storefront 0.1.17 kaynak `5679b4a6ef9f24b1eb7fa0ac7d3fb9555c76dca8`, [Actions 38130928343](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38130928343) validate + FTPS deploy başarılı. Mevcut footer ve plugin-owned oturum içi Hesabım izolasyonu korunur. Sıradaki iş: canlı ayar ekranı ve gerçek iPhone Safari kabulü. FTPS dağıtımı tek başına oturum açılmış UI testini doğrulamaz; canlı ayar değiştirilmedi.
+
 
 
 

@@ -27,7 +27,7 @@
         if (root.querySelector('[data-rows]').children.length >= Number(root.dataset.max)) return;
         const fragment = root.querySelector('template').content.cloneNode(true);
         const token = `new-${++serial}`;
-        fragment.querySelectorAll('[id],[for],[name]').forEach(el => ['id','for','name'].forEach(attr => {
+        fragment.querySelectorAll('[id],[for],[name],[aria-describedby]').forEach(el => ['id','for','name','aria-describedby'].forEach(attr => {
           if (el.hasAttribute(attr)) el.setAttribute(attr, el.getAttribute(attr).replaceAll('__INDEX__', token));
         }));
         root.querySelector('[data-rows]').appendChild(fragment);
@@ -66,4 +66,5 @@
     }); picker.open();
   });
 })();
+
 

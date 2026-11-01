@@ -1,3 +1,9 @@
+## 1 Kasım 2026 — Codela 1.2.5 GitHub yayını hazırlanıyor
+
+Kullanıcı GitHub yayınını istedi. Eklenti 1.2.4 → 1.2.5; tema 0.1.192 değişmez. PR #24 tema ayar tasarımı ve başarılı yerel PHP/Chromium testleri korunur. Header, CODELA_VERSION, build işareti ve readme aynı sürüme getirildi. GitHub ZIP yayını, açık sürüm/kaynak SHA bildirimini okuyan ayrı bir iş akışıdır; kaynak commit'ten tek köklü deterministik ZIP ve SHA256 üretir. FTP ve WordPress.org iş akışları tetiklenmez.
+
+Yayın henüz doğrulanmadı. Sıradaki: PR #24'ü [skip ci] ile birleştir, merge SHA için .releases/github.json bildirimini gönder ve GitHub Release/asset digest eşleşmesini doğrula. Kaynak/test hazırlığı ile yayımlanmış Release ayrı durumlardır.
+
 # Codela — güncel Storefront durumu
 
 ## 24 Ekim 2026 — Actions kullanmadan 1.2.4 paket hazırlığı
