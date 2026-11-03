@@ -26,6 +26,7 @@ cp /opt/deps/downloads.sha256 /opt/deps/system-versions.txt "$SF_REPORT_DIR/"
 php /opt/lab/test-guard.php
 node /opt/lab/test-guard.cjs
 PYTHONDONTWRITEBYTECODE=1 python3 /opt/lab/test-export-reports.py
+PYTHONDONTWRITEBYTECODE=1 python3 /opt/lab/test-redact-stream.py
 NODE_OPTIONS='--require /opt/lab/browser-guard.cjs' timeout 45 node /opt/lab/test-browser-guard.cjs
 mariadb-install-db --no-defaults --datadir=/work/mysql --auth-root-authentication-method=normal --skip-test-db > "$SF_REPORT_DIR/database-init.log" 2>&1
 mariadbd --no-defaults --datadir=/work/mysql --socket=/tmp/mysql.sock --pid-file=/tmp/mysql.pid --bind-address=127.0.0.1 --port=3306 --skip-log-bin --log-error="$SF_REPORT_DIR/mariadb.log" &
@@ -61,7 +62,8 @@ wp config set WP_ENVIRONMENT_TYPE local --path="$SF_WP_DIR"
 SF_ADMIN_PASSWORD="$(php -r 'echo bin2hex(random_bytes(24));')"
 printf '%s\n' "$SF_ADMIN_PASSWORD" | wp core install --path="$SF_WP_DIR" --url=http://127.0.0.1:8888 \
   --title='Disposable migration lab' --admin_user=ci-admin --admin_email=admin@example.test --skip-email \
-  --prompt=admin_password > "$SF_REPORT_DIR/core-install.log" 2>&1
+  --prompt=admin_password 2>&1 | \
+  SF_STREAM_REDACTION_PASSWORD="$SF_ADMIN_PASSWORD" python3 /opt/lab/redact-stream.py > "$SF_REPORT_DIR/core-install.log"
 wp eval-file /opt/lab/runtime-check.php --path="$SF_WP_DIR"
 wp option update woocommerce_allow_tracking no --path="$SF_WP_DIR"
 cp -a /opt/deps/woocommerce "$SF_WP_DIR/wp-content/plugins/"

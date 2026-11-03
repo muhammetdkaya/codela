@@ -58,7 +58,10 @@ Raw reports stay in tmpfs; a fail-closed exporter redacts the ephemeral value
 from text and rejects protected bytes in binary files before any artifact is
 copied to the host. Credential state files are never exported.
 The disposable core administrator also receives a fresh runtime-only password
-through WP-CLI standard input, not arguments; the same exporter protects it.
+through WP-CLI standard input, not arguments. Its combined stdout/stderr passes
+through a fail-closed streaming redactor before any log write or console output.
+The filter handles split read boundaries; Bash pipefail preserves WP-CLI failure
+status and rejects filter failures. The report exporter remains a second guard.
 These cover native product/forms, responsive geometry, account endpoints,
 coupon updates and billing value retention. An additional fixture performs a
 real Store API nonce/add-item mutation, submits the original classic checkout
