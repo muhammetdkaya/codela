@@ -8,7 +8,7 @@ artifacts into the public theme repository.
 
 ## Exact candidate and dependencies
 
-- Theme: `d4ad87d6d64dc9843dad4ee5d084a517ddbdc34e`, checked out directly.
+- Theme: `5332ac861b820b054ad55d03e05356b6c3450324`, version 0.1.196 release candidate, checked out directly.
 - Plugin: `179f854e8012770dbd8c2f4589895821aba7f70f`, separately checked out.
 - WordPress/WooCommerce: `6.5.5` / `9.0.2` and `7.1.3` / `11.2.1`.
 - Playwright package and official browser image: `1.62.1`, noble image.
