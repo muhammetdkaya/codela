@@ -30,7 +30,7 @@ RUN cd /opt/lab && npm install --ignore-scripts --no-audit --no-fund --save-exac
  && dpkg-query -W php8.3-cli mariadb-server mariadb-client > /opt/deps/system-versions.txt
 COPY . /opt/lab/
 # No transport exists for PHP mail; the MU plugin also makes wp_mail a no-op.
-RUN printf 'sendmail_path=/bin/false\ndisable_functions=mail\nSMTP=127.0.0.1\nsmtp_port=9\n' > /etc/php/8.3/cli/conf.d/99-codela-lab.ini
+RUN printf 'sendmail_path=/bin/false\ndisable_functions=mail\nSMTP=127.0.0.1\nsmtp_port=9\nzend.exception_ignore_args=1\n' > /etc/php/8.3/cli/conf.d/99-codela-lab.ini
 ENV NODE_PATH=/opt/lab/node_modules HOME=/tmp CODELA_LAB_RUNTIME=1
 USER ${LAB_UID}:${LAB_GID}
 WORKDIR /work

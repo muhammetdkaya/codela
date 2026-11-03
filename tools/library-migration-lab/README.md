@@ -8,7 +8,7 @@ artifacts into the public theme repository.
 
 ## Exact candidate and dependencies
 
-- Theme: `65158f74d4b33114b1d16366335bbf7d176bd4b6`, checked out directly.
+- Theme: `6d940b4fcf1fc640f509c297176c3ee50761979f`, checked out directly.
 - Plugin: `179f854e8012770dbd8c2f4589895821aba7f70f`, separately checked out.
 - WordPress/WooCommerce: `6.5.5` / `9.0.2` and `7.1.3` / `11.2.1`.
 - Playwright package and official browser image: `1.62.1`, noble image.
@@ -48,6 +48,17 @@ Node requests, and subprocesses that bypass WordPress or Playwright hooks.
 
 Each of the four WP/Woo/browser matrix jobs gets a fresh DB and fake `.test`
 identities. It executes the frozen theme's unchanged layout and commerce tests.
+The layout login receives a fresh random password through process-local
+`SF_TEST_USERNAME` / `SF_TEST_PASSWORD` only after the isolation guards and seed
+have succeeded. The existing synthetic customer's password hash is temporarily
+saved in private tmpfs and restored before the independent commerce suite, so
+order ownership and the original commerce fixture remain unchanged. Neither the
+fresh password nor the hash snapshot enters command arguments or seed JSON.
+Raw reports stay in tmpfs; a fail-closed exporter redacts the ephemeral value
+from text and rejects protected bytes in binary files before any artifact is
+copied to the host. Credential state files are never exported.
+The disposable core administrator also receives a fresh runtime-only password
+through WP-CLI standard input, not arguments; the same exporter protects it.
 These cover native product/forms, responsive geometry, account endpoints,
 coupon updates and billing value retention. An additional fixture performs a
 real Store API nonce/add-item mutation, submits the original classic checkout
