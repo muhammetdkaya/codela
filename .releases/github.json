@@ -1,9 +1,9 @@
 {
-  "version": "1.2.6",
-  "source_sha": "1a32d73f211b8811b0c870d0035629a94689c4f9",
+  "version": "1.2.7",
+  "source_sha": "1c564894bc73eb7532286b5356af763599f7f2d0",
   "notes": [
-    "Free Shipping Bar modülü artık Codela Storefront özel sepetinin WooCommerce Store API verilerine güncel ücretsiz kargo eşiği ve mesaj yapılandırmasını sağlar.",
-    "Sepette göster anahtarı, kargo bölgesi, indirim politikası ve mevcut bildirim metinleri korunur; eklenti devre dışı olduğunda ilerleme çubuğu gösterilmez.",
-    "Ürün sayfası, WooCommerce sepeti ve ödeme ekranındaki mevcut davranış değiştirilmedi."
+    "Free Shipping Bar modülü 1.2.5 sürümündeki özgün koduna birebir geri döndürüldü.",
+    "1.2.6 ile eklenen Store API uzantısı ve temaya yönelik özel kargo bağlantısı kaldırıldı; modülün kendi işleyişi, ayarları ve yerleşimleri değişmedi.",
+    "Özel sepet entegrasyonu bundan sonra yalnız Codela Storefront teması tarafından sağlanır."
   ]
 }
