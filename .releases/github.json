@@ -1,10 +1,9 @@
 {
-  "version": "1.2.5",
-  "source_sha": "ef89feaecb3c016a41042d8039967f80dffa5397",
+  "version": "1.2.6",
+  "source_sha": "1a32d73f211b8811b0c870d0035629a94689c4f9",
   "notes": [
-    "Tema ayarları Codela genel ayarlarıyla aynı kart, başlık, düğme ve anahtar tasarımına geçirildi.",
-    "Tema durumu ve güncellemeler tek kartta; Header, Ürün ve Footer tek görünüm formunda toplandı.",
-    "Google ve demo bölümleri iyileştirildi; mobil/masaüstü ve açık/koyu görünüm test edildi.",
-    "Native kayıt, yetki/nonce ve güncelleme akışları korundu."
+    "Free Shipping Bar modülü artık Codela Storefront özel sepetinin WooCommerce Store API verilerine güncel ücretsiz kargo eşiği ve mesaj yapılandırmasını sağlar.",
+    "Sepette göster anahtarı, kargo bölgesi, indirim politikası ve mevcut bildirim metinleri korunur; eklenti devre dışı olduğunda ilerleme çubuğu gösterilmez.",
+    "Ürün sayfası, WooCommerce sepeti ve ödeme ekranındaki mevcut davranış değiştirilmedi."
   ]
 }
