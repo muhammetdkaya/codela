@@ -27,6 +27,8 @@ class Module extends \Codela\Core\ModuleBase {
         add_action( 'woocommerce_single_product_summary', [ $this, 'render_product' ], $priority );
         // Inside the cart totals block, which WooCommerce re-renders on every cart update.
         add_action( 'woocommerce_before_cart_totals', [ $this, 'render_cart' ] );
+        // Codela Storefront uses a custom Store API cart dialog rather than Woo's cart totals template.
+        add_filter( 'codela_storefront_cart_progress', [ $this, 'render_storefront_cart_progress' ] );
         // Inside #order_review (the summary column), so theme column layouts
         // never squeeze it between floated columns.
         add_action( 'woocommerce_checkout_order_review', [ $this, 'render_checkout' ], 5 );
@@ -204,6 +206,24 @@ class Module extends \Codela\Core\ModuleBase {
         }
     }
 
+    /**
+     * Integration point for the Storefront's custom mobile cart dialog.
+     * Deliberately omit server-side cart state: public pages may be cached.
+     * The dialog renders progress using its own fresh Woo Store API cart data
+     * and the very same config/renderer as our product and Woo Blocks bars.
+     */
+    public function render_storefront_cart_progress( string $existing = '' ): string {
+        if ( empty( $this->get_settings()['show_cart'] ) ) {
+            return $existing;
+        }
+        $config = $this->live_config( 'cart' );
+        if ( ! $config ) {
+            return $existing;
+        }
+        $this->enqueue_live_script();
+        return '<div class="cdl-fsb-live cdl-fsb-live--cart" data-cdl-fsb="' . esc_attr( (string) wp_json_encode( $config ) ) . '"></div>';
+    }
+
     public function render_checkout() {
         if ( ! empty( $this->get_settings()['show_checkout'] ) ) {
             // Wrapper stays even when empty so the order-review refresh can fill it later.
@@ -322,7 +342,9 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     public function enqueue_assets() {
-        if ( ! function_exists( 'is_cart' ) || ! ( is_cart() || is_checkout() || ( is_product() && ! empty( $this->get_settings()['show_product'] ) ) ) ) {
+        // The Storefront cart opens from any page, not only /cart/.
+        $storefront_cart = function_exists( 'get_template' ) && 'codela-storefront' === get_template() && ! empty( $this->get_settings()['show_cart'] );
+        if ( ! function_exists( 'is_cart' ) || ! ( is_cart() || is_checkout() || ( is_product() && ! empty( $this->get_settings()['show_product'] ) ) || $storefront_cart ) ) {
             return;
         }
         $base_dir = $this->get_module_base_dir();
