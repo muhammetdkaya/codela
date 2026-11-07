@@ -23,13 +23,6 @@ class Module extends \Codela\Core\ModuleBase {
 
     public function init() {
         add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ] );
-        // The custom Codela cart reads the same Store API response as the checkout.
-        // Registration also works if this optional module starts after Woo Blocks.
-        if ( did_action( 'woocommerce_blocks_loaded' ) ) {
-            $this->register_storefront_cart_extension();
-        } else {
-            add_action( 'woocommerce_blocks_loaded', [ $this, 'register_storefront_cart_extension' ] );
-        }
         $priority = function_exists( 'codela_conversion_tools_priority' ) ? codela_conversion_tools_priority( 'free-shipping-bar' ) : 33;
         add_action( 'woocommerce_single_product_summary', [ $this, 'render_product' ], $priority );
         // Inside the cart totals block, which WooCommerce re-renders on every cart update.
@@ -211,36 +204,6 @@ class Module extends \Codela\Core\ModuleBase {
         }
     }
 
-    /**
-     * Provide the current, zone-correct module settings with each Woo Store API
-     * cart snapshot. Public page HTML can be cached, so never embed the cart's
-     * threshold or destination in the theme page at render time.
-     */
-    public function register_storefront_cart_extension(): void {
-        if ( ! function_exists( 'woocommerce_store_api_register_endpoint_data' )
-            || ! class_exists( '\\Automattic\\WooCommerce\\StoreApi\\Schemas\\V1\\CartSchema' ) ) {
-            return;
-        }
-        woocommerce_store_api_register_endpoint_data( [
-            'endpoint'        => \Automattic\WooCommerce\StoreApi\Schemas\V1\CartSchema::IDENTIFIER,
-            'namespace'       => 'codela-free-shipping-bar',
-            'data_callback'   => function(): array {
-                $config = ! empty( $this->get_settings()['show_cart'] ) ? $this->live_config( 'cart' ) : null;
-                return [ 'config_json' => $config ? (string) wp_json_encode( $config ) : '' ];
-            },
-            'schema_callback' => static function(): array {
-                return [
-                    'config_json' => [
-                        'description' => __( 'Current free shipping progress configuration for the cart.', 'codela-commerce-toolkit' ),
-                        'type'        => 'string',
-                        'readonly'    => true,
-                    ],
-                ];
-            },
-            'schema_type'     => ARRAY_A,
-        ] );
-    }
-
     public function render_checkout() {
         if ( ! empty( $this->get_settings()['show_checkout'] ) ) {
             // Wrapper stays even when empty so the order-review refresh can fill it later.
@@ -359,14 +322,8 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     public function enqueue_assets() {
-        // Storefront's cart dialog can open from any document.
-        $storefront_cart = function_exists( 'get_template' ) && 'codela-storefront' === get_template() && ! empty( $this->get_settings()['show_cart'] );
-        if ( ! function_exists( 'is_cart' ) || ! ( is_cart() || is_checkout() || ( is_product() && ! empty( $this->get_settings()['show_product'] ) ) || $storefront_cart ) ) {
+        if ( ! function_exists( 'is_cart' ) || ! ( is_cart() || is_checkout() || ( is_product() && ! empty( $this->get_settings()['show_product'] ) ) ) ) {
             return;
-        }
-        if ( $storefront_cart ) {
-            // One rendering algorithm for product, blocks and the custom cart.
-            $this->enqueue_live_script();
         }
         $base_dir = $this->get_module_base_dir();
         wp_enqueue_style( 'codela-free-shipping-bar', $this->get_module_base_url() . 'assets/frontend.css', [], filemtime( $base_dir . '/assets/frontend.css' ) );
