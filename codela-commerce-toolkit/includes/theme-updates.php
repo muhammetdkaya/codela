@@ -70,9 +70,54 @@ function codela_theme_build_zip() {
     if ( codela_theme_release_requirements( $release ) ) { return new WP_Error( 'codela_release_requires', 'Güncelleme için gerekli: ' . implode( ', ', codela_theme_release_requirements( $release ) ) ); }
     $zip = wp_tempnam( 'codela-storefront.zip' );
     if ( ! $zip ) { return new WP_Error( 'codela_theme_temp', 'Geçici dosya oluşturulamadı.' ); }
-    $response = wp_safe_remote_get( $release['package'], [ 'timeout' => 60, 'redirection' => 3, 'stream' => true, 'filename' => $zip, 'limit_response_size' => 5 * 1024 * 1024 ] );
-    if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) || ! hash_equals( $release['sha256'], (string) hash_file( 'sha256', $zip ) ) ) {
-        wp_delete_file( $zip ); return new WP_Error( 'codela_theme_download', 'Tema paketi doğrulanamadı. Yeniden deneyin.' );
+    // GitHub Releases may redirect through more than three trusted HTTPS
+    // locations. The WordPress safe transport validates every redirect.
+    // Retry once only for a temporary network failure or truncated download;
+    // never install without a matching SHA-256 and validated archive layout.
+    $response = null;
+    $download_error = 'connection';
+    $http_code = 0;
+    $verified = false;
+    for ( $attempt = 0; $attempt < 2; $attempt++ ) {
+        $response = wp_safe_remote_get( $release['package'], [
+            'timeout' => 60,
+            'redirection' => 5,
+            'stream' => true,
+            'filename' => $zip,
+            'limit_response_size' => 5 * 1024 * 1024,
+        ] );
+        if ( is_wp_error( $response ) ) {
+            $download_error = 'connection';
+            continue;
+        }
+        $http_code = (int) wp_remote_retrieve_response_code( $response );
+        if ( 200 !== $http_code ) {
+            $download_error = 'http';
+            // Do not retry a persistent refusal or an invalid package URL.
+            if ( ! in_array( $http_code, [ 408, 429, 500, 502, 503, 504 ], true ) ) { break; }
+            continue;
+        }
+        $size = is_file( $zip ) ? (int) filesize( $zip ) : 0;
+        $actual_hash = $size > 0 && $size <= 5 * 1024 * 1024
+            ? hash_file( 'sha256', $zip ) : false;
+        if ( is_string( $actual_hash ) && hash_equals( $release['sha256'], $actual_hash ) ) {
+            $verified = true;
+            break;
+        }
+        $download_error = 'checksum';
+    }
+    if ( ! $verified ) {
+        wp_delete_file( $zip );
+        $message = 'Tema paketi doğrulanamadı. ';
+        if ( 'http' === $download_error ) {
+            $message .= 'GitHub indirme sunucusu HTTP ' . $http_code . ' yanıtı verdi.';
+        } elseif ( 'connection' === $download_error ) {
+            $message .= 'Sunucu GitHub bağlantısını tamamlayamadı.';
+        } else {
+            $message .= 'İndirilen ZIP dosyasının SHA-256 değeri beklenen değerle uyuşmuyor.';
+        }
+        $message .= ' Temayı ZIP dosyasını yükleyerek güncelleyebilir veya yeniden deneyebilirsiniz.';
+        return new WP_Error( 'codela_theme_download', $message );
     }
     $entries = ( new PclZip( $zip ) )->listContent(); $size = 0; $index = false; $style = false;
     if ( is_array( $entries ) && count( $entries ) <= 2000 ) {
