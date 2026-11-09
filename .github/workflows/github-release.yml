@@ -20,6 +20,7 @@ jobs:
         run: |
           php -l codela-commerce-toolkit/codela-commerce-toolkit.php
           php tools/test-theme-support.php
+          php tools/test-theme-download-fallback.php
           python3 tools/build-github-release.py
       - name: Publish verified ZIP
         env:
