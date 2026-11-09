@@ -1,9 +1,10 @@
 {
-  "version": "1.2.7",
-  "source_sha": "1c564894bc73eb7532286b5356af763599f7f2d0",
+  "version": "1.2.8",
+  "source_sha": "876b3180ca67b47c5a0744978678e4dc51cd41c4",
   "notes": [
-    "Free Shipping Bar modülü 1.2.5 sürümündeki özgün koduna birebir geri döndürüldü.",
-    "1.2.6 ile eklenen Store API uzantısı ve temaya yönelik özel kargo bağlantısı kaldırıldı; modülün kendi işleyişi, ayarları ve yerleşimleri değişmedi.",
-    "Özel sepet entegrasyonu bundan sonra yalnız Codela Storefront teması tarafından sağlanır."
+    "Tema güncellemesinde GitHub sürüm dosyasının indirilmesi sunucu tarafından engellenirse SHA-256 ile doğrulanan yedek GitHub CDN adresi kullanılır.",
+    "İndirilen dosyanın SHA-256 değeri manifest ile uyuşmazsa kurulum durdurulur; güvenlik denetimi gevşetilmez.",
+    "İndirme veya HTTP hataları ve dosya bütünlüğü hataları artık ayrı mesajlarla açıklanır.",
+    "WordPress'in yerleşik tema güncelleme sistemi, ayarlar ve mevcut WooCommerce işlemleri korunur."
   ]
 }
