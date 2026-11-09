@@ -4,6 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 const CODELA_THEME_RELEASE_URL = 'https://raw.githubusercontent.com/muhammetdkaya/codela-storefront/stable/manifest.json';
 const CODELA_THEME_PACKAGE_URL = 'https://github.com/muhammetdkaya/codela-storefront/releases/download/';
+const CODELA_THEME_MIRROR_URL = 'https://raw.githubusercontent.com/muhammetdkaya/codela-storefront/stable/packages/';
 
 function codela_theme_manifest_valid( $data ): bool {
     return is_array( $data ) && 'codela-storefront' === ( $data['theme'] ?? '' )
@@ -70,9 +71,40 @@ function codela_theme_build_zip() {
     if ( codela_theme_release_requirements( $release ) ) { return new WP_Error( 'codela_release_requires', 'Güncelleme için gerekli: ' . implode( ', ', codela_theme_release_requirements( $release ) ) ); }
     $zip = wp_tempnam( 'codela-storefront.zip' );
     if ( ! $zip ) { return new WP_Error( 'codela_theme_temp', 'Geçici dosya oluşturulamadı.' ); }
-    $response = wp_safe_remote_get( $release['package'], [ 'timeout' => 60, 'redirection' => 3, 'stream' => true, 'filename' => $zip, 'limit_response_size' => 5 * 1024 * 1024 ] );
-    if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) || ! hash_equals( $release['sha256'], (string) hash_file( 'sha256', $zip ) ) ) {
-        wp_delete_file( $zip ); return new WP_Error( 'codela_theme_download', 'Tema paketi doğrulanamadı. Yeniden deneyin.' );
+    // Some hosts reject the time-limited release-assets.githubusercontent.com
+    // redirect. The raw-CDN mirror is published by the same release workflow.
+    // Both sources are strictly transport-only: the trusted manifest's SHA-256
+    // and the existing ZIP-entry bounds are mandatory for either download.
+    $urls = [
+        $release['package'],
+        CODELA_THEME_MIRROR_URL . 'codela-storefront-' . $release['version'] . '.zip',
+    ];
+    $failures = [];
+    $verified = false;
+    foreach ( $urls as $url ) {
+        $response = wp_safe_remote_get( $url, [
+            'timeout' => 60, 'redirection' => 6, 'stream' => true,
+            'filename' => $zip, 'limit_response_size' => 5 * 1024 * 1024,
+        ] );
+        if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+            $failures[] = is_wp_error( $response )
+                ? 'ağ hatası'
+                : 'HTTP ' . (int) wp_remote_retrieve_response_code( $response );
+            continue;
+        }
+        // Fail closed on any successful response with the wrong bytes.
+        // Never accept a second source after a digest mismatch.
+        $actual_hash = is_file( $zip ) ? hash_file( 'sha256', $zip ) : false;
+        if ( ! is_string( $actual_hash ) || ! hash_equals( $release['sha256'], $actual_hash ) ) {
+            wp_delete_file( $zip );
+            return new WP_Error( 'codela_theme_checksum', 'Tema paketi indirildi ancak dosya bütünlüğü doğrulanamadı. Kurulum durduruldu.' );
+        }
+        $verified = true;
+        break;
+    }
+    if ( ! $verified ) {
+        wp_delete_file( $zip );
+        return new WP_Error( 'codela_theme_download', 'Tema paketi GitHub veya yedek kaynaktan indirilemedi (' . implode( ', ', $failures ) . '). Sunucunuzun dış bağlantılarını kontrol edin.' );
     }
     $entries = ( new PclZip( $zip ) )->listContent(); $size = 0; $index = false; $style = false;
     if ( is_array( $entries ) && count( $entries ) <= 2000 ) {
