@@ -51,7 +51,7 @@ try{
  $theme_installed=true;$active_template='codela-storefront';$multisite=true;$network=$render_hub();
  expect(!str_contains($network,'name="operation" value="update"')&&!str_contains($network,'name="operation" value="install"'),'Multisite retains native network management');$multisite=false;
  $transients=[];$response=['code'=>503];$unavailable=$render_hub();
- expect(str_contains($unavailable,'Sürüm bilgisi kontrol edilemedi.')&&!str_contains($unavailable,'Tema güncel.'),'Unavailable release is never presented as up to date');
+ expect(str_contains($unavailable,'Sürüm bilgisi alınamadı.')&&!str_contains($unavailable,'Tema güncel.'),'Unavailable release is never presented as up to date');
  $transients=[];$response=['code'=>200,'body'=>json_encode($release)];
  if(getenv('RENDER_THEME_REPEATER')){
   $repeater=codela_theme_field_schema(['id'=>'slides','label'=>'Slides','type'=>'repeater','max_items'=>3,'fields'=>[['id'=>'title','label'=>'Slide title','type'=>'text','description'=>'A title for this slide.']]]);
