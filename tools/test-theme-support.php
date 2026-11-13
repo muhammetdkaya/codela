@@ -18,9 +18,14 @@ function get_template(){return $GLOBALS['active_template']??'codela-storefront';
 function wp_get_theme($slug){return new class{function exists(){return $GLOBALS['theme_installed']??true;}function get($k){return $k==='TextDomain'?'codela-storefront':'0.1.141';}function get_stylesheet_directory(){return $GLOBALS['theme_root'];}};}
 function expect($v,$message){if(!$v)throw new RuntimeException($message);}
 require CODELA_PLUGIN_DIR.'includes/theme-support.php';
+// Theme discovery requires a real, local installation (active is not required).
+expect(codela_theme_is_installed(),'Installed Storefront is discoverable');
+$theme_installed=false;
+expect(!codela_theme_is_installed(),'Missing Storefront is never discoverable');
+$theme_installed=true;
 $_SERVER['REQUEST_METHOD']='POST';
 function denied($op){try{codela_theme_authorize($op);return false;}catch(RuntimeException $e){return true;}}
-expect(denied('install'),'Anonymous cannot install');$caps=['manage_options'=>true];$nonce_ok=true;expect(denied('update'),'Updating requires update_themes');$caps['update_themes']=true;$nonce_ok=false;expect(denied('update'),'Nonce required');$nonce_ok=true;$_SERVER['REQUEST_METHOD']='GET';expect(denied('update'),'GET cannot mutate');$_SERVER['REQUEST_METHOD']='POST';expect(!denied('update'),'Authorized POST accepted');$multisite=true;expect(denied('update'),'Custom site updater excluded on multisite');$multisite=false;
+expect(denied('install'),'Anonymous cannot install');$caps=['manage_options'=>true];$nonce_ok=true;expect(denied('update'),'Updating requires update_themes');$caps['update_themes']=true;$nonce_ok=false;expect(denied('update'),'Nonce required');$nonce_ok=true;$_SERVER['REQUEST_METHOD']='GET';expect(denied('update'),'GET cannot mutate');$_SERVER['REQUEST_METHOD']='POST';expect(!denied('update'),'Authorized POST accepted');expect(denied('install'),'Uninstalled theme cannot be installed from the plugin even by a privileged user');$theme_installed=false;expect(denied('save')&&denied('update'),'Direct theme management fails if the theme is absent');$theme_installed=true;$multisite=true;expect(denied('update'),'Custom site updater excluded on multisite');$multisite=false;
 $release=['theme'=>'codela-storefront','version'=>'0.1.142','sha256'=>str_repeat('a',64),'package'=>CODELA_THEME_PACKAGE_URL.'v0.1.142/codela-storefront-0.1.142.zip','requires'=>['wordpress'=>'6.5','php'=>'8.0','woocommerce'=>'9.0','codela'=>'1.2.0'],'changes'=>['Native WordPress update']];
 expect(codela_theme_manifest_valid($release),'Valid stable feed');foreach(['package'=>'https://evil.test/a.zip','sha256'=>'bad','version'=>['1.0'],'requires'=>['wordpress'=>'6.5'],'changes'=>[[]]] as $key=>$value){expect(!codela_theme_manifest_valid(array_replace($release,[$key=>$value])),'Reject malformed '.$key);}
 $response=['code'=>200,'body'=>json_encode($release)];expect(codela_theme_remote_package()===$release,'Release fetched');codela_theme_remote_package();expect($requests===1,'Repeat checks are cached');expect($last_ttl===12*3600,'12-hour successful cache');$transients=[];$response=['code'=>503];expect(codela_theme_remote_package()===null,'Failure is not reported as a current version');expect($last_ttl===15*60,'Bounded failure retry');$transients=[];$response=['code'=>200,'body'=>json_encode($release)];
@@ -47,7 +52,7 @@ try{
  $active_template='other-theme';$inactive=$render_hub();
  expect(str_contains($inactive,'name="operation" value="activate"')&&!str_contains($inactive,'id="sf-google-settings"'),'Installed inactive theme offers activation without rendering active integrations');
  $theme_installed=false;$missing=$render_hub();
- expect(str_contains($missing,'name="operation" value="install"')&&!str_contains($missing,'name="operation" value="activate"'),'Missing theme offers install without activation');
+ expect(trim($missing)==='','Theme settings are not rendered when Storefront is missing');
  $theme_installed=true;$active_template='codela-storefront';$multisite=true;$network=$render_hub();
  expect(!str_contains($network,'name="operation" value="update"')&&!str_contains($network,'name="operation" value="install"'),'Multisite retains native network management');$multisite=false;
  $transients=[];$response=['code'=>503];$unavailable=$render_hub();
