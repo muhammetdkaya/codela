@@ -17,7 +17,7 @@ function codela_theme_render_fields( array $fields, array $values, string $prefi
             continue;
         }
         echo '<div class="cdl-list-item cdl-theme-field cdl-theme-field--' . esc_attr( $type ) . '"><div class="cdl-list-info cdl-theme-field-copy"><label for="' . esc_attr( $id ) . '">' . esc_html( __( $field['label'], 'codela-storefront' ) ) . '</label>';
-        if ( $field['description'] ) { echo '<p class="description" id="' . esc_attr( $id . '-description' ) . '">' . esc_html( __( $field['description'], 'codela-storefront' ) ) . '</p>'; }
+        if ( $field['description'] ) { echo '<details class="cdl-theme-help"><summary aria-label="' . esc_attr( sprintf( 'Açıklama: %s', __( $field['label'], 'codela-storefront' ) ) ) . '"></summary><p class="description" id="' . esc_attr( $id . '-description' ) . '">' . esc_html( __( $field['description'], 'codela-storefront' ) ) . '</p></details>'; }
         echo '</div><div class="cdl-theme-control">';
         $attrs = ' id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"';
         if ( $field['description'] ) { $attrs .= ' aria-describedby="' . esc_attr( $id . '-description' ) . '"'; }

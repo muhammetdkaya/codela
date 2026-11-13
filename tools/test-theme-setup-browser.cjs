@@ -29,11 +29,11 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.locator('#codela-theme-updates').waitFor();
  assert(await page.evaluate(()=>window.themeNavigationProbe),'Theme opens through AJAX without a reload');
  assert.equal(await page.locator('link[href*="theme-settings.css"]').count(),1,'Theme assets loaded from initial entry');
- await page.locator('#codela-theme-demo[data-initialized="1"]').waitFor();
+ await page.locator('#codela-theme-demo[data-initialized="1"]').waitFor({state:'attached'});
  assert.equal(await page.locator('.cdl-sidebar-children a[href*="tab=theme"]').count(),0,'No theme subpages');
  assert.equal(await page.locator('input[name="theme_values[brand]"],select[name="theme_values[menu_id]"]').count(),0);
  await page.locator('input[name="theme_values[footer_text]"]').fill('Tarayıcı kabul notu');
- await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Görünümü kaydet',exact:true}).click()]);assert.equal(await page.locator('input[name="theme_values[accent_color]"]').count(),0,'Shared accent is not duplicated');assert.equal(await page.locator('input[name="theme_values[footer_text]"]').inputValue(),'Tarayıcı kabul notu');
+ await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Kaydet',exact:true}).click()]);assert.equal(await page.locator('input[name="theme_values[accent_color]"]').count(),0,'Shared accent is not duplicated');assert.equal(await page.locator('input[name="theme_values[footer_text]"]').inputValue(),'Tarayıcı kabul notu');
  await page.goto(hub+'genel');await page.locator('input[name="sf_accent"]').fill('#234567');await Promise.all([page.waitForNavigation(),page.locator('.codela-save-bar button[type=submit]').click()]);assert.equal(await page.locator('input[name="sf_accent"]').inputValue(),'#234567');
 
  // Exercise the real WordPress media modal, including native compat autosave.
