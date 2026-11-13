@@ -1,6 +1,8 @@
 <?php
 /** Compact theme control center. All operations retain their own nonce and capability checks. */
 if ( ! defined( 'ABSPATH' ) || ! current_user_can( 'manage_options' ) ) { exit; }
+// Direct includes must not expose a Storefront hub on uninstalled sites.
+if ( ! function_exists( 'codela_theme_is_installed' ) || ! codela_theme_is_installed() ) { return; }
 require_once CODELA_PLUGIN_DIR . 'includes/theme-settings-fields.php';
 $theme        = wp_get_theme( 'codela-storefront' );
 $installed    = $theme->exists();
@@ -15,7 +17,6 @@ $operations   = [];
 if ( ! is_multisite() ) {
     if ( current_user_can( 'update_themes' ) ) { $operations['check'] = 'Kontrol et'; }
     if ( $installed && current_user_can( 'update_themes' ) ) { $operations['update'] = 'Güncelle'; }
-    if ( $release && ! $requirements && ! $installed && current_user_can( 'install_themes' ) ) { $operations['install'] = 'Temayı yükle'; }
     if ( $installed && ! $active && current_user_can( 'switch_themes' ) ) { $operations['activate'] = 'Etkinleştir'; }
 }
 $release_message = ! $release ? 'Sürüm bilgisi alınamadı.' : ( $requirements ? 'Güncelleme için gereksinimler eksik.' : ( $newer ? 'Yeni sürüm hazır.' : ( ! $installed ? 'Tema yüklenebilir.' : ( version_compare( $theme->get( 'Version' ), $release['version'], '>' ) ? 'Kurulu sürüm daha yeni.' : 'Güncel.' ) ) ) );
