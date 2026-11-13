@@ -194,7 +194,7 @@ require_once __DIR__ . '/theme-updates.php';
 if ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) { require_once __DIR__ . '/theme-demo.php'; }
 function codela_theme_authorize( string $operation ): void {
     $caps = [ 'update' => 'update_themes', 'activate' => 'switch_themes', 'save' => 'manage_options', 'check' => 'update_themes' ];
-    if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $caps[ $operation ] ) || ! current_user_can( 'manage_options' ) || ! current_user_can( $caps[ $operation ] ) ) {
+    if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $caps[ $operation ] ) || ! codela_theme_is_installed() || ! current_user_can( 'manage_options' ) || ! current_user_can( $caps[ $operation ] ) ) {
         wp_die( esc_html__( 'You are not allowed to perform this action.', 'codela-commerce-toolkit' ), '', [ 'response' => 403 ] );
     }
     check_admin_referer( 'codela_theme_' . $operation );
@@ -209,7 +209,7 @@ function codela_theme_authorize( string $operation ): void {
 add_action( 'wp_ajax_codela_theme_manage', static function() {
     if ( ! check_ajax_referer( 'codela_theme_manage', 'nonce', false ) ||
         ! current_user_can( 'manage_options' ) || ! current_user_can( 'update_themes' ) ||
-        is_multisite() ) {
+        ! codela_theme_is_installed() || is_multisite() ) {
         wp_send_json_error( [ 'message' => 'Bu işlem için yetkiniz yok.' ], 403 );
     }
 
