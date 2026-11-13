@@ -31,6 +31,7 @@ if ( ! is_multisite() ) {
     if ( $installed && current_user_can( 'update_themes' ) ) { $operations['update'] = 'Güncelle'; }
     if ( $installed && ! $active && current_user_can( 'switch_themes' ) ) { $operations['activate'] = 'Etkinleştir'; }
 }
+$is_current = $release && ! $requirements && 0 === version_compare( $release['version'], $theme->get( 'Version' ) );
 $release_message = ! $release ? 'Sürüm bilgisi alınamadı.' : ( $requirements ? 'Güncelleme için gereksinimler eksik.' : ( $newer ? 'Yeni sürüm hazır.' : ( ! $installed ? 'Tema yüklenebilir.' : ( version_compare( $theme->get( 'Version' ), $release['version'], '>' ) ? 'Kurulu sürüm daha yeni.' : 'Güncel.' ) ) ) );
 ?>
 <div class="cdl-layout cdl-theme-hub">
@@ -43,7 +44,7 @@ $release_message = ! $release ? 'Sürüm bilgisi alınamadı.' : ( $requirements
                     <span class="cdl-theme-badge<?php echo $active ? ' is-active' : ''; ?>"><?php echo esc_html( $active ? 'Etkin' : ( $installed ? 'Kurulu' : 'Kurulu değil' ) ); ?></span>
                 </div>
                 <p class="cdl-theme-version-line"><span>Kurulu <strong data-theme-installed><?php echo esc_html( $installed ? $theme->get( 'Version' ) : '—' ); ?></strong></span><span aria-hidden="true">·</span><span>Son sürüm <strong data-theme-latest><?php echo esc_html( $release ? $release['version'] : '—' ); ?></strong></span></p>
-                <p class="cdl-theme-update-status" role="status" aria-live="polite" data-theme-status><?php echo esc_html( $release_message ); ?></p>
+                <p class="cdl-theme-update-status" role="status" aria-live="polite" data-theme-status data-theme-current="<?php echo $is_current ? '1' : '0'; ?>"><?php echo esc_html( $release_message ); ?></p>
             </div>
             <div class="cdl-theme-actions">
                 <?php foreach ( $operations as $operation => $label ) : ?>
