@@ -8,6 +8,18 @@ $theme        = wp_get_theme( 'codela-storefront' );
 $installed    = $theme->exists();
 $active       = 'codela-storefront' === get_template();
 $sections     = codela_theme_settings_sections();
+// Keep native schema fields and submitted names intact; only the display order
+// is tailored for the six compact Storefront settings.
+$appearance_fields = [];
+foreach ( $sections as $section ) {
+    foreach ( $section['fields'] as $field ) { $appearance_fields[] = $field; }
+}
+$preferred_order = [ 'site_font', 'footer_text', 'mobile_dock_enabled', 'product_gallery_thumbnails', 'account_downloads_enabled', 'mobile_footer_hidden' ];
+usort( $appearance_fields, static function( $a, $b ) use ( $preferred_order ) {
+    $left = array_search( $a['id'], $preferred_order, true );
+    $right = array_search( $b['id'], $preferred_order, true );
+    return ( false === $left ? PHP_INT_MAX : $left ) <=> ( false === $right ? PHP_INT_MAX : $right );
+} );
 $values       = codela_theme_settings();
 $release      = codela_theme_remote_package();
 $status       = get_site_transient( 'codela_storefront_release' );
@@ -22,8 +34,9 @@ if ( ! is_multisite() ) {
 $release_message = ! $release ? 'Sürüm bilgisi alınamadı.' : ( $requirements ? 'Güncelleme için gereksinimler eksik.' : ( $newer ? 'Yeni sürüm hazır.' : ( ! $installed ? 'Tema yüklenebilir.' : ( version_compare( $theme->get( 'Version' ), $release['version'], '>' ) ? 'Kurulu sürüm daha yeni.' : 'Güncel.' ) ) ) );
 ?>
 <div class="cdl-layout cdl-theme-hub">
-    <section class="codela-card cdl-theme-panel cdl-theme-update-panel" id="codela-theme-updates" aria-labelledby="codela-theme-title">
-        <div class="codela-card-body cdl-theme-update-bar">
+  <div class="cdl-theme-shell">
+    <section class="cdl-theme-panel cdl-theme-update-panel" id="codela-theme-updates" aria-labelledby="codela-theme-title">
+        <div class="cdl-theme-update-bar">
             <div class="cdl-theme-update-copy">
                 <div class="cdl-theme-title-line">
                     <h3 id="codela-theme-title">Codela Storefront</h3>
@@ -57,18 +70,13 @@ $release_message = ! $release ? 'Sürüm bilgisi alınamadı.' : ( $requirements
         <form class="cdl-theme-appearance" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
             <input type="hidden" name="action" value="codela_theme"><input type="hidden" name="operation" value="save">
             <?php wp_nonce_field( 'codela_theme_save' ); ?>
-            <section class="codela-card cdl-theme-panel" aria-labelledby="codela-theme-appearance-title">
+            <section class="cdl-theme-appearance-panel" aria-labelledby="codela-theme-appearance-title">
                 <div class="cdl-theme-appearance-head">
                     <h3 id="codela-theme-appearance-title">Görünüm ayarları</h3>
                     <button type="submit" class="codela-btn codela-btn--save">Kaydet</button>
                 </div>
                 <div class="cdl-theme-sections">
-                    <?php foreach ( $sections as $section ) : ?>
-                        <section class="cdl-theme-section" aria-labelledby="<?php echo esc_attr( 'codela-theme-section-' . $section['id'] ); ?>">
-                            <h4 id="<?php echo esc_attr( 'codela-theme-section-' . $section['id'] ); ?>"><?php echo esc_html( __( $section['label'], 'codela-storefront' ) ); ?></h4>
-                            <div class="cdl-theme-fields"><?php codela_theme_render_fields( $section['fields'], $values ); ?></div>
-                        </section>
-                    <?php endforeach; ?>
+                    <div class="cdl-theme-fields"><?php codela_theme_render_fields( $appearance_fields, $values ); ?></div>
                 </div>
             </section>
         </form>
@@ -86,4 +94,5 @@ $release_message = ! $release ? 'Sürüm bilgisi alınamadı.' : ( $requirements
         <summary>Demo kurulumu <span>Örnek mağaza içeriği</span></summary>
         <div class="cdl-theme-extra-content"><?php codela_theme_demo_screen(); ?></div>
     </details>
+  </div>
 </div>

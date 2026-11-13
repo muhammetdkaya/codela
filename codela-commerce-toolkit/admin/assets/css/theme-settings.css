@@ -285,3 +285,308 @@
         flex: 0 0 auto;
     }
 }
+
+
+/* Single-column minimal Storefront settings. The containing admin palette owns
+   surface colours in light and dark modes; no new theme colour dependency. */
+.cdl-settings-content > .cdl-theme-hub {
+    display: block;
+    min-height: 0;
+}
+.cdl-theme-hub .cdl-theme-shell {
+    min-width: 0;
+    border: 1px solid var(--surface-line);
+    border-radius: var(--r-md);
+    background: var(--surface-strong);
+    overflow: hidden;
+}
+.cdl-theme-hub .cdl-theme-update-panel,
+.cdl-theme-hub .cdl-theme-appearance-panel { min-width: 0; }
+.cdl-theme-hub .cdl-theme-update-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--surface-line);
+}
+.cdl-theme-hub .cdl-theme-title-line h3 { font-size: 15px; letter-spacing: -.02em; }
+.cdl-theme-hub .cdl-theme-title-line { gap: 8px; }
+.cdl-theme-hub .cdl-theme-badge { padding: 2px 8px; font-size: 10px; }
+.cdl-theme-hub .cdl-theme-version-line { font-size: 11px; gap: 5px; }
+.cdl-theme-hub .cdl-theme-update-status { font-size: 11px; margin-top: 3px; }
+.cdl-theme-hub .cdl-theme-update-bar .cdl-theme-actions button,
+.cdl-theme-hub .cdl-theme-appearance-head .codela-btn {
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: var(--r-xs);
+}
+.cdl-theme-hub .cdl-theme-update-bar > .cdl-theme-details,
+.cdl-theme-hub .cdl-theme-update-bar > .cdl-theme-notice { grid-column: 1 / -1; }
+.cdl-theme-hub .cdl-theme-update-bar > .cdl-theme-details > summary { font-size: 11px; padding: 2px 0; }
+.cdl-theme-hub .cdl-theme-appearance-head {
+    padding: 12px 18px 8px;
+    border: 0;
+}
+.cdl-theme-hub .cdl-theme-appearance-head h3 { font-size: 13px; }
+.cdl-theme-hub .cdl-theme-sections {
+    display: block;
+    padding: 0 18px 14px;
+}
+.cdl-theme-hub .cdl-theme-fields { display: block; }
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    min-height: 42px;
+    border-top: 1px solid var(--surface-line);
+    border-bottom: 0;
+    align-items: center;
+    max-width: none;
+}
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field:last-child { border-bottom: 1px solid var(--surface-line); }
+.cdl-theme-hub .cdl-theme-field-copy { display: flex; flex-wrap: nowrap; gap: 0; min-width: 0; }
+.cdl-theme-hub .cdl-theme-field-copy > label {
+    display: block;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-control {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+}
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field :is(select, input.regular-text) {
+    width: 150px;
+    max-width: min(43vw, 150px);
+    min-width: 0;
+    min-height: 30px;
+    height: 30px;
+    padding: 4px 9px;
+    border-radius: var(--r-xs);
+    background: var(--surface-strong);
+    color: var(--text);
+    font-size: 11px;
+}
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox { grid-template-columns: minmax(0, 1fr) 44px; }
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox .cdl-theme-control { width: 44px; }
+.cdl-theme-hub .cdl-theme-fields .codela-switch {
+    width: 44px;
+    height: 44px;
+    position: relative;
+    flex: 0 0 44px;
+}
+.cdl-theme-hub .cdl-theme-fields .codela-switch .codela-slider {
+    top: 14px;
+    bottom: 14px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    height: auto;
+    background: var(--surface-line);
+}
+.cdl-theme-hub .cdl-theme-fields .codela-switch .codela-slider::before {
+    width: 12px;
+    height: 12px;
+    top: 2px;
+    left: 2px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.14);
+}
+.cdl-theme-hub .cdl-theme-fields .codela-switch input:checked + .codela-slider { background: var(--accent); }
+.cdl-theme-hub .cdl-theme-fields .codela-switch input:checked + .codela-slider::before { transform: translateX(12px); }
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-help { display: none; }
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-help[open] { display: block; }
+
+/* Keep secondary workflows inside the one surface, with 42px disclosure rows. */
+.cdl-theme-hub .cdl-theme-shell > .cdl-theme-extra {
+    margin: 0 18px;
+    border: 0;
+    border-top: 1px solid var(--surface-line);
+    border-radius: 0;
+    background: transparent;
+}
+.cdl-theme-hub .cdl-theme-shell > .cdl-theme-extra:last-child { margin-bottom: 1px; }
+.cdl-theme-hub .cdl-theme-extra > summary {
+    display: flex;
+    gap: 8px;
+    flex-wrap: nowrap;
+    padding: 0;
+    min-height: 42px;
+    font-size: 12px;
+    align-items: center;
+}
+.cdl-theme-hub .cdl-theme-extra > summary span {
+    font-size: 11px;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cdl-theme-hub .cdl-theme-extra > summary::after { font-size: 16px; }
+.cdl-theme-hub .cdl-theme-extra-content { padding: 0 0 13px; min-width: 0; }
+.cdl-theme-hub .cdl-theme-extra-content > :is(.cdl-card, .codela-card) {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+}
+.cdl-theme-hub :is(#sf-google-settings, #codela-theme-demo) {
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    box-shadow: none;
+    border: 0;
+    background: transparent;
+}
+.cdl-theme-hub :is(#sf-google-settings, #codela-theme-demo) > .cdl-card-body,
+.cdl-theme-hub #codela-theme-demo > .codela-card-body {
+    padding: 0;
+    display: block;
+}
+.cdl-theme-hub #sf-google-settings .cdl-card-body > h3,
+.cdl-theme-hub #sf-google-settings .cdl-card-body > p:first-of-type,
+.cdl-theme-hub #codela-theme-demo .codela-card-head { display: none; }
+.cdl-theme-hub #codela-theme-demo .cdl-demo-summary { font-size: 11px; color: var(--text-2); margin: 0; }
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-help.screen-reader-text {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.cdl-theme-hub #codela-theme-demo .cdl-demo-options .description.screen-reader-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+/* The integration form retains its actual OAuth callback, encrypted-secret
+   behaviour, capability checks and nonce; only presentation is simplified. */
+.cdl-theme-hub #sf-google-settings form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    min-width: 0;
+}
+.cdl-theme-hub #sf-google-settings .cdl-theme-field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    min-width: 0;
+}
+.cdl-theme-hub #sf-google-settings .cdl-theme-field:has(#sf-google-callback),
+.cdl-theme-hub #sf-google-settings .cdl-theme-field:has(#sf-google-clear),
+.cdl-theme-hub #sf-google-settings form > p,
+.cdl-theme-hub #sf-google-settings .cdl-theme-actions { grid-column: 1 / -1; }
+.cdl-theme-hub #sf-google-settings .cdl-theme-field label {
+    font-size: 11px;
+    color: var(--text-2);
+    font-weight: 500;
+}
+.cdl-theme-hub #sf-google-settings .cdl-theme-field input.regular-text {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 8px 10px;
+}
+.cdl-theme-hub #sf-google-settings .cdl-theme-field p.description {
+    font-size: 11px;
+    margin: 0;
+    color: var(--text-2);
+}
+.cdl-theme-hub #sf-google-settings .cdl-theme-field:has(#sf-google-clear) {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    min-height: 30px;
+}
+.cdl-theme-hub #sf-google-settings .cdl-theme-field:has(#sf-google-clear) label { order: 2; }
+.cdl-theme-hub #sf-google-settings .cdl-theme-field:has(#sf-google-clear) input {
+    order: 1;
+    margin: 0;
+}
+.cdl-theme-hub #sf-google-settings .cdl-theme-actions {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    justify-content: flex-end;
+}
+.cdl-theme-hub #sf-google-settings .cdl-theme-actions .codela-btn { min-height: 34px; padding: 6px 12px; }
+.cdl-theme-hub #sf-google-settings form > p { padding: 0; margin: 0; font-size: 11px; }
+
+/* Demo controls remain native and keep resumable progress/status semantics. */
+.cdl-theme-hub #codela-theme-demo .codela-card-body { display: grid; gap: 9px; }
+.cdl-theme-hub #codela-theme-demo .cdl-theme-details { padding: 0; border: 0; }
+.cdl-theme-hub #codela-theme-demo .cdl-theme-details > summary { font-size: 11px; padding: 4px 0; }
+.cdl-theme-hub #codela-theme-demo .cdl-theme-details > p { font-size: 11px; }
+.cdl-theme-hub #codela-theme-demo .cdl-demo-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    gap: 12px;
+    padding: 0;
+    margin: 0;
+}
+.cdl-theme-hub #codela-theme-demo .cdl-demo-options label { font-size: 12px; font-weight: 500; }
+.cdl-theme-hub #codela-theme-demo .cdl-demo-options .description {
+    font-size: 11px;
+    margin: 2px 0 0;
+}
+.cdl-theme-hub #codela-theme-demo .codela-switch { display: block; width: 44px; height: 44px; position: relative; flex: 0 0 44px; }
+.cdl-theme-hub #codela-theme-demo .codela-switch .codela-slider { inset: 14px 8px; }
+.cdl-theme-hub #codela-theme-demo .codela-switch .codela-slider::before { width: 12px; height: 12px; top: 2px; left: 2px; }
+.cdl-theme-hub #codela-theme-demo .codela-switch input:checked + .codela-slider::before { transform: translateX(12px); }
+.cdl-theme-hub #codela-theme-demo .cdl-demo-progress { height: 4px; }
+.cdl-theme-hub #codela-theme-demo .cdl-demo-progress[value="0"] { display: none; }
+.cdl-theme-hub #codela-theme-demo .cdl-demo-status { font-size: 11px; }
+.cdl-theme-hub #codela-theme-demo .cdl-theme-actions { gap: 7px; }
+.cdl-theme-hub #codela-theme-demo .cdl-theme-actions :is(.codela-btn,.cdl-btn-secondary) { min-height: 34px; padding: 7px 12px; }
+.cdl-theme-hub #codela-theme-demo .cdl-theme-actions a[data-demo-view] { display: inline-flex; }
+
+@container codela-theme (max-width: 550px) {
+    .cdl-theme-hub .cdl-theme-update-bar { padding: 12px 14px; }
+    .cdl-theme-hub .cdl-theme-appearance-head { padding: 12px 14px 8px; }
+    .cdl-theme-hub .cdl-theme-sections { padding: 0 14px 12px; }
+    .cdl-theme-hub .cdl-theme-shell > .cdl-theme-extra { margin-inline: 14px; }
+    .cdl-theme-hub #sf-google-settings form { grid-template-columns: minmax(0, 1fr); }
+    .cdl-theme-hub #sf-google-settings .cdl-theme-field:has(#sf-google-callback),
+    .cdl-theme-hub #sf-google-settings .cdl-theme-field:has(#sf-google-clear),
+    .cdl-theme-hub #sf-google-settings form > p,
+    .cdl-theme-hub #sf-google-settings .cdl-theme-actions { grid-column: auto; }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field:not(.cdl-theme-field--checkbox) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+    }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox { grid-template-columns: minmax(0, 1fr) 44px; }
+    .cdl-theme-hub .cdl-theme-field-copy > label { font-size: 12px; }
+    .cdl-theme-hub .cdl-theme-update-bar .cdl-theme-actions > form { flex: 0 0 auto; }
+}
+@container codela-theme (max-width: 340px) {
+    .cdl-theme-hub .cdl-theme-update-bar { grid-template-columns: 1fr; }
+    .cdl-theme-hub .cdl-theme-update-bar > .cdl-theme-actions { justify-content: flex-start; }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field :is(select,input.regular-text) { max-width: 110px; }
+}
