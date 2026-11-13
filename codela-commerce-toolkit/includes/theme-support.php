@@ -249,7 +249,7 @@ add_action( 'wp_ajax_codela_theme_manage', static function() {
             if ( ! $error && ( ! $updated_theme->exists() || version_compare( $updated_theme->get( 'Version' ), $release['version'], '<' ) ) ) {
                 $error = 'Kurulum doğrulanamadı. Tema dosyalarını ve WordPress güncelleme kayıtlarını kontrol edin.';
             }
-        } catch ( \\Throwable $e ) {
+        } catch ( \Throwable $e ) {
             $error = 'Güncelleme tamamlanamadı. WordPress güncelleme kayıtlarını kontrol edin.';
         } finally {
             delete_site_transient( 'codela_theme_ajax_lock' );
