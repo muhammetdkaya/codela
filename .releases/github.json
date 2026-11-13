@@ -1,10 +1,11 @@
 {
-  "version": "1.2.8",
-  "source_sha": "876b3180ca67b47c5a0744978678e4dc51cd41c4",
+  "version": "1.2.9",
+  "source_sha": "34a0811c12383c28f8f6a2176d992fc02f319228",
   "notes": [
-    "Tema güncellemesinde GitHub sürüm dosyasının indirilmesi sunucu tarafından engellenirse SHA-256 ile doğrulanan yedek GitHub CDN adresi kullanılır.",
-    "İndirilen dosyanın SHA-256 değeri manifest ile uyuşmazsa kurulum durdurulur; güvenlik denetimi gevşetilmez.",
-    "İndirme veya HTTP hataları ve dosya bütünlüğü hataları artık ayrı mesajlarla açıklanır.",
-    "WordPress'in yerleşik tema güncelleme sistemi, ayarlar ve mevcut WooCommerce işlemleri korunur."
+    "Codela Storefront tema yönetim ekranı daha kompakt ve mobil uyumlu hale getirildi; gereksiz ZIP indir ve mağaza görüntüleme düğmeleri kaldırıldı.",
+    "Tema güncellemeleri eski tam sayfa WordPress akışı yerine panel içindeki güvenli AJAX akışıyla yapılır; SHA-256 ve WordPress yükseltme doğrulamaları korunur.",
+    "Codela Storefront, Modüller listesinden kaldırıldı; Tema ayarları yalnızca Storefront kurulu olan sitelerde görünür.",
+    "Storefront kurulu değilse yönetim menüsü ve doğrudan kurulum işlemleri gizlenir; mevcut kurulumların ayar ve güncelleme işlevleri korunur.",
+    "Bu paket yalnızca manuel GitHub ZIP yüklemesi içindir; WordPress.org ve FTP yayını yapılmaz."
   ]
 }
