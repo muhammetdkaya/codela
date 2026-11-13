@@ -81,7 +81,8 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  await page.getByText('Yeni sürüm hazır.',{exact:true}).waitFor();
  assert.equal(await page.locator('[data-theme-latest]').innerText(),'0.1.143');
  await page.locator('button[data-theme-operation="update"]').click();
- await page.getByText('Tema güncel.',{exact:true}).waitFor();
+ await page.getByText('Tema güncel.',{exact:true}).waitFor({state:'attached'});
+ assert(await page.locator('[data-theme-status]').isHidden(),'Current-version status is intentionally omitted from the compact header');
  assert.equal(await page.locator('[data-theme-installed]').innerText(),'0.1.143');
  assert(await page.locator('[data-theme-update-form]').isHidden());
  assert.equal(ajaxRequests,2,'Check and upgrade use one request each');
