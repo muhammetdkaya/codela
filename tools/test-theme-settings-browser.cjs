@@ -9,7 +9,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  await page.route('https://store.test/',route=>route.fulfill({contentType:'text/html',body:fs.readFileSync(path,'utf8')}));await page.goto('https://store.test/');
  for(const file of ['admin.css','admin-dark.css','mobile/mobile.css','css/theme-settings.css'])await page.addStyleTag({content:fs.readFileSync('codela-commerce-toolkit/admin/assets/'+file,'utf8').replace(/^\uFEFF/,'')});
 
- assert.equal(await page.locator('.cdl-theme-appearance').count(),1);assert.equal(await page.locator('a[href*="nav-menus.php"]').count(),0);assert(await page.locator('#codela-theme-demo').count());assert(await page.locator('#codela-theme-updates').count());
+ assert.equal(await page.locator('.cdl-theme-appearance').count(),1);assert.equal(await page.locator('a[href*="nav-menus.php"]').count(),0);assert(await page.locator('#codela-theme-demo').count());assert(await page.locator('#codela-theme-updates').count());assert.equal(await page.getByText('ZIP indir').count(),0);assert.equal(await page.getByText('Mağazayı görüntüle').count(),0);assert(await page.locator('.cdl-theme-extra').count()>=1);
  await page.locator('input[type=color]').fill('#123456');await page.locator('input[type=checkbox][name="theme_values[mobile_dock_enabled]"]').check();await page.locator('input[name="theme_values[footer_text]"]').fill('Özel not');
  const data=await page.locator('.cdl-theme-appearance').evaluate(form=>Object.fromEntries(new FormData(form)));assert.equal(data['theme_values[accent_color]'],'#123456');assert.equal(data['theme_values[mobile_dock_enabled]'],'1');assert.equal(data['theme_values[footer_text]'],'Özel not');
  const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile hub does not overflow');
@@ -35,6 +35,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
   const original=await page.locator('.cdl-settings-content').innerHTML();
   // AJAX navigation inserts the same server-rendered fragment without a reload.
   await page.locator('.cdl-settings-content').evaluate((el,html)=>{el.innerHTML=html},original);
+  await page.locator('#codela-theme-integrations > summary').click();
   const form=page.locator('#sf-google-settings form');
   assert.equal(await form.locator('input[name=sf_google_secret]').inputValue(),'');
   assert(!await page.content().then(html=>html.includes('secret-not-rendered')));
@@ -49,6 +50,27 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  // a newly inserted theme/demo view exactly once after each panel event.
  await page.addScriptTag({content:`window.panelListeners=[];window.jQuery=()=>({on:(events,fn)=>window.panelListeners.push(fn)});`});
  await page.addScriptTag({content:fs.readFileSync('codela-commerce-toolkit/admin/assets/js/theme-settings.js','utf8')});
+ // Network-bound upgrades use one AJAX request, not a heavy HTML installation
+ // page; existing forms still provide a non-JS fallback.
+ await page.evaluate(()=>{window.codelaThemeManager={url:'/theme-action',nonce:'test-nonce'};});
+ let ajaxRequests=0;
+ await page.route('https://store.test/theme-action',async route=>{
+  ajaxRequests++;
+  const action=new URLSearchParams(route.request().postData()).get('operation');
+  const data=action==='update'
+   ?{installed:'0.1.143',latest:'0.1.143',canUpdate:false,message:'Tema güncel.',checked:'13.11.2026 19:00'}
+   :{installed:'0.1.141',latest:'0.1.143',canUpdate:true,message:'Yeni sürüm hazır.',checked:'13.11.2026 18:00'};
+  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({success:true,data})});
+ });
+ await page.locator('button[data-theme-operation="check"]').click();
+ await page.getByText('Yeni sürüm hazır.',{exact:true}).waitFor();
+ assert.equal(await page.locator('[data-theme-latest]').innerText(),'0.1.143');
+ await page.locator('button[data-theme-operation="update"]').click();
+ await page.getByText('Tema güncel.',{exact:true}).waitFor();
+ assert.equal(await page.locator('[data-theme-installed]').innerText(),'0.1.143');
+ assert(await page.locator('[data-theme-update-form]').isHidden());
+ assert.equal(ajaxRequests,2,'Check and upgrade use one request each');
+
  await page.locator('.cdl-settings-content').evaluate((el,html)=>{el.innerHTML=html;},fs.readFileSync(repeaterPath,'utf8'));
  await page.evaluate(()=>{window.panelListeners.forEach(fn=>fn());window.panelListeners.forEach(fn=>fn());});
  await page.locator('[data-add]').click();await page.locator('[data-add]').click();
