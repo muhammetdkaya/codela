@@ -16,7 +16,8 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  // independent of the theme's old category grouping.
  const fields=page.locator('.cdl-theme-fields > .cdl-theme-field');
  assert.equal(await fields.count(),3,'All test-schema fields render in one group');
- assert.deepEqual(await fields.locator('label').allTextContents(),['Note','Dock','Accent'],'Footer text precedes native switches and remaining fields');
+ assert.deepEqual(await fields.locator('label').allTextContents(),['Footer notu','Mobil alt menü','Accent'],'Footer note precedes native switches and remaining fields');
+ assert.equal(await page.locator('.cdl-theme-fields > .cdl-list-item').count(),0,'Compact rows are isolated from generic module-list CSS');
  assert.equal(await page.locator('.cdl-theme-section').count(),0,'Category headers do not consume extra rows');
  assert.equal(await page.locator('.cdl-theme-shell').count(),1,'One panel contains update, appearance, integration and demo');
  const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile hub does not overflow');
@@ -30,6 +31,11 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
   assert(await dock.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44;}),'Switch has a 44px target');
   assert(await dock.evaluate(el=>{const r=el.nextElementSibling.getBoundingClientRect();return Math.abs(r.width-28)<1&&Math.abs(r.height-16)<1;}),'Visual switch is only 28 by 16 pixels');
   assert(await page.locator('.cdl-theme-fields').evaluate(el=>getComputedStyle(el).display==='block'),'Appearance stays single-column at every width');
+  const measured=await page.locator('.cdl-theme-fields > .cdl-theme-field').evaluateAll(nodes=>nodes.map(node=>{
+   const label=node.querySelector('label').getBoundingClientRect(),row=node.getBoundingClientRect(),ctrl=node.querySelector('.cdl-theme-control').getBoundingClientRect();
+   return {left:label.left-row.left,right:row.right-ctrl.right,height:row.height};
+  }));
+  assert(measured.every(x=>x.left>=-1&&x.left<=14&&x.right>=-1&&x.right<=14&&x.height<=54),'Controls align and rows stay compact: '+JSON.stringify({mode,width,measured}));
   await dock.uncheck();
   assert.equal(await page.locator('.cdl-theme-appearance').evaluate(form=>new FormData(form).get('theme_values[mobile_dock_enabled]')),'0','Unchecked switch submits the hidden zero');
   await page.locator('label[for="codela-theme-mobile_dock_enabled"]').click();assert(await dock.isChecked(),'Text label toggles the setting');
