@@ -34,3 +34,8 @@ The original manual Run workflow remains available.
 Both `WPORG_USERNAME` and `WPORG_SVN_PASSWORD` must be configured as GitHub Actions
 repository secrets. Do not put credentials in the request file. A missing secret stops
 the workflow before SVN access. Existing WordPress.org release tags are never overwritten.
+
+
+### Fast codela.dev admin UI updates (November 2026)
+
+Small main-branch changes (up to five noncritical admin CSS/SVG/JS presentation files) use focused syntax, edition, theme support, page-section and module-toggle checks. PHP, checkout/payment/authentication, packaging and other changes still run full validation and browser acceptance. The live layout/performance run is skipped for presentation-only updates and remains available through the full workflow on broader changes. Manual workflow dispatch always runs the full validation. The existing FTPS release materializer already reuses unchanged plugin files via its verified manifest. This deploys only the codela.dev plugin directory; public plugin/theme releases remain independent.

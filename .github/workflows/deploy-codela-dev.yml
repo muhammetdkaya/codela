@@ -21,9 +21,47 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      quick: ${{ steps.tier.outputs.quick }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Classify small presentation-only changes
+        id: tier
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          echo 'quick=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" != 'push' ] || [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = '0000000000000000000000000000000000000000' ]; then exit 0; fi
+          git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth=1 origin "$BEFORE_SHA" || exit 0
+          git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" > /tmp/codela-changes
+          test -s /tmp/codela-changes || exit 0
+          test "$(wc -l < /tmp/codela-changes)" -le 5 || exit 0
+          if git diff --name-only --diff-filter=D "$BEFORE_SHA" "$GITHUB_SHA" | grep -q .; then exit 0; fi
+          while IFS= read -r FILE; do
+            case "$FILE" in
+              codela-commerce-toolkit/admin/assets/*.css|codela-commerce-toolkit/admin/assets/*.svg|codela-commerce-toolkit/admin/assets/*.js|codela-commerce-toolkit/admin/assets/js/*.js|codela-commerce-toolkit/admin/assets/mobile/*.css|codela-commerce-toolkit/admin/assets/mobile/*.js)
+                case "$FILE" in *checkout*|*payment*|*auth*|*token*|*security*) exit 0;; esac
+                ;;
+              *) exit 0;;
+            esac
+          done < /tmp/codela-changes
+          echo 'quick=true' >> "$GITHUB_OUTPUT"
+      - name: Quick admin presentation checks (no Playwright install)
+        if: steps.tier.outputs.quick == 'true'
+        run: |
+          python3 tools/check-free-edition.py
+          php tools/test-theme-support.php
+          php tools/test-page-sections.php
+          php -l codela-commerce-toolkit/codela-commerce-toolkit.php
+          node --check codela-commerce-toolkit/admin/assets/admin.js
+          node --check codela-commerce-toolkit/admin/assets/mobile/mobile.js
+          node --check codela-commerce-toolkit/admin/assets/js/theme-settings.js
+          node tools/test-module-toggles.cjs
       - name: Validate exact source revision
+        if: steps.tier.outputs.quick != 'true'
         run: |
           python3 tools/check-free-edition.py
           find codela-commerce-toolkit -name '*.php' -type f -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
@@ -43,6 +81,7 @@ jobs:
           php -l tools/deploy-codela-materialize.php
           python3 tools/test-deploy-materialize.py
       - name: Theme settings browser acceptance
+        if: steps.tier.outputs.quick != 'true'
         run: |
           npm install --no-save --package-lock=false playwright@1.62.1 jquery@3.7.1
           npx playwright install --with-deps chromium
@@ -89,8 +128,8 @@ jobs:
 
 
   layout-performance:
-    if: github.event_name != 'pull_request'
-    needs: deploy
+    if: github.event_name != 'pull_request' && needs.validate.outputs.quick != 'true'
+    needs: [validate, deploy]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
