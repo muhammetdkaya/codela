@@ -82,6 +82,7 @@
     buttons.forEach(button => button.disabled = true);
     panel.setAttribute('aria-busy', 'true');
     status.setAttribute('role', 'status');
+    status.dataset.themeCurrent = '0';
     status.textContent = operation === 'check' ? 'Sürüm kontrol ediliyor…' : 'Güncelleme yapılıyor… Sayfayı kapatmayın.';
     try {
       const body = new URLSearchParams({action:'codela_theme_manage',operation,nonce:config.nonce});
@@ -96,6 +97,7 @@
       const updateForm = panel.querySelector('[data-theme-update-form]');
       if (updateForm) updateForm.hidden = !result.canUpdate;
       status.textContent = result.message;
+      status.dataset.themeCurrent = (!result.canUpdate && result.installed === result.latest) ? '1' : '0';
     } catch (error) {
       status.setAttribute('role', 'alert');
       status.textContent = error?.message || 'Bağlantı kesildi. Sürüm durumunu yeniden kontrol edin.';

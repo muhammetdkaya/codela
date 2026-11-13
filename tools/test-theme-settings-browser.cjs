@@ -6,7 +6,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
 (async()=>{const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']}:{});try{
  const page=await browser.newPage({viewport:{width:390,height:844}}),pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.message));
  // A secure origin supplies the same native crypto.randomUUID used by WP over HTTPS.
- await page.route('https://store.test/',route=>route.fulfill({contentType:'text/html',body:fs.readFileSync(path,'utf8')}));await page.goto('https://store.test/');
+ await page.route('https://store.test/',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(path,'utf8')}));await page.goto('https://store.test/');
  for(const file of ['admin.css','admin-dark.css','mobile/mobile.css','css/theme-settings.css'])await page.addStyleTag({content:fs.readFileSync('codela-commerce-toolkit/admin/assets/'+file,'utf8').replace(/^\uFEFF/,'')});
 
  assert.equal(await page.locator('.cdl-theme-appearance').count(),1);assert.equal(await page.locator('a[href*="nav-menus.php"]').count(),0);assert(await page.locator('#codela-theme-demo').count());assert(await page.locator('#codela-theme-updates').count());assert.equal(await page.getByText('ZIP indir').count(),0);assert.equal(await page.getByText('Mağazayı görüntüle').count(),0);assert(await page.locator('.cdl-theme-extra').count()>=1);
@@ -16,13 +16,14 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  // independent of the theme's old category grouping.
  const fields=page.locator('.cdl-theme-fields > .cdl-theme-field');
  assert.equal(await fields.count(),3,'All test-schema fields render in one group');
- assert.deepEqual(await fields.locator('label').allTextContents(),['Note','Dock','Accent'],'Footer text precedes native switches and remaining fields');
+ assert.deepEqual(await fields.locator('label').allTextContents(),['Footer notu','Mobil alt menü','Accent'],'Footer note precedes native switches and remaining fields');
+ assert.equal(await page.locator('.cdl-theme-fields > .cdl-list-item').count(),0,'Compact rows are isolated from generic module-list CSS');
  assert.equal(await page.locator('.cdl-theme-section').count(),0,'Category headers do not consume extra rows');
  assert.equal(await page.locator('.cdl-theme-shell').count(),1,'One panel contains update, appearance, integration and demo');
  const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile hub does not overflow');
  // Native on/off submission, label activation and Space remain usable at every width.
  fs.mkdirSync('qa',{recursive:true});
- const dock=page.getByRole('switch',{name:'Dock',exact:true});
+ const dock=page.getByRole('switch',{name:'Mobil alt menü',exact:true});
  for(const mode of ['light','dark'])for(const width of [320,390,600,768,1024,1440]){
   await page.setViewportSize({width,height:900});
   await page.evaluate(mode=>{document.documentElement.className=`codela-theme-${mode}`;document.body.className=`codela-theme-${mode}`;},mode);
@@ -30,6 +31,11 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
   assert(await dock.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44;}),'Switch has a 44px target');
   assert(await dock.evaluate(el=>{const r=el.nextElementSibling.getBoundingClientRect();return Math.abs(r.width-28)<1&&Math.abs(r.height-16)<1;}),'Visual switch is only 28 by 16 pixels');
   assert(await page.locator('.cdl-theme-fields').evaluate(el=>getComputedStyle(el).display==='block'),'Appearance stays single-column at every width');
+  const measured=await page.locator('.cdl-theme-fields > .cdl-theme-field').evaluateAll(nodes=>nodes.map(node=>{
+   const label=node.querySelector('label').getBoundingClientRect(),row=node.getBoundingClientRect(),ctrl=node.querySelector('.cdl-theme-control').getBoundingClientRect();
+   return {left:label.left-row.left,right:row.right-ctrl.right,height:row.height};
+  }));
+  assert(measured.every(x=>x.left>=-1&&x.left<=14&&x.right>=-1&&x.right<=14&&x.height<=54),'Controls align and rows stay compact: '+JSON.stringify({mode,width,measured}));
   await dock.uncheck();
   assert.equal(await page.locator('.cdl-theme-appearance').evaluate(form=>new FormData(form).get('theme_values[mobile_dock_enabled]')),'0','Unchecked switch submits the hidden zero');
   await page.locator('label[for="codela-theme-mobile_dock_enabled"]').click();assert(await dock.isChecked(),'Text label toggles the setting');
@@ -75,7 +81,8 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  await page.getByText('Yeni sürüm hazır.',{exact:true}).waitFor();
  assert.equal(await page.locator('[data-theme-latest]').innerText(),'0.1.143');
  await page.locator('button[data-theme-operation="update"]').click();
- await page.getByText('Tema güncel.',{exact:true}).waitFor();
+ await page.getByText('Tema güncel.',{exact:true}).waitFor({state:'attached'});
+ assert(await page.locator('[data-theme-status]').isHidden(),'Current-version status is intentionally omitted from the compact header');
  assert.equal(await page.locator('[data-theme-installed]').innerText(),'0.1.143');
  assert(await page.locator('[data-theme-update-form]').isHidden());
  assert.equal(ajaxRequests,2,'Check and upgrade use one request each');

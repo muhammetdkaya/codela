@@ -39,6 +39,24 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.locator('#codela-theme-demo[data-initialized="1"]').waitFor({state:'attached'});
  assert.equal(await page.locator('.cdl-sidebar-children a[href*="tab=theme"]').count(),0,'No theme subpages');
  assert.equal(await page.locator('input[name="theme_values[brand]"],select[name="theme_values[menu_id]"]').count(),0);
+ // Validate the actual WP admin cascade; the previous browser fixture missed
+ // generic module-list centering and oversized controls in live screenshots.
+ const measureThemeRows = async () => page.locator('.cdl-theme-fields > .cdl-theme-field').evaluateAll(nodes => nodes.map(node => {
+   const row=node.getBoundingClientRect(),label=node.querySelector('label').getBoundingClientRect(),control=node.querySelector('.cdl-theme-control').getBoundingClientRect();
+   return {label:node.querySelector('label').textContent.trim(),inset:label.left-row.left,rowHeight:row.height,controlInset:row.right-control.right};
+ }));
+ let themeRows = await measureThemeRows();
+ assert(themeRows.length>=3,'Installed theme fixture renders a vertical settings list');
+ assert(themeRows.every(row=>row.inset>=-1 && row.inset<=14),'Field labels start at the left edge, not centered: '+JSON.stringify(themeRows));
+ assert(themeRows.every(row=>row.controlInset>=-1 && row.controlInset<=14),'Controls share the right alignment: '+JSON.stringify(themeRows));
+ assert(themeRows.every(row=>row.rowHeight<=54),'Each setting occupies one compact row: '+JSON.stringify(themeRows));
+ assert.equal(await page.locator('.cdl-theme-fields > .cdl-list-item').count(),0,'Compact rows do not inherit generic list-item styling');
+ assert((await page.locator('.cdl-theme-shell').boundingBox()).width<=861,'Theme panel is capped at 860 CSS px');
+ if (await page.locator('input[name="theme_values[account_downloads_enabled]"]').count()) {
+   assert(await page.getByText('Hesabımda indirmeleri göster',{exact:true}).count(),'Downloads label is localized when the deployed schema provides it');
+ }
+ assert(await page.locator('.cdl-theme-appearance-head .codela-btn').evaluate(el=>el.getBoundingClientRect().height<=42),'Save button is compact');
+
  await page.locator('input[name="theme_values[footer_text]"]').fill('Tarayıcı kabul notu');
  await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Kaydet',exact:true}).click()]);assert.equal(await page.locator('input[name="theme_values[accent_color]"]').count(),0,'Shared accent is not duplicated');assert.equal(await page.locator('input[name="theme_values[footer_text]"]').inputValue(),'Tarayıcı kabul notu');
  await page.goto(hub+'genel');await page.locator('input[name="sf_accent"]').fill('#234567');await Promise.all([page.waitForNavigation(),page.locator('.codela-save-bar button[type=submit]').click()]);assert.equal(await page.locator('input[name="sf_accent"]').inputValue(),'#234567');
