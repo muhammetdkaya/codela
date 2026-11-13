@@ -52,8 +52,60 @@
     });
     root.addEventListener('dragend', () => dragging = null);
   });
+  // Secondary workflows stay collapsed, except when deep-linked from Codela.
+  const revealAnchor = () => {
+    if (!window.location.hash) return;
+    const anchor = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    const disclosure = anchor?.closest('.cdl-theme-extra');
+    if (disclosure) disclosure.open = true;
+  };
   init();
-  window.jQuery(document).on('codela:page-init codela:view-loaded', init);
+  revealAnchor();
+  window.addEventListener('hashchange', revealAnchor);
+  window.jQuery(document).on('codela:page-init codela:view-loaded', () => { init(); revealAnchor(); });
+
+  // The existing protected POST forms remain the no-JS fallback. With JS the
+  // expensive WordPress upgrade is isolated in a single small JSON response.
+  let operationPending = false;
+  document.addEventListener('submit', async event => {
+    const form = event.target.closest('.cdl-theme-actions form');
+    const operation = (event.submitter || form?.querySelector('[data-theme-operation]'))?.dataset.themeOperation;
+    const config = window.codelaThemeManager;
+    if (!form || !['check', 'update'].includes(operation) || !config?.nonce || !config?.url) return;
+    event.preventDefault();
+    if (operationPending) return;
+    const panel = form.closest('.cdl-theme-update-panel');
+    if (!panel) return;
+    const status = panel.querySelector('[data-theme-status]');
+    const buttons = [...panel.querySelectorAll('.cdl-theme-actions button')];
+    operationPending = true;
+    buttons.forEach(button => button.disabled = true);
+    panel.setAttribute('aria-busy', 'true');
+    status.setAttribute('role', 'status');
+    status.textContent = operation === 'check' ? 'Sürüm kontrol ediliyor…' : 'Güncelleme yapılıyor… Sayfayı kapatmayın.';
+    try {
+      const body = new URLSearchParams({action:'codela_theme_manage',operation,nonce:config.nonce});
+      const response = await fetch(config.url,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8'},body:body.toString()});
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data?.data?.message || 'İşlem tamamlanamadı. Yeniden deneyin.');
+      const result = data.data;
+      panel.querySelector('[data-theme-installed]').textContent = result.installed;
+      panel.querySelector('[data-theme-latest]').textContent = result.latest;
+      const checked = panel.querySelector('[data-theme-checked]');
+      if (checked) checked.textContent = result.checked;
+      const updateForm = panel.querySelector('[data-theme-update-form]');
+      if (updateForm) updateForm.hidden = !result.canUpdate;
+      status.textContent = result.message;
+    } catch (error) {
+      status.setAttribute('role', 'alert');
+      status.textContent = error?.message || 'Bağlantı kesildi. Sürüm durumunu yeniden kontrol edin.';
+    } finally {
+      operationPending = false;
+      buttons.forEach(button => button.disabled = false);
+      panel.removeAttribute('aria-busy');
+    }
+  });
+
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-media],[data-media-clear]'); if (!button) return;
     const host = button.closest('.cdl-theme-image'), input = host.querySelector('input'), image = host.querySelector('img');
