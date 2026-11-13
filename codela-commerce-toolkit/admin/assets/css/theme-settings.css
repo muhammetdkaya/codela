@@ -325,6 +325,20 @@
     font-size: 12px;
     border-radius: var(--r-xs);
 }
+/* The shared admin .codela-btn--save rule uses 12px 24px !important
+   padding; override it only in this compact theme header. */
+.cdl-theme-hub .cdl-theme-appearance-head button.codela-btn--save {
+    min-height: 34px !important;
+    height: 34px;
+    padding: 6px 14px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    border-radius: var(--r-xs) !important;
+    background: var(--text) !important;
+    color: var(--surface-strong) !important;
+    border: 1px solid var(--text) !important;
+    box-shadow: none !important;
+}
 .cdl-theme-hub .cdl-theme-update-bar > .cdl-theme-details,
 .cdl-theme-hub .cdl-theme-update-bar > .cdl-theme-notice { grid-column: 1 / -1; }
 .cdl-theme-hub .cdl-theme-update-bar > .cdl-theme-details > summary { font-size: 11px; padding: 2px 0; }
