@@ -31,6 +31,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert.equal(await page.getByRole('heading',{name:'Codela Storefront',exact:true}).count(),0,'No public theme install card in Modules');
  await page.goto(hub+'genel');
  assert.equal(await page.locator('.cdl-settings-sidebar-item[href*="tab=theme"]').count(),1,'Installed theme keeps its settings destination');
+ await page.evaluate(()=>window.themeNavigationProbe=true);
  await page.locator('.cdl-settings-sidebar-item[href*="tab=theme"]').first().click();
  await page.locator('#codela-theme-updates').waitFor();
  assert(await page.evaluate(()=>window.themeNavigationProbe),'Theme opens through AJAX without a reload');
