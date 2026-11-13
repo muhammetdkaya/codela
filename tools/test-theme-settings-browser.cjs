@@ -6,7 +6,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
 (async()=>{const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']}:{});try{
  const page=await browser.newPage({viewport:{width:390,height:844}}),pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.message));
  // A secure origin supplies the same native crypto.randomUUID used by WP over HTTPS.
- await page.route('https://store.test/',route=>route.fulfill({contentType:'text/html',body:fs.readFileSync(path,'utf8')}));await page.goto('https://store.test/');
+ await page.route('https://store.test/',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(path,'utf8')}));await page.goto('https://store.test/');
  for(const file of ['admin.css','admin-dark.css','mobile/mobile.css','css/theme-settings.css'])await page.addStyleTag({content:fs.readFileSync('codela-commerce-toolkit/admin/assets/'+file,'utf8').replace(/^\uFEFF/,'')});
 
  assert.equal(await page.locator('.cdl-theme-appearance').count(),1);assert.equal(await page.locator('a[href*="nav-menus.php"]').count(),0);assert(await page.locator('#codela-theme-demo').count());assert(await page.locator('#codela-theme-updates').count());assert.equal(await page.getByText('ZIP indir').count(),0);assert.equal(await page.getByText('Mağazayı görüntüle').count(),0);assert(await page.locator('.cdl-theme-extra').count()>=1);
