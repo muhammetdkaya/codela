@@ -23,7 +23,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile hub does not overflow');
  // Native on/off submission, label activation and Space remain usable at every width.
  fs.mkdirSync('qa',{recursive:true});
- const dock=page.getByRole('switch',{name:'Dock',exact:true});
+ const dock=page.getByRole('switch',{name:'Mobil alt menü',exact:true});
  for(const mode of ['light','dark'])for(const width of [320,390,600,768,1024,1440]){
   await page.setViewportSize({width,height:900});
   await page.evaluate(mode=>{document.documentElement.className=`codela-theme-${mode}`;document.body.className=`codela-theme-${mode}`;},mode);
