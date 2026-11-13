@@ -239,12 +239,12 @@ function codela_theme_demo_screen(): void {
             <div class="cdl-card-head-text"><h3 id="codela-theme-demo-title">Demo kurulumu</h3><span class="cdl-sub">Örnek içeriklerle mağazanızı hazırlayın.</span></div>
         </div></div>
         <div class="codela-card-body">
-        <p>10 örnek ürün, 10 özgün görsel, ürün kategorileri, ana sayfa, hakkımızda, iletişim ve WordPress menüsü. Varyasyonlu ürün örneği dahildir.</p>
+        <p class="cdl-demo-summary">10 ürün, kategoriler, görseller ve sayfalar.</p>
         <details class="cdl-theme-details"><summary>İçerik ve kurulum bilgileri</summary><p>Görseller kurulumda indirilir. Mevcut içerik, sipariş, müşteri ve mağaza ayarları korunur; fiyat ve stoklar örnektir. Kesilen kurulum aynı kayıtları tekrar oluşturmaz.</p></details>
         <?php foreach ( $errors as $error ) : ?><p class="cdl-theme-notice" role="alert"><?php echo esc_html( $error ); ?></p><?php endforeach; ?>
         <?php if ( ! $state['started'] ) : ?>
             <div class="cdl-demo-options">
-                <div class="cdl-list-info"><label for="codela-demo-configure">Ana sayfa ve menüyü ata</label><p class="description" id="codela-demo-configure-description">Demo ana sayfası ve menüsü kullanılır. Mevcut seçimler değişir; içerikler korunur.</p></div>
+                <div class="cdl-list-info"><label for="codela-demo-configure">Ana sayfa ve menüyü ata</label><p class="description screen-reader-text" id="codela-demo-configure-description">Demo ana sayfası ve menüsü kullanılır. Mevcut seçimler değişir; içerikler korunur.</p></div>
                 <span class="codela-switch"><input id="codela-demo-configure" type="checkbox" role="switch" aria-describedby="codela-demo-configure-description" data-demo-configure checked><span class="codela-slider" aria-hidden="true"></span></span>
             </div>
         <?php endif; ?>
