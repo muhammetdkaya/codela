@@ -1,12 +1,13 @@
 {
-  "version": "1.2.10",
-  "source_sha": "e07c9857b97dfec73be0c12f966e958a8c7c50d4",
+  "version": "1.2.11",
+  "source_sha": "05df18944792f4942d8f103d1ea7d2ec75e344e0",
   "notes": [
-    "Tema ayarları tek bir minimal yüzeyde ve tek sütunda gösterilir; 6 ayar artık kısa tek satırlarda bulunur.",
-    "Yazı tipi ve footer notu ilk iki satırda, dört switch hemen altında aynı sağ kenara hizalıdır.",
-    "Switchlerin görünen boyutu 28×16 pikseldir; 44×44 piksel dokunma alanı ve klavye erişimi korunur.",
-    "Entegrasyonlar ve demo kurulumu açılır bölümleri daha sade sunulur; Google OAuth, kaydetme ve demo ilerleme işlevleri korunur.",
-    "Mevcut Storefront tema ayarlarına, güncelleme işlemlerine veya WooCommerce kullanıcı verilerine dokunulmaz.",
-    "Bu ZIP GitHub üzerinden manuel yükleme içindir; WordPress.org ve FTP yayını için ayrı izin ve süreç gereklidir."
+    "Tema ayarlarında etiketler artık solda, alanlar ve küçük switchler aynı sağ kenarda hizalanır; altı ayar tek sütundadır.",
+    "Eklentinin genel modül listesi CSS kuralları bu ayarlara uygulanmaz; sayfa 860 px azami genişlik ve kompakt satırlarla sunulur.",
+    "Kaydet düğmesinin gereksiz yüksekliği azaltıldı ve yönetim paneli tasarımıyla uyumlu koyu renge getirildi.",
+    "Codela Storefront için eksik Türkçe ayar etiketleri tamamlandı.",
+    "Sürüm güncel olduğunda gereksiz ikinci Güncel satırı gizlenir; sürüm kontrolü ve güncelleme hataları görünür kalır.",
+    "WordPress üzerinde mobil ve masaüstü hizalama, kontrol boyutları, kayıt, Google giriş ve demo işlemleri test edildi.",
+    "Sürüm GitHub üzerinden manuel yükleme için sunulur; WordPress.org veya tema sürümü değişmez."
   ]
 }
