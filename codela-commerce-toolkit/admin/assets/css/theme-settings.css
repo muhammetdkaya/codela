@@ -273,3 +273,15 @@
 @media (prefers-reduced-motion: reduce) {
     .cdl-theme-hub .cdl-theme-extra > summary { transition: none; }
 }
+
+
+/* Keep inline controls even under the older 600px form breakpoint. */
+@container codela-theme (max-width: 750px) {
+    .cdl-theme-hub .cdl-theme-field:not(.cdl-theme-field--checkbox) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+    }
+    .cdl-theme-hub .cdl-theme-update-bar .cdl-theme-actions > form {
+        flex: 0 0 auto;
+    }
+}
