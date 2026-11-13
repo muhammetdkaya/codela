@@ -12,6 +12,13 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  assert.equal(await page.locator('.cdl-theme-appearance').count(),1);assert.equal(await page.locator('a[href*="nav-menus.php"]').count(),0);assert(await page.locator('#codela-theme-demo').count());assert(await page.locator('#codela-theme-updates').count());assert.equal(await page.getByText('ZIP indir').count(),0);assert.equal(await page.getByText('Mağazayı görüntüle').count(),0);assert(await page.locator('.cdl-theme-extra').count()>=1);
  await page.locator('input[type=color]').fill('#123456');await page.locator('input[type=checkbox][name="theme_values[mobile_dock_enabled]"]').check();await page.locator('input[name="theme_values[footer_text]"]').fill('Özel not');
  const data=await page.locator('.cdl-theme-appearance').evaluate(form=>Object.fromEntries(new FormData(form)));assert.equal(data['theme_values[accent_color]'],'#123456');assert.equal(data['theme_values[mobile_dock_enabled]'],'1');assert.equal(data['theme_values[footer_text]'],'Özel not');
+ // One true vertical column: field labels and controls share compact rows,
+ // independent of the theme's old category grouping.
+ const fields=page.locator('.cdl-theme-fields > .cdl-theme-field');
+ assert.equal(await fields.count(),3,'All test-schema fields render in one group');
+ assert.deepEqual(await fields.locator('label').allTextContents(),['Note','Dock','Accent'],'Footer text precedes native switches and remaining fields');
+ assert.equal(await page.locator('.cdl-theme-section').count(),0,'Category headers do not consume extra rows');
+ assert.equal(await page.locator('.cdl-theme-shell').count(),1,'One panel contains update, appearance, integration and demo');
  const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile hub does not overflow');
  // Native on/off submission, label activation and Space remain usable at every width.
  fs.mkdirSync('qa',{recursive:true});
@@ -21,6 +28,8 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
   await page.evaluate(mode=>{document.documentElement.className=`codela-theme-${mode}`;document.body.className=`codela-theme-${mode}`;},mode);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`Theme hub fits ${mode} ${width}px`);
   assert(await dock.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44;}),'Switch has a 44px target');
+  assert(await dock.evaluate(el=>{const r=el.nextElementSibling.getBoundingClientRect();return Math.abs(r.width-28)<1&&Math.abs(r.height-16)<1;}),'Visual switch is only 28 by 16 pixels');
+  assert(await page.locator('.cdl-theme-fields').evaluate(el=>getComputedStyle(el).display==='block'),'Appearance stays single-column at every width');
   await dock.uncheck();
   assert.equal(await page.locator('.cdl-theme-appearance').evaluate(form=>new FormData(form).get('theme_values[mobile_dock_enabled]')),'0','Unchecked switch submits the hidden zero');
   await page.locator('label[for="codela-theme-mobile_dock_enabled"]').click();assert(await dock.isChecked(),'Text label toggles the setting');
