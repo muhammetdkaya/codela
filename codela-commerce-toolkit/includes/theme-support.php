@@ -7,7 +7,7 @@ define( 'CODELA_THEME_SETTINGS_API_VERSION', '1.2.0' );
 // The panel changes tabs through AJAX: enqueue its small shared assets on
 // every Codela entry, not only when the first URL already names the theme tab.
 add_action( 'admin_enqueue_scripts', static function() {
-    if ( ! current_user_can( 'manage_options' ) || 'codela-commerce-toolkit' !== ( $_GET['page'] ?? '' ) ) { return; }
+    if ( ! current_user_can( 'manage_options' ) || 'codela-commerce-toolkit' !== ( $_GET['page'] ?? '' ) || ! codela_theme_is_installed() ) { return; }
     $base = CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php';
     wp_enqueue_style( 'codela-theme-settings', plugins_url( 'admin/assets/css/theme-settings.css', $base ), [ 'codela-admin-dark' ], '3.1.0' );
     wp_enqueue_script( 'codela-theme-settings', plugins_url( 'admin/assets/js/theme-settings.js', $base ), [ 'jquery' ], '2.3.0', true );
@@ -20,6 +20,12 @@ add_action( 'init', static function() {
         load_textdomain( 'codela-commerce-toolkit', CODELA_PLUGIN_DIR . 'languages/codela-theme-tr_TR.mo' );
     }
 }, 1 );
+
+/** An existing local Storefront installation owns the theme settings UI. */
+function codela_theme_is_installed(): bool {
+    $theme = wp_get_theme( 'codela-storefront' );
+    return $theme->exists() && 'codela-storefront' === $theme->get( 'TextDomain' );
+}
 
 function codela_theme_settings(): array {
     $value = get_option( 'codela_theme_settings', [] );
@@ -187,8 +193,8 @@ function codela_theme_requirements(): array {
 require_once __DIR__ . '/theme-updates.php';
 if ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) { require_once __DIR__ . '/theme-demo.php'; }
 function codela_theme_authorize( string $operation ): void {
-    $caps = [ 'install' => 'install_themes', 'update' => 'update_themes', 'activate' => 'switch_themes', 'save' => 'manage_options', 'check' => 'update_themes' ];
-    if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $caps[ $operation ] ) || ! current_user_can( 'manage_options' ) || ! current_user_can( $caps[ $operation ] ) ) {
+    $caps = [ 'update' => 'update_themes', 'activate' => 'switch_themes', 'save' => 'manage_options', 'check' => 'update_themes' ];
+    if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $caps[ $operation ] ) || ! codela_theme_is_installed() || ! current_user_can( 'manage_options' ) || ! current_user_can( $caps[ $operation ] ) ) {
         wp_die( esc_html__( 'You are not allowed to perform this action.', 'codela-commerce-toolkit' ), '', [ 'response' => 403 ] );
     }
     check_admin_referer( 'codela_theme_' . $operation );
@@ -203,7 +209,7 @@ function codela_theme_authorize( string $operation ): void {
 add_action( 'wp_ajax_codela_theme_manage', static function() {
     if ( ! check_ajax_referer( 'codela_theme_manage', 'nonce', false ) ||
         ! current_user_can( 'manage_options' ) || ! current_user_can( 'update_themes' ) ||
-        is_multisite() ) {
+        ! codela_theme_is_installed() || is_multisite() ) {
         wp_send_json_error( [ 'message' => 'Bu işlem için yetkiniz yok.' ], 403 );
     }
 
@@ -294,7 +300,6 @@ add_action( 'admin_post_codela_theme', function() {
         switch_theme( 'codela-storefront' );
         wp_safe_redirect( codela_theme_admin_url() ); exit;
     }
-    if ( 'install' === $operation && $theme->exists() ) { wp_die( esc_html__( 'The theme is already installed. Use Update.', 'codela-commerce-toolkit' ) ); }
     if ( 'update' === $operation && ( ! $theme->exists() || 'codela-storefront' !== $theme->get( 'TextDomain' ) || version_compare( codela_theme_package_version(), $theme->get( 'Version' ), '<=' ) ) ) {
         wp_die( esc_html__( 'There is no newer compatible theme version available.', 'codela-commerce-toolkit' ) );
     }
@@ -313,12 +318,9 @@ add_action( 'admin_post_codela_theme', function() {
     }
     $remote = codela_theme_remote_package();
     if ( ! $remote ) { $skin->error( new WP_Error( 'codela_release_unavailable', 'Sürüm bilgisi alınamadı. Yeniden kontrol edin.' ) ); $skin->footer(); exit; }
-    if ( 'update' === $operation ) {
-        wp_clean_themes_cache(); wp_update_themes();
-        $upgrader->upgrade( 'codela-storefront' );
-    } else {
-        $upgrader->install( $remote['package'] );
-    }
+    wp_clean_themes_cache();
+    wp_update_themes();
+    $upgrader->upgrade( 'codela-storefront' );
     echo '<p><a class="button button-primary" href="' . esc_url( codela_theme_admin_url() ) . '">' . esc_html__( 'Back to Codela theme settings', 'codela-commerce-toolkit' ) . '</a></p>';
     $skin->footer();
     exit;

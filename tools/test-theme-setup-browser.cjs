@@ -25,6 +25,13 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert.equal(countApi.invalid.status,403);assert.equal(countApi.invalid.body.success,false);
  assert.equal(countApi.get.status,405);assert.equal(countApi.get.body.success,false);
 
+ // A theme is not a plugin module, even on sites where Storefront is installed.
+ await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=modules');
+ assert.equal(await page.locator('.cdl-theme-card').count(),0,'Storefront is removed from the module catalog');
+ assert.equal(await page.getByRole('heading',{name:'Codela Storefront',exact:true}).count(),0,'No public theme install card in Modules');
+ await page.goto(hub+'genel');
+ assert.equal(await page.locator('.cdl-settings-sidebar-item[href*="tab=theme"]').count(),1,'Installed theme keeps its settings destination');
+ await page.evaluate(()=>window.themeNavigationProbe=true);
  await page.locator('.cdl-settings-sidebar-item[href*="tab=theme"]').first().click();
  await page.locator('#codela-theme-updates').waitFor();
  assert(await page.evaluate(()=>window.themeNavigationProbe),'Theme opens through AJAX without a reload');

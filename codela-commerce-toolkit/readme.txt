@@ -226,7 +226,7 @@ The plugin uses the following external services only in the circumstances descri
 
 = GitHub — Storefront updates and optional demo =
 
-For an installed Codela Storefront theme, native WordPress update checks retrieve the stable release manifest from raw.githubusercontent.com/muhammetdkaya/codela-storefront/stable/manifest.json. A requested theme installation or update downloads its verified release ZIP from github.com/muhammetdkaya/codela-storefront/releases. Successful metadata checks are cached for 12 hours.
+For sites where Codela Storefront is already installed, native WordPress update checks retrieve the stable release manifest from raw.githubusercontent.com/muhammetdkaya/codela-storefront/stable/manifest.json. A requested theme update downloads its verified release ZIP from github.com/muhammetdkaya/codela-storefront/releases. Codela does not currently offer public theme discovery or installation from its Modules and Settings screens. Successful metadata checks are cached for 12 hours.
 
 Only after an administrator clicks the demo installation button, the installer downloads the ten example product images from the same repository's versioned demos directory on raw.githubusercontent.com. Images are stored in the site's own media library. Ordinary visitors do not contact GitHub for demo images or management scripts. These requests send ordinary HTTP request information; no order, customer, credential or payment payload is submitted to GitHub.
 

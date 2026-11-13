@@ -138,11 +138,12 @@ if ( isset( $legacy_tab_aliases[ $current_tab ] ) ) {
 if ( '' === $current_tab ) {
     $current_tab = 'genel';
 }
-$theme_sections = function_exists( 'codela_theme_settings_sections' ) ? codela_theme_settings_sections() : [];
-$theme_tabs = [ 'theme-demo', 'theme-updates' ];
-// Legacy theme tabs remain accepted, but there is one visible destination.
+// Keep Storefront entirely out of the settings navigation until it is
+// installed locally; inactive installations still retain access to settings.
+$storefront_installed = function_exists( 'codela_theme_is_installed' ) && codela_theme_is_installed();
+$theme_tabs = $storefront_installed ? [ 'theme-demo', 'theme-updates' ] : [];
 if ( 'codela-storefront' === get_template() ) { unset( $module_tabs['store-appearance'] ); }
-$valid_tabs  = array_merge( [ 'genel', 'security', 'theme' ], $theme_tabs, array_keys( $module_tabs ) );
+$valid_tabs = array_merge( [ 'genel', 'security' ], $storefront_installed ? [ 'theme' ] : [], $theme_tabs, array_keys( $module_tabs ) );
 // Child tab'ları da geçerli kıl
 foreach ( $child_tabs as $_children ) {
     $valid_tabs = array_merge( $valid_tabs, array_keys( $_children ) );
@@ -260,12 +261,14 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                 </a>
             </div>
 
+            <?php if ( $storefront_installed ) : ?>
             <div class="cdl-settings-sidebar-group">
                 <a href="<?php echo esc_url( _wpc_settings_tab_url( 'theme' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( 'theme' === $current_tab || in_array( $current_tab, $theme_tabs, true ) ? 'is-active' : '' ); ?>">
                     <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'layout' ) ); ?></span>
                     <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Theme', 'codela-commerce-toolkit' ); ?></span>
                 </a>
             </div>
+            <?php endif; ?>
 
             <?php if ( ! empty( $module_tabs ) ) : ?>
                 <div class="cdl-settings-sidebar-group">
