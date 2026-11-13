@@ -453,8 +453,31 @@
 }
 .cdl-theme-hub #sf-google-settings .cdl-card-body > h3,
 .cdl-theme-hub #sf-google-settings .cdl-card-body > p:first-of-type,
-.cdl-theme-hub #codela-theme-demo .codela-card-head,
-.cdl-theme-hub #codela-theme-demo .codela-card-body > p:first-of-type { display: none; }
+.cdl-theme-hub #codela-theme-demo .codela-card-head { display: none; }
+.cdl-theme-hub #codela-theme-demo .cdl-demo-summary { font-size: 11px; color: var(--text-2); margin: 0; }
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-help.screen-reader-text {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.cdl-theme-hub #codela-theme-demo .cdl-demo-options .description.screen-reader-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
 /* The integration form retains its actual OAuth callback, encrypted-secret
    behaviour, capability checks and nonce; only presentation is simplified. */
 .cdl-theme-hub #sf-google-settings form {
