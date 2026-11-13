@@ -40,6 +40,20 @@ jobs:
           test -s /tmp/codela-changes || exit 0
           test "$(wc -l < /tmp/codela-changes)" -le 5 || exit 0
           if git diff --name-only --diff-filter=D "$BEFORE_SHA" "$GITHUB_SHA" | grep -q .; then exit 0; fi
+          # Only the main plugin version header and the two matching constants
+          # may change on the fast version-only path.
+          if [ "$(cat /tmp/codela-changes)" = "codela-commerce-toolkit/codela-commerce-toolkit.php" ]; then
+            FILE=codela-commerce-toolkit/codela-commerce-toolkit.php
+            BEFORE_VERSION=$(git show "$BEFORE_SHA:$FILE" | sed -n "s/^ \* Version: *//p")
+            AFTER_VERSION=$(sed -n "s/^ \* Version: *//p" "$FILE")
+            if [[ "$BEFORE_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              EXPECTED_VERSION="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((10#${BASH_REMATCH[3]} + 1))"
+              if [ "$AFTER_VERSION" = "$EXPECTED_VERSION" ] && diff -q <(git show "$BEFORE_SHA:$FILE" | sed "s/$BEFORE_VERSION/$AFTER_VERSION/g") "$FILE" >/dev/null; then
+                echo "quick=true" >> "$GITHUB_OUTPUT"
+              fi
+            fi
+            exit 0
+          fi
           while IFS= read -r FILE; do
             case "$FILE" in
               codela-commerce-toolkit/admin/assets/*.css|codela-commerce-toolkit/admin/assets/*.svg|codela-commerce-toolkit/admin/assets/*.js|codela-commerce-toolkit/admin/assets/js/*.js|codela-commerce-toolkit/admin/assets/mobile/*.css|codela-commerce-toolkit/admin/assets/mobile/*.js)
