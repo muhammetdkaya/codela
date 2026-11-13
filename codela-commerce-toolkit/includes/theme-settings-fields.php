@@ -16,7 +16,21 @@ function codela_theme_render_fields( array $fields, array $values, string $prefi
             echo '</template><button type="button" class="cdl-btn-secondary" data-add>Satır ekle</button><p class="description">En fazla ' . esc_html( $field['max_items'] ) . ' satır. Tutamaktan sürükleyin veya yukarı/aşağı düğmelerini kullanın.</p><span class="screen-reader-text" aria-live="polite" data-row-status></span></fieldset>';
             continue;
         }
-        echo '<div class="cdl-list-item cdl-theme-field cdl-theme-field--' . esc_attr( $type ) . '"><div class="cdl-list-info cdl-theme-field-copy"><label for="' . esc_attr( $id ) . '"' . ( '' === $scope && $field['description'] ? ' title="' . esc_attr( __( $field['description'], 'codela-storefront' ) ) . '"' : '' ) . '>' . esc_html( __( $field['label'], 'codela-storefront' ) ) . '</label>';
+        // Theme rows must not inherit the generic module list's centering,
+        // spacing and control sizes. Repeater subfields retain those styles.
+        $compact = '' === $scope && 'theme_values' === $prefix;
+        $compact_labels = [
+            'site_font'                 => 'Yazı tipi',
+            'footer_text'               => 'Footer notu',
+            'mobile_dock_enabled'       => 'Mobil alt menü',
+            'product_gallery_thumbnails'=> 'Galeri küçük görsellerini göster',
+            'account_downloads_enabled' => 'Hesabımda indirmeleri göster',
+            'mobile_footer_hidden'      => 'Footer’ı mobilde gizle',
+        ];
+        $label = $compact && isset( $compact_labels[ $key ] ) ? $compact_labels[ $key ] : __( $field['label'], 'codela-storefront' );
+        $row_class = $compact ? 'cdl-theme-field' : 'cdl-list-item cdl-theme-field';
+        $copy_class = $compact ? 'cdl-theme-field-copy' : 'cdl-list-info cdl-theme-field-copy';
+        echo '<div class="' . esc_attr( $row_class ) . ' cdl-theme-field--' . esc_attr( $type ) . '"><div class="' . esc_attr( $copy_class ) . '"><label for="' . esc_attr( $id ) . '"' . ( $compact && $field['description'] ? ' title="' . esc_attr( __( $field['description'], 'codela-storefront' ) ) . '"' : '' ) . '>' . esc_html( $label ) . '</label>';
         if ( $field['description'] ) {
             if ( '' === $scope ) {
                 // A single-line control stays visually calm while retaining a
