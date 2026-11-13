@@ -299,6 +299,8 @@
     border-radius: var(--r-md);
     background: var(--surface-strong);
     overflow: hidden;
+    width: min(100%, 860px);
+    margin-inline: auto;
 }
 .cdl-theme-hub .cdl-theme-update-panel,
 .cdl-theme-hub .cdl-theme-appearance-panel { min-width: 0; }
@@ -307,7 +309,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 4px 12px;
-    padding: 14px 18px;
+    padding: 11px 16px;
     border-bottom: 1px solid var(--surface-line);
 }
 .cdl-theme-hub .cdl-theme-title-line h3 { font-size: 15px; letter-spacing: -.02em; }
@@ -315,6 +317,7 @@
 .cdl-theme-hub .cdl-theme-badge { padding: 2px 8px; font-size: 10px; }
 .cdl-theme-hub .cdl-theme-version-line { font-size: 11px; gap: 5px; }
 .cdl-theme-hub .cdl-theme-update-status { font-size: 11px; margin-top: 3px; }
+.cdl-theme-hub .cdl-theme-update-status[data-theme-current="1"] { display: none; }
 .cdl-theme-hub .cdl-theme-update-bar .cdl-theme-actions button,
 .cdl-theme-hub .cdl-theme-appearance-head .codela-btn {
     min-height: 34px;
@@ -326,18 +329,18 @@
 .cdl-theme-hub .cdl-theme-update-bar > .cdl-theme-notice { grid-column: 1 / -1; }
 .cdl-theme-hub .cdl-theme-update-bar > .cdl-theme-details > summary { font-size: 11px; padding: 2px 0; }
 .cdl-theme-hub .cdl-theme-appearance-head {
-    padding: 12px 18px 8px;
+    padding: 10px 16px 6px;
     border: 0;
 }
 .cdl-theme-hub .cdl-theme-appearance-head h3 { font-size: 13px; }
 .cdl-theme-hub .cdl-theme-sections {
     display: block;
-    padding: 0 18px 14px;
+    padding: 0 16px 10px;
 }
 .cdl-theme-hub .cdl-theme-fields { display: block; }
 .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 150px;
     gap: 10px;
     margin: 0;
     padding: 0;
@@ -348,6 +351,18 @@
     max-width: none;
 }
 .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field:last-child { border-bottom: 1px solid var(--surface-line); }
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-field-copy {
+    display: flex;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: start;
+    padding: 0;
+    margin: 0;
+    gap: 0;
+}
 .cdl-theme-hub .cdl-theme-field-copy { display: flex; flex-wrap: nowrap; gap: 0; min-width: 0; }
 .cdl-theme-hub .cdl-theme-field-copy > label {
     display: block;
@@ -361,7 +376,11 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    justify-self: end;
+    width: 150px;
+    max-width: 100%;
     min-width: 0;
+    margin: 0;
 }
 .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field :is(select, input.regular-text) {
     width: 150px;
@@ -375,8 +394,8 @@
     color: var(--text);
     font-size: 11px;
 }
-.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox { grid-template-columns: minmax(0, 1fr) 44px; }
-.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox .cdl-theme-control { width: 44px; }
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox { grid-template-columns: minmax(0, 1fr) 150px; }
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox .cdl-theme-control { width: 150px; }
 .cdl-theme-hub .cdl-theme-fields .codela-switch {
     width: 44px;
     height: 44px;
@@ -406,7 +425,7 @@
 
 /* Keep secondary workflows inside the one surface, with 42px disclosure rows. */
 .cdl-theme-hub .cdl-theme-shell > .cdl-theme-extra {
-    margin: 0 18px;
+    margin: 0 16px;
     border: 0;
     border-top: 1px solid var(--surface-line);
     border-radius: 0;
@@ -581,7 +600,10 @@
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px;
     }
-    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox { grid-template-columns: minmax(0, 1fr) 44px; }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox { grid-template-columns: minmax(0, 1fr) 122px; }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-control,
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox .cdl-theme-control { width: 122px; }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field:not(.cdl-theme-field--checkbox) { grid-template-columns: minmax(0, 1fr) 122px; }
     .cdl-theme-hub .cdl-theme-field-copy > label { font-size: 12px; }
     .cdl-theme-hub .cdl-theme-update-bar .cdl-theme-actions > form { flex: 0 0 auto; }
 }
@@ -589,4 +611,6 @@
     .cdl-theme-hub .cdl-theme-update-bar { grid-template-columns: 1fr; }
     .cdl-theme-hub .cdl-theme-update-bar > .cdl-theme-actions { justify-content: flex-start; }
     .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field :is(select,input.regular-text) { max-width: 110px; }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field { grid-template-columns: minmax(0,1fr) 110px; }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-control { width: 110px; }
 }
