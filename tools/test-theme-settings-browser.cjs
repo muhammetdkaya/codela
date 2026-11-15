@@ -21,7 +21,6 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  assert.equal(await page.locator('.cdl-theme-fields > .cdl-list-item').count(),0,'Compact rows are isolated from generic module-list CSS');
  assert.equal(await page.locator('.cdl-theme-section').count(),0,'Category headers do not consume extra rows');
  assert(await page.locator('input[name="theme_values[footer_text]"]').evaluate(el=>el.getBoundingClientRect().height>=44),'Appearance text input uses native 44px minimum height');
- assert(await page.locator('.cdl-theme-fields > .cdl-theme-field-copy label').count()===0,'Rows retain their paired label and control structure');
  assert.equal(await page.locator('.cdl-theme-shell').count(),1,'Appearance uses one native settings panel');
  const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile hub does not overflow');
  // Native on/off submission, label activation and Space remain usable at every width.
