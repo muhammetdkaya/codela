@@ -151,7 +151,7 @@ $can_update = $newer && ! $requirements;
         </div>
         <p class="cdl-theme-templates-footnote">Kurulum mevcut siparişleri ve ürünleri silmez. İçerikler sonradan düzenlenebilir.</p>
         <?php
-          $agency_refresh = get_option( CODELA_AGENCY_REFRESH_OPTION, [] );
+          $agency_refresh = get_option( 'codela_agency_refresh_v2', [] );
           $refresh_note = is_array( $agency_refresh )
               && ( ! empty( $agency_refresh['updated'] ) || ! empty( $agency_refresh['preserved'] ) || ! empty( $agency_refresh['skipped'] ) )
               ? (string) ( $agency_refresh['message'] ?? '' ) : '';
