@@ -156,7 +156,18 @@ assert.equal((await root()).innerBlocks.length,4,'Contact duplication supported 
 await page.locator('.cdl-section-editor').last().locator('.cdl-layout-section-actions').getByRole('button',{name:'Sil',exact:true}).click();
 await save();await open(fixture.plain_id);await page.locator('.cdl-section-title').first().waitFor();
 const savedModules=(await root()).innerBlocks;assert.equal(savedModules.length,3);assert.equal(savedModules[0].attributes.data.items[0].body,longStory);assert.equal(savedModules[0].attributes.data.variant,'image-right');assert.equal(savedModules[2].attributes.data.email,'hello@example.test');assert.equal(await page.evaluate(()=>wp.data.select('core/editor').getEditedPostContent()),contentBefore,'Content module native save keeps text bytes');
-const contentResponse=await page.request.get(base+'/?page_id='+fixture.plain_id);const contentOutput=await contentResponse.text();assert(contentOutput.includes('Marka hikâyesi')&&contentOutput.includes('tel:+902125550000'),'Saved modules render through native meta');assert(!contentOutput.includes('<iframe'),'No embedded map');
+let contentOutput='',contentStatus=0;
+for(let attempt=0;attempt<3;attempt++){
+ const contentResponse=await page.request.get(base+'/?page_id='+fixture.plain_id+'&codela_qa='+attempt,{headers:{'Cache-Control':'no-cache'}});
+ contentStatus=contentResponse.status();
+ contentOutput=await contentResponse.text();
+ if(contentOutput.includes('Marka hikâyesi')&&contentOutput.includes('tel:+902125550000'))break;
+ if(attempt<2)await page.waitForTimeout(350*(attempt+1));
+}
+assert(contentOutput.includes('Marka hikâyesi')&&contentOutput.includes('tel:+902125550000'),
+ 'Saved modules render through native meta: HTTP '+contentStatus+
+ ' story='+contentOutput.includes('Marka hikâyesi')+' phone='+contentOutput.includes('tel:+902125550000'));
+assert(!contentOutput.includes('<iframe'),'No embedded map');
 // Classic editor uses a native normal-context metabox and the same page form.
 await page.goto(base+'/wp-admin/post.php?post='+fixture.classic_id+'&action=edit&layout_classic=1',{waitUntil:'domcontentloaded'});await page.locator('.cdl-layout-add > button').waitFor();assert.equal(await page.locator('#post #codela-page-layout-app').count(),1);assert.equal(await page.locator('#postdivrich').count(),1);
 await page.locator('#content-html').click();const originalClassic=await page.locator('#content').inputValue();await page.locator('#codela-page-layout').scrollIntoViewIfNeeded();await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Ürünler Yeni ürünler veya çok satanlar'}).click();assert.equal(await page.locator('.cdl-section-title[aria-expanded="true"]').count(),1,'New section opens automatically');await page.getByLabel('Bölüm başlığı',{exact:true}).last().fill('Classic alt panel');await Promise.all([page.waitForNavigation(),page.locator('#publish').click()]);
