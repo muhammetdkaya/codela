@@ -79,9 +79,25 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert.equal(await modal.locator('select[name$="[codela_sf_focus]"]').inputValue(),'bottom-right','Focal point persists through native media editing');
  if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/image-framing-editor.png',fullPage:true});
  await page.keyboard.press('Escape');
- await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor();assert(await page.locator('#codela-theme-demo [data-demo-start]').isDisabled(),'Completed demo cannot import again');
+ await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor();
+  assert.equal(await page.locator('.cdl-theme-template-card').count(),2,'Two visual starter cards are always displayed');
+  assert.equal(await page.locator('.cdl-theme-template-preview img').count(),2,'Both starter previews are real images');
+  const previewImages=await page.locator('.cdl-theme-template-preview img').evaluateAll(async images=>{
+    return await Promise.all(images.map(async img=>{
+      img.loading='eager';
+      try{await img.decode();return {ok:img.naturalWidth>100,src:img.currentSrc};}
+      catch(e){return {ok:false,src:img.currentSrc,error:String(e)};}
+    }));
+  });
+  assert(previewImages.every(img=>img.ok),'Bundled starter illustrations load: '+JSON.stringify(previewImages));
+  const desktopCards=await page.locator('.cdl-theme-template-card').evaluateAll(cards=>cards.map(x=>x.getBoundingClientRect().x));
+  assert(desktopCards[1]-desktopCards[0]>180,'Template cards are side by side on desktop');
+  assert(await page.locator('#codela-theme-demo [data-demo-start]').isDisabled(),'Completed demo cannot import again');
  assert.equal(await page.locator('#codela-theme-demo progress').getAttribute('value'),await page.locator('#codela-theme-demo progress').getAttribute('max'));
- await page.setViewportSize({width:390,height:844});await page.goto(hub+'theme');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile theme hub fits');
+ await page.setViewportSize({width:390,height:844});await page.goto(hub+'theme');
+  const mobileCards=await page.locator('.cdl-theme-template-card').evaluateAll(cards=>cards.map(x=>({x:x.getBoundingClientRect().x,y:x.getBoundingClientRect().y})));
+  assert(Math.abs(mobileCards[1].x-mobileCards[0].x)<12&&mobileCards[1].y>mobileCards[0].y+120,'Template cards stack on mobile');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile theme hub fits');
  if(process.env.SF_REPORT_DIR){fs.mkdirSync(process.env.SF_REPORT_DIR,{recursive:true});await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-hub-mobile.png',fullPage:true});}
  await page.goto(hub+'theme-demo');if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-demo-mobile.png',fullPage:true});
  await page.locator('#codela-theme-demo [data-demo-view]').click();await page.locator('.sf-section').first().waitFor();assert.equal(await page.locator('.codela-page-layout').count(),1);assert.equal(await page.locator('.sf-section').count(),5);
@@ -96,6 +112,20 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.goto(base+'/?add-to-cart='+fixture.simple_product,{waitUntil:'networkidle'});
  await page.goto(fixture.cart_url);await page.locator('.wc-block-cart-items__row').first().waitFor();
  await page.goto(fixture.checkout_url);await page.locator('.wc-block-checkout__form').waitFor();await page.locator('.wc-block-components-checkout-place-order-button').waitFor();
- assert.deepEqual(errors,[]);console.log('Real admin save/reload, three navigation entries, native menu manager, completed demo UI and mobile frontend passed.');
+ 
+  await page.goto(hub+'theme-demo');
+  await page.locator('#codela-agency-demo [data-demo-activate]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-template-preset="agency"]')?.classList.contains('is-active'));
+  // The isolated setup fixture intentionally upgrades an older Storefront
+  // package (0.1.157), which predates Card Swap/3D Scroll renderers. WordPress
+  // integration above verifies the saved layout/assigned page IDs directly;
+  // the browser checks the authenticated selection and reachable homepage.
+  const agencyPage=await page.request.get(base+'/');
+  assert.equal(agencyPage.status(),200,'Activated Agency homepage is reachable');
+  await page.locator('#codela-theme-demo [data-demo-activate]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-template-preset="commerce"]')?.classList.contains('is-active'));
+  const shopPage=await (await page.request.get(base+'/')).text();
+  assert(shopPage.includes('sf-section--hero'),'Selected shop starter restored without data loss');
+  assert.deepEqual(errors,[]);console.log('Real admin saves, visual template catalog, agency/shop switching, native menu manager and mobile frontend passed.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
 

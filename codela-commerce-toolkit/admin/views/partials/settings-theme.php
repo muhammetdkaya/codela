@@ -91,9 +91,64 @@ $release_message = ! $release ? 'Sürüm bilgisi alınamadı.' : ( $requirements
             <div class="cdl-theme-extra-content"><?php codela_theme_render_integrations(); ?></div>
         </details>
     <?php endif; ?>
-    <details class="cdl-theme-extra" id="codela-theme-demo-details"<?php if ( 'theme-demo' === sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) ) ) { echo ' open'; } ?>>
-        <summary>Demo kurulumu <span>Ajans veya E-Ticaret başlangıç şablonu</span></summary>
-        <div class="cdl-theme-extra-content"><?php if ( function_exists( 'codela_agency_demo_screen' ) ) { codela_agency_demo_screen(); } codela_theme_demo_screen(); ?></div>
-    </details>
+    <?php
+    // A catalog entry is metadata + its existing protected installer. Additional
+    // presets only need a preview and an installer; none become a theme mode.
+    $starter_templates = [
+        [
+            'id' => 'agency',
+            'name' => 'Ajans başlangıç paketi',
+            'description' => 'Ajans ana sayfası, hizmetler, hakkımızda ve iletişim.',
+            'preview' => plugins_url( 'admin/assets/images/starter-agency.svg', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ),
+            'features' => [ '4 sayfa', 'Kartlı Vitrin', '3D Kaydırma' ],
+            'render' => 'codela_agency_demo_screen',
+        ],
+        [
+            'id' => 'commerce',
+            'name' => 'E-Ticaret başlangıç paketi',
+            'description' => 'Mağaza vitrini, kategoriler, ürün bölümleri ve örnek ürünler.',
+            'preview' => plugins_url( 'admin/assets/images/starter-commerce.svg', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ),
+            'features' => [ 'Mağaza sayfaları', '10 örnek ürün', 'Kategoriler' ],
+            'render' => 'codela_theme_demo_screen',
+        ],
+    ];
+    $starter_templates = apply_filters( 'codela_theme_starter_templates', $starter_templates );
+    ?>
+    <section class="cdl-theme-templates" id="codela-theme-demo-details" aria-labelledby="codela-theme-templates-title">
+        <div class="cdl-theme-templates-head">
+            <h3 id="codela-theme-templates-title">Başlangıç şablonları</h3>
+            <p>Tek tema, ortak tasarım sistemi. Başlangıç şablonunu seçin; sayfa ve widget'ları daha sonra dilediğiniz gibi düzenleyin.</p>
+        </div>
+        <div class="cdl-theme-template-grid">
+            <?php foreach ( is_array( $starter_templates ) ? $starter_templates : [] as $preset ) :
+                if ( ! is_array( $preset ) || empty( $preset['id'] ) || empty( $preset['name'] ) || empty( $preset['preview'] )
+                    || ! is_string( $preset['render'] ?? null ) || ! function_exists( $preset['render'] ) ) { continue; }
+                $preset_id = sanitize_html_class( $preset['id'] );
+                $preset_state = function_exists( 'codela_theme_preset_activation_state' ) ? codela_theme_preset_activation_state( $preset_id ) : [];
+                $preset_installed = ! empty( $preset_state['done'] );
+                $preset_active = $preset_installed && function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( $preset_id );
+            ?>
+                <article class="cdl-theme-template-card<?php echo $preset_active ? ' is-active' : ''; ?>" data-template-preset="<?php echo esc_attr( $preset_id ); ?>">
+                    <div class="cdl-theme-template-preview">
+                        <img src="<?php echo esc_url( $preset['preview'] ); ?>" alt="<?php echo esc_attr( $preset['name'] . ' temsili sayfa önizlemesi' ); ?>" loading="lazy" decoding="async" width="760" height="456">
+                        <span class="cdl-theme-template-status" data-template-state <?php if ( ! $preset_installed ) { echo 'hidden'; } ?>><?php echo esc_html( $preset_active ? 'Kullanımda' : 'Kuruldu' ); ?></span>
+                    </div>
+                    <div class="cdl-theme-template-copy">
+                        <h4><?php echo esc_html( $preset['name'] ); ?></h4>
+                        <p><?php echo esc_html( $preset['description'] ?? '' ); ?></p>
+                        <?php if ( ! empty( $preset['features'] ) && is_array( $preset['features'] ) ) : ?>
+                            <div class="cdl-theme-template-features" aria-label="Dahil olanlar">
+                                <?php foreach ( array_slice( $preset['features'], 0, 4 ) as $feature ) : ?>
+                                    <span><?php echo esc_html( $feature ); ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="cdl-theme-template-installer"><?php call_user_func( $preset['render'] ); ?></div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+        <p class="cdl-theme-templates-footnote">Önizlemeler temsili görsellerdir. Kurulum, düzenlenebilir WordPress sayfalarını oluşturur; mevcut siparişleri ve ürünleri silmez.</p>
+    </section>
   </div>
 </div>
