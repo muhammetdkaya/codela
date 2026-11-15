@@ -61,7 +61,9 @@ try{
  expect(!str_contains($integrations_html,'cdl-theme-template-grid')&&!str_contains($integrations_html,'class="cdl-theme-sections"'),'Connections is a separate screen');
  $current_tab='theme';
 
- if(getenv('RENDER_THEME_SETTINGS'))file_put_contents(getenv('RENDER_THEME_SETTINGS'),'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>input,select,textarea{box-sizing:border-box}</style></head><body><div class="codela-wrap cdl-settings-wrap"><div class="cdl-settings-layout"><aside class="cdl-settings-sidebar"></aside><div class="cdl-settings-content">'.$html.'</div></div></div></body></html>');
+ if(getenv('RENDER_THEME_SETTINGS'))file_put_contents(getenv('RENDER_THEME_SETTINGS'),'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>input,select,textarea{box-sizing:border-box}</style></head><body><div class="codela-wrap cdl-settings-wrap"><div class="cdl-settings-layout"><aside class="cdl-settings-sidebar"></aside><div class="cdl-settings-content">'.$appearance_html.'</div></div></div></body></html>');
+
+ if(getenv('RENDER_THEME_INTEGRATIONS'))file_put_contents(getenv('RENDER_THEME_INTEGRATIONS'),'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div class="codela-wrap cdl-settings-wrap"><div class="cdl-settings-layout"><aside class="cdl-settings-sidebar"></aside><div class="cdl-settings-content">'.$integrations_html.'</div></div></div></body></html>');
  // Every operational state must retain the native action boundary after the redesign.
  $render_hub=static function(){ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';return ob_get_clean();};
  $caps=['manage_options'=>true];$limited=$render_hub();
