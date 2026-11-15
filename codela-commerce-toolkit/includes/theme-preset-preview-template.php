@@ -26,6 +26,16 @@ $labels = [ 'home' => 'Ana Sayfa', 'hizmetler' => 'Hizmetler', 'hakkimizda' => '
 </head>
 <body <?php body_class( 'codela-preset-preview-page' ); ?>>
 <?php wp_body_open(); ?>
+<script>
+document.addEventListener('submit', function(event) {
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+document.addEventListener('click', function(event) {
+  const control=event.target.closest('a[href*="add-to-cart="],button[name="add-to-cart"]');
+  if (control) { event.preventDefault(); event.stopImmediatePropagation(); }
+}, true);
+</script>
 <div class="codela-preset-preview-bar" role="region" aria-label="Codela salt okunur önizleme">
   <strong>ÖNİZLEME · <?php echo esc_html( $names[ $preset ] ); ?> · Kayıt oluşturulmaz</strong>
   <nav aria-label="Önizleme sayfaları">
