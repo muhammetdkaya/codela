@@ -27,3 +27,20 @@ check(is_wp_error(codela_sections_clean('story',['id'=>'i','items'=>[['id'=>'a']
 check(is_wp_error(codela_sections_clean('story',['id'=>'i','items'=>[['id'=>'a','body'=>str_repeat('x',2001)]]])),'Story text bound');
 echo "Content module types, long text, contact validation and item limits passed.\n";
 
+
+
+$cards = section('agency-cards','cards-one',['title'=>'A first hero','description'=>'Agency work','items'=>[
+    ['id'=>'card-a','title'=>'Web Design','body'=>'Fast, accessible sites'],
+    ['id'=>'card-b','title'=>'Commerce','body'=>'WooCommerce projects'],
+]]);
+$scroll = section('agency-scroll','scroll-one',['title'=>'3D presentation','items'=>[['id'=>'specialty','title'=>'API','body'=>'Integrations']]]);
+$agency = codela_sections_root_block([section('info','intro'),$cards,$scroll,section('agency-cards','cards-two')]);
+check(true===codela_sections_validate_root($agency),'Agency cards and scroll may appear after other sections or be duplicated');
+check(true===codela_sections_validate_content(block_content([$agency])),'Agency section serialization is accepted');
+check(codela_sections_clean('agency-cards',$cards['attrs']['data'])['items'][0]['body']==='Fast, accessible sites','Saved agency card content is preserved');
+check(codela_sections_clean('agency-scroll',$scroll['attrs']['data'])['items'][0]['title']==='API','Saved 3D scroll specialties are preserved');
+check(is_wp_error(codela_sections_clean('agency-cards',['id'=>'bad','items'=>array_map(fn($n)=>['id'=>'c'.$n],range(1,4))])),'Agency card count is bounded');
+check(is_wp_error(codela_sections_clean('agency-scroll',['id'=>'bad','items'=>[['id'=>'a','title'=>str_repeat('x',101)]]])),'Agency widget titles are bounded');
+$duplicate=$agency;$duplicate['innerBlocks'][3]['attrs']['data']['id']='cards-one';
+check(is_wp_error(codela_sections_validate_root($duplicate)),'Duplicated sections require unique IDs');
+echo "Independent agency section positions, duplicates, persistence and validation passed.\n";
