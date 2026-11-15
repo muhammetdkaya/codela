@@ -23,11 +23,20 @@ function codela_preset_preview_markup( string $preset, string $page ): string {
         }
     }
     if ( 'commerce' === $preset ) {
+        // The installer is intentionally admin-only; load its pure layout
+        // builder only for an authorized preview, never on ordinary visits.
+        if ( ! function_exists( 'codela_theme_demo_layout' ) ) {
+            require_once __DIR__ . '/theme-demo.php';
+        }
         $state = get_option( CODELA_DEMO_STATE, [] );
         if ( is_array( $state ) && ! empty( $state['done'] )
             && in_array( $page, [ 'home', 'about', 'contact' ], true )
             && function_exists( 'codela_theme_demo_layout' ) ) {
-            return do_blocks( codela_theme_demo_layout( $page, $state ) );
+            try {
+                return do_blocks( codela_theme_demo_layout( $page, $state ) );
+            } catch ( Throwable $error ) {
+                // A stale installer manifest must not break a read-only preview.
+            }
         }
         return '<section class="codela-preset-preview-placeholder"><h2>E-Ticaret başlangıç şablonu</h2>'
             . '<p>Örnek ürünler ve görseller yalnızca kurulum sırasında oluşturulur. '
@@ -52,6 +61,10 @@ add_filter( 'template_include', static function( $template ) {
     $GLOBALS['codela_preset_preview_context'] = [ 'preset' => $preset, 'page' => $page ];
     return CODELA_PLUGIN_DIR . 'includes/theme-preset-preview-template.php';
 }, 99 );
+
+add_filter( 'redirect_canonical', static function( $redirect ) {
+    return isset( $_GET['codela_preset_preview'] ) ? false : $redirect;
+} );
 
 add_action( 'wp_enqueue_scripts', static function() {
     $context = $GLOBALS['codela_preset_preview_context'] ?? null;
