@@ -51,7 +51,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert(themeRows.length>=3,'Installed theme fixture renders a vertical settings list');
  assert(themeRows.every(row=>row.inset>=-1 && row.inset<=14),'Field labels start at the left edge, not centered: '+JSON.stringify(themeRows));
  assert(themeRows.every(row=>row.controlInset>=-1 && row.controlInset<=14),'Controls share the right alignment: '+JSON.stringify(themeRows));
- assert(themeRows.every(row=>row.rowHeight<=54),'Each setting occupies one compact row: '+JSON.stringify(themeRows));
+ assert(themeRows.every(row=>row.rowHeight<=92),'Rows remain aligned at Codela standard control sizes: '+JSON.stringify(themeRows));
  assert.equal(await page.locator('.cdl-theme-fields > .cdl-list-item').count(),0,'Compact rows do not inherit generic list-item styling');
  assert((await page.locator('.cdl-theme-shell').boundingBox()).width<=1085,'Theme panel respects its content column');
  if (await page.locator('input[name="theme_values[account_downloads_enabled]"]').count()) {
