@@ -37,7 +37,9 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert(await page.evaluate(()=>window.themeNavigationProbe),'Theme opens through AJAX without a reload');
  assert.equal(await page.locator('link[href*="theme-settings.css"]').count(),1,'Theme assets loaded from initial entry');
  await page.locator('#codela-theme-demo[data-initialized="1"]').waitFor({state:'attached'});
- assert.equal(await page.locator('.cdl-sidebar-children a[href*="tab=theme"]').count(),0,'No theme subpages');
+ assert.equal(await page.locator('.cdl-sidebar-children a[href*="tab=theme"]').count(),3,'Storefront uses the native Codela sidebar children');
+ await page.locator('.cdl-sidebar-child-link[href*="tab=theme-appearance"]').first().click();
+ await page.locator('.cdl-theme-appearance').waitFor();
  assert.equal(await page.locator('input[name="theme_values[brand]"],select[name="theme_values[menu_id]"]').count(),0);
  // Validate the actual WP admin cascade; the previous browser fixture missed
  // generic module-list centering and oversized controls in live screenshots.
@@ -51,11 +53,11 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert(themeRows.every(row=>row.controlInset>=-1 && row.controlInset<=14),'Controls share the right alignment: '+JSON.stringify(themeRows));
  assert(themeRows.every(row=>row.rowHeight<=54),'Each setting occupies one compact row: '+JSON.stringify(themeRows));
  assert.equal(await page.locator('.cdl-theme-fields > .cdl-list-item').count(),0,'Compact rows do not inherit generic list-item styling');
- assert((await page.locator('.cdl-theme-shell').boundingBox()).width<=861,'Theme panel is capped at 860 CSS px');
+ assert((await page.locator('.cdl-theme-shell').boundingBox()).width<=1085,'Theme panel respects its content column');
  if (await page.locator('input[name="theme_values[account_downloads_enabled]"]').count()) {
    assert(await page.getByText('Hesabımda indirmeleri göster',{exact:true}).count(),'Downloads label is localized when the deployed schema provides it');
  }
- assert(await page.locator('.cdl-theme-appearance-head .codela-btn').evaluate(el=>el.getBoundingClientRect().height<=42),'Save button is compact');
+ assert(await page.locator('.cdl-theme-save-row .codela-btn').evaluate(el=>el.getBoundingClientRect().height<=42),'Save button is compact');
 
  await page.locator('input[name="theme_values[footer_text]"]').fill('Tarayıcı kabul notu');
  await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Kaydet',exact:true}).click()]);assert.equal(await page.locator('input[name="theme_values[accent_color]"]').count(),0,'Shared accent is not duplicated');assert.equal(await page.locator('input[name="theme_values[footer_text]"]').inputValue(),'Tarayıcı kabul notu');
@@ -100,7 +102,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile theme hub fits');
  if(process.env.SF_REPORT_DIR){fs.mkdirSync(process.env.SF_REPORT_DIR,{recursive:true});await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-hub-mobile.png',fullPage:true});}
  await page.goto(hub+'theme-demo');if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-demo-mobile.png',fullPage:true});
- await page.locator('#codela-theme-demo [data-demo-view]').click();await page.locator('.sf-section').first().waitFor();assert.equal(await page.locator('.codela-page-layout').count(),1);assert.equal(await page.locator('.sf-section').count(),5);
+ await page.locator('.cdl-theme-template-card[data-active="1"] [data-template-visit]').click();await page.locator('.sf-section').first().waitFor();assert.equal(await page.locator('.codela-page-layout').count(),1);assert.equal(await page.locator('.sf-section').count(),5);
  assert.equal(await page.locator('script[src*="header-notifications.js"],script[src*="theme-demo"],script[src*="page-sections-editor"],link[href*="theme-settings.css"]').count(),0,'Admin importer assets never reach shoppers');
  // Finish the native cross-document transition before capturing the complete document.
  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(document.activeViewTransition)await document.activeViewTransition.finished;await Promise.all(document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));});
@@ -114,7 +116,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.goto(fixture.checkout_url);await page.locator('.wc-block-checkout__form').waitFor();await page.locator('.wc-block-components-checkout-place-order-button').waitFor();
  
   await page.goto(hub+'theme-demo');
-  await page.locator('#codela-agency-demo [data-demo-activate]').click();
+  await page.locator('.cdl-theme-template-card[data-template-preset="agency"] [data-template-choice]').click();
   await page.waitForFunction(()=>document.querySelector('[data-template-preset="agency"]')?.classList.contains('is-active'));
   // The isolated setup fixture intentionally upgrades an older Storefront
   // package (0.1.157), which predates Card Swap/3D Scroll renderers. WordPress
