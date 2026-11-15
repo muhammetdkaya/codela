@@ -195,7 +195,7 @@ function codela_agency_demo_step( bool $configure ): array {
  * This runs before the theme drops its old front-page switch.
  */
 add_action( 'init', static function() {
-    if ( get_option( 'codela_agency_legacy_migrated_v1', false ) || 'codela-storefront' !== get_template() ) { return; }
+    if ( get_option( 'codela_agency_legacy_migrated_v1', false ) || 'codela-storefront' !== get_template() || version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.321', '<' ) ) { return; }
     $settings = codela_theme_settings();
     if ( 'agency' !== ( $settings['site_mode'] ?? '' ) || codela_agency_demo_requirements() ) { return; }
     try {
