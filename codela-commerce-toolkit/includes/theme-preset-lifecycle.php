@@ -33,6 +33,9 @@ function codela_preset_reset_plan( string $preset ): array {
     $excluded = []; $blocked = [];
     $page_status = [];
     $marked_ids = array_map( 'intval', codela_preset_reset_owned_posts( $preset ) );
+    if ( count( $marked_ids ) >= 250 ) {
+        $blocked[] = '250 kayıt sınırı aşıldı. Güvenli temizlik için içerikleri ayrıca inceleyin.';
+    }
     foreach ( $marked_ids as $id ) {
         $post = get_post( $id );
         if ( ! $post || ! isset( $owned[ $post->post_type ] ) ) { continue; }
