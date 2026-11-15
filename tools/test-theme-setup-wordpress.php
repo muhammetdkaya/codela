@@ -56,8 +56,16 @@ for($i=0;$i<12;++$i){$agency_result=codela_agency_demo_step(false);setup_check(!
 setup_check($agency_result['done'],'Agency demo completes');$agency_state=get_option(CODELA_AGENCY_DEMO_STATE);
 setup_check(count($agency_state['pages'])===4,'Four editable agency pages created');
 $agency_home_layout=get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true);
-setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-cards')&&str_contains($agency_home_layout,'agency-scroll'),'Native page layout contains both independent agency widgets');
+setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-cards')&&str_contains($agency_home_layout,'agency-services')&&str_contains($agency_home_layout,'agency-process'),'Agency homepage contains the editable hero, services carousel and process');
 setup_check(get_option('page_on_front')==$before_agency_home&&get_theme_mod('nav_menu_locations')['primary']==$before_agency_menu,'Agency starter without assignment preserves the existing shop');
+
+foreach ( [ 'hizmetler' => 'agency-services', 'hakkimizda' => 'agency-about', 'iletisim' => 'agency-contact' ] as $slug => $pattern ) {
+    $page_id = $agency_state['pages'][$slug];
+    setup_check( has_block( 'core/pattern', get_post( $page_id ) ), 'New Agency ' . $slug . ' page contains a native pattern block' );
+    setup_check( str_contains( get_post_field( 'post_content', $page_id ), 'codela-storefront/' . $pattern ), 'Agency ' . $slug . ' uses complete theme pattern' );
+    setup_check( '' === get_post_meta( $page_id, CODELA_LAYOUT_META, true ), 'Native Agency pattern does not carry duplicate demo layout' );
+}
+
 setup_check(codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Shop is initially selected');
 $activated_agency=codela_theme_preset_activate('agency');
 setup_check($activated_agency['preset']==='agency'&&codela_theme_preset_is_active('agency')&&!codela_theme_preset_is_active('commerce'),'Installed Agency can become the homepage in one step');
