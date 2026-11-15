@@ -2,14 +2,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const path=require('node:path').join(require('node:os').tmpdir(),'codela-theme-settings-browser.html');
 const repeaterPath=path.replace('.html','-repeater.html');
-execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{...process.env,RENDER_THEME_SETTINGS:path,RENDER_THEME_REPEATER:repeaterPath}});
+const integrationsPath=path.replace('.html','-integrations.html');
+execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{...process.env,RENDER_THEME_SETTINGS:path,RENDER_THEME_REPEATER:repeaterPath,RENDER_THEME_INTEGRATIONS:integrationsPath}});
 (async()=>{const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']}:{});try{
  const page=await browser.newPage({viewport:{width:390,height:844}}),pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.message));
  // A secure origin supplies the same native crypto.randomUUID used by WP over HTTPS.
  await page.route('https://store.test/',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(path,'utf8')}));await page.goto('https://store.test/');
  for(const file of ['admin.css','admin-dark.css','mobile/mobile.css','css/theme-settings.css'])await page.addStyleTag({content:fs.readFileSync('codela-commerce-toolkit/admin/assets/'+file,'utf8').replace(/^\uFEFF/,'')});
 
- assert.equal(await page.locator('.cdl-theme-appearance').count(),1);assert.equal(await page.locator('a[href*="nav-menus.php"]').count(),0);assert(await page.locator('#codela-theme-demo').count());assert(await page.locator('#codela-theme-updates').count());assert.equal(await page.getByText('ZIP indir').count(),0);assert.equal(await page.getByText('Mağazayı görüntüle').count(),0);assert(await page.locator('.cdl-theme-extra').count()>=1);
+ assert.equal(await page.locator('.cdl-theme-appearance').count(),1);assert.equal(await page.locator('a[href*="nav-menus.php"]').count(),0);assert(await page.locator('#codela-theme-updates').count());assert.equal(await page.locator('.cdl-theme-template-grid').count(),0,'Appearance no longer duplicates starter cards');
  await page.locator('input[type=color]').fill('#123456');await page.locator('input[type=checkbox][name="theme_values[mobile_dock_enabled]"]').check();await page.locator('input[name="theme_values[footer_text]"]').fill('Özel not');
  const data=await page.locator('.cdl-theme-appearance').evaluate(form=>Object.fromEntries(new FormData(form)));assert.equal(data['theme_values[accent_color]'],'#123456');assert.equal(data['theme_values[mobile_dock_enabled]'],'1');assert.equal(data['theme_values[footer_text]'],'Özel not');
  // One true vertical column: field labels and controls share compact rows,
@@ -19,7 +20,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  assert.deepEqual(await fields.locator('label').allTextContents(),['Footer notu','Mobil alt menü','Accent'],'Footer note precedes native switches and remaining fields');
  assert.equal(await page.locator('.cdl-theme-fields > .cdl-list-item').count(),0,'Compact rows are isolated from generic module-list CSS');
  assert.equal(await page.locator('.cdl-theme-section').count(),0,'Category headers do not consume extra rows');
- assert.equal(await page.locator('.cdl-theme-shell').count(),1,'One panel contains update, appearance, integration and demo');
+ assert.equal(await page.locator('.cdl-theme-shell').count(),1,'Appearance uses one native settings panel');
  const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile hub does not overflow');
  // Native on/off submission, label activation and Space remain usable at every width.
  fs.mkdirSync('qa',{recursive:true});
@@ -47,10 +48,11 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await dock.evaluate(el=>getComputedStyle(el.nextElementSibling).transitionDuration),'0s');await page.emulateMedia({reducedMotion:'no-preference'});
  await page.evaluate(()=>{document.documentElement.className='codela-theme-light';document.body.className='codela-theme-light';});
  if(process.env.STOREFRONT_GOOGLE_SOURCE){
-  const original=await page.locator('.cdl-settings-content').innerHTML();
-  // AJAX navigation inserts the same server-rendered fragment without a reload.
-  await page.locator('.cdl-settings-content').evaluate((el,html)=>{el.innerHTML=html},original);
-  await page.locator('#codela-theme-integrations > summary').click();
+  // Sidebar navigation swaps to the separately rendered connections screen.
+  await page.locator('.cdl-settings-content').evaluate((el,html)=>{
+    el.innerHTML=new DOMParser().parseFromString(html,'text/html').querySelector('.cdl-settings-content').innerHTML;
+  },fs.readFileSync(integrationsPath,'utf8'));
+  assert(await page.locator('#codela-theme-integrations').count());
   const form=page.locator('#sf-google-settings form');
   assert.equal(await form.locator('input[name=sf_google_secret]').inputValue(),'');
   assert(!await page.content().then(html=>html.includes('secret-not-rendered')));
@@ -82,7 +84,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  assert.equal(await page.locator('[data-theme-latest]').innerText(),'0.1.143');
  await page.locator('button[data-theme-operation="update"]').click();
  await page.getByText('Tema güncel.',{exact:true}).waitFor({state:'attached'});
- assert(await page.locator('[data-theme-status]').isHidden(),'Current-version status is intentionally omitted from the compact header');
+ assert(!(await page.locator('[data-theme-status]').isHidden()),'Update result remains readable beneath the compact version controls');
  assert.equal(await page.locator('[data-theme-installed]').innerText(),'0.1.143');
  assert(await page.locator('[data-theme-update-form]').isHidden());
  assert.equal(ajaxRequests,2,'Check and upgrade use one request each');
@@ -100,7 +102,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  await page.evaluate(()=>{
   window.codelaThemeDemo={url:'/ajax',nonce:'fixture'};window.demoCalls=0;
   window.fetch=async()=>{window.demoCalls++;return{ok:true,json:async()=>({success:true,data:{total:1,completed:1,done:true,message:'Done'}})}};
-  document.querySelector('.cdl-settings-content').innerHTML='<div id="codela-theme-demo" data-demo-action="codela_theme_demo" data-state="{&quot;done&quot;:false}"><button data-demo-start>Start</button><button data-demo-pause hidden>Pause</button><p role="status"></p><progress></progress><a data-demo-view hidden></a></div>';
+  document.querySelector('.cdl-settings-content').innerHTML='<div data-installer-preset="commerce"><div id="codela-theme-demo" data-demo-action="codela_theme_demo" data-state="{&quot;done&quot;:false}"><button data-demo-start>Start</button><button data-demo-pause hidden>Pause</button><p role="status"></p><progress></progress><a data-demo-view hidden></a></div></div>';
   window.panelListeners.forEach(fn=>fn());window.panelListeners.forEach(fn=>fn());
  });
  await page.locator('[data-demo-start]').click();
@@ -120,7 +122,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  }
  assert.deepEqual(pageErrors,[],'Theme controllers do not throw browser errors');
  console.log('Unified theme page, light/dark responsive controls, native switch submission, protected forms, AJAX repeaters/demo and responsive preference controls passed.');
-}finally{await browser.close();fs.unlinkSync(path);fs.unlinkSync(repeaterPath);}})().catch(e=>{console.error(e);process.exitCode=1;});
+}finally{await browser.close();fs.unlinkSync(path);fs.unlinkSync(repeaterPath);fs.unlinkSync(integrationsPath);}})().catch(e=>{console.error(e);process.exitCode=1;});
 
 
 
