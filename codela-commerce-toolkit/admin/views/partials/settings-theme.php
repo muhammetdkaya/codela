@@ -1,154 +1,153 @@
 <?php
-/** Compact theme control center. All operations retain their own nonce and capability checks. */
+/** Native Codela settings pages for the installed Storefront theme. */
 if ( ! defined( 'ABSPATH' ) || ! current_user_can( 'manage_options' ) ) { exit; }
-// Direct includes must not expose a Storefront hub on uninstalled sites.
 if ( ! function_exists( 'codela_theme_is_installed' ) || ! codela_theme_is_installed() ) { return; }
 require_once CODELA_PLUGIN_DIR . 'includes/theme-settings-fields.php';
-$theme        = wp_get_theme( 'codela-storefront' );
-$installed    = $theme->exists();
-$active       = 'codela-storefront' === get_template();
-$sections     = codela_theme_settings_sections();
-// Keep native schema fields and submitted names intact; only the display order
-// is tailored for the six compact Storefront settings.
-$appearance_fields = [];
-foreach ( $sections as $section ) {
-    foreach ( $section['fields'] as $field ) { $appearance_fields[] = $field; }
-}
-$preferred_order = [ 'site_font', 'footer_text', 'mobile_dock_enabled', 'product_gallery_thumbnails', 'account_downloads_enabled', 'mobile_footer_hidden' ];
-usort( $appearance_fields, static function( $a, $b ) use ( $preferred_order ) {
-    $left = array_search( $a['id'], $preferred_order, true );
-    $right = array_search( $b['id'], $preferred_order, true );
-    return ( false === $left ? PHP_INT_MAX : $left ) <=> ( false === $right ? PHP_INT_MAX : $right );
-} );
-$values       = codela_theme_settings();
-$release      = codela_theme_remote_package();
-$status       = get_site_transient( 'codela_storefront_release' );
+$theme = wp_get_theme( 'codela-storefront' );
+$active = 'codela-storefront' === get_template();
+$theme_page = isset( $current_tab ) && in_array( $current_tab, [ 'theme-appearance', 'theme-integrations' ], true ) ? $current_tab : 'theme';
+$headings = [ 'theme' => 'Şablonlar', 'theme-appearance' => 'Görünüm', 'theme-integrations' => 'Bağlantılar' ];
+$release = codela_theme_remote_package();
+$release_state = get_site_transient( 'codela_storefront_release' );
 $requirements = $release ? codela_theme_release_requirements( $release ) : [];
-$newer        = $release && $installed && version_compare( $release['version'], $theme->get( 'Version' ), '>' );
-$operations   = [];
-if ( ! is_multisite() ) {
-    if ( current_user_can( 'update_themes' ) ) { $operations['check'] = 'Kontrol et'; }
-    if ( $installed && current_user_can( 'update_themes' ) ) { $operations['update'] = 'Güncelle'; }
-    if ( $installed && ! $active && current_user_can( 'switch_themes' ) ) { $operations['activate'] = 'Etkinleştir'; }
-}
-$is_current = $release && ! $requirements && 0 === version_compare( $release['version'], $theme->get( 'Version' ) );
-$release_message = ! $release ? 'Sürüm bilgisi alınamadı.' : ( $requirements ? 'Güncelleme için gereksinimler eksik.' : ( $newer ? 'Yeni sürüm hazır.' : ( ! $installed ? 'Tema yüklenebilir.' : ( version_compare( $theme->get( 'Version' ), $release['version'], '>' ) ? 'Kurulu sürüm daha yeni.' : 'Güncel.' ) ) ) );
+$newer = $release && version_compare( $release['version'], $theme->get( 'Version' ), '>' );
+$can_update = $newer && ! $requirements;
 ?>
-<div class="cdl-layout cdl-theme-hub">
+<div class="cdl-layout cdl-theme-hub cdl-theme-hub--<?php echo esc_attr( $theme_page ); ?>">
   <div class="cdl-theme-shell">
-    <section class="cdl-theme-panel cdl-theme-update-panel" id="codela-theme-updates" aria-labelledby="codela-theme-title">
-        <div class="cdl-theme-update-bar">
-            <div class="cdl-theme-update-copy">
-                <div class="cdl-theme-title-line">
-                    <h3 id="codela-theme-title">Codela Storefront</h3>
-                    <span class="cdl-theme-badge<?php echo $active ? ' is-active' : ''; ?>"><?php echo esc_html( $active ? 'Etkin' : ( $installed ? 'Kurulu' : 'Kurulu değil' ) ); ?></span>
-                </div>
-                <p class="cdl-theme-version-line"><span>Kurulu <strong data-theme-installed><?php echo esc_html( $installed ? $theme->get( 'Version' ) : '—' ); ?></strong></span><span aria-hidden="true">·</span><span>Son sürüm <strong data-theme-latest><?php echo esc_html( $release ? $release['version'] : '—' ); ?></strong></span></p>
-                <p class="cdl-theme-update-status" role="status" aria-live="polite" data-theme-status data-theme-current="<?php echo $is_current ? '1' : '0'; ?>"><?php echo esc_html( $release_message ); ?></p>
-            </div>
-            <div class="cdl-theme-actions">
-                <?php foreach ( $operations as $operation => $label ) : ?>
-                    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" <?php if ( 'update' === $operation ) { echo 'data-theme-update-form' . ( ! $newer || $requirements ? ' hidden' : '' ); } ?>>
-                        <input type="hidden" name="action" value="codela_theme"><input type="hidden" name="operation" value="<?php echo esc_attr( $operation ); ?>">
-                        <?php wp_nonce_field( 'codela_theme_' . $operation ); ?>
-                        <button type="submit" class="<?php echo in_array( $operation, [ 'update', 'install', 'activate' ], true ) ? 'codela-btn' : 'cdl-btn-secondary'; ?>"<?php if ( in_array( $operation, [ 'check', 'update' ], true ) ) { echo ' data-theme-operation="' . esc_attr( $operation ) . '"'; } ?>><?php echo esc_html( $label ); ?></button>
-                    </form>
-                <?php endforeach; ?>
-            </div>
-            <?php if ( $requirements ) : ?><p class="cdl-theme-notice" role="alert">Gerekli sürümler: <?php echo esc_html( implode( ', ', $requirements ) ); ?>. Önce bu bileşenleri güncelleyin.</p><?php endif; ?>
-            <?php if ( is_multisite() ) : ?><p class="cdl-theme-notice">Temaları Ağ Yöneticisi → Temalar üzerinden yönetin.</p><?php endif; ?>
-            <details class="cdl-theme-details">
-                <summary>Güncelleme ayrıntıları</summary>
-                <p>Son kontrol: <time data-theme-checked><?php echo esc_html( ! empty( $status['checked_at'] ) ? wp_date( 'd.m.Y H:i', $status['checked_at'] ) : 'Henüz kontrol edilmedi' ); ?></time></p>
-                <?php if ( $release && $release['changes'] ) : ?>
-                    <ul><?php foreach ( $release['changes'] as $change ) : ?><li><?php echo esc_html( $change ); ?></li><?php endforeach; ?></ul>
-                <?php endif; ?>
-            </details>
+    <section class="cdl-theme-page-header cdl-theme-update-panel" id="codela-theme-updates" aria-labelledby="codela-theme-title">
+      <div class="cdl-theme-page-heading">
+        <h3 id="codela-theme-title"><?php echo esc_html( $headings[ $theme_page ] ); ?></h3>
+        <div class="cdl-theme-version-controls">
+          <span class="cdl-theme-version">v<strong data-theme-installed><?php echo esc_html( $theme->get( 'Version' ) ); ?></strong></span>
+          <span data-theme-latest hidden><?php echo esc_html( $release ? $release['version'] : '—' ); ?></span>
+          <time data-theme-checked hidden><?php echo esc_html( ! empty( $release_state['checked_at'] ) ? wp_date( 'd.m.Y H:i', $release_state['checked_at'] ) : '—' ); ?></time>
+          <div class="cdl-theme-actions">
+            <?php if ( ! is_multisite() && current_user_can( 'update_themes' ) ) : ?>
+              <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <input type="hidden" name="action" value="codela_theme"><input type="hidden" name="operation" value="check">
+                <?php wp_nonce_field( 'codela_theme_check' ); ?>
+                <button type="submit" class="cdl-theme-check" data-theme-operation="check" title="Sürümü kontrol et" aria-label="Sürümü kontrol et">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.4 5.7"></path><path d="M20 4v7h-7"></path></svg>
+                </button>
+              </form>
+              <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-theme-update-form <?php if ( ! $can_update ) { echo 'hidden'; } ?>>
+                <input type="hidden" name="action" value="codela_theme"><input type="hidden" name="operation" value="update">
+                <?php wp_nonce_field( 'codela_theme_update' ); ?>
+                <button type="submit" class="codela-btn cdl-theme-quick-update" data-theme-operation="update">Güncelle</button>
+              </form>
+            <?php endif; ?>
+            <?php if ( ! $active && ! is_multisite() && current_user_can( 'switch_themes' ) ) : ?>
+              <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <input type="hidden" name="action" value="codela_theme"><input type="hidden" name="operation" value="activate">
+                <?php wp_nonce_field( 'codela_theme_activate' ); ?>
+                <button type="submit" class="cdl-btn-secondary">Temayı kullan</button>
+              </form>
+            <?php endif; ?>
+          </div>
         </div>
+      </div>
+      <p class="cdl-theme-update-status" data-theme-status role="status" aria-live="polite" hidden></p>
+      <?php if ( $requirements ) : ?><p class="cdl-theme-notice" role="alert"><?php echo esc_html( implode( ', ', $requirements ) ); ?> güncellenmeli.</p><?php endif; ?>
+      <?php if ( is_multisite() ) : ?><p class="cdl-theme-notice">Güncellemeler Ağ Yöneticisi üzerinden yapılır.</p><?php endif; ?>
     </section>
 
-    <?php if ( $sections ) : ?>
-        <form class="cdl-theme-appearance" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-            <input type="hidden" name="action" value="codela_theme"><input type="hidden" name="operation" value="save">
-            <?php wp_nonce_field( 'codela_theme_save' ); ?>
-            <section class="cdl-theme-appearance-panel" aria-labelledby="codela-theme-appearance-title">
-                <div class="cdl-theme-appearance-head">
-                    <h3 id="codela-theme-appearance-title">Görünüm ayarları</h3>
-                    <button type="submit" class="codela-btn codela-btn--save">Kaydet</button>
-                </div>
-                <div class="cdl-theme-sections">
-                    <div class="cdl-theme-fields"><?php codela_theme_render_fields( $appearance_fields, $values ); ?></div>
-                </div>
-            </section>
-        </form>
-    <?php elseif ( $installed ) : ?>
-        <p class="cdl-theme-notice">Görünüm ayarları yüklenemedi. Tema sürümünü kontrol edin.</p>
-    <?php endif; ?>
-
-    <?php if ( $active ) : ?>
-        <details class="cdl-theme-extra" id="codela-theme-integrations">
-            <summary>Entegrasyonlar <span>Giriş ve bağlantı ayarları</span></summary>
-            <div class="cdl-theme-extra-content"><?php codela_theme_render_integrations(); ?></div>
-        </details>
-    <?php endif; ?>
-    <?php
-    // A catalog entry is metadata + its existing protected installer. Additional
-    // presets only need a preview and an installer; none become a theme mode.
-    $starter_templates = [
-        [
-            'id' => 'agency',
-            'name' => 'Ajans başlangıç paketi',
-            'description' => 'Ajans ana sayfası, hizmetler, hakkımızda ve iletişim.',
-            'preview' => plugins_url( 'admin/assets/images/starter-agency.svg', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ),
-            'features' => [ '4 sayfa', 'Kartlı Vitrin', '3D Kaydırma' ],
-            'render' => 'codela_agency_demo_screen',
-        ],
-        [
-            'id' => 'commerce',
-            'name' => 'E-Ticaret başlangıç paketi',
-            'description' => 'Mağaza vitrini, kategoriler, ürün bölümleri ve örnek ürünler.',
-            'preview' => plugins_url( 'admin/assets/images/starter-commerce.svg', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ),
-            'features' => [ 'Mağaza sayfaları', '10 örnek ürün', 'Kategoriler' ],
-            'render' => 'codela_theme_demo_screen',
-        ],
-    ];
-    $starter_templates = apply_filters( 'codela_theme_starter_templates', $starter_templates );
+    <?php if ( 'theme-appearance' === $theme_page ) :
+        $appearance_fields = [];
+        foreach ( codela_theme_settings_sections() as $section ) {
+            foreach ( $section['fields'] as $field ) { $appearance_fields[] = $field; }
+        }
+        $order = [ 'site_font', 'footer_text', 'mobile_dock_enabled', 'product_gallery_thumbnails', 'account_downloads_enabled', 'mobile_footer_hidden' ];
+        usort( $appearance_fields, static function( $a, $b ) use ( $order ) {
+            $l = array_search( $a['id'], $order, true );
+            $r = array_search( $b['id'], $order, true );
+            return ( false === $l ? PHP_INT_MAX : $l ) <=> ( false === $r ? PHP_INT_MAX : $r );
+        } );
     ?>
-    <section class="cdl-theme-templates" id="codela-theme-demo-details" aria-labelledby="codela-theme-templates-title">
-        <div class="cdl-theme-templates-head">
-            <h3 id="codela-theme-templates-title">Başlangıç şablonları</h3>
-            <p>Tek tema, ortak tasarım sistemi. Başlangıç şablonunu seçin; sayfa ve widget'ları daha sonra dilediğiniz gibi düzenleyin.</p>
-        </div>
+      <?php if ( $appearance_fields ) : ?>
+        <form class="cdl-theme-appearance" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+          <input type="hidden" name="action" value="codela_theme"><input type="hidden" name="operation" value="save">
+          <?php wp_nonce_field( 'codela_theme_save' ); ?>
+          <section class="cdl-theme-appearance-panel" aria-label="Görünüm ayarları">
+            <div class="cdl-theme-sections"><div class="cdl-theme-fields"><?php codela_theme_render_fields( $appearance_fields, codela_theme_settings() ); ?></div></div>
+            <div class="cdl-theme-save-row"><button type="submit" class="codela-btn codela-btn--save">Kaydet</button></div>
+          </section>
+        </form>
+      <?php else : ?><p class="cdl-theme-notice">Görünüm ayarları yüklenemedi.</p><?php endif; ?>
+    <?php elseif ( 'theme-integrations' === $theme_page ) : ?>
+      <?php if ( $active ) : ?>
+        <section class="cdl-theme-connections" id="codela-theme-integrations" aria-label="Bağlantılar">
+          <?php codela_theme_render_integrations(); ?>
+        </section>
+      <?php else : ?><p class="cdl-theme-notice">Bağlantıları düzenlemek için önce temayı kullanın.</p><?php endif; ?>
+    <?php else :
+      $starter_templates = [
+        [
+          'id' => 'agency', 'name' => 'Ajans',
+          'description' => 'Ana sayfa, hizmetler, hakkımızda ve iletişim.',
+          'preview' => plugins_url( 'admin/assets/images/starter-agency.svg', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ),
+          'features' => [ '4 sayfa', 'Kartlı vitrin', '3D kaydırma' ],
+          'render' => 'codela_agency_demo_screen',
+        ],
+        [
+          'id' => 'commerce', 'name' => 'E-Ticaret',
+          'description' => 'Mağaza vitrini, kategoriler ve örnek ürünler.',
+          'preview' => plugins_url( 'admin/assets/images/starter-commerce.svg', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ),
+          'features' => [ 'Mağaza sayfaları', '10 örnek ürün', 'Kategoriler' ],
+          'render' => 'codela_theme_demo_screen',
+        ],
+      ];
+      $starter_templates = apply_filters( 'codela_theme_starter_templates', $starter_templates );
+      $valid_presets = [];
+      foreach ( is_array( $starter_templates ) ? $starter_templates : [] as $preset ) {
+          if ( ! is_array( $preset ) || empty( $preset['id'] ) || empty( $preset['name'] ) || empty( $preset['preview'] )
+              || ! is_string( $preset['render'] ?? null ) || ! function_exists( $preset['render'] ) ) { continue; }
+          $valid_presets[] = $preset;
+      }
+    ?>
+      <section class="cdl-theme-templates" id="codela-theme-demo-details" aria-label="Başlangıç şablonları">
         <div class="cdl-theme-template-grid">
-            <?php foreach ( is_array( $starter_templates ) ? $starter_templates : [] as $preset ) :
-                if ( ! is_array( $preset ) || empty( $preset['id'] ) || empty( $preset['name'] ) || empty( $preset['preview'] )
-                    || ! is_string( $preset['render'] ?? null ) || ! function_exists( $preset['render'] ) ) { continue; }
-                $preset_id = sanitize_html_class( $preset['id'] );
-                $preset_state = function_exists( 'codela_theme_preset_activation_state' ) ? codela_theme_preset_activation_state( $preset_id ) : [];
-                $preset_installed = ! empty( $preset_state['done'] );
-                $preset_active = $preset_installed && function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( $preset_id );
-            ?>
-                <article class="cdl-theme-template-card<?php echo $preset_active ? ' is-active' : ''; ?>" data-template-preset="<?php echo esc_attr( $preset_id ); ?>">
-                    <div class="cdl-theme-template-preview">
-                        <img src="<?php echo esc_url( $preset['preview'] ); ?>" alt="<?php echo esc_attr( $preset['name'] . ' temsili sayfa önizlemesi' ); ?>" loading="lazy" decoding="async" width="760" height="456">
-                        <span class="cdl-theme-template-status" data-template-state <?php if ( ! $preset_installed ) { echo 'hidden'; } ?>><?php echo esc_html( $preset_active ? 'Kullanımda' : 'Kuruldu' ); ?></span>
-                    </div>
-                    <div class="cdl-theme-template-copy">
-                        <h4><?php echo esc_html( $preset['name'] ); ?></h4>
-                        <p><?php echo esc_html( $preset['description'] ?? '' ); ?></p>
-                        <?php if ( ! empty( $preset['features'] ) && is_array( $preset['features'] ) ) : ?>
-                            <div class="cdl-theme-template-features" aria-label="Dahil olanlar">
-                                <?php foreach ( array_slice( $preset['features'], 0, 4 ) as $feature ) : ?>
-                                    <span><?php echo esc_html( $feature ); ?></span>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                    <div class="cdl-theme-template-installer"><?php call_user_func( $preset['render'] ); ?></div>
-                </article>
-            <?php endforeach; ?>
+          <?php foreach ( $valid_presets as $preset ) :
+              $preset_id = sanitize_html_class( $preset['id'] );
+              $preset_state = function_exists( 'codela_theme_preset_activation_state' ) ? codela_theme_preset_activation_state( $preset_id ) : [];
+              $preset_installed = ! empty( $preset_state['done'] );
+              $preset_active = $preset_installed && function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( $preset_id );
+          ?>
+            <article class="cdl-theme-template-card<?php echo $preset_active ? ' is-active' : ''; ?>" data-template-preset="<?php echo esc_attr( $preset_id ); ?>" data-installed="<?php echo $preset_installed ? '1' : '0'; ?>" data-active="<?php echo $preset_active ? '1' : '0'; ?>">
+              <div class="cdl-theme-template-preview">
+                <img src="<?php echo esc_url( $preset['preview'] ); ?>" alt="<?php echo esc_attr( $preset['name'] . ' sayfa önizlemesi' ); ?>" loading="lazy" decoding="async" width="760" height="456">
+                <span class="cdl-theme-template-status" data-template-state <?php if ( ! $preset_installed ) { echo 'hidden'; } ?>><?php echo esc_html( $preset_active ? 'Kullanımda' : 'Kuruldu' ); ?></span>
+              </div>
+              <div class="cdl-theme-template-copy">
+                <h4><?php echo esc_html( $preset['name'] ); ?></h4>
+                <p><?php echo esc_html( $preset['description'] ?? '' ); ?></p>
+                <?php if ( ! empty( $preset['features'] ) && is_array( $preset['features'] ) ) : ?>
+                  <div class="cdl-theme-template-features" aria-label="Dahil olanlar">
+                    <?php foreach ( array_slice( $preset['features'], 0, 4 ) as $feature ) : ?><span><?php echo esc_html( $feature ); ?></span><?php endforeach; ?>
+                  </div>
+                <?php endif; ?>
+                <div class="cdl-theme-template-action">
+                  <a class="cdl-btn-secondary" href="<?php echo esc_url( home_url( '/' ) ); ?>" data-template-visit <?php if ( ! $preset_active ) { echo 'hidden'; } ?>>Siteyi aç</a>
+                  <button class="codela-btn" type="button" data-template-choice data-preset="<?php echo esc_attr( $preset_id ); ?>" aria-controls="cdl-theme-install-panel" <?php if ( $preset_active ) { echo 'hidden'; } ?>><?php echo esc_html( $preset_installed ? 'Uygula' : 'İçeriği yükle' ); ?></button>
+                </div>
+              </div>
+            </article>
+          <?php endforeach; ?>
         </div>
-        <p class="cdl-theme-templates-footnote">Önizlemeler temsili görsellerdir. Kurulum, düzenlenebilir WordPress sayfalarını oluşturur; mevcut siparişleri ve ürünleri silmez.</p>
-    </section>
+        <div class="cdl-theme-install-panel" id="cdl-theme-install-panel" data-theme-install-panel hidden>
+          <div class="cdl-theme-install-head">
+            <h4 data-theme-install-title>İçerik kurulumu</h4>
+            <button type="button" class="cdl-theme-install-close" data-theme-install-close aria-label="Kapat">×</button>
+          </div>
+          <?php foreach ( $valid_presets as $preset ) : ?>
+            <div class="cdl-theme-template-installer" data-installer-preset="<?php echo esc_attr( sanitize_html_class( $preset['id'] ) ); ?>" hidden>
+              <?php call_user_func( $preset['render'] ); ?>
+            </div>
+          <?php endforeach; ?>
+        </div>
+        <p class="cdl-theme-templates-footnote">Kurulum mevcut siparişleri ve ürünleri silmez. İçerikler sonradan düzenlenebilir.</p>
+        <p class="cdl-theme-choice-feedback" data-template-feedback role="status" aria-live="polite" hidden></p>
+      </section>
+    <?php endif; ?>
   </div>
 </div>
