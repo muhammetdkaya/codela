@@ -64,21 +64,6 @@ foreach ( [ 'home', 'hizmetler', 'hakkimizda', 'iletisim' ] as $key ) {
         'Clean Agency install owns its newly created ' . $key . ' page' );
 }
 
-// Commerce with orders must be blocked, even if its sample tag still exists.
-$sample = wc_get_product( $commerce_state['product']['atlas-saksi'] );
-preset_test_check( $sample !== false, 'Known sample simple product exists for order safety test' );
-$order = wc_create_order();
-$order->add_product( $sample, 1 );
-$order->save();
-$blocked_plan = codela_preset_reset_plan( 'commerce' );
-preset_test_check( ! empty( $blocked_plan['blocked'] ), 'Order-linked demo products block cleanup' );
-$blocked = false;
-try { codela_preset_reset_execute( 'commerce', 'test', codela_preset_reset_signature( $blocked_plan ) ); }
-catch ( RuntimeException $error ) { $blocked = true; }
-preset_test_check( $blocked && wc_get_product( $sample->get_id() ), 'Rejected order-linked cleanup changes no sample products' );
-foreach ( $order->get_items() as $item_id => $item ) { wc_delete_order_item( (int) $item_id ); }
-$order->delete( true );
-
 $commerce_plan = codela_preset_reset_plan( 'commerce' );
 preset_test_check( count( $commerce_plan['owned']['product'] ) === 10
     && count( $commerce_plan['owned']['attachment'] ) === 10
@@ -98,5 +83,29 @@ preset_test_check( ! $after_plan['owned']['product']
     && ! $after_plan['owned']['category'], 'Sample products/images/categories do not accumulate after repeated resets' );
 preset_test_check( (int) get_option( 'page_on_front' ) !== (int) ( $commerce_state['page']['home'] ?? 0 ),
     'Reset never leaves a deleted sample homepage assigned' );
+
+// A separate tagged fixture remains in the database with a real order,
+// proving cleanup is blocked without requiring that order to be deleted.
+$manifest = codela_theme_demo_manifest();
+$sold = new WC_Product_Simple();
+$sold->set_name( 'Codela order safety fixture' );
+$sold->set_sku( 'CDL-SAFETY-ORDER' );
+$sold->set_regular_price( '5' );
+$sold->set_status( 'publish' );
+$sold_id = $sold->save();
+update_post_meta( $sold_id, '_codela_demo_key',
+    $manifest['id'] . ':' . $manifest['version'] . ':product:order-safety' );
+$order = wc_create_order();
+$order->add_product( wc_get_product( $sold_id ), 1 );
+$order->save();
+$blocked_plan = codela_preset_reset_plan( 'commerce' );
+preset_test_check( in_array( $sold_id, $blocked_plan['owned']['product'], true )
+    && ! empty( $blocked_plan['blocked'] ), 'Live order-linked samples block destructive test reset' );
+$blocked = false;
+try { codela_preset_reset_execute( 'commerce', 'test', codela_preset_reset_signature( $blocked_plan ) ); }
+catch ( RuntimeException $error ) { $blocked = true; }
+preset_test_check( $blocked && wc_get_product( $sold_id ) && wc_get_order( $order->get_id() ),
+    'Rejected cleanup preserves the real order and its linked product' );
+
 
 echo "Codela preset cleanup confirmed: legacy preview removal, order protection, real merchant preservation, zero sample image buildup, clean Agency reinstall.\n";
