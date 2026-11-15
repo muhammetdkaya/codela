@@ -323,6 +323,7 @@ if ( is_admin() ) {
 function codela_agency_demo_screen(): void {
     $state = codela_agency_demo_public( get_option( CODELA_AGENCY_DEMO_STATE, [] ) );
     $errors = codela_agency_demo_requirements();
+    $is_active = function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( 'agency' );
     ?>
     <section class="codela-card cdl-theme-panel" id="codela-agency-demo" aria-labelledby="codela-agency-demo-title"
         data-demo-action="codela_theme_agency_demo" data-state="<?php echo esc_attr( wp_json_encode( $state ) ); ?>">
@@ -349,7 +350,8 @@ function codela_agency_demo_screen(): void {
             <div class="cdl-theme-actions">
                 <button class="codela-btn" type="button" data-demo-start <?php disabled( (bool) $errors || $state['done'] ); ?>><?php echo esc_html( $state['done'] ? 'Demo yüklendi' : ( $state['started'] ? 'Kaldığı yerden devam et' : 'Demoyu yükle' ) ); ?></button>
                 <button class="cdl-btn-secondary" type="button" data-demo-pause hidden>Duraklat</button>
-                <a class="cdl-btn-secondary" href="<?php echo esc_url( $state['home'] ?: home_url( '/' ) ); ?>" data-demo-view <?php if ( ! $state['done'] ) { echo 'hidden'; } ?>>Demoyu görüntüle</a>
+                <a class="cdl-btn-secondary" href="<?php echo esc_url( $state['home'] ?: home_url( '/' ) ); ?>" data-demo-view <?php if ( ! $state['done'] ) { echo 'hidden'; } ?>>Sayfayı görüntüle</a>
+                <button class="cdl-btn-secondary cdl-demo-activate" type="button" data-demo-activate data-preset="agency" <?php if ( ! $state['done'] ) { echo 'hidden'; } ?> <?php disabled( $is_active ); ?>><?php echo esc_html( $is_active ? 'Kullanımda' : 'Ana sayfa yap' ); ?></button>
             </div>
         </div>
     </section>
