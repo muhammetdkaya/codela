@@ -81,7 +81,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert.equal(await modal.locator('select[name$="[codela_sf_focus]"]').inputValue(),'bottom-right','Focal point persists through native media editing');
  if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/image-framing-editor.png',fullPage:true});
  await page.keyboard.press('Escape');
- await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor();
+ await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor({state:'attached'});
   assert.equal(await page.locator('.cdl-theme-template-card').count(),2,'Two visual starter cards are always displayed');
   assert.equal(await page.locator('.cdl-theme-template-preview img').count(),2,'Both starter previews are real images');
   const previewImages=await page.locator('.cdl-theme-template-preview img').evaluateAll(async images=>{
