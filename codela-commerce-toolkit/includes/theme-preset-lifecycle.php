@@ -119,10 +119,16 @@ function codela_preset_reset_plan( string $preset ): array {
     if ( 'commerce' === $preset ) {
         global $wpdb;
         foreach ( array_merge( $owned['product'], $owned['product_variation'] ) as $id ) {
-            $used = (int) $wpdb->get_var( $wpdb->prepare(
-                "SELECT 1 FROM {$wpdb->prefix}woocommerce_order_itemmeta
-                 WHERE meta_key IN ('_product_id','_variation_id') AND meta_value = %d LIMIT 1", $id ) );
-            if ( $used ) { $blocked[] = 'Örnek ürün #' . $id . ' sipariş geçmişinde kullanılmış; temiz kurulum engellendi.'; }
+            $order_ids = $wpdb->get_col( $wpdb->prepare(
+                "SELECT DISTINCT oi.order_id FROM {$wpdb->prefix}woocommerce_order_itemmeta AS im
+                 INNER JOIN {$wpdb->prefix}woocommerce_order_items AS oi ON oi.order_item_id = im.order_item_id
+                 WHERE im.meta_key IN ('_product_id','_variation_id') AND im.meta_value = %d LIMIT 20", $id ) );
+            foreach ( $order_ids as $order_id ) {
+                if ( ! function_exists( 'wc_get_order' ) || wc_get_order( (int) $order_id ) ) {
+                    $blocked[] = 'Örnek ürün #' . $id . ' gerçek bir siparişte kullanılıyor; temiz kurulum engellendi.';
+                    break;
+                }
+            }
         }
         foreach ( $owned['category'] as $id ) {
             $all = get_objects_in_term( $id, 'product_cat' );
