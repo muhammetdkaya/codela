@@ -2,8 +2,8 @@
 (() => {
     'use strict';
     const init = () => {
-    const root = document.getElementById('codela-theme-demo');
-    if (!root || root.dataset.initialized) return;
+    document.querySelectorAll('[data-demo-action]').forEach(root => {
+    if (root.dataset.initialized) return;
     root.dataset.initialized = '1';
     const start = root.querySelector('[data-demo-start]'), pause = root.querySelector('[data-demo-pause]');
     const status = root.querySelector('[role="status"]'), progress = root.querySelector('progress'), view = root.querySelector('[data-demo-view]');
@@ -24,7 +24,7 @@
         try {
             do {
                 status.textContent = state.message || 'Kurulum başlatılıyor…';
-                const body = new URLSearchParams({action: 'codela_theme_demo', nonce: codelaThemeDemo.nonce, configure});
+                const body = new URLSearchParams({action: root.dataset.demoAction, nonce: codelaThemeDemo.nonce, configure});
                 const response = await fetch(codelaThemeDemo.url, {method: 'POST', credentials: 'same-origin', body});
                 const result = await response.json();
                 if (!response.ok || !result.success) throw new Error(result.data?.message || 'İstek tamamlanamadı. Sayfayı yenileyip devam edin.');
@@ -33,6 +33,7 @@
             } while (!state.done && !stop && root.isConnected);
         } catch (error) { status.textContent = error.message || 'Bağlantı kesildi. Yeniden deneyerek devam edebilirsiniz.'; }
         finally { running = false; pause.hidden = true; start.disabled = state.done; start.textContent = state.done ? 'Demo yüklendi' : 'Kaldığı yerden devam et'; }
+    });
     });
     };
     init();

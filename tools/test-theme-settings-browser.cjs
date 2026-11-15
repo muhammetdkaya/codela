@@ -100,7 +100,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  await page.evaluate(()=>{
   window.codelaThemeDemo={url:'/ajax',nonce:'fixture'};window.demoCalls=0;
   window.fetch=async()=>{window.demoCalls++;return{ok:true,json:async()=>({success:true,data:{total:1,completed:1,done:true,message:'Done'}})}};
-  document.querySelector('.cdl-settings-content').innerHTML='<div id="codela-theme-demo" data-state="{&quot;done&quot;:false}"><button data-demo-start>Start</button><button data-demo-pause hidden>Pause</button><p role="status"></p><progress></progress><a data-demo-view hidden></a></div>';
+  document.querySelector('.cdl-settings-content').innerHTML='<div id="codela-theme-demo" data-demo-action="codela_theme_demo" data-state="{&quot;done&quot;:false}"><button data-demo-start>Start</button><button data-demo-pause hidden>Pause</button><p role="status"></p><progress></progress><a data-demo-view hidden></a></div>';
   window.panelListeners.forEach(fn=>fn());window.panelListeners.forEach(fn=>fn());
  });
  await page.locator('[data-demo-start]').click();

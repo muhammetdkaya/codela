@@ -79,12 +79,12 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert.equal(await modal.locator('select[name$="[codela_sf_focus]"]').inputValue(),'bottom-right','Focal point persists through native media editing');
  if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/image-framing-editor.png',fullPage:true});
  await page.keyboard.press('Escape');
- await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor();assert(await page.locator('[data-demo-start]').isDisabled(),'Completed demo cannot import again');
- assert.equal(await page.locator('progress').getAttribute('value'),await page.locator('progress').getAttribute('max'));
+ await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor();assert(await page.locator('#codela-theme-demo [data-demo-start]').isDisabled(),'Completed demo cannot import again');
+ assert.equal(await page.locator('#codela-theme-demo progress').getAttribute('value'),await page.locator('#codela-theme-demo progress').getAttribute('max'));
  await page.setViewportSize({width:390,height:844});await page.goto(hub+'theme');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile theme hub fits');
  if(process.env.SF_REPORT_DIR){fs.mkdirSync(process.env.SF_REPORT_DIR,{recursive:true});await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-hub-mobile.png',fullPage:true});}
  await page.goto(hub+'theme-demo');if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/theme-demo-mobile.png',fullPage:true});
- await page.locator('[data-demo-view]').click();await page.locator('.sf-section').first().waitFor();assert.equal(await page.locator('.codela-page-layout').count(),1);assert.equal(await page.locator('.sf-section').count(),5);
+ await page.locator('#codela-theme-demo [data-demo-view]').click();await page.locator('.sf-section').first().waitFor();assert.equal(await page.locator('.codela-page-layout').count(),1);assert.equal(await page.locator('.sf-section').count(),5);
  assert.equal(await page.locator('script[src*="header-notifications.js"],script[src*="theme-demo"],script[src*="page-sections-editor"],link[href*="theme-settings.css"]').count(),0,'Admin importer assets never reach shoppers');
  // Finish the native cross-document transition before capturing the complete document.
  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(document.activeViewTransition)await document.activeViewTransition.finished;await Promise.all(document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));});

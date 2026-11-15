@@ -49,6 +49,19 @@ wp_update_themes();$updates=get_site_transient('update_themes');setup_check(isse
 $bad_package=true;$skin=new WP_Ajax_Upgrader_Skin();$upgrader=new Theme_Upgrader($skin);$failed_upgrade=$upgrader->upgrade('codela-storefront');setup_check(in_array('codela_theme_checksum',$skin->get_errors()->get_error_codes(),true),'Corrupt package rejected with a dedicated checksum error');wp_clean_themes_cache();setup_check(wp_get_theme('codela-storefront')->get('Version')==='0.1.141','Corrupt package keeps installed theme');
 $bad_package=false;$settings=codela_theme_settings();$layout=get_post_meta($state['page']['home'],CODELA_LAYOUT_META,true);wp_update_themes();$skin=new WP_Ajax_Upgrader_Skin();$upgrader=new Theme_Upgrader($skin);$upgraded=$upgrader->upgrade('codela-storefront');setup_check(true===$upgraded,'Native upgrade succeeded: '.wp_json_encode($skin->get_errors()));wp_clean_themes_cache();setup_check(wp_get_theme('codela-storefront')->get('Version')===$manifest['version'],'Installed version changed');setup_check(codela_theme_settings()===$settings&&get_post_meta($state['page']['home'],CODELA_LAYOUT_META,true)===$layout,'Demo → customization → upgrade preserves data');
 setup_check(!is_file(ABSPATH.'.maintenance'),'Native updater leaves maintenance mode');
+// The agency starter is a separate idempotent preset, not a permanent site mode.
+$before_agency_home=get_option('page_on_front');$before_agency_menu=get_theme_mod('nav_menu_locations')['primary'];
+$agency_start=codela_agency_demo_step(false);setup_check(!$agency_start['error'],'Agency starter first step: '.$agency_start['error']);
+for($i=0;$i<12;++$i){$agency_result=codela_agency_demo_step(false);setup_check(!$agency_result['error'],'Agency starter: '.$agency_result['error']);if($agency_result['done'])break;}
+setup_check($agency_result['done'],'Agency demo completes');$agency_state=get_option(CODELA_AGENCY_DEMO_STATE);
+setup_check(count($agency_state['pages'])===4,'Four editable agency pages created');
+$agency_home_layout=get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true);
+setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-cards')&&str_contains($agency_home_layout,'agency-scroll'),'Native page layout contains both independent agency widgets');
+setup_check(get_option('page_on_front')==$before_agency_home&&get_theme_mod('nav_menu_locations')['primary']==$before_agency_menu,'Agency starter without assignment preserves the existing shop');
+$agency_again=codela_agency_demo_step(true);setup_check($agency_again['done'],'Agency install does not duplicate on repeat');
+wp_update_post(['ID'=>$agency_state['pages']['home'],'post_title'=>'Edited agency home']);
+setup_check(codela_agency_demo_page('home')===$agency_state['pages']['home']&&get_the_title($agency_state['pages']['home'])==='Edited agency home','Agent-owned demo preserves user edits');
+
 // Exercise the actual authenticated AJAX handler with a valid subscriber nonce and a GET.
 class SetupAjaxStopped extends RuntimeException {}
 if(!defined('DOING_AJAX'))define('DOING_AJAX',true);

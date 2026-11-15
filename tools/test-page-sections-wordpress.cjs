@@ -21,7 +21,7 @@ page.on('pageerror',e=>{
  // WordPress 6.5's core template loader sometimes requests a redundant
  // //page REST template and rejects it via CORS; it is unrelated to Codela.
  // Preserve failures for every other request and for the layout editor itself.
- if(/Fetch API cannot load .*rest_route=%2Fwp%2Fv2%2Ftemplates%2Fcodela-storefront%2F%2Fpage&context=edit.*due to access control checks/.test(e.message))return;
+ if(/Fetch API cannot load .*templates%2Fcodela-storefront%2F%2Fpage.*access control checks/i.test(e.message))return;
  errors.push(e.message);console.error('ADMIN PAGE ERROR',e.stack);
 });page.on('dialog',dialog=>dialog.accept());
 await page.goto(base+'/wp-login.php');await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');await Promise.all([page.waitForURL('**/wp-admin/**'),page.locator('#wp-submit').click()]);await page.waitForLoadState('networkidle');
@@ -42,7 +42,17 @@ const open=async id=>{
  // The mounted metabox and core/editor store, not networkidle, are the readiness contract.
 };
 const root=()=>page.evaluate(()=>wp.blocks.parse(wp.data.select('core/editor').getEditedPostAttribute('meta')._codela_page_layout)[0]);
-const save=async()=>{await page.evaluate(async()=>{await wp.data.dispatch('core/editor').savePost();if(wp.data.select('core/editor').didPostSaveRequestFail())throw new Error('Native save failed');});};
+const save=async()=>{await page.evaluate(async()=>{
+  await wp.data.dispatch('core/editor').savePost();
+  const store=wp.data.select('core/editor');
+  if(store.didPostSaveRequestFail()){
+   const error=store.getLastPostSaveError?.()||store.getPostSaveError?.()||null;
+   throw new Error('Native save failed: '+JSON.stringify({
+    code:error?.code||null,status:error?.data?.status||null,message:error?.message||null,
+    isLocked:store.isPostSavingLocked?.()||false,postId:store.getCurrentPostId()
+   }));
+  }
+ });};
 await open(fixture.page_id);assert.equal(await page.locator('#codela-page-layout').getByText('Bu sayfa aktif ana sayfadır.',{exact:false}).count(),1,'Assigned front page status is visible');const originals=await page.evaluate(ids=>Promise.all(ids.map(id=>wp.apiFetch({path:'/wp/v2/pages/'+id+'?context=edit'}))),[fixture.page_id,fixture.plain_id,fixture.legacy_id,fixture.classic_id]);
 await page.locator('.cdl-section-summary').first().waitFor();
 assert.equal(await page.locator('.cdl-section-summary').count(),10);assert(await page.locator('.cdl-layout-add > button').isDisabled(),'Ten-section UI guard');assert.equal(await page.locator('.cdl-layout-add > button').count(),1);

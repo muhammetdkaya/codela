@@ -233,10 +233,10 @@ add_action( 'wp_ajax_codela_theme_demo', static function() {
 function codela_theme_demo_screen(): void {
     $state = codela_theme_demo_public_state( get_option( CODELA_DEMO_STATE, [] ) ); $errors = codela_theme_demo_requirements();
     ?>
-    <section class="codela-card cdl-theme-panel" id="codela-theme-demo" aria-labelledby="codela-theme-demo-title" data-state="<?php echo esc_attr( wp_json_encode( $state ) ); ?>">
+    <section class="codela-card cdl-theme-panel" id="codela-theme-demo" aria-labelledby="codela-theme-demo-title" data-demo-action="codela_theme_demo" data-state="<?php echo esc_attr( wp_json_encode( $state ) ); ?>">
         <div class="codela-card-head"><div class="cdl-card-head-row">
             <?php if ( function_exists( 'codela_render_icon' ) ) : ?><span class="cdl-card-icon" aria-hidden="true"><?php echo wp_kses_post( codela_render_icon( 'download' ) ); ?></span><?php endif; ?>
-            <div class="cdl-card-head-text"><h3 id="codela-theme-demo-title">Demo kurulumu</h3><span class="cdl-sub">Örnek içeriklerle mağazanızı hazırlayın.</span></div>
+            <div class="cdl-card-head-text"><h3 id="codela-theme-demo-title">E-Ticaret demo</h3><span class="cdl-sub">Örnek içeriklerle mağazanızı hazırlayın.</span></div>
         </div></div>
         <div class="codela-card-body">
         <p class="cdl-demo-summary">10 ürün, kategoriler, görseller ve sayfalar.</p>

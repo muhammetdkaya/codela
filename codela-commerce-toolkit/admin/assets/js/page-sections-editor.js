@@ -139,7 +139,7 @@
     const [open,setOpen]=useState(false);const {insertBlock}=useDispatch('core/block-editor');
     return h('div',{className:'cdl-layout-add'},
       h(Button,{variant:'secondary',disabled:count>=maxSections,onClick:()=>setOpen(!open),'aria-expanded':open},count>=maxSections?'10 bölüm sınırına ulaşıldı':'+ Bölüm ekle'),
-      open&&h('div',{className:'cdl-layout-type-picker'},Object.entries(names).filter(([type])=>config.agency||!agencyTypes.includes(type)).map(([type,label])=>h(Button,{key:type,disabled:count>=maxSections||type==='hero'&&hasHero||type==='products'&&remaining<4,
+      open&&h('div',{className:'cdl-layout-type-picker'},Object.entries(names).map(([type,label])=>h(Button,{key:type,disabled:count>=maxSections||type==='hero'&&hasHero||type==='products'&&remaining<4,
         onClick:()=>{const data=fresh(type);insertBlock(createBlock('codela/section-'+type,{data}),type==='hero'?0:index,rootId);setOpen(false);onAdded(data.id);}},
         h('span',{className:'cdl-layout-type-icon','data-type':type,'aria-hidden':true}),h('strong',null,label),
         h('small',null,{hero:'Fotoğraf ağırlıklı üst vitrin',categories:'6 farklı kategori yerleşimi',products:remaining<4?'Ürün sınırına ulaşıldı':'Yeni ürünler veya çok satanlar',promo:'4 farklı tanıtım yerleşimi',story:'Hikâye, ekip veya üretim süreci',info:'Değerler, hizmetler ve kısa bilgiler',contact:'Telefon, e-posta, adres ve saatler','agency-cards':'Üç kartlı etkileşimli ajans karşılama bölümü','agency-scroll':'Kaydırmayla canlanan 3D ajans bölümü'}[type])))));
