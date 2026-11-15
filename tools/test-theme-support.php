@@ -15,6 +15,8 @@ function wp_safe_remote_get(...$args){++$GLOBALS['requests'];return $GLOBALS['re
 class WP_Error{} function is_wp_error($v){return $v instanceof WP_Error;}
 function sanitize_key($v){return preg_replace('/[^a-z0-9_-]/','',strtolower($v));} function sanitize_text_field($v){return trim(strip_tags((string)$v));}function sanitize_textarea_field($v){return sanitize_text_field($v);}function wp_unslash($v){return stripslashes((string)$v);} function absint($v){return abs((int)$v);}function sanitize_hex_color($v){return preg_match('/^#[a-f0-9]{6}$/i',$v)?$v:null;}function esc_url_raw($v,...$args){return $v;}
 function plugins_url($path,$base=null){return '/wp-content/plugins/codela-commerce-toolkit/'.ltrim($path,'/');}
+function codela_agency_demo_screen(){echo '<section id="codela-agency-demo" data-demo-action="codela_theme_agency_demo"></section>';}
+
 function sanitize_html_class($value){return preg_replace('/[^a-zA-Z0-9_-]/','',(string)$value);}
 function get_template(){return $GLOBALS['active_template']??'codela-storefront';}function admin_url($p){return '/wp-admin/'.$p;}function home_url($p){return 'https://store.test'.$p;}function wp_nonce_field(...$args){echo '<input name="_wpnonce" value="test" type="hidden">';}function submit_button($label='Save'){echo '<button>'.esc_html($label).'</button>';}function checked($v){if($v)echo 'checked="checked"';}function selected($a,$b){if((string)$a===(string)$b)echo 'selected';}function wp_date($f,$ts){return date($f,$ts);}function wp_get_nav_menus(){return [];}
 function wp_get_theme($slug){return new class{function exists(){return $GLOBALS['theme_installed']??true;}function get($k){return $k==='TextDomain'?'codela-storefront':'0.1.141';}function get_stylesheet_directory(){return $GLOBALS['theme_root'];}};}
