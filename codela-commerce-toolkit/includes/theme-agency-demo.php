@@ -332,6 +332,10 @@ const CODELA_AGENCY_REFRESH_OPTION = 'codela_agency_refresh_v2';
 
 function codela_agency_demo_refresh_existing(): array {
     if ( 'codela-storefront' !== get_template()
+        || ! function_exists( 'codela_sf_section_agency_services' )
+        || ! function_exists( 'codela_sf_section_agency_process' )
+        || ! function_exists( 'codela_sf_section_agency_services' )
+        || ! function_exists( 'codela_sf_section_agency_process' )
         || version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.322', '<' ) ) {
         throw new RuntimeException( 'Mevcut Ajans düzenini yenilemek için Codela Storefront 0.1.322 veya üstü gerekli.' );
     }
@@ -342,6 +346,15 @@ function codela_agency_demo_refresh_existing(): array {
         throw new RuntimeException( 'Önce Ajans başlangıç içeriğini yükleyin.' );
     }
 
+    return codela_agency_demo_refresh_pages( $state );
+}
+
+/**
+ * The page migrator is kept separate from deployment compatibility checks so
+ * isolated WordPress regression tests can exercise legacy data without a new
+ * remote theme package installed on the test site.
+ */
+function codela_agency_demo_refresh_pages( array $state ): array {
     $report = [ 'updated' => [], 'unchanged' => [], 'preserved' => [], 'skipped' => [] ];
     $patterns = [ 'hizmetler' => 'agency-services', 'hakkimizda' => 'agency-about', 'iletisim' => 'agency-contact' ];
     $labels = [ 'home' => 'Ana Sayfa', 'hizmetler' => 'Hizmetler', 'hakkimizda' => 'Hakkımızda', 'iletisim' => 'İletişim' ];
