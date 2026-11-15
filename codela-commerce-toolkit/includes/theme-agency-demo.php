@@ -492,12 +492,11 @@ function codela_agency_demo_refresh_pages( array $state ): array {
     }
     $updated = count( $report['updated'] );
     $preserved = count( $report['preserved'] ) + count( $report['skipped'] );
-    $report['message'] = $report['preview']
-        ? sprintf( 'Sanal Ajans önizlemesi hazır; kalıcı sayfa veya revizyon oluşturulmadı. %d mevcut sayfa korundu.', count( $report['unchanged'] ) + $preserved )
-        : ( $updated
-            ? sprintf( '%d Ajans sayfası yenilendi. %d sayfanın mevcut içeriği korundu.', $updated, $preserved )
-            : ( $preserved ? sprintf( '%d Ajans sayfası korunuyor. İçerikleri değiştirilmedi; sayfa bazında kontrol edin.', $preserved )
-                : 'Ajans sayfaları güncel.' ) );
+    $report['message'] = $updated
+        ? sprintf( '%d Ajans sayfası yenilendi. %d sayfa içeriği korundu.', $updated, $preserved )
+        : ( $preserved
+            ? sprintf( '%d Ajans sayfası korundu. Sebepleri sayfa bazında inceleyin; sanal önizleme kullanılabilir.', $preserved )
+            : 'Ajans sayfaları güncel. Sanal önizleme kullanılabilir.' );
     $report['done'] = true;
     return $report;
 }
@@ -520,7 +519,9 @@ add_action( 'admin_init', static function() {
         $lock = codela_theme_demo_lock();
         try {
             $result = codela_agency_demo_refresh_existing();
-            update_option( CODELA_AGENCY_REFRESH_OPTION, $result, false );
+            $stored = $result;
+            unset( $stored['preview'] ); // Signed URLs are per-user, never persisted.
+            update_option( CODELA_AGENCY_REFRESH_OPTION, $stored, false );
         } finally { codela_theme_demo_unlock( $lock ); }
     } catch ( Throwable $error ) {
         // Never interrupt WordPress administration on a partial migration.
@@ -544,7 +545,9 @@ if ( is_admin() ) {
             $lock = codela_theme_demo_lock();
             try {
                 $result = codela_agency_demo_refresh_existing();
-                update_option( CODELA_AGENCY_REFRESH_OPTION, $result, false );
+                $stored = $result;
+            unset( $stored['preview'] ); // Signed URLs are per-user, never persisted.
+            update_option( CODELA_AGENCY_REFRESH_OPTION, $stored, false );
             } finally { codela_theme_demo_unlock( $lock ); }
             wp_send_json_success( $result );
         } catch ( Throwable $error ) {
