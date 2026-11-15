@@ -95,7 +95,7 @@ function codela_agency_demo_page( string $key ): int {
     }
     if ( 'home' !== $key ) {
         $existing = get_page_by_path( $pages[ $key ][1] );
-        if ( $existing && 'trash' !== $existing->post_status ) { return (int) $existing->ID; }
+        if ( $existing && 'publish' === $existing->post_status && ! post_password_required( $existing ) ) { return (int) $existing->ID; }
     }
     // Do not overwrite a user's page. WordPress resolves any slug collision.
     $layout = codela_agency_demo_layout( $key );
@@ -112,7 +112,8 @@ function codela_agency_demo_menu( array $pages ): int {
     if ( is_wp_error( $id ) || ! $id ) { throw new RuntimeException( 'Ajans menüsü oluşturulamadı.' ); }
     $id = (int) $id;
     $existing = wp_get_nav_menu_items( $id, [ 'post_status' => 'any' ] );
-    foreach ( [ 'home', 'hizmetler', 'hakkimizda', 'iletisim' ] as $position => $key ) {
+    $labels = [ 'home' => 'Ana Sayfa', 'hizmetler' => 'Hizmetler', 'hakkimizda' => 'Hakkımızda', 'iletisim' => 'İletişim' ];
+    foreach ( array_keys( $labels ) as $position => $key ) {
         $post_id = (int) ( $pages[ $key ] ?? 0 );
         if ( ! $post_id ) { throw new RuntimeException( 'Menü için sayfa eksik: ' . $key ); }
         $found = false;
@@ -122,7 +123,7 @@ function codela_agency_demo_menu( array $pages ): int {
         if ( $found ) { continue; }
         $result = wp_update_nav_menu_item( $id, 0, [ 'menu-item-object-id' => $post_id,
             'menu-item-object' => 'page', 'menu-item-type' => 'post_type',
-            'menu-item-title' => get_the_title( $post_id ),
+            'menu-item-title' => $labels[ $key ],
             'menu-item-status' => 'publish', 'menu-item-position' => $position + 1 ] );
         if ( is_wp_error( $result ) || ! $result ) { throw new RuntimeException( 'Ajans menü bağlantısı oluşturulamadı.' ); }
     }
