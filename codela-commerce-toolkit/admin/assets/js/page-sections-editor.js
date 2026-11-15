@@ -56,9 +56,9 @@
   }
   const config=window.codelaPageSections||{};
   wp.hooks.addFilter('editor.MediaUpload','codela/page-layout',()=>wp.mediaUtils.MediaUpload);
-  const names={hero:'Vitrin',categories:'Kategoriler',products:'Ürünler',promo:'Tanıtım',story:'Görsel + metin',info:'Bilgi kartları',contact:'İletişim bilgileri','agency-cards':'Kartlı Vitrin','agency-scroll':'3D Kaydırma'};
-  const agencyTypes=['agency-cards','agency-scroll'];
-  const variants={story:{'image-left':'Görsel solda','image-right':'Görsel sağda'},info:{grid:'Kartlar'},contact:{grid:'İletişim bilgileri'},'agency-cards':{cardswap:'Kartlı Vitrin'},'agency-scroll':{scroll3d:'3D Kaydırma'},...(config.variants||{hero:{showcase:'Vitrin'},categories:{grid:'Izgara'},products:{grid:'Ürünler'},promo:{split:'Metin + görsel'}})};
+  const names={hero:'Vitrin',categories:'Kategoriler',products:'Ürünler',promo:'Tanıtım',story:'Görsel + metin',info:'Bilgi kartları',contact:'İletişim bilgileri','agency-cards':'Kartlı Vitrin','agency-scroll':'3D Kaydırma','agency-services':'Hizmet Vitrini','agency-process':'Çalışma Süreci'};
+  const agencyTypes=['agency-cards','agency-scroll','agency-services','agency-process'];
+  const variants={story:{'image-left':'Görsel solda','image-right':'Görsel sağda'},info:{grid:'Kartlar'},contact:{grid:'İletişim bilgileri'},'agency-cards':{cardswap:'Kartlı Vitrin'},'agency-scroll':{scroll3d:'3D Kaydırma'},'agency-services':{carousel:'Hizmet Vitrini'},'agency-process':{steps:'Çalışma Süreci'},...(config.variants||{hero:{showcase:'Vitrin'},categories:{grid:'Izgara'},products:{grid:'Ürünler'},promo:{split:'Metin + görsel'}})};
   const sectionNames=Object.keys(names).map(type=>'codela/section-'+type);
   const uuid=()=>globalThis.crypto?.randomUUID?.()||'section-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
   const defaults=(type)=>({schemaVersion:1,id:'',enabled:true,variant:Object.keys(variants[type])[0],title:'',description:'',...(type==='contact'?{phone:'',email:'',address:'',hours:'',directions_url:''}:type==='products'?{source:'new',category_id:0,limit:4,show_all:true}:{items:[]})});
@@ -66,6 +66,8 @@
     const base={...defaults(type),id:uuid()};
     if(type==='agency-cards')return {...base,title:'WordPress’te sınırları kaldıran dijital ajans.',description:'Kurumsal web siteleri, WooCommerce mağazaları ve özel yazılım çözümleri.',items:[['Web Tasarımı','Özgün, hızlı ve mobil öncelikli web deneyimleri.'],['E-Ticaret','WooCommerce ile size özel satış deneyimi.'],['Özel Geliştirme','İşinize özel eklentiler ve entegrasyonlar.']].map(([title,body])=>({...emptyItem(),title,body}))};
     if(type==='agency-scroll')return {...base,title:'Tasarım, E-Ticaret ve Yazılım. Tek Ajansta.',description:'Kurumsal sitelerden özel entegrasyonlara tüm süreç şeffaf ilerler.',items:[['Kurumsal','Özel Tema & Elementor'],['E-Ticaret','WooCommerce & POS'],['Yazılım','Özel Eklenti & API']].map(([title,body])=>({...emptyItem(),title,body}))};
+    if(type==='agency-services')return {...base,title:'WordPress üzerine her türlü çözüm.',description:'Projenize göre şekillenen dijital hizmetler.',items:[['Kurumsal Web Tasarım','Markanıza özel, mobil öncelikli kurumsal web siteleri.'],['Elementor & Widget','Kolay yönetilebilir, markanıza özel bileşenler.'],['WooCommerce','Ödeme ve kargo entegrasyonlu e-ticaret çözümleri.'],['Özel Yazılım','WordPress eklentileri ve API bağlantıları.']].map(([title,body])=>({...emptyItem(),title,body}))};
+    if(type==='agency-process')return {...base,title:'Birlikte nasıl çalışıyoruz?',description:'Keşiften yayına kadar şeffaf bir süreç.',items:[['Analiz ve Planlama','Hedefleri, site haritasını ve ihtiyaçlara uygun altyapıyı belirleriz.'],['Tasarım ve Geliştirme','Arayüz, widget ve entegrasyonları test ortamında geliştiririz.'],['Test, Yayın ve Destek','Hız, mobil, güvenlik kontrollerinden sonra yayına alırız.']].map(([title,body])=>({...emptyItem(),title,body}))};
     return {...base,...(['story','info'].includes(type)?{items:[emptyItem()]}:{})};
   };
   const emptyItem=()=>({id:uuid(),enabled:true,image_id:0,mobile_image_id:0,term_id:0,title:'',body:'',subtitle:'',button_label:'',button_url:'',focal_x:50,focal_y:50});
@@ -142,7 +144,7 @@
       open&&h('div',{className:'cdl-layout-type-picker'},Object.entries(names).map(([type,label])=>h(Button,{key:type,disabled:count>=maxSections||type==='hero'&&hasHero||type==='products'&&remaining<4,
         onClick:()=>{const data=fresh(type);insertBlock(createBlock('codela/section-'+type,{data}),type==='hero'?0:index,rootId);setOpen(false);onAdded(data.id);}},
         h('span',{className:'cdl-layout-type-icon','data-type':type,'aria-hidden':true}),h('strong',null,label),
-        h('small',null,{hero:'Fotoğraf ağırlıklı üst vitrin',categories:'6 farklı kategori yerleşimi',products:remaining<4?'Ürün sınırına ulaşıldı':'Yeni ürünler veya çok satanlar',promo:'4 farklı tanıtım yerleşimi',story:'Hikâye, ekip veya üretim süreci',info:'Değerler, hizmetler ve kısa bilgiler',contact:'Telefon, e-posta, adres ve saatler','agency-cards':'Üç kartlı etkileşimli ajans karşılama bölümü','agency-scroll':'Kaydırmayla canlanan 3D ajans bölümü'}[type])))));
+        h('small',null,{hero:'Fotoğraf ağırlıklı üst vitrin',categories:'6 farklı kategori yerleşimi',products:remaining<4?'Ürün sınırına ulaşıldı':'Yeni ürünler veya çok satanlar',promo:'4 farklı tanıtım yerleşimi',story:'Hikâye, ekip veya üretim süreci',info:'Değerler, hizmetler ve kısa bilgiler',contact:'Telefon, e-posta, adres ve saatler','agency-cards':'Üç kartlı etkileşimli ajans karşılama bölümü','agency-scroll':'Kaydırmayla canlanan 3D ajans bölümü','agency-services':'Yatay kaydırılabilir hizmet kartları','agency-process':'Üç aşamalı etkileşimli çalışma süreci'}[type])))));
   }
   function LayoutEdit({clientId}) {
     const blocks=useSelect(select=>select('core/block-editor').getBlocks(clientId),[clientId]);
@@ -182,7 +184,7 @@
     const index=info.index,count=info.siblings.length,hasHero=info.siblings.some(b=>b.name==='codela/section-hero');
     const remaining=maxProducts-productCount(info.siblings),ownProducts=type==='products'&&data.enabled!==false?data.limit:0;
     const move=direction=>{(direction<0?moveBlocksUp:moveBlocksDown)([clientId],info.root);requestAnimationFrame(()=>heading.current?.focus());};
-    const items=data.items||[],itemLimit=type==='categories'?12:type==='story'?1:agencyTypes.includes(type)?3:8,updateItems=next=>patch('items',next);
+    const items=data.items||[],itemLimit=type==='categories'?12:type==='story'?1:type==='agency-services'?4:agencyTypes.includes(type)?3:8,updateItems=next=>patch('items',next);
     const itemAlreadyRestored=!!removed&&items.some(item=>item.id===removed.item.id);
     useEffect(()=>{if(itemAlreadyRestored)setRemoved(null);},[itemAlreadyRestored]);
     useEffect(()=>{if(!open)return;const frame=requestAnimationFrame(()=>fields.current?.querySelector('button:not(:disabled),input,select')?.focus());return()=>cancelAnimationFrame(frame);},[open]);
@@ -237,7 +239,7 @@
           contentType?h(Button,{variant:'secondary',disabled:items.length>=itemLimit,onClick:()=>{const item=emptyItem();setNewItemId(item.id);updateItems([...items,item]);}},type==='info'?'+ Kart ekle':'+ İçerik ekle'):
           type==='categories'?h(Button,{variant:'secondary',disabled:items.length>=itemLimit,onClick:()=>{const item=emptyItem();setNewItemId(item.id);updateItems([...items,item]);}},'+ Kategori ekle'):
           h(MediaUploadCheck,null,h(MediaUpload,{allowedTypes:['image'],multiple:true,gallery:false,value:[],onSelect:addItems,render:({open})=>h(Button,{variant:'secondary',disabled:items.length>=itemLimit,onClick:open},items.length?'+ Görseller ekle':'Görselleri seç')})),
-          h('p',{className:'cdl-layout-help'},contentType?(type==='story'?'Metni yazın; görsel ve bağlantı isteğe bağlıdır.':agencyTypes.includes(type)?'En fazla 3 içerik kartı ekleyebilirsiniz. Boş kartlar sitede görünmez.':'En fazla 8 kart ekleyebilirsiniz. Boş kartlar sitede görünmez.'):type==='categories'?'Önce kategoriyi seçin. Başlık ve görsel boşsa kategoriden alınır.':items.length+' / '+itemLimit+' görsel. Birden fazla görsel seçebilirsiniz; sıralamayı aşağıdan değiştirebilirsiniz.'),
+          h('p',{className:'cdl-layout-help'},contentType?(type==='story'?'Metni yazın; görsel ve bağlantı isteğe bağlıdır.':agencyTypes.includes(type)?'En fazla '+itemLimit+' içerik ekleyebilirsiniz. Boş alanlar sitede görünmez.':'En fazla 8 kart ekleyebilirsiniz. Boş kartlar sitede görünmez.'):type==='categories'?'Önce kategoriyi seçin. Başlık ve görsel boşsa kategoriden alınır.':items.length+' / '+itemLimit+' görsel. Birden fazla görsel seçebilirsiniz; sıralamayı aşağıdan değiştirebilirsiniz.'),
           mediaError&&h(Notice,{status:'warning',onRemove:()=>setMediaError('')},mediaError),
           items.map((item,i)=>h(ItemEditor,{key:item.id,item,type,index:i,total:items.length,autoOpen:item.id===newItemId,
             onChange:next=>updateItems(items.map((v,j)=>j===i?next:v)),onMove:d=>moveItem(i,d),onRemove:()=>{setRemoved({item,index:i});updateItems(items.filter((_,j)=>j!==i));}})),
