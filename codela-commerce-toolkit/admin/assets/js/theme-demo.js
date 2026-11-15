@@ -117,7 +117,9 @@
         (resetPlan?.active ? ' Aktif şablon kaldırılır; ana sayfa güvenli bir düzene döner.' : '')
       : 'Yalnız ana sayfa ve menü ataması kaldırılacak. Sayfalar, ürünler ve görseller korunacak.';
     resetExclusions.replaceChildren();
-    [...(resetPlan?.excluded || []),...issues].slice(0,18).forEach(item=>{
+    const pages=(resetPlan?.pages || []).map(item=>item.label+': '+
+      ({'codela-owned':'Codela test sayfası','preserved-user-page':'Kullanıcı sayfası · korunacak','missing':'Sayfa bulunamadı'}[item.status]||item.status));
+    [...pages,...(resetPlan?.excluded || []),...issues].slice(0,24).forEach(item=>{
       const li=document.createElement('li');li.textContent=item;resetExclusions.append(li);
     });
     resetSubmit.disabled = !resetPlan || !!issues.length || resetInput?.value !== 'SIFIRLA';
