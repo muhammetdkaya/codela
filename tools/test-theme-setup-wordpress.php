@@ -213,5 +213,28 @@ ob_start();try{do_action('wp_ajax_codela_theme_demo');}catch(SetupAjaxStopped $e
 setup_check(isset($denied['success'])&&!$denied['success']&&get_option(CODELA_DEMO_STATE)===$journal,'GET cannot mutate demo');
 $_SERVER['REQUEST_METHOD']='POST';
 if(getenv('SF_REPORT_DIR')){wp_mkdir_p(getenv('SF_REPORT_DIR'));file_put_contents(getenv('SF_REPORT_DIR').'/theme-setup.json',wp_json_encode(['wordpress'=>get_bloginfo('version'),'woocommerce'=>WC_VERSION,'demo'=>$result,'native_upgrade'=>true,'counts'=>$counts,'simple_product'=>$state['product']['atlas-saksi'],'cart_url'=>get_permalink($state['woo']['cart']),'checkout_url'=>get_permalink($state['woo']['checkout'])]));}
+
+// Real WooCommerce cleanup never deletes the merchant's own catalog, checkout,
+// customers or WordPress pages. A confirmed plan only targets tagged samples.
+$commerce_plan = codela_preset_reset_plan( 'commerce' );
+setup_check( count( $commerce_plan['owned']['product'] ) === 10
+    && count( $commerce_plan['owned']['attachment'] ) === 10
+    && count( $commerce_plan['owned']['category'] ) > 0,
+    'Commerce dry-run inventory finds the original marked product/media samples' );
+setup_check( ! $commerce_plan['blocked'],
+    'Unordered sample WooCommerce products do not block isolated test reset' );
+$cart_before = wc_get_page_id( 'cart' );
+$checkout_before = wc_get_page_id( 'checkout' );
+$reset_commerce = codela_preset_reset_execute( 'commerce', 'test', codela_preset_reset_signature( $commerce_plan ) );
+setup_check( 'test' === $reset_commerce['mode']
+    && [] === get_option( CODELA_DEMO_STATE, [] ),
+    'Commerce sample journal is reset only after an explicitly confirmed cleanup' );
+setup_check( wc_get_product( $existing_id ) && get_post_field( 'post_content', $original ) === 'KEEP THIS CONTENT'
+    && wc_get_page_id( 'cart' ) === $cart_before && wc_get_page_id( 'checkout' ) === $checkout_before,
+    'Merchant product, merchant page and WooCommerce core checkout pages survive reset' );
+setup_check( ! codela_preset_reset_plan( 'commerce' )['owned']['product']
+    && ! codela_preset_reset_plan( 'commerce' )['owned']['attachment'],
+    'No tagged commerce sample products or images accumulate after cleanup' );
+
 echo "Real WP/Woo demo retry, concurrency, idempotency, variations, native ownership, corrupt package rejection and native update preservation passed.\n";
 
