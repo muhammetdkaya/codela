@@ -124,10 +124,14 @@ $release_message = ! $release ? 'Sürüm bilgisi alınamadı.' : ( $requirements
                 if ( ! is_array( $preset ) || empty( $preset['id'] ) || empty( $preset['name'] ) || empty( $preset['preview'] )
                     || ! is_string( $preset['render'] ?? null ) || ! function_exists( $preset['render'] ) ) { continue; }
                 $preset_id = sanitize_html_class( $preset['id'] );
+                $preset_state = function_exists( 'codela_theme_preset_activation_state' ) ? codela_theme_preset_activation_state( $preset_id ) : [];
+                $preset_installed = ! empty( $preset_state['done'] );
+                $preset_active = $preset_installed && function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( $preset_id );
             ?>
-                <article class="cdl-theme-template-card" data-template-preset="<?php echo esc_attr( $preset_id ); ?>">
+                <article class="cdl-theme-template-card<?php echo $preset_active ? ' is-active' : ''; ?>" data-template-preset="<?php echo esc_attr( $preset_id ); ?>">
                     <div class="cdl-theme-template-preview">
                         <img src="<?php echo esc_url( $preset['preview'] ); ?>" alt="<?php echo esc_attr( $preset['name'] . ' temsili sayfa önizlemesi' ); ?>" loading="lazy" decoding="async" width="760" height="456">
+                        <span class="cdl-theme-template-status" data-template-state <?php if ( ! $preset_installed ) { echo 'hidden'; } ?>><?php echo esc_html( $preset_active ? 'Kullanımda' : 'Kuruldu' ); ?></span>
                     </div>
                     <div class="cdl-theme-template-copy">
                         <h4><?php echo esc_html( $preset['name'] ); ?></h4>
