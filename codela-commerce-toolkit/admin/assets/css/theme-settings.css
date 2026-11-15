@@ -994,3 +994,11 @@
   .cdl-theme-hub .cdl-theme-connections { padding:14px; }
 }
 @media (prefers-reduced-motion:reduce) { .cdl-theme-hub .cdl-theme-update-panel[aria-busy="true"] .cdl-theme-check svg { animation:none; } }
+
+
+/* Compact version controls on narrow Codela admin panels. */
+@container codela-theme (max-width: 410px) {
+  .cdl-theme-hub .cdl-theme-page-heading { align-items:flex-start; }
+  .cdl-theme-hub .cdl-theme-version-controls { flex-wrap:wrap; justify-content:flex-end; }
+  .cdl-theme-hub .cdl-theme-version-controls .cdl-theme-actions { flex-wrap:wrap; justify-content:flex-end; }
+}
