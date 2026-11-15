@@ -317,7 +317,7 @@
 .cdl-theme-hub .cdl-theme-badge { padding: 2px 8px; font-size: 10px; }
 .cdl-theme-hub .cdl-theme-version-line { font-size: 11px; gap: 5px; }
 .cdl-theme-hub .cdl-theme-update-status { font-size: 11px; margin-top: 3px; }
-.cdl-theme-hub .cdl-theme-update-status[data-theme-current="1"] { display: none; }
+.cdl-theme-hub .cdl-theme-update-status[data-theme-current="1"] { display: block; } /* Keep completed update feedback readable. */
 .cdl-theme-hub .cdl-theme-update-bar .cdl-theme-actions button,
 .cdl-theme-hub .cdl-theme-appearance-head .codela-btn {
     min-height: 34px;
