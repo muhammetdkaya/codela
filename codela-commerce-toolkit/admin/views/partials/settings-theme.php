@@ -129,7 +129,7 @@ $can_update = $newer && ! $requirements;
                 <?php endif; ?>
                 <div class="cdl-theme-template-action">
                   <a class="cdl-btn-secondary" href="<?php echo esc_url( home_url( '/' ) ); ?>" data-template-visit <?php if ( ! $preset_active ) { echo 'hidden'; } ?>>Siteyi aç</a>
-                  <a class="cdl-btn-secondary" href="<?php echo esc_url( codela_preset_preview_url( $preset_id ) ); ?>" data-template-preview target="_blank" rel="noopener noreferrer">Önizle</a>
+                  <a class="cdl-btn-secondary" href="<?php echo esc_url( function_exists( 'codela_preset_preview_url' ) ? codela_preset_preview_url( $preset_id ) : home_url( '/' ) ); ?>" data-template-preview target="_blank" rel="noopener noreferrer">Önizle</a>
                   <?php if ( 'agency' === $preset_id ) : ?>
                     <button type="button" class="cdl-btn-secondary cdl-theme-preset-refresh" data-agency-refresh <?php if ( ! $preset_installed ) { echo 'hidden'; } ?>>Düzeni yenile</button>
                   <?php endif; ?>
