@@ -92,8 +92,8 @@ $release_message = ! $release ? 'Sürüm bilgisi alınamadı.' : ( $requirements
         </details>
     <?php endif; ?>
     <details class="cdl-theme-extra" id="codela-theme-demo-details"<?php if ( 'theme-demo' === sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) ) ) { echo ' open'; } ?>>
-        <summary>Demo kurulumu <span>Örnek mağaza içeriği</span></summary>
-        <div class="cdl-theme-extra-content"><?php codela_theme_demo_screen(); ?></div>
+        <summary>Demo kurulumu <span>Ajans veya E-Ticaret başlangıç şablonu</span></summary>
+        <div class="cdl-theme-extra-content"><?php codela_agency_demo_screen(); codela_theme_demo_screen(); ?></div>
     </details>
   </div>
 </div>
