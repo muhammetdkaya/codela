@@ -124,7 +124,18 @@ function codela_preset_reset_plan( string $preset ): array {
                  INNER JOIN {$wpdb->prefix}woocommerce_order_items AS oi ON oi.order_item_id = im.order_item_id
                  WHERE im.meta_key IN ('_product_id','_variation_id') AND im.meta_value = %d LIMIT 20", $id ) );
             foreach ( $order_ids as $order_id ) {
-                if ( ! function_exists( 'wc_get_order' ) || wc_get_order( (int) $order_id ) ) {
+                // Woo's object factory can return a deleted order from a
+                // request-local cache. Test the persistent order stores instead.
+                $exists = (bool) $wpdb->get_var( $wpdb->prepare(
+                    "SELECT ID FROM {$wpdb->posts}
+                     WHERE ID = %d AND post_type IN ('shop_order','shop_order_refund') LIMIT 1", (int) $order_id ) );
+                $orders_table = $wpdb->prefix . 'wc_orders';
+                $has_hpos = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $orders_table ) );
+                if ( ! $exists && $has_hpos ) {
+                    $exists = (bool) $wpdb->get_var( $wpdb->prepare(
+                        "SELECT id FROM {$orders_table} WHERE id = %d LIMIT 1", (int) $order_id ) );
+                }
+                if ( $exists ) {
                     $blocked[] = 'Örnek ürün #' . $id . ' gerçek bir siparişte kullanılıyor; temiz kurulum engellendi.';
                     break;
                 }
