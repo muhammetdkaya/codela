@@ -40,6 +40,7 @@
                 status.textContent = data.error || data.message || 'Kuruluma hazır.';
                 start.textContent = data.done ? 'Demo yüklendi' : (data.started ? 'Kaldığı yerden devam et' : 'Demoyu yükle');
                 start.disabled = !!data.done || running;
+                start.hidden = !!data.done;
                 if (data.done && data.home) { view.href = data.home; view.hidden = false; }
                 if (data.started) {
                     const option = root.querySelector('.cdl-demo-options');
@@ -93,6 +94,7 @@
                     running = false;
                     pause.hidden = true;
                     start.disabled = !!state.done;
+                    start.hidden = !!state.done;
                     start.textContent = state.done ? 'Demo yüklendi' : 'Kaldığı yerden devam et';
                 }
             });
