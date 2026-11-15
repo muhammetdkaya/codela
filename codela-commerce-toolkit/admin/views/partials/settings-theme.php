@@ -47,7 +47,7 @@ $can_update = $newer && ! $requirements;
           </div>
         </div>
       </div>
-      <p class="cdl-theme-update-status" data-theme-status role="status" aria-live="polite" hidden></p>
+      <p class="cdl-theme-update-status" data-theme-status role="status" aria-live="polite" <?php if ( $release ) { echo 'hidden'; } ?>><?php if ( ! $release ) { echo 'Sürüm bilgisi alınamadı.'; } ?></p>
       <?php if ( $requirements ) : ?><p class="cdl-theme-notice" role="alert"><?php echo esc_html( implode( ', ', $requirements ) ); ?> güncellenmeli.</p><?php endif; ?>
       <?php if ( is_multisite() ) : ?><p class="cdl-theme-notice">Güncellemeler Ağ Yöneticisi üzerinden yapılır.</p><?php endif; ?>
     </section>
