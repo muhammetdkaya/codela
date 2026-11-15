@@ -315,8 +315,8 @@ def main():
                     # FTPS is already validated and restricted to this plugin root.
                     # Preserve atomic activation: verify every source and destination
                     # digest before switching the live bootstrap pointer.
-                    if exc.code not in (403, 404, 405, 429, 500, 502, 503, 504):
-                        raise
+                    # A 3xx from NoRedirect is also an HTTPError. The helper
+                    # token is never forwarded to a redirect destination.
                     print(f'Server-side reuse unavailable (HTTP {exc.code}); checking and copying unchanged assets over FTPS.', flush=True)
                     needed_dirs = set()
                     for name in reusable:
@@ -388,7 +388,7 @@ def main():
                     print('First-install bootstrap removed after failed health check.', flush=True)
             except Exception:
                 print('ROLLBACK FAILED: administrator attention required; use the private rollback artifact.', flush=True)
-        print('STOP at ' + stage + ' (' + type(exc).__name__ + '). Credentials and raw server responses are omitted.', file=sys.stderr)
+        print('STOP at ' + stage + ' (' + type(exc).__name__ + (f', HTTP {exc.code}' if isinstance(exc, urllib.error.HTTPError) else '') + '). Credentials and raw server responses are omitted.', file=sys.stderr)
         return 1
     finally:
         ftp.close()
