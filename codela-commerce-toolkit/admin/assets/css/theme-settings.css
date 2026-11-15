@@ -628,3 +628,294 @@
     .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field { grid-template-columns: minmax(0,1fr) 110px; }
     .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-control { width: 110px; }
 }
+
+/* Visual template catalog and shared Codela admin typography.
+   These scoped rules supersede legacy compact settings overrides above. */
+.cdl-settings-content > .cdl-theme-hub {
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.cdl-theme-hub .cdl-theme-shell {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0;
+    border-radius: var(--r-md);
+}
+.cdl-theme-hub .cdl-theme-title-line h3,
+.cdl-theme-hub .cdl-theme-appearance-head h3,
+.cdl-theme-hub .cdl-theme-templates-head h3 {
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.4;
+    letter-spacing: -.015em;
+    font-weight: 700;
+    color: var(--text);
+}
+.cdl-theme-hub .cdl-theme-update-bar { padding: 16px 20px; }
+.cdl-theme-hub .cdl-theme-version-line { font-size: 12px; }
+.cdl-theme-hub .cdl-theme-update-status { font-size: 12px; }
+.cdl-theme-hub .cdl-theme-appearance-head { padding: 16px 20px 8px; }
+.cdl-theme-hub .cdl-theme-sections { padding: 0 20px 18px; max-width: 800px; }
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    min-height: 48px;
+    gap: 16px;
+}
+.cdl-theme-hub .cdl-theme-field-copy > label {
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.45;
+    font-weight: 500;
+}
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox {
+    grid-template-columns: minmax(0, 1fr) 190px;
+}
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-control,
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox .cdl-theme-control {
+    width: 190px;
+}
+.cdl-theme-hub .cdl-theme-fields > .cdl-theme-field :is(select, input.regular-text) {
+    font-family: inherit;
+    font-size: 13px;
+    min-height: 36px;
+    height: 36px;
+    width: 190px;
+    max-width: 100%;
+    padding: 6px 10px;
+}
+.cdl-theme-hub .cdl-theme-update-bar .cdl-theme-actions button,
+.cdl-theme-hub .cdl-theme-appearance-head .codela-btn {
+    min-height: 36px;
+    font-family: inherit;
+    font-size: 12px;
+}
+.cdl-theme-hub .cdl-theme-extra > summary { font-family: inherit; font-size: 13px; }
+.cdl-theme-hub .cdl-theme-extra > summary span { font-size: 12px; }
+
+/* The complete preset catalog is always visible; one row of two cards on
+   desktop, one card per row on narrow admin panels. */
+.cdl-theme-hub .cdl-theme-templates {
+    min-width: 0;
+    border-top: 1px solid var(--surface-line);
+    padding: 20px;
+    scroll-margin-top: 18px;
+}
+.cdl-theme-hub .cdl-theme-templates-head { margin-bottom: 16px; }
+.cdl-theme-hub .cdl-theme-templates-head h3 { margin: 0 0 5px; }
+.cdl-theme-hub .cdl-theme-templates-head p {
+    max-width: 76ch;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-2);
+    margin: 0;
+}
+.cdl-theme-hub .cdl-theme-template-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    min-width: 0;
+}
+.cdl-theme-hub .cdl-theme-template-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--surface-line);
+    background: var(--surface-strong);
+    border-radius: var(--r-sm);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.cdl-theme-hub .cdl-theme-template-card.is-active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+}
+.cdl-theme-hub .cdl-theme-template-preview {
+    position: relative;
+    overflow: hidden;
+    padding: 10px;
+    background: var(--surface-soft);
+    border-bottom: 1px solid var(--surface-line);
+}
+.cdl-theme-hub .cdl-theme-template-preview img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 5 / 3;
+    object-fit: cover;
+    border-radius: calc(var(--r-sm) - 3px);
+    background: var(--surface-line);
+}
+.cdl-theme-hub .cdl-theme-template-status {
+    position: absolute;
+    inset-inline-end: 18px;
+    top: 18px;
+    z-index: 1;
+    padding: 4px 9px;
+    border-radius: var(--r-full);
+    background: var(--surface-strong);
+    color: var(--text);
+    border: 1px solid var(--surface-line);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+.cdl-theme-hub .cdl-theme-template-copy {
+    min-height: 120px;
+    padding: 16px 16px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.cdl-theme-hub .cdl-theme-template-copy h4 {
+    margin: 0;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: -.012em;
+    color: var(--text);
+}
+.cdl-theme-hub .cdl-theme-template-copy > p {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.5;
+}
+.cdl-theme-hub .cdl-theme-template-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 7px;
+}
+.cdl-theme-hub .cdl-theme-template-features span {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--surface-line);
+    border-radius: var(--r-full);
+    background: var(--surface-soft);
+    color: var(--text-2);
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.cdl-theme-hub .cdl-theme-template-installer {
+    margin-top: auto;
+    padding: 0 16px 16px;
+    min-width: 0;
+}
+.cdl-theme-hub .cdl-theme-template-installer :is(#codela-agency-demo, #codela-theme-demo) {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    min-width: 0;
+}
+.cdl-theme-hub .cdl-theme-template-installer :is(#codela-agency-demo, #codela-theme-demo) > .codela-card-head {
+    display: none;
+}
+.cdl-theme-hub .cdl-theme-template-installer :is(#codela-agency-demo, #codela-theme-demo) > .codela-card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+.cdl-theme-hub .cdl-theme-template-installer .cdl-demo-summary {
+    display: none;
+}
+.cdl-theme-hub .cdl-theme-template-installer .cdl-demo-options {
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--surface-line);
+    padding-top: 8px;
+}
+.cdl-theme-hub .cdl-theme-template-installer .cdl-demo-options label {
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 500;
+}
+.cdl-theme-hub .cdl-theme-template-installer .cdl-demo-progress {
+    height: 4px;
+    margin: 0;
+}
+.cdl-theme-hub .cdl-theme-template-installer .cdl-demo-progress[value="0"] { display: none; }
+.cdl-theme-hub .cdl-theme-template-installer .cdl-demo-status {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-2);
+    min-height: 17px;
+}
+.cdl-theme-hub .cdl-theme-template-installer .cdl-theme-details {
+    padding: 0;
+    border: 0;
+}
+.cdl-theme-hub .cdl-theme-template-installer .cdl-theme-details > summary {
+    font-size: 12px;
+    padding: 4px 0;
+    color: var(--text-2);
+}
+.cdl-theme-hub .cdl-theme-template-installer .cdl-theme-details > p { font-size: 12px; line-height: 1.55; }
+.cdl-theme-hub .cdl-theme-template-installer .cdl-theme-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+    justify-content: flex-start;
+}
+.cdl-theme-hub .cdl-theme-template-installer .cdl-theme-actions :is(.codela-btn, .cdl-btn-secondary) {
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 12px;
+    line-height: 1.35;
+    border-radius: var(--r-xs);
+    font-family: inherit;
+    text-decoration: none;
+}
+.cdl-theme-hub .cdl-theme-template-installer .cdl-demo-activate:not(:disabled) {
+    background: var(--text);
+    border: 1px solid var(--text);
+    color: var(--surface-strong);
+}
+.cdl-theme-hub .cdl-theme-templates-footnote {
+    margin: 12px 0 0;
+    color: var(--text-2);
+    font-size: 11px;
+    line-height: 1.5;
+}
+.cdl-theme-hub .cdl-theme-template-installer [hidden],
+.cdl-theme-hub .cdl-theme-template-status[hidden] { display: none !important; }
+
+@container codela-theme (max-width: 700px) {
+    .cdl-theme-hub .cdl-theme-template-grid { grid-template-columns: minmax(0, 1fr); }
+    .cdl-theme-hub .cdl-theme-template-copy { min-height: 0; }
+}
+@container codela-theme (max-width: 550px) {
+    .cdl-theme-hub .cdl-theme-update-bar { padding: 14px; }
+    .cdl-theme-hub .cdl-theme-appearance-head { padding: 14px 14px 8px; }
+    .cdl-theme-hub .cdl-theme-sections { padding-inline: 14px; }
+    .cdl-theme-hub .cdl-theme-templates { padding: 16px 14px; }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field,
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox {
+        grid-template-columns: minmax(0, 1fr) 134px;
+        gap: 8px;
+    }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field .cdl-theme-control,
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field--checkbox .cdl-theme-control { width: 134px; }
+    .cdl-theme-hub .cdl-theme-fields > .cdl-theme-field :is(select, input.regular-text) {
+        width: 134px;
+        max-width: 100%;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cdl-theme-hub .cdl-theme-template-card { transition: none; }
+}
