@@ -95,15 +95,18 @@
     }
   });
 
-  const resetDialog = document.querySelector('[data-reset-mode]')?.closest('dialog');
   let resetPlan = null;
-  const resetMode = resetDialog?.querySelector('[data-reset-mode]');
-  const resetInput = resetDialog?.querySelector('[data-reset-confirm]');
-  const resetSubmit = resetDialog?.querySelector('[data-reset-submit]');
-  const resetEffects = resetDialog?.querySelector('[data-reset-effects]');
-  const resetExclusions = resetDialog?.querySelector('[data-reset-exclusions]');
-  const resetTitle = resetDialog?.querySelector('#cdl-preset-reset-title');
-  const resetSummary = resetDialog?.querySelector('[data-reset-summary]');
+  let resetDialog, resetMode, resetInput, resetSubmit, resetEffects, resetExclusions, resetTitle, resetSummary;
+  const bindReset = () => {
+    resetDialog = document.querySelector('#cdl-preset-reset-dialog');
+    resetMode = resetDialog?.querySelector('[data-reset-mode]');
+    resetInput = resetDialog?.querySelector('[data-reset-confirm]');
+    resetSubmit = resetDialog?.querySelector('[data-reset-submit]');
+    resetEffects = resetDialog?.querySelector('[data-reset-effects]');
+    resetExclusions = resetDialog?.querySelector('[data-reset-exclusions]');
+    resetTitle = resetDialog?.querySelector('#cdl-preset-reset-title');
+    resetSummary = resetDialog?.querySelector('[data-reset-summary]');
+  };
   const countNames = {page:'sayfa',preview:'eski önizleme',menu:'menü',nav_menu_item:'menü bağlantısı',product:'ürün',product_variation:'varyasyon',attachment:'örnek görsel',category:'kategori'};
   const resetUrl = () => window.codelaThemeDemo;
   const resetDisplay = () => {
@@ -124,14 +127,21 @@
     });
     resetSubmit.disabled = !resetPlan || !!issues.length || resetInput?.value !== 'SIFIRLA';
   };
-  resetMode?.addEventListener('change',resetDisplay);
-  resetInput?.addEventListener('input',resetDisplay);
-  resetDialog?.querySelector('[data-reset-cancel]')?.addEventListener('click',()=>{
-    resetDialog.close();resetPlan=null;
+  document.addEventListener('change',event=>{
+    if(event.target.closest('[data-reset-mode]')){bindReset();resetDisplay();}
+  });
+  document.addEventListener('input',event=>{
+    if(event.target.closest('[data-reset-confirm]')){bindReset();resetDisplay();}
+  });
+  document.addEventListener('click',event=>{
+    if(!event.target.closest('[data-reset-cancel]'))return;
+    bindReset();resetDialog?.close();resetPlan=null;
   });
   document.addEventListener('click',async event=>{
     const trigger=event.target.closest('[data-preset-reset]');
-    if(!trigger || !resetDialog || resetDialog.open)return;
+    if(!trigger)return;
+    bindReset();
+    if(!resetDialog || resetDialog.open)return;
     const preset=trigger.dataset.presetReset, config=resetUrl();
     if(!['agency','commerce'].includes(preset) || !config?.url || !config?.nonce)return;
     resetPlan=null;resetInput.value='';resetMode.value='assignments';
@@ -151,7 +161,9 @@
       resetDisplay();
     }catch(error){resetSummary.textContent=error.message||'Ön kontrol başarısız.';resetEffects.textContent='İşleme devam edilemez.';}
   });
-  resetSubmit?.addEventListener('click',async()=>{
+  document.addEventListener('click',async event=>{
+    if(!event.target.closest('[data-reset-submit]'))return;
+    bindReset();
     if(!resetPlan||resetSubmit.disabled||resetInput.value!=='SIFIRLA')return;
     const config=resetUrl(), mode=resetMode.value, plan=resetPlan;
     resetSubmit.disabled=true;resetSubmit.textContent='Sıfırlanıyor…';
