@@ -97,9 +97,11 @@ function codela_agency_demo_page( string $key ): int {
         $post = get_post( (int) $ids[0] );
         if ( $post && 'trash' !== $post->post_status ) { return (int) $post->ID; }
     }
-    if ( 'home' !== $key ) {
-        $existing = get_page_by_path( $pages[ $key ][1] );
-        if ( $existing && 'publish' === $existing->post_status && ! post_password_required( $existing ) ) { return (int) $existing->ID; }
+    // Never adopt a user's existing Services/About/Contact page as a demo.
+    // Historical adopted IDs remain in an installed state's pages array.
+    // A fresh installation creates a uniquely owned page instead.
+    if ( 'home' !== $key && get_page_by_path( $pages[ $key ][1] ) ) {
+        $pages[ $key ][1] = 'codela-ajans-' . $pages[ $key ][1];
     }
     // New inner pages use the theme's full design patterns. Their native
     // blocks are editable; the Codela meta editor can add further sections.
