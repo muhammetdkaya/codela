@@ -206,12 +206,13 @@ class DeploymentTests(unittest.TestCase):
         self.assertIn(SHA.encode(), ftp.files['/' + deploy.MAIN])
         self.assertFalse(any(p.endswith('codela-deploy-materialize.php') for p in ftp.files))
 
-    def test_ftps_fallback_rejects_corrupt_base_without_switch(self):
+    def test_ftps_fallback_repairs_corrupt_base_from_clean_package(self):
         ftp = self.delta_fixture()
-        old_entry = ftp.files['/' + deploy.MAIN]
         ftp.files['/releases/' + BASE + '/core/class-codela.php'] = b'corrupt'
-        self.assertEqual(self.execute(ftp, 'materialize_http', css=True), 1)
-        self.assertEqual(ftp.files['/' + deploy.MAIN], old_entry)
+        self.assertEqual(self.execute(ftp, 'materialize_http', css=True), 0)
+        self.assertEqual(ftp.files['/releases/' + BASE + '/core/class-codela.php'], b'corrupt')
+        self.assertEqual(ftp.files['/releases/' + SHA + '/core/class-codela.php'], PACKAGE_PHP)
+        self.assertIn(SHA.encode(), ftp.files['/' + deploy.MAIN])
 
     def test_zero_changed_files_are_copied_locally_without_package_transfer(self):
         ftp = self.delta_fixture(css=False)
