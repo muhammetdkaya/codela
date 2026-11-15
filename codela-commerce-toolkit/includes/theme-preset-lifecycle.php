@@ -18,7 +18,7 @@ function codela_preset_reset_state( string $preset ): array {
 
 function codela_preset_reset_owned_posts( string $preset ): array {
     $meta_key = 'agency' === $preset ? '_codela_agency_demo_key' : '_codela_demo_key';
-    $prefix = 'agency' === $preset ? 'codela-agency-starter:1:' : codela_theme_demo_manifest()['id'] . ':' . codela_theme_demo_manifest()['version'] . ':';
+    $prefix = 'agency' === $preset ? 'codela-agency-starter:1:' : codela_theme_demo_manifest()['id'] . ':'; // Include earlier demo versions.
     return get_posts( [
         'post_type' => [ 'page', 'product', 'product_variation', 'attachment', 'nav_menu_item' ],
         'post_status' => [ 'publish', 'private', 'future', 'draft', 'pending', 'inherit', 'trash' ],
@@ -87,14 +87,14 @@ function codela_preset_reset_plan( string $preset ): array {
         }
     } else {
         $demo = codela_theme_demo_manifest();
-        $prefix = $demo['id'] . ':' . $demo['version'] . ':';
+        $prefix = $demo['id'] . ':';
         $terms = get_terms( [ 'taxonomy' => 'product_cat', 'hide_empty' => false,
             'meta_query' => [ [ 'key' => '_codela_demo_key', 'value' => $prefix, 'compare' => 'LIKE' ] ] ] );
         if ( ! is_wp_error( $terms ) ) {
             foreach ( $terms as $term ) { $owned['category'][] = (int) $term->term_id; }
         }
         $menu_id = (int) ( $state['menu']['main'] ?? 0 );
-        if ( $menu_id && (string) get_term_meta( $menu_id, '_codela_demo_key', true ) === codela_theme_demo_key( 'menu', 'main' ) ) {
+        if ( $menu_id && str_starts_with( (string) get_term_meta( $menu_id, '_codela_demo_key', true ), $prefix ) ) {
             $items = wp_get_nav_menu_items( $menu_id, [ 'post_status' => 'any' ] );
             $safe = true;
             foreach ( is_array( $items ) ? $items : [] as $item ) {
@@ -134,6 +134,15 @@ function codela_preset_reset_plan( string $preset ): array {
             if ( array_diff( array_map( 'intval', $external ), array_merge( $owned['product'], $owned['page'] ) ) ) {
                 $blocked[] = 'Örnek görsel #' . $id . ' başka bir içerikte kullanılıyor.';
             }
+            $links = $wpdb->get_var( $wpdb->prepare(
+                "SELECT 1 FROM {$wpdb->termmeta} WHERE meta_key = 'thumbnail_id' AND meta_value = %d
+                 AND term_id NOT IN (" . implode( ',', array_map( 'intval', $owned['category'] ?: [ 0 ] ) ) . ") LIMIT 1", $id ) );
+            if ( $links ) { $blocked[] = 'Örnek görsel #' . $id . ' başka bir kategoride kullanılıyor.'; }
+            $gallery = $wpdb->get_var( $wpdb->prepare(
+                "SELECT 1 FROM {$wpdb->postmeta}
+                 WHERE meta_key = '_product_image_gallery' AND FIND_IN_SET(%s, meta_value)
+                 AND post_id NOT IN (" . implode( ',', array_map( 'intval', $owned['product'] ?: [ 0 ] ) ) . ") LIMIT 1", (string) $id ) );
+            if ( $gallery ) { $blocked[] = 'Örnek görsel #' . $id . ' başka bir ürün galerisinde kullanılıyor.'; }
         }
     }
     $counts = array_map( 'count', $owned );
@@ -153,7 +162,9 @@ function codela_preset_reset_signature( array $plan ): string {
 }
 
 function codela_preset_reset_assignments( string $preset, array $state ): void {
-    if ( ! codela_theme_preset_is_active( $preset ) ) { return; }
+    $pages = 'agency' === $preset ? (array) ( $state['pages'] ?? [] ) : (array) ( $state['page'] ?? [] );
+    $front = (int) get_option( 'page_on_front' );
+    if ( ! codela_theme_preset_is_active( $preset ) && ! in_array( $front, array_map( 'intval', $pages ), true ) ) { return; }
     $other = 'agency' === $preset ? 'commerce' : 'agency';
     $other_state = codela_theme_preset_activation_state( $other );
     $other_page = ! empty( $other_state['done'] ) ? get_post( $other_state['page'] ) : null;
@@ -211,7 +222,7 @@ function codela_preset_reset_execute( string $preset, string $mode, string $sign
             if ( 'agency' === $preset ) {
                 delete_option( CODELA_AGENCY_DEMO_STATE );
                 foreach ( [ 'codela_agency_refresh_v2', 'codela_agency_refresh_v3',
-                    'codela_agency_legacy_migrated_v1', 'codela_agency_home_reconciled_v1' ] as $key ) {
+                    'codela_agency_refresh_v4', 'codela_agency_legacy_migrated_v1', 'codela_agency_home_reconciled_v1' ] as $key ) {
                     delete_option( $key );
                 }
             } else { delete_option( CODELA_DEMO_STATE ); }
