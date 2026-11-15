@@ -238,6 +238,20 @@ function codela_preset_reset_execute( string $preset, string $mode, string $sign
             foreach ( $plan['owned']['menu'] as $id ) { wp_delete_nav_menu( $id ); }
             foreach ( $plan['owned']['category'] as $id ) { wp_delete_term( $id, 'product_cat' ); }
             foreach ( $plan['owned']['attachment'] as $id ) { wp_delete_attachment( $id, true ); }
+            // A failed deletion is an incomplete cleanup. Retain the installer
+            // journal so a retry can reconcile remaining Codela-owned rows.
+            foreach ( [ 'nav_menu_item', 'preview', 'page', 'product_variation', 'product', 'attachment' ] as $type ) {
+                foreach ( $plan['owned'][ $type ] as $id ) {
+                    if ( get_post( $id ) ) {
+                        throw new RuntimeException( 'Test içeriği #' . $id . ' silinemedi; kurulum kaydı korundu.' );
+                    }
+                }
+            }
+            foreach ( $plan['owned']['category'] as $id ) {
+                if ( term_exists( $id, 'product_cat' ) ) {
+                    throw new RuntimeException( 'Test kategorisi #' . $id . ' silinemedi; kurulum kaydı korundu.' );
+                }
+            }
             // A new setup must not accidentally inherit an old recorded cursor
             // or continue a partially deleted sample import.
             if ( 'agency' === $preset ) {
