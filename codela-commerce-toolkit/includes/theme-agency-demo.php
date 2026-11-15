@@ -328,7 +328,7 @@ add_action( 'init', 'codela_agency_demo_reconcile_legacy_home', 90 );
  * replacing custom page content or discarding editorial edits. Automatic
  * refresh only runs inside authenticated wp-admin with the matching theme.
  */
-const CODELA_AGENCY_REFRESH_OPTION = 'codela_agency_refresh_v2';
+const CODELA_AGENCY_REFRESH_OPTION = 'codela_agency_refresh_v3';
 
 function codela_agency_demo_refresh_existing(): array {
     if ( 'codela-storefront' !== get_template()
@@ -354,8 +354,53 @@ function codela_agency_demo_refresh_existing(): array {
  * isolated WordPress regression tests can exercise legacy data without a new
  * remote theme package installed on the test site.
  */
+/**
+ * Create a private, standalone preview when an older Agency homepage has no
+ * reliable starter ownership marker. Never change the source page, menu or
+ * currently active shop. Repeated refreshes reuse the existing preview.
+ */
+function codela_agency_demo_preview_home( int $source_id ): int {
+    $matches = get_posts( [
+        'post_type' => 'page', 'post_status' => 'any',
+        'meta_key' => '_codela_agency_preview_source',
+        'meta_value' => (string) $source_id, 'numberposts' => 20,
+        'suppress_filters' => true,
+    ] );
+    foreach ( is_array( $matches ) ? $matches : [] as $match ) {
+        $id = (int) ( is_object( $match ) ? $match->ID : $match );
+        $post = $id ? get_post( $id ) : null;
+        if ( $post && 'trash' !== $post->post_status
+            && 'page' === $post->post_type
+            && '3' === (string) get_post_meta( $id, '_codela_agency_preview_version', true ) ) {
+            return $id; // Respect any changes the administrator made to it.
+        }
+    }
+    $layout = codela_agency_demo_layout( 'home' );
+    $result = wp_insert_post( [
+        'post_type' => 'page', 'post_status' => 'private',
+        'post_title' => 'Ajans · Yeni Ana Sayfa Önizlemesi',
+        'post_name' => 'codela-ajans-yeni-anasayfa',
+        'post_content' => '',
+        'meta_input' => [
+            '_codela_agency_preview_source' => (string) $source_id,
+            '_codela_agency_preview_version' => '3',
+            CODELA_LAYOUT_META => wp_slash( $layout ),
+        ],
+    ], true );
+    if ( is_wp_error( $result ) || ! $result ) {
+        throw new RuntimeException( 'Ajans önizleme sayfası oluşturulamadı.' );
+    }
+    $id = (int) $result;
+    if ( get_post_meta( $id, CODELA_LAYOUT_META, true ) !== $layout
+        || is_wp_error( codela_sections_validate_meta( $layout ) ) ) {
+        wp_delete_post( $id, true );
+        throw new RuntimeException( 'Yeni Ajans sayfası doğrulanamadı.' );
+    }
+    return $id;
+}
+
 function codela_agency_demo_refresh_pages( array $state ): array {
-    $report = [ 'updated' => [], 'unchanged' => [], 'preserved' => [], 'skipped' => [] ];
+    $report = [ 'updated' => [], 'unchanged' => [], 'preserved' => [], 'skipped' => [], 'preview' => '', 'preview_id' => 0 ];
     $patterns = [ 'hizmetler' => 'agency-services', 'hakkimizda' => 'agency-about', 'iletisim' => 'agency-contact' ];
     $labels = [ 'home' => 'Ana Sayfa', 'hizmetler' => 'Hizmetler', 'hakkimizda' => 'Hakkımızda', 'iletisim' => 'İletişim' ];
     foreach ( $labels as $key => $name ) {
@@ -369,15 +414,28 @@ function codela_agency_demo_refresh_pages( array $state ): array {
             $report['skipped'][] = $name . ' (düzenleme yetkisi yok)';
             continue;
         }
-        // A reused slug or a manually created page belongs to the user, even
-        // if the installer adopted its ID for the Agency menu.
-        if ( get_post_meta( $id, '_codela_agency_demo_key', true ) !== 'codela-agency-starter:1:' . $key ) {
-            $report['preserved'][] = $name . ' (kullanıcıya ait sayfa)';
-            continue;
-        }
         $content = (string) $post->post_content;
         $layout = get_post_meta( $id, CODELA_LAYOUT_META, true );
         $layout = is_string( $layout ) ? $layout : '';
+        // Historical installations may have adopted older URLs with no marker.
+        // Do not infer ownership from a page's title or slug and overwrite it.
+        if ( get_post_meta( $id, '_codela_agency_demo_key', true ) !== 'codela-agency-starter:1:' . $key ) {
+            if ( 'home' === $key && current_user_can( 'publish_pages' ) ) {
+                $preview_id = codela_agency_demo_preview_home( $id );
+                $report['preview_id'] = $preview_id;
+                $report['preview'] = get_permalink( $preview_id );
+                $report['unchanged'][] = $name . ' (orijinal korundu; yeni özel önizleme hazır)';
+                continue;
+            }
+            if ( 'home' !== $key && '' === trim( $layout )
+                && ( str_contains( $content, 'codela-storefront/' . $patterns[ $key ] )
+                    || ( '' === trim( $content ) && $post->post_name === $key ) ) ) {
+                $report['unchanged'][] = $name . ' (mevcut tema sayfası korundu)';
+                continue;
+            }
+            $report['preserved'][] = $name . ' (sahiplik kaydı bulunmadı; içerik değiştirilmedi)';
+            continue;
+        }
 
         if ( 'home' === $key ) {
             if ( '' !== trim( $content ) || ! $layout || is_wp_error( codela_sections_validate_meta( $layout ) ) ) {
@@ -478,10 +536,12 @@ function codela_agency_demo_refresh_pages( array $state ): array {
     }
     $updated = count( $report['updated'] );
     $preserved = count( $report['preserved'] ) + count( $report['skipped'] );
-    $report['message'] = $updated
-        ? sprintf( '%d Ajans sayfası yenilendi. %d sayfa mevcut içeriği korunarak bırakıldı.', $updated, $preserved )
-        : ( $preserved ? sprintf( 'Mevcut Ajans düzeni korundu: %d sayfa elle düzenlenmiş veya Codela’ya ait değil.', $preserved )
-            : 'Ajans sayfaları güncel.' );
+    $report['message'] = $report['preview']
+        ? sprintf( 'Yeni Ajans ana sayfası önizlemeye hazır. %d mevcut sayfa korunuyor; E-Ticaret ana sayfası değişmedi.', count( $report['unchanged'] ) + $preserved )
+        : ( $updated
+            ? sprintf( '%d Ajans sayfası yenilendi. %d sayfanın mevcut içeriği korundu.', $updated, $preserved )
+            : ( $preserved ? sprintf( '%d Ajans sayfası korunuyor. İçerikleri değiştirilmedi; sayfa bazında kontrol edin.', $preserved )
+                : 'Ajans sayfaları güncel.' ) );
     $report['done'] = true;
     return $report;
 }

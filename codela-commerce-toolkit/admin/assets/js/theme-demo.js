@@ -15,7 +15,7 @@
     if (badge) { badge.hidden = !installed; badge.textContent = active ? 'Kullanımda' : 'Kuruldu'; }
     if (choice) { choice.hidden = active; choice.disabled = false; choice.textContent = installed ? 'Uygula' : 'İçeriği yükle'; }
     if (visit) visit.hidden = !active;
-    if (preview) preview.hidden = !installed || active;
+    if (preview) preview.hidden = !installed || (active && preview.dataset.newAgencyPreview !== '1');
     if (refresh) refresh.hidden = !installed;
   };
   const syncCatalog = preset => {
@@ -83,6 +83,13 @@
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.data?.message || 'Ajans sayfaları yenilenemedi.');
       const data = result.data || {};
+      const preview = card.querySelector('[data-template-preview]');
+      if (preview && data.preview) {
+        preview.href = data.preview;
+        preview.dataset.newAgencyPreview = '1';
+        preview.textContent = 'Yeni Ajans’ı gör';
+        preview.hidden = false;
+      }
       const preserved = [...(data.preserved || []),...(data.skipped || [])];
       feedback((data.message || 'Ajans düzeni güncel.') +
         (preserved.length ? ' Korunanlar: ' + preserved.join('; ') : ''));
