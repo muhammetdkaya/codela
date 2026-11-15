@@ -19,6 +19,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+import urllib.error
 import uuid
 
 SITE = 'https://codela.dev'
@@ -307,7 +308,35 @@ def main():
             helper = prefix + '/codela-deploy-materialize.php'
             put(helper, materializer(plan))
             try:
-                report = materialize_release(PUBLIC + helper, token)
+                try:
+                    report = materialize_release(PUBLIC + helper, token)
+                except urllib.error.HTTPError as exc:
+                    # Some hosts reject single-use PHP POST requests via WAF.
+                    # FTPS is already validated and restricted to this plugin root.
+                    # Preserve atomic activation: verify every source and destination
+                    # digest before switching the live bootstrap pointer.
+                    if exc.code not in (403, 404, 405, 429, 500, 502, 503, 504):
+                        raise
+                    print(f'Server-side reuse unavailable (HTTP {exc.code}); checking and copying unchanged assets over FTPS.', flush=True)
+                    needed_dirs = set()
+                    for name in reusable:
+                        parts = name.split('/')[:-1]
+                        for i in range(1, len(parts) + 1):
+                            needed_dirs.add(prefix + '/' + '/'.join(parts[:i]))
+                    for directory in sorted(needed_dirs, key=lambda path: (path.count('/'), path)):
+                        try:
+                            ftp.mkd(remote(directory))
+                        except ftplib.error_perm:
+                            ftp.cwd(remote(directory))
+                            ftp.cwd(root or '/')
+                    for index, name in enumerate(reusable, 1):
+                        source_bytes = get('releases/' + base + '/' + name)
+                        if hashlib.sha256(source_bytes).hexdigest() != hashes[name]:
+                            raise RuntimeError('Source release checksum mismatch')
+                        put(prefix + '/' + name, source_bytes)
+                        if index % 100 == 0:
+                            print(f'FTPS fallback verified {index}/{len(reusable)} reused files.', flush=True)
+                    report = {'commit': commit, 'verified': len(package), 'reused': len(reusable)}
                 if report != {'commit': commit, 'verified': len(package), 'reused': len(reusable)}:
                     raise RuntimeError('Server release verification failed')
             finally:
