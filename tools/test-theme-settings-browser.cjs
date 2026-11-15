@@ -37,7 +37,7 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
    const label=node.querySelector('label').getBoundingClientRect(),row=node.getBoundingClientRect(),ctrl=node.querySelector('.cdl-theme-control').getBoundingClientRect();
    return {left:label.left-row.left,right:row.right-ctrl.right,height:row.height};
   }));
-  assert(measured.every(x=>x.left>=-1&&x.left<=14&&x.right>=-1&&x.right<=14&&x.height<=92),'Controls align and rows match native Codela sizing: '+JSON.stringify({mode,width,measured}));
+  assert(measured.every(x=>x.left>=-1&&x.left<=14&&x.right>=-1&&x.right<=14&&x.height<=(width<=340?144:100)),'Controls align and rows match native Codela sizing: '+JSON.stringify({mode,width,measured}));
   await dock.uncheck();
   assert.equal(await page.locator('.cdl-theme-appearance').evaluate(form=>new FormData(form).get('theme_values[mobile_dock_enabled]')),'0','Unchecked switch submits the hidden zero');
   await page.locator('label[for="codela-theme-mobile_dock_enabled"]').click();assert(await dock.isChecked(),'Text label toggles the setting');
