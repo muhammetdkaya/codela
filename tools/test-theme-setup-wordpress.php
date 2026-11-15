@@ -58,6 +58,15 @@ setup_check(count($agency_state['pages'])===4,'Four editable agency pages create
 $agency_home_layout=get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true);
 setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-cards')&&str_contains($agency_home_layout,'agency-scroll'),'Native page layout contains both independent agency widgets');
 setup_check(get_option('page_on_front')==$before_agency_home&&get_theme_mod('nav_menu_locations')['primary']==$before_agency_menu,'Agency starter without assignment preserves the existing shop');
+setup_check(codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Shop is initially selected');
+$activated_agency=codela_theme_preset_activate('agency');
+setup_check($activated_agency['preset']==='agency'&&codela_theme_preset_is_active('agency')&&!codela_theme_preset_is_active('commerce'),'Installed Agency can become the homepage in one step');
+setup_check((int)get_theme_mod('nav_menu_locations')['primary']===(int)$agency_state['menu'],'Agency activation assigns its WordPress menu');
+$activated_commerce=codela_theme_preset_activate('commerce');
+setup_check($activated_commerce['preset']==='commerce'&&codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Commerce can be re-selected without reimport');
+setup_check(get_post_field('post_content',$original)==='KEEP THIS CONTENT'&&get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true)===$agency_home_layout,'Preset switching does not delete original content or widgets');
+$invalid_preset=false;try{codela_theme_preset_activate('unknown');}catch(InvalidArgumentException $e){$invalid_preset=true;}setup_check($invalid_preset,'Only declared presets can activate');
+
 $agency_again=codela_agency_demo_step(true);setup_check($agency_again['done'],'Agency install does not duplicate on repeat');
 // Regression: the old Agency mode could point the WordPress homepage to the
 // separate E-Commerce sample. Rebinding the existing Agency menu must replace
