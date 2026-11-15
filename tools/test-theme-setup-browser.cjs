@@ -124,7 +124,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
   // the browser checks the authenticated selection and reachable homepage.
   const agencyPage=await page.request.get(base+'/');
   assert.equal(agencyPage.status(),200,'Activated Agency homepage is reachable');
-  await page.locator('#codela-theme-demo [data-demo-activate]').click();
+  await page.locator('.cdl-theme-template-card[data-template-preset="commerce"] [data-template-choice]').click();
   await page.waitForFunction(()=>document.querySelector('[data-template-preset="commerce"]')?.classList.contains('is-active'));
   const shopPage=await (await page.request.get(base+'/')).text();
   assert(shopPage.includes('sf-section--hero'),'Selected shop starter restored without data loss');
