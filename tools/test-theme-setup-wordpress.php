@@ -151,14 +151,14 @@ foreach ( $agency_state['pages'] as $key => $id ) {
     ];
     delete_post_meta( $id, '_codela_agency_demo_key' );
 }
+// Virtual preview must not create WordPress pages, postmeta or revisions.
+$before_virtual = (int) wp_count_posts( 'page' )->private;
 $unowned_refresh = codela_agency_demo_refresh_pages( $agency_state );
-$preview_id = (int) ( $unowned_refresh['preview_id'] ?? 0 );
-setup_check( $preview_id > 0 && 'private' === get_post_status( $preview_id )
-    && ! empty( $unowned_refresh['preview'] ), 'Unowned Agency home gets a private standalone preview' );
-$preview_layout = get_post_meta( $preview_id, CODELA_LAYOUT_META, true );
-setup_check( ! is_wp_error( codela_sections_validate_meta( $preview_layout ) )
-    && str_contains( $preview_layout, 'agency-starter-services' )
-    && str_contains( $preview_layout, 'agency-starter-process' ), 'Preview contains the new editable Agency modules' );
+setup_check( 0 === (int) ( $unowned_refresh['preview_id'] ?? -1 )
+    && $unowned_refresh['preview'] === codela_preset_preview_url( 'agency' ),
+    'Legacy Agency pages provide a signed virtual preview, not a private post' );
+setup_check( (int) wp_count_posts( 'page' )->private === $before_virtual,
+    'Read-only preview generates no database posts or revisions' );
 foreach ( $agency_state['pages'] as $key => $id ) {
     setup_check( get_post_field( 'post_content', $id ) === $unowned_originals[ $key ]['content']
         && get_post_meta( $id, CODELA_LAYOUT_META, true ) === $unowned_originals[ $key ]['layout'],
@@ -166,12 +166,38 @@ foreach ( $agency_state['pages'] as $key => $id ) {
 }
 setup_check( (int) get_option( 'page_on_front' ) === $shop_before_refresh
     && (int) ( get_theme_mod( 'nav_menu_locations' )['primary'] ?? 0 ) === $shop_menu_before_refresh,
-    'Preview creation does not change the live E-Commerce homepage or menu' );
+    'Virtual preview never changes the shop homepage or menu' );
 $unowned_again = codela_agency_demo_refresh_pages( $agency_state );
-setup_check( (int) ( $unowned_again['preview_id'] ?? 0 ) === $preview_id,
-    'Refreshing an unowned legacy Agency installation reuses its private preview page' );
+setup_check( $unowned_again['preview'] === $unowned_refresh['preview']
+    && (int) wp_count_posts( 'page' )->private === $before_virtual,
+    'Repeated preview never allocates persistent records' );
 
-
+// Dry-run is read-only, and cleanup targets only Codela-owned samples.
+$owned_page = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish',
+    'post_title' => 'Agency reset fixture',
+    'meta_input' => [ '_codela_agency_demo_key' => 'codela-agency-starter:1:resetfixture' ] ] );
+$legacy_preview = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'private',
+    'post_title' => 'Old Codela preview',
+    'meta_input' => [ '_codela_agency_preview_version' => '3',
+        '_codela_agency_preview_source' => (string) $owned_page ] ] );
+$merchant_before_reset = get_post_field( 'post_content', $original );
+$plan = codela_preset_reset_plan( 'agency' );
+$signature = codela_preset_reset_signature( $plan );
+setup_check( in_array( $owned_page, $plan['owned']['page'], true )
+    && in_array( $legacy_preview, $plan['owned']['preview'], true ),
+    'Reset inventory locates only verified Codela-owned fixture pages' );
+setup_check( get_post( $owned_page ) && get_post( $legacy_preview ),
+    'Dry-run does not mutate the verified example posts' );
+$reset = codela_preset_reset_execute( 'agency', 'test', $signature );
+setup_check( 'test' === $reset['mode']
+    && null === get_post( $owned_page ) && null === get_post( $legacy_preview ),
+    'Confirmed test cleanup deletes the tracked page and old private preview' );
+setup_check( [] === get_option( CODELA_AGENCY_DEMO_STATE, [] )
+    && get_post_field( 'post_content', $original ) === $merchant_before_reset
+    && (int) get_option( 'page_on_front' ) === $shop_before_refresh,
+    'Reset clears installer journal without harming merchant page or shop homepage' );
+$again = codela_agency_demo_step( false );
+setup_check( ! $again['error'], 'Agency can start a clean installation after reset: ' . $again['error'] );
 
 // Exercise the actual authenticated AJAX handler with a valid subscriber nonce and a GET.
 class SetupAjaxStopped extends RuntimeException {}
