@@ -83,6 +83,26 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.keyboard.press('Escape');
  await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor({state:'attached'});
   assert.equal(await page.locator('.cdl-theme-template-card').count(),2,'Two visual starter cards are always displayed');
+
+  assert.equal(await page.locator('[data-preset-reset]').count(),2,'Each starter exposes the common test-reset controls');
+  assert.equal(await page.locator('[data-template-preview]').count(),2,'Both starters expose zero-write preview links');
+  const agencyHref=await page.locator('[data-template-preset="agency"] [data-template-preview]').getAttribute('href');
+  assert(agencyHref.includes('codela_preset_preview=agency') && agencyHref.includes('_wpnonce='),'Agency preview is an authenticated virtual route');
+  const [agencyPopup]=await Promise.all([
+    page.context().waitForEvent('page'),
+    page.locator('[data-template-preset="agency"] [data-template-preview]').click(),
+  ]);
+  await agencyPopup.locator('.codela-preset-preview-bar').waitFor();
+  assert.equal(await agencyPopup.locator('.codela-preset-preview-bar nav a').count(),4,'Virtual preview contains the real four-page Agency navigation');
+  assert((await agencyPopup.locator('.codela-page-layout').count())===1,'Virtual Agency preview renders editable Codela sections without a stored page');
+  await agencyPopup.close();
+  await page.locator('[data-template-preset="agency"] [data-preset-reset]').click();
+  await page.locator('#cdl-preset-reset-dialog[open] [data-reset-summary]').waitFor();
+  await page.waitForFunction(()=>!!document.querySelector('#cdl-preset-reset-dialog [data-reset-effects]')?.textContent);
+  assert(await page.locator('[data-reset-submit]').isDisabled(),'Inventory cannot reset data until the administrator types a confirmation');
+  await page.locator('[data-reset-cancel]').click();
+  assert(!(await page.locator('#cdl-preset-reset-dialog').evaluate(d=>d.open)),'Reset inventory closes without changing site data');
+
   assert.equal(await page.locator('.cdl-theme-template-preview img').count(),2,'Both starter previews are real images');
   const previewImages=await page.locator('.cdl-theme-template-preview img').evaluateAll(async images=>{
     return await Promise.all(images.map(async img=>{
