@@ -76,13 +76,14 @@ $blocked = false;
 try { codela_preset_reset_execute( 'commerce', 'test', codela_preset_reset_signature( $blocked_plan ) ); }
 catch ( RuntimeException $error ) { $blocked = true; }
 preset_test_check( $blocked && wc_get_product( $sample->get_id() ), 'Rejected order-linked cleanup changes no sample products' );
+foreach ( $order->get_items() as $item_id => $item ) { wc_delete_order_item( (int) $item_id ); }
 $order->delete( true );
 
 $commerce_plan = codela_preset_reset_plan( 'commerce' );
 preset_test_check( count( $commerce_plan['owned']['product'] ) === 10
     && count( $commerce_plan['owned']['attachment'] ) === 10
     && count( $commerce_plan['owned']['category'] ) > 0, 'Commerce inventory contains tagged product, image and category samples' );
-preset_test_check( ! $commerce_plan['blocked'], 'Standalone demo samples have no external references after deleting fixture order' );
+preset_test_check( ! $commerce_plan['blocked'], 'Standalone demo samples after fixture order cleanup: ' . implode( ' | ', $commerce_plan['blocked'] ) );
 $commerce_result = codela_preset_reset_execute( 'commerce', 'test', codela_preset_reset_signature( $commerce_plan ) );
 preset_test_check( 'test' === $commerce_result['mode']
     && [] === get_option( CODELA_DEMO_STATE, [] ), 'Commerce sample installer journal cleared after cleanup' );
