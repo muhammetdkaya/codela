@@ -145,6 +145,8 @@
         if (card && data.done) {
           card.dataset.installed = '1';
           card.dataset.active = data.active ? '1' : '0';
+          const preview = card.querySelector('[data-template-preview]');
+          if (preview && data.home) preview.href = data.home;
           updateCard(card);
         }
         if (data.active) syncCatalog(preset);
