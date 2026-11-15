@@ -145,6 +145,8 @@ require_once CODELA_PLUGIN_DIR . 'includes/theme-support.php';
 require_once CODELA_PLUGIN_DIR . 'includes/page-sections.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-agency-demo.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-activation.php';
+require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-preview.php';
+require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-lifecycle.php';
 
 // GDPR / KVKK personal-data exporter & eraser registrations for the
 // PII-bearing custom tables (cart recovery, EFT notifications, notify logs).
