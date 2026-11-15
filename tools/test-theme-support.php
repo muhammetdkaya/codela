@@ -46,10 +46,20 @@ try{
  expect(!codela_theme_save_appearance(['accent_color'=>'#abcdef','mobile_dock_enabled'=>['1']]),'Malformed checkbox rejected');
  if(getenv('STOREFRONT_GOOGLE_SOURCE')){require getenv('STOREFRONT_GOOGLE_SOURCE');$options['codela_sf_google_client_id']='fixture.apps.googleusercontent.com';$options['codela_sf_google_client_secret']='secret-not-rendered';}
  $current_tab='theme';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$html=ob_get_clean();
- expect(!str_contains($html,'nav-menus.php?action=locations')&&!str_contains($html,'options-reading.php'),'No redundant WordPress links');expect(substr_count($html,'operation" value="save"')===1,'One appearance form');expect(str_contains($html,'id="codela-theme-updates"')&&str_contains($html,'id="codela-theme-demo"'),'Update and demo share the hub');expect(!str_contains($html,'theme_values[brand]')&&!str_contains($html,'theme_values[menu_id]'),'No duplicated WordPress identity/menu');expect(!str_contains($html,'ZIP indir')&&!str_contains($html,'Mağazayı görüntüle'),'No redundant buttons in compact theme panel');expect(str_contains($html,'data-theme-operation="check"')&&str_contains($html,'data-theme-operation="update"'),'Version checks and updates offer progressive enhancement');expect(str_contains($html,'class="cdl-theme-sections"')&&str_contains($html,'screen-reader-text cdl-theme-help'),'Screen reader descriptions stay available without extra rows');expect(str_contains($html,'class="cdl-theme-shell"')&&!str_contains($html,'cdl-theme-section"'),'A single compact theme panel renders fields without category headers');
- expect(str_contains($html,'id="codela-theme-demo-details"')&&substr_count($html,'class="cdl-theme-template-card')===2,'Two demo cards share a visual starter catalog');
- expect(str_contains($html,'starter-agency.svg')&&str_contains($html,'starter-commerce.svg'),'Bundled images show both installer presets');
- expect(str_contains($html,'Başlangıç şablonları')&&str_contains($html,'Ajans başlangıç paketi'),'Theme hub presents the starter section directly');
+ expect(!str_contains($html,'nav-menus.php?action=locations')&&!str_contains($html,'options-reading.php'),'No redundant WordPress links');
+ expect(!str_contains($html,'operation" value="save"'),'Template screen has no appearance form');
+ expect(str_contains($html,'id="codela-theme-updates"')&&str_contains($html,'id="codela-theme-demo"'),'Version row and shared installer render on template page');
+ expect(str_contains($html,'data-theme-operation="check"')&&str_contains($html,'data-theme-operation="update"'),'In-place version controls remain');
+ expect(str_contains($html,'data-theme-install-panel')&&substr_count($html,'class="cdl-theme-template-card')===2,'Two visual cards share one installer');
+ expect(str_contains($html,'starter-agency.svg')&&str_contains($html,'starter-commerce.svg'),'Starter previews remain');
+ expect(!str_contains($html,'Codela Storefront</h3>'),'No repeated theme title');
+ $current_tab='theme-appearance';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$appearance_html=ob_get_clean();
+ expect(substr_count($appearance_html,'operation" value="save"')===1,'Appearance has one settings form');
+ expect(str_contains($appearance_html,'class="cdl-theme-sections"')&&str_contains($appearance_html,'screen-reader-text cdl-theme-help'),'Appearance help and fields remain');
+ expect(!str_contains($appearance_html,'cdl-theme-template-grid'),'Appearance has no template gallery');
+ $current_tab='theme-integrations';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$integrations_html=ob_get_clean();
+ expect(!str_contains($integrations_html,'cdl-theme-template-grid')&&!str_contains($integrations_html,'class="cdl-theme-sections"'),'Connections is a separate screen');
+ $current_tab='theme';
 
  if(getenv('RENDER_THEME_SETTINGS'))file_put_contents(getenv('RENDER_THEME_SETTINGS'),'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>input,select,textarea{box-sizing:border-box}</style></head><body><div class="codela-wrap cdl-settings-wrap"><div class="cdl-settings-layout"><aside class="cdl-settings-sidebar"></aside><div class="cdl-settings-content">'.$html.'</div></div></div></body></html>');
  // Every operational state must retain the native action boundary after the redesign.
