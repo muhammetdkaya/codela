@@ -82,7 +82,14 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor();
   assert.equal(await page.locator('.cdl-theme-template-card').count(),2,'Two visual starter cards are always displayed');
   assert.equal(await page.locator('.cdl-theme-template-preview img').count(),2,'Both starter previews are real images');
-  assert(await page.locator('.cdl-theme-template-preview img').evaluateAll(images=>images.every(img=>img.complete&&img.naturalWidth>100)),'Bundled starter illustrations load');
+  const previewImages=await page.locator('.cdl-theme-template-preview img').evaluateAll(async images=>{
+    return await Promise.all(images.map(async img=>{
+      img.loading='eager';
+      try{await img.decode();return {ok:img.naturalWidth>100,src:img.currentSrc};}
+      catch(e){return {ok:false,src:img.currentSrc,error:String(e)};}
+    }));
+  });
+  assert(previewImages.every(img=>img.ok),'Bundled starter illustrations load: '+JSON.stringify(previewImages));
   const desktopCards=await page.locator('.cdl-theme-template-card').evaluateAll(cards=>cards.map(x=>x.getBoundingClientRect().x));
   assert(desktopCards[1]-desktopCards[0]>180,'Template cards are side by side on desktop');
   assert(await page.locator('#codela-theme-demo [data-demo-start]').isDisabled(),'Completed demo cannot import again');
