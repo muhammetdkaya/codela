@@ -105,6 +105,7 @@ $can_update = $newer && ! $requirements;
           $valid_presets[] = $preset;
       }
     ?>
+      <?php $agency_preview_report = get_option( 'codela_agency_refresh_v3', [] ); ?>
       <section class="cdl-theme-templates" id="codela-theme-demo-details" aria-label="Başlangıç şablonları">
         <div class="cdl-theme-template-grid">
           <?php foreach ( $valid_presets as $preset ) :
@@ -129,7 +130,7 @@ $can_update = $newer && ! $requirements;
                 <div class="cdl-theme-template-action">
                   <a class="cdl-btn-secondary" href="<?php echo esc_url( home_url( '/' ) ); ?>" data-template-visit <?php if ( ! $preset_active ) { echo 'hidden'; } ?>>Siteyi aç</a>
                   <?php if ( 'agency' === $preset_id ) : ?>
-                    <a class="cdl-btn-secondary" href="<?php echo esc_url( $preset_installed && ! empty( $preset_state['page'] ) ? get_permalink( (int) $preset_state['page'] ) : home_url( '/' ) ); ?>" data-template-preview <?php if ( ! $preset_installed || $preset_active ) { echo 'hidden'; } ?>>Ajans sayfasını aç</a>
+                    <a class="cdl-btn-secondary" href="<?php echo esc_url( ! empty( $agency_preview_report['preview'] ) ? $agency_preview_report['preview'] : ( $preset_installed && ! empty( $preset_state['page'] ) ? get_permalink( (int) $preset_state['page'] ) : home_url( '/' ) ) ); ?>" data-template-preview <?php if ( ! $preset_installed || ( $preset_active && empty( $agency_preview_report['preview'] ) ) ) { echo 'hidden'; } ?>><?php echo ! empty( $agency_preview_report['preview'] ) ? 'Yeni Ajans’ı gör' : 'Ajans sayfasını aç'; ?></a>
                     <button type="button" class="cdl-btn-secondary cdl-theme-preset-refresh" data-agency-refresh <?php if ( ! $preset_installed ) { echo 'hidden'; } ?>>Düzeni yenile</button>
                   <?php endif; ?>
                   <button class="codela-btn" type="button" data-template-choice data-preset="<?php echo esc_attr( $preset_id ); ?>" aria-controls="cdl-theme-install-panel" <?php if ( $preset_active ) { echo 'hidden'; } ?>><?php echo esc_html( $preset_installed ? 'Uygula' : 'İçeriği yükle' ); ?></button>
@@ -151,9 +152,9 @@ $can_update = $newer && ! $requirements;
         </div>
         <p class="cdl-theme-templates-footnote">Kurulum mevcut siparişleri ve ürünleri silmez. İçerikler sonradan düzenlenebilir.</p>
         <?php
-          $agency_refresh = get_option( 'codela_agency_refresh_v2', [] );
+          $agency_refresh = get_option( 'codela_agency_refresh_v3', [] );
           $refresh_note = is_array( $agency_refresh )
-              && ( ! empty( $agency_refresh['updated'] ) || ! empty( $agency_refresh['preserved'] ) || ! empty( $agency_refresh['skipped'] ) )
+              && ( ! empty( $agency_refresh['updated'] ) || ! empty( $agency_refresh['preserved'] ) || ! empty( $agency_refresh['skipped'] ) || ! empty( $agency_refresh['preview'] ) )
               ? (string) ( $agency_refresh['message'] ?? '' ) : '';
         ?>
         <p class="cdl-theme-choice-feedback" data-template-feedback role="status" aria-live="polite" <?php if ( '' === $refresh_note ) { echo 'hidden'; } ?>><?php echo esc_html( $refresh_note ); ?></p>
