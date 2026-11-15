@@ -161,7 +161,8 @@ function codela_agency_demo_public( array $state ): array {
     return [ 'started' => ! empty( $state ), 'done' => ! empty( $state['done'] ),
         'completed' => (int) ( $state['cursor'] ?? 0 ), 'total' => count( codela_agency_demo_jobs() ),
         'message' => $state['message'] ?? '', 'error' => $state['error'] ?? '',
-        'home' => ! empty( $state['pages']['home'] ) ? get_permalink( $state['pages']['home'] ) : '' ];
+        'home' => ! empty( $state['pages']['home'] ) ? get_permalink( $state['pages']['home'] ) : '',
+        'active' => function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( 'agency' ) ];
 }
 function codela_agency_demo_step( bool $configure ): array {
     $lock = codela_theme_demo_lock();
