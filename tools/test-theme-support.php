@@ -52,6 +52,8 @@ try{
  expect(str_contains($html,'data-theme-operation="check"')&&str_contains($html,'data-theme-operation="update"'),'In-place version controls remain');
  expect(str_contains($html,'data-theme-install-panel')&&substr_count($html,'class="cdl-theme-template-card')===2,'Two visual cards share one installer');
  expect(str_contains($html,'starter-agency.svg')&&str_contains($html,'starter-commerce.svg'),'Starter previews remain');
+expect(str_contains($html,'data-preset-reset="agency"')&&str_contains($html,'data-preset-reset="commerce"')&&str_contains($html,'id="cdl-preset-reset-dialog"'),'Both starter cards share one guarded reset inventory dialog');
+expect(substr_count($html,'data-template-preview')===2,'Virtual template previews remain independent of the installer');
  expect(!str_contains($html,'Codela Storefront</h3>'),'No repeated theme title');
  $current_tab='theme-appearance';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$appearance_html=ob_get_clean();
  expect(substr_count($appearance_html,'operation" value="save"')===1,'Appearance has one settings form');
