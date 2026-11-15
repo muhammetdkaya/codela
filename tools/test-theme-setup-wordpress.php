@@ -59,6 +59,16 @@ $agency_home_layout=get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_M
 setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-cards')&&str_contains($agency_home_layout,'agency-scroll'),'Native page layout contains both independent agency widgets');
 setup_check(get_option('page_on_front')==$before_agency_home&&get_theme_mod('nav_menu_locations')['primary']==$before_agency_menu,'Agency starter without assignment preserves the existing shop');
 $agency_again=codela_agency_demo_step(true);setup_check($agency_again['done'],'Agency install does not duplicate on repeat');
+// Regression: the old Agency mode could point the WordPress homepage to the
+// separate E-Commerce sample. Rebinding the existing Agency menu must replace
+// the home link in place, never add a second "Ana Sayfa".
+$old_agency_home=$agency_state['pages'];$old_agency_home['home']=$state['page']['home'];
+$agency_menu_id=codela_agency_demo_menu($old_agency_home);
+$agency_menu_id=codela_agency_demo_menu($agency_state['pages']);
+$agency_menu_items=wp_get_nav_menu_items($agency_menu_id);
+$home_links=array_values(array_filter($agency_menu_items,static fn($item)=>trim($item->title)==='Ana Sayfa'));
+setup_check(count($agency_menu_items)===4&&count($home_links)===1&&(int)$home_links[0]->object_id===(int)$agency_state['pages']['home'],
+    'Agency shop-to-agency homepage repair keeps one menu home link');
 wp_update_post(['ID'=>$agency_state['pages']['home'],'post_title'=>'Edited agency home']);
 setup_check(codela_agency_demo_page('home')===$agency_state['pages']['home']&&get_the_title($agency_state['pages']['home'])==='Edited agency home','Agent-owned demo preserves user edits');
 
