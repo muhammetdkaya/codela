@@ -437,7 +437,7 @@ function codela_agency_demo_refresh_pages( array $state ): array {
             }
             // Keep one recovery copy of the old meta and unmodified text.
             $backup = [ 'content' => $content, 'layout' => $layout, 'date' => gmdate( 'c' ) ];
-            if ( ! add_post_meta( $id, '_codela_agency_refresh_backup_v2', $backup, true )
+            if ( ! add_post_meta( $id, '_codela_agency_refresh_backup_v2', wp_slash( $backup ), true )
                 && ! metadata_exists( 'post', $id, '_codela_agency_refresh_backup_v2' ) ) {
                 throw new RuntimeException( 'Ana Sayfa yedeği oluşturulamadı.' );
             }
@@ -461,7 +461,7 @@ function codela_agency_demo_refresh_pages( array $state ): array {
             continue;
         }
         $backup = [ 'content' => $content, 'layout' => $layout, 'date' => gmdate( 'c' ) ];
-        if ( ! add_post_meta( $id, '_codela_agency_refresh_backup_v2', $backup, true )
+        if ( ! add_post_meta( $id, '_codela_agency_refresh_backup_v2', wp_slash( $backup ), true )
             && ! metadata_exists( 'post', $id, '_codela_agency_refresh_backup_v2' ) ) {
             throw new RuntimeException( $name . ' yedeği oluşturulamadı.' );
         }
