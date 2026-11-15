@@ -23,11 +23,11 @@ function codela_agency_demo_items( array $rows, string $scope ): array {
     }
     return $items;
 }
-function codela_agency_demo_section( string $type, string $id, string $title, string $description, array $rows = [] ): array {
-    $data = codela_sections_clean( $type, [
+function codela_agency_demo_section( string $type, string $id, string $title, string $description, array $rows = [], array $extra = [] ): array {
+    $data = codela_sections_clean( $type, array_merge( [
         'schemaVersion' => 1, 'id' => $id, 'enabled' => true, 'title' => $title, 'description' => $description,
         'items' => codela_agency_demo_items( $rows, $id ),
-    ] );
+    ], $extra ) );
     if ( is_wp_error( $data ) ) { throw new RuntimeException( $data->get_error_message() ); }
     return [ 'blockName' => 'codela/section-' . $type, 'attrs' => [ 'data' => $data ],
         'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ];
@@ -67,7 +67,7 @@ function codela_agency_demo_layout( string $page ): string {
               [ 'İş Birliği', 'Teslim sonrasında da geliştirmeye devam ediyoruz.' ] ] );
     } elseif ( 'iletisim' === $page ) {
         $blocks[] = codela_agency_demo_section( 'contact', 'agency-starter-contact',
-            'İletişim', 'Projenizi konuşmak için bize ulaşın.' );
+            'İletişim', 'Bu e-posta adresi örnektir. Yayına geçmeden önce kendi iletişim bilgilerinizi yazın.', [], [ 'email' => 'merhaba@example.com' ] );
     } else {
         throw new InvalidArgumentException( 'Bilinmeyen ajans sayfası.' );
     }
