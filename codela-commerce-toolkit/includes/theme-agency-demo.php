@@ -349,7 +349,7 @@ function codela_agency_demo_screen(): void {
             <progress class="cdl-demo-progress" aria-label="Ajans demo kurulum ilerlemesi" max="<?php echo esc_attr( $state['total'] ); ?>" value="<?php echo esc_attr( $state['completed'] ); ?>"></progress>
             <p class="cdl-demo-status" role="status" aria-live="polite"><?php echo esc_html( $state['error'] ?: ( $state['message'] ?: 'Kuruluma hazır.' ) ); ?></p>
             <div class="cdl-theme-actions">
-                <button class="codela-btn" type="button" data-demo-start <?php disabled( (bool) $errors || $state['done'] ); ?>><?php echo esc_html( $state['done'] ? 'Demo yüklendi' : ( $state['started'] ? 'Kaldığı yerden devam et' : 'Demoyu yükle' ) ); ?></button>
+                <button class="codela-btn" type="button" data-demo-start <?php disabled( (bool) $errors || $state['done'] ); ?> <?php if ( $state['done'] ) { echo 'hidden'; } ?>><?php echo esc_html( $state['done'] ? 'Demo yüklendi' : ( $state['started'] ? 'Kaldığı yerden devam et' : 'Demoyu yükle' ) ); ?></button>
                 <button class="cdl-btn-secondary" type="button" data-demo-pause hidden>Duraklat</button>
                 <a class="cdl-btn-secondary" href="<?php echo esc_url( $state['home'] ?: home_url( '/' ) ); ?>" data-demo-view <?php if ( ! $state['done'] ) { echo 'hidden'; } ?>>Sayfayı görüntüle</a>
                 <button class="cdl-btn-secondary cdl-demo-activate" type="button" data-demo-activate data-preset="agency" <?php if ( ! $state['done'] ) { echo 'hidden'; } ?> <?php disabled( $is_active ); ?>><?php echo esc_html( $is_active ? 'Kullanımda' : 'Ana sayfa yap' ); ?></button>
