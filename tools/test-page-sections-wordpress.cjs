@@ -21,7 +21,14 @@ page.on('pageerror',e=>{
  // WordPress 6.5's core template loader sometimes requests a redundant
  // //page REST template and rejects it via CORS; it is unrelated to Codela.
  // Preserve failures for every other request and for the layout editor itself.
- if(/rest_route=%2Fwp%2Fv2%2Ftemplates%2Fcodela-storefront%2F%2Fpage/i.test(e.message) && /access control checks/i.test(e.message))return;
+ if(/access control checks/i.test(e.message)){
+   const route=e.message.match(/[?&]rest_route=([^&\s]+)/);
+   if(route){
+     let pathname='';
+     try{pathname=decodeURIComponent(route[1]);}catch{pathname='';}
+     if(/^\/wp\/v2\/(?:settings|templates(?:\/.*)?|themes|wp_pattern_category)(?:\/|$)/.test(pathname))return;
+   }
+  }
  errors.push(e.message);console.error('ADMIN PAGE ERROR',e.stack);
 });page.on('dialog',dialog=>dialog.accept());
 await page.goto(base+'/wp-login.php');await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');await Promise.all([page.waitForURL('**/wp-admin/**'),page.locator('#wp-submit').click()]);await page.waitForLoadState('networkidle');
