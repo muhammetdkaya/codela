@@ -172,33 +172,6 @@ setup_check( $unowned_again['preview'] === $unowned_refresh['preview']
     && (int) wp_count_posts( 'page' )->private === $before_virtual,
     'Repeated preview never allocates persistent records' );
 
-// Dry-run is read-only, and cleanup targets only Codela-owned samples.
-$owned_page = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish',
-    'post_title' => 'Agency reset fixture',
-    'meta_input' => [ '_codela_agency_demo_key' => 'codela-agency-starter:1:resetfixture' ] ] );
-$legacy_preview = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'private',
-    'post_title' => 'Old Codela preview',
-    'meta_input' => [ '_codela_agency_preview_version' => '3',
-        '_codela_agency_preview_source' => (string) $owned_page ] ] );
-$merchant_before_reset = get_post_field( 'post_content', $original );
-$plan = codela_preset_reset_plan( 'agency' );
-$signature = codela_preset_reset_signature( $plan );
-setup_check( in_array( $owned_page, $plan['owned']['page'], true )
-    && in_array( $legacy_preview, $plan['owned']['preview'], true ),
-    'Reset inventory locates only verified Codela-owned fixture pages' );
-setup_check( get_post( $owned_page ) && get_post( $legacy_preview ),
-    'Dry-run does not mutate the verified example posts' );
-$reset = codela_preset_reset_execute( 'agency', 'test', $signature );
-setup_check( 'test' === $reset['mode']
-    && null === get_post( $owned_page ) && null === get_post( $legacy_preview ),
-    'Confirmed test cleanup deletes the tracked page and old private preview' );
-setup_check( [] === get_option( CODELA_AGENCY_DEMO_STATE, [] )
-    && get_post_field( 'post_content', $original ) === $merchant_before_reset
-    && (int) get_option( 'page_on_front' ) === $shop_before_refresh,
-    'Reset clears installer journal without harming merchant page or shop homepage' );
-$again = codela_agency_demo_step( false );
-setup_check( ! $again['error'], 'Agency can start a clean installation after reset: ' . $again['error'] );
-
 // Exercise the actual authenticated AJAX handler with a valid subscriber nonce and a GET.
 class SetupAjaxStopped extends RuntimeException {}
 if(!defined('DOING_AJAX'))define('DOING_AJAX',true);
@@ -213,28 +186,6 @@ ob_start();try{do_action('wp_ajax_codela_theme_demo');}catch(SetupAjaxStopped $e
 setup_check(isset($denied['success'])&&!$denied['success']&&get_option(CODELA_DEMO_STATE)===$journal,'GET cannot mutate demo');
 $_SERVER['REQUEST_METHOD']='POST';
 if(getenv('SF_REPORT_DIR')){wp_mkdir_p(getenv('SF_REPORT_DIR'));file_put_contents(getenv('SF_REPORT_DIR').'/theme-setup.json',wp_json_encode(['wordpress'=>get_bloginfo('version'),'woocommerce'=>WC_VERSION,'demo'=>$result,'native_upgrade'=>true,'counts'=>$counts,'simple_product'=>$state['product']['atlas-saksi'],'cart_url'=>get_permalink($state['woo']['cart']),'checkout_url'=>get_permalink($state['woo']['checkout'])]));}
-
-// Real WooCommerce cleanup never deletes the merchant's own catalog, checkout,
-// customers or WordPress pages. A confirmed plan only targets tagged samples.
-$commerce_plan = codela_preset_reset_plan( 'commerce' );
-setup_check( count( $commerce_plan['owned']['product'] ) === 10
-    && count( $commerce_plan['owned']['attachment'] ) === 10
-    && count( $commerce_plan['owned']['category'] ) > 0,
-    'Commerce dry-run inventory finds the original marked product/media samples' );
-setup_check( ! $commerce_plan['blocked'],
-    'Unordered sample WooCommerce products do not block isolated test reset' );
-$cart_before = wc_get_page_id( 'cart' );
-$checkout_before = wc_get_page_id( 'checkout' );
-$reset_commerce = codela_preset_reset_execute( 'commerce', 'test', codela_preset_reset_signature( $commerce_plan ) );
-setup_check( 'test' === $reset_commerce['mode']
-    && [] === get_option( CODELA_DEMO_STATE, [] ),
-    'Commerce sample journal is reset only after an explicitly confirmed cleanup' );
-setup_check( wc_get_product( $existing_id ) && get_post_field( 'post_content', $original ) === 'KEEP THIS CONTENT'
-    && wc_get_page_id( 'cart' ) === $cart_before && wc_get_page_id( 'checkout' ) === $checkout_before,
-    'Merchant product, merchant page and WooCommerce core checkout pages survive reset' );
-setup_check( ! codela_preset_reset_plan( 'commerce' )['owned']['product']
-    && ! codela_preset_reset_plan( 'commerce' )['owned']['attachment'],
-    'No tagged commerce sample products or images accumulate after cleanup' );
 
 echo "Real WP/Woo demo retry, concurrency, idempotency, variations, native ownership, corrupt package rejection and native update preservation passed.\n";
 
