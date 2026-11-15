@@ -36,23 +36,27 @@ function codela_agency_demo_section( string $type, string $id, string $title, st
 function codela_agency_demo_layout( string $page ): string {
     $blocks = [];
     if ( 'home' === $page ) {
+        // The first hero stays independent. The 3D Scroll remains available as
+        // a separate editor widget, rather than duplicating the page's hero.
         $blocks[] = codela_agency_demo_section( 'agency-cards', 'agency-starter-cards',
             'WordPress’te sınırları kaldıran dijital ajans.',
             'Kurumsal web siteleri, WooCommerce mağazaları ve özel yazılım çözümleri.',
             [ [ 'Web Tasarımı', 'Özgün, hızlı ve mobil öncelikli web siteleri.' ],
               [ 'E-Ticaret', 'WooCommerce ile güçlü mağazalar ve kusursuz alışveriş deneyimi.' ],
               [ 'Özel Yazılım', 'WordPress eklentileri, entegrasyonlar ve API çözümleri.' ] ] );
-        $blocks[] = codela_agency_demo_section( 'info', 'agency-starter-services', 'Hizmetlerimiz',
-            'İş ihtiyaçlarına göre şekillenen çözümler.',
-            [ [ 'Kurumsal Web', 'Strateji, arayüz tasarımı ve içerik yönetimi.' ],
-              [ 'WooCommerce', 'Mağaza kurulumu, ödeme, kargo ve dönüşüm optimizasyonu.' ],
-              [ 'Özel Geliştirme', 'Özel tema, eklenti ve üçüncü taraf entegrasyonları.' ] ] );
-        $blocks[] = codela_agency_demo_section( 'agency-scroll', 'agency-starter-scroll',
-            'Tasarım, E-Ticaret ve Yazılım. Tek Ajansta.',
-            'Fikrinizi keşiften teslimata kadar aynı ekiple geliştiriyoruz.',
-            [ [ 'Tasarım', 'Markanıza uygun arayüz ve kullanıcı deneyimi.' ],
-              [ 'Geliştirme', 'Performanslı, sürdürülebilir WordPress altyapısı.' ],
-              [ 'Destek', 'Yayından sonra bakım ve geliştirme.' ] ] );
+        $blocks[] = codela_agency_demo_section( 'agency-services', 'agency-starter-services',
+            'WordPress üzerine her türlü çözüm.',
+            'İhtiyaca uygun tasarım, e-ticaret ve özel geliştirme hizmetleri.',
+            [ [ 'Kurumsal Web & Redesign', 'Markanıza özel, mobil öncelikli WordPress arayüzleri.' ],
+              [ 'Elementor & Özel Widget', 'Figma tasarımını hassas ve kolay yönetilebilir bileşenlere dönüştürürüz.' ],
+              [ 'WooCommerce & E-Ticaret', 'Ödeme, kargo ve dönüşüm akışlarıyla eksiksiz mağazalar.' ],
+              [ 'Özel Eklenti & API', 'ERP/CRM entegrasyonları ve işinize özel WordPress çözümleri.' ] ] );
+        $blocks[] = codela_agency_demo_section( 'agency-process', 'agency-starter-process',
+            'Birlikte nasıl çalışıyoruz?',
+            'Keşiften yayına kadar şeffaf ve ölçülebilir bir iş akışı.',
+            [ [ 'Analiz, UX ve Altyapı', 'Hedefleri, içerik mimarisini ve doğru teknolojiyi belirleriz.' ],
+              [ 'Tasarım ve Geliştirme', 'Özel arayüz, Elementor bileşenleri ve entegrasyonları geliştiririz.' ],
+              [ 'Test, Yayın ve Destek', 'Performans, mobil ve güvenlik kontrolleri sonrasında yayına alırız.' ] ] );
     } elseif ( 'hizmetler' === $page ) {
         $blocks[] = codela_agency_demo_section( 'info', 'agency-starter-services-page',
             'Hizmetlerimiz', 'İhtiyaca uygun dijital çözümler.',
@@ -97,11 +101,20 @@ function codela_agency_demo_page( string $key ): int {
         $existing = get_page_by_path( $pages[ $key ][1] );
         if ( $existing && 'publish' === $existing->post_status && ! post_password_required( $existing ) ) { return (int) $existing->ID; }
     }
-    // Do not overwrite a user's page. WordPress resolves any slug collision.
-    $layout = codela_agency_demo_layout( $key );
+    // New inner pages use the theme's full design patterns. Their native
+    // blocks are editable; the Codela meta editor can add further sections.
+    // Existing pages and earlier demo-owned layouts are never overwritten.
+    $pattern_slugs = [ 'hizmetler' => 'agency-services', 'hakkimizda' => 'agency-about', 'iletisim' => 'agency-contact' ];
+    $content = isset( $pattern_slugs[ $key ] )
+        ? '<!-- wp:pattern {"slug":"codela-storefront/' . $pattern_slugs[ $key ] . '"} /-->'
+        : '';
+    $meta = [ '_codela_agency_demo_key' => $marker ];
+    if ( 'home' === $key ) {
+        $meta[ CODELA_LAYOUT_META ] = wp_slash( codela_agency_demo_layout( $key ) );
+    }
     $data = [ 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $pages[ $key ][1],
-        'post_title' => $pages[ $key ][0], 'post_content' => '',
-        'meta_input' => [ '_codela_agency_demo_key' => $marker, CODELA_LAYOUT_META => wp_slash( $layout ) ] ];
+        'post_title' => $pages[ $key ][0], 'post_content' => $content,
+        'meta_input' => $meta ];
     $created = wp_insert_post( $data, true );
     if ( is_wp_error( $created ) || ! $created ) { throw new RuntimeException( 'Ajans sayfası oluşturulamadı: ' . $key ); }
     return (int) $created;
