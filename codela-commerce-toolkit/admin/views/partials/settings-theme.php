@@ -86,7 +86,7 @@ $can_update = $newer && ! $requirements;
           'id' => 'agency', 'name' => 'Ajans',
           'description' => 'Ana sayfa, hizmetler, hakkımızda ve iletişim.',
           'preview' => plugins_url( 'admin/assets/images/starter-agency.svg', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ),
-          'features' => [ '4 sayfa', 'Kartlı vitrin', '3D kaydırma' ],
+          'features' => [ '4 sayfa', 'Kartlı vitrin', 'Hizmet vitrini', 'Çalışma süreci' ],
           'render' => 'codela_agency_demo_screen',
         ],
         [
@@ -128,6 +128,10 @@ $can_update = $newer && ! $requirements;
                 <?php endif; ?>
                 <div class="cdl-theme-template-action">
                   <a class="cdl-btn-secondary" href="<?php echo esc_url( home_url( '/' ) ); ?>" data-template-visit <?php if ( ! $preset_active ) { echo 'hidden'; } ?>>Siteyi aç</a>
+                  <?php if ( 'agency' === $preset_id ) : ?>
+                    <a class="cdl-btn-secondary" href="<?php echo esc_url( $preset_installed && ! empty( $preset_state['page'] ) ? get_permalink( (int) $preset_state['page'] ) : home_url( '/' ) ); ?>" data-template-preview <?php if ( ! $preset_installed || $preset_active ) { echo 'hidden'; } ?>>Ajans sayfasını aç</a>
+                    <button type="button" class="cdl-btn-secondary cdl-theme-preset-refresh" data-agency-refresh <?php if ( ! $preset_installed ) { echo 'hidden'; } ?>>Düzeni yenile</button>
+                  <?php endif; ?>
                   <button class="codela-btn" type="button" data-template-choice data-preset="<?php echo esc_attr( $preset_id ); ?>" aria-controls="cdl-theme-install-panel" <?php if ( $preset_active ) { echo 'hidden'; } ?>><?php echo esc_html( $preset_installed ? 'Uygula' : 'İçeriği yükle' ); ?></button>
                 </div>
               </div>
