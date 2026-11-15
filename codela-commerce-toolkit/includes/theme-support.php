@@ -48,8 +48,9 @@ add_action( 'admin_init', static function() {
 } );
 
 function codela_theme_admin_url( string $section = '' ): string {
+    $tab = 'appearance' === $section ? 'theme-appearance' : ( 'integrations' === $section ? 'theme-integrations' : 'theme' );
     $anchor = in_array( $section, [ 'demo', 'updates' ], true ) ? '#codela-theme-' . $section : '';
-    return admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=theme' ) . $anchor;
+    return admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $tab ) . $anchor;
 }
 
 /** Active themes may append their own protected integration forms to the hub. */
@@ -290,7 +291,7 @@ add_action( 'admin_post_codela_theme', function() {
         if ( ! codela_theme_save_appearance( $_POST['theme_values'] ?? [] ) ) {
             wp_die( esc_html__( 'Invalid theme settings section or values.', 'codela-commerce-toolkit' ), '', [ 'response' => 400 ] );
         }
-        wp_safe_redirect( codela_theme_admin_url() ); exit;
+        wp_safe_redirect( codela_theme_admin_url( 'appearance' ) ); exit;
     }
     $errors = codela_theme_requirements();
     if ( $errors ) { wp_die( esc_html( implode( ' ', $errors ) ) ); }
