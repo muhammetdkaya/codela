@@ -72,6 +72,12 @@ add_action( 'wp_enqueue_scripts', static function() {
     $uri = get_template_directory_uri() . '/assets/';
     $version = wp_get_theme( 'codela-storefront' )->get( 'Version' );
     wp_enqueue_style( 'codela-storefront-sections', $uri . 'styles/sections.css', [ 'codela-storefront-components' ], $version );
+    if ( 'commerce' === $context['preset'] ) {
+        wp_enqueue_style( 'codela-storefront-catalog' );
+        wp_enqueue_style( 'codela-storefront-gallery' );
+        wp_enqueue_script( 'codela-storefront-gallery-horizontal',
+            $uri . 'scripts/gallery-horizontal.js', [], $version, true );
+    }
     if ( 'agency' === $context['preset'] ) {
         wp_enqueue_style( 'codela-storefront-agency', $uri . 'styles/agency.css', [], $version );
         wp_enqueue_script( 'codela-storefront-agency-widgets', $uri . 'scripts/agency-widgets.js', [], $version, true );
