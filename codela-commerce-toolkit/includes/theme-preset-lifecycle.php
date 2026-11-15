@@ -130,7 +130,7 @@ function codela_preset_reset_plan( string $preset ): array {
                     "SELECT ID FROM {$wpdb->posts}
                      WHERE ID = %d AND post_type IN ('shop_order','shop_order_refund') LIMIT 1", (int) $order_id ) );
                 $orders_table = $wpdb->prefix . 'wc_orders';
-                $has_hpos = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $orders_table ) );
+                $has_hpos = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $orders_table ) ) );
                 if ( ! $exists && $has_hpos ) {
                     $exists = (bool) $wpdb->get_var( $wpdb->prepare(
                         "SELECT id FROM {$orders_table} WHERE id = %d LIMIT 1", (int) $order_id ) );
