@@ -106,6 +106,7 @@ $legacy_scroll = codela_agency_demo_section( 'agency-scroll', 'agency-starter-sc
 $old_home = serialize_block( codela_sections_root_block( [ $legacy_cards, $legacy_scroll ] ) );
 setup_check( ! is_wp_error( codela_sections_validate_meta( $old_home ) ), 'Legacy agency homepage layout is valid' );
 update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $old_home ) );
+$old_home_stored = get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true );
 foreach ( [ 'hizmetler', 'hakkimizda', 'iletisim' ] as $key ) {
     wp_update_post( [ 'ID' => $agency_state['pages'][ $key ], 'post_content' => '' ] );
     update_post_meta( $agency_state['pages'][ $key ], CODELA_LAYOUT_META, wp_slash( codela_agency_demo_layout( $key ) ) );
@@ -129,7 +130,7 @@ foreach ( [ 'hizmetler' => 'agency-services', 'iletisim' => 'agency-contact' ] a
 }
 setup_check( get_post_field( 'post_content', $agency_state['pages']['hakkimizda'] ) === 'Kullanıcının özgün hakkımızda metni.',
     'Customized About paragraph stays byte-for-byte intact' );
-setup_check( get_post_meta( $agency_state['pages']['home'], '_codela_agency_refresh_backup_v2', true )['layout'] === $old_home,
+setup_check( get_post_meta( $agency_state['pages']['home'], '_codela_agency_refresh_backup_v2', true )['layout'] === $old_home_stored,
     'Original Agency homepage backup retains custom card copy' );
 setup_check( $shop_before_refresh === (int) get_option( 'page_on_front' )
     && $shop_menu_before_refresh === (int) ( get_theme_mod( 'nav_menu_locations' )['primary'] ?? 0 ),
