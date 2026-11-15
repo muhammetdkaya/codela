@@ -1,7 +1,7 @@
 name: Native theme setup acceptance
 on:
   pull_request:
-    paths: ['codela-commerce-toolkit/includes/theme-*.php', 'codela-commerce-toolkit/includes/page-sections*.php', 'codela-commerce-toolkit/includes/storefront-design.php', 'codela-commerce-toolkit/admin/**', 'codela-commerce-toolkit/data/storefront-demo.json', 'tools/test-theme-setup*', '.github/workflows/theme-setup.yml']
+    paths: ['codela-commerce-toolkit/includes/theme-*.php', 'codela-commerce-toolkit/includes/page-sections*.php', 'codela-commerce-toolkit/includes/storefront-design.php', 'codela-commerce-toolkit/admin/**', 'codela-commerce-toolkit/data/storefront-demo.json', 'tools/test-theme-setup*', 'tools/test-preset-reset-wordpress.php', '.github/workflows/theme-setup.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -70,6 +70,9 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.62.1
           npx playwright install --with-deps chromium
           node tools/test-theme-setup-browser.cjs
+      - name: Isolated preset reset and clean reinstall acceptance
+        run: |
+          wp eval-file tools/test-preset-reset-wordpress.php --path=/tmp/setup-wp
       - uses: actions/upload-artifact@v4
         if: always()
         with:
