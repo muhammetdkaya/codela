@@ -56,12 +56,18 @@
   }
   const config=window.codelaPageSections||{};
   wp.hooks.addFilter('editor.MediaUpload','codela/page-layout',()=>wp.mediaUtils.MediaUpload);
-  const names={hero:'Vitrin',categories:'Kategoriler',products:'Ürünler',promo:'Tanıtım',story:'Görsel + metin',info:'Bilgi kartları',contact:'İletişim bilgileri'};
-  const variants={story:{'image-left':'Görsel solda','image-right':'Görsel sağda'},info:{grid:'Kartlar'},contact:{grid:'İletişim bilgileri'},...(config.variants||{hero:{showcase:'Vitrin'},categories:{grid:'Izgara'},products:{grid:'Ürünler'},promo:{split:'Metin + görsel'}})};
+  const names={hero:'Vitrin',categories:'Kategoriler',products:'Ürünler',promo:'Tanıtım',story:'Görsel + metin',info:'Bilgi kartları',contact:'İletişim bilgileri','agency-cards':'Kartlı Vitrin','agency-scroll':'3D Kaydırma'};
+  const agencyTypes=['agency-cards','agency-scroll'];
+  const variants={story:{'image-left':'Görsel solda','image-right':'Görsel sağda'},info:{grid:'Kartlar'},contact:{grid:'İletişim bilgileri'},'agency-cards':{cardswap:'Kartlı Vitrin'},'agency-scroll':{scroll3d:'3D Kaydırma'},...(config.variants||{hero:{showcase:'Vitrin'},categories:{grid:'Izgara'},products:{grid:'Ürünler'},promo:{split:'Metin + görsel'}})};
   const sectionNames=Object.keys(names).map(type=>'codela/section-'+type);
   const uuid=()=>globalThis.crypto?.randomUUID?.()||'section-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
   const defaults=(type)=>({schemaVersion:1,id:'',enabled:true,variant:Object.keys(variants[type])[0],title:'',description:'',...(type==='contact'?{phone:'',email:'',address:'',hours:'',directions_url:''}:type==='products'?{source:'new',category_id:0,limit:4,show_all:true}:{items:[]})});
-  const fresh=type=>({...defaults(type),id:uuid(),...(['story','info'].includes(type)?{items:[emptyItem()]}:{})});
+  const fresh=type=>{
+    const base={...defaults(type),id:uuid()};
+    if(type==='agency-cards')return {...base,title:'WordPress’te sınırları kaldıran dijital ajans.',description:'Kurumsal web siteleri, WooCommerce mağazaları ve özel yazılım çözümleri.',items:[['Web Tasarımı','Özgün, hızlı ve mobil öncelikli web deneyimleri.'],['E-Ticaret','WooCommerce ile size özel satış deneyimi.'],['Özel Geliştirme','İşinize özel eklentiler ve entegrasyonlar.']].map(([title,body])=>({...emptyItem(),title,body}))};
+    if(type==='agency-scroll')return {...base,title:'Tasarım, E-Ticaret ve Yazılım. Tek Ajansta.',description:'Kurumsal sitelerden özel entegrasyonlara tüm süreç şeffaf ilerler.',items:[['Kurumsal','Özel Tema & Elementor'],['E-Ticaret','WooCommerce & POS'],['Yazılım','Özel Eklenti & API']].map(([title,body])=>({...emptyItem(),title,body}))};
+    return {...base,...(['story','info'].includes(type)?{items:[emptyItem()]}:{})};
+  };
   const emptyItem=()=>({id:uuid(),enabled:true,image_id:0,mobile_image_id:0,term_id:0,title:'',body:'',subtitle:'',button_label:'',button_url:'',focal_x:50,focal_y:50});
   const field=(label,value,onChange,maxLength=100)=>h(TextControl,{label,value:value||'',onChange,maxLength});
   const maxSections=config.maxSections||10,maxProducts=config.maxProducts||48;
@@ -107,8 +113,8 @@
     return h('fieldset',{className:'cdl-layout-category'},h('legend',null,label),h('p',{className:'cdl-layout-help'},value?selected:(allowAll?'Tüm kategoriler':'Kategori seçilmedi')),field('Kategori ara',query,v=>{setQuery(v);setPage(1);},80),loading?h(Spinner):h(Fragment,null,error&&h('p',{role:'alert'},error),h('div',{className:'cdl-layout-options'},allowAll&&h(Button,{variant:!value?'primary':'secondary',onClick:()=>onChange(0)},'Tümü'),terms.map(term=>h(Button,{key:term.id,variant:value===term.id?'primary':'secondary',onClick:()=>{onChange(term.id);setSelected(term.name);}},term.name+(term.parent?' · alt kategori':'')))),h('div',{className:'cdl-layout-actions'},h(Button,{disabled:page<=1,onClick:()=>setPage(page-1)},'Önceki'),h('span',null,'Sayfa '+page),h(Button,{disabled:terms.length<20,onClick:()=>setPage(page+1)},'Sonraki'))));
   }
   function ItemEditor({item,type,onChange,onMove,onRemove,index,total,autoOpen}) {
-    const [open,setOpen]=useState(autoOpen||['story','info'].includes(type)||!item.image_id&&!item.term_id),patch=(key,value)=>onChange({...item,[key]:value});
-    const contentType=['story','info'].includes(type);
+    const [open,setOpen]=useState(autoOpen||['story','info',...agencyTypes].includes(type)||!item.image_id&&!item.term_id),patch=(key,value)=>onChange({...item,[key]:value});
+    const contentType=['story','info',...agencyTypes].includes(type);
     const missing=item.enabled!==false&&(contentType?!item.title&&!item.body:type==='categories'?!item.term_id:!item.image_id);
     return h('div',{className:'cdl-layout-item'},
       h('div',{className:'cdl-layout-actions'},
@@ -119,24 +125,24 @@
       missing&&h('p',{className:'cdl-layout-warning',role:'status'},contentType?'Metin eklenene kadar bu öğe sitede görünmez.':type==='categories'?'Kategori seçilmediği için bu öğe sitede görünmeyecek.':'Görsel seçilmediği için bu slayt sitede görünmeyecek.'),
       open&&h('div',{className:'cdl-layout-fields'},
         type==='categories'&&h(CategoryField,{label:'Bağlanacak kategori',value:item.term_id||0,onChange:v=>patch('term_id',v),allowAll:false}),
-        type!=='info'&&h(ImageField,{label:type==='story'?'Görsel · isteğe bağlı':type==='categories'?'Kategori görseli · boşsa kategori görseli kullanılır':'Görsel',id:item.image_id||0,onChange:v=>patch('image_id',v)}),
+        !['info',...agencyTypes].includes(type)&&h(ImageField,{label:type==='story'?'Görsel · isteğe bağlı':type==='categories'?'Kategori görseli · boşsa kategori görseli kullanılır':'Görsel',id:item.image_id||0,onChange:v=>patch('image_id',v)}),
         field('Başlık',item.title,v=>patch('title',v)),
         contentType?h(TextareaControl,{label:'Metin',value:item.body||'',maxLength:type==='story'?2000:500,onChange:v=>patch('body',v)}):h(TextareaControl,{label:'Alt metin',value:item.subtitle||'',maxLength:300,onChange:v=>patch('subtitle',v)}),
         h(Advanced,null,
           h(ToggleControl,{label:'Öğeyi göster',checked:item.enabled!==false,onChange:v=>patch('enabled',v)}),
-          type!=='info'&&h(ImageField,{label:'Mobil görsel · isteğe bağlı',id:item.mobile_image_id||0,onChange:v=>patch('mobile_image_id',v)}),
-          type!=='categories'&&type!=='info'&&h(Fragment,null,field('Buton metni · isteğe bağlı',item.button_label,v=>patch('button_label',v),40),field('Bağlantı · /koleksiyon/ veya https://…',item.button_url,v=>patch('button_url',v),2048)),
-          type!=='info'&&h(RangeControl,{label:'Görsel odağı · yatay',value:item.focal_x??50,min:0,max:100,onChange:v=>patch('focal_x',v)}),
-          type!=='info'&&h(RangeControl,{label:'Görsel odağı · dikey',value:item.focal_y??50,min:0,max:100,onChange:v=>patch('focal_y',v)}))));
+          !['info',...agencyTypes].includes(type)&&h(ImageField,{label:'Mobil görsel · isteğe bağlı',id:item.mobile_image_id||0,onChange:v=>patch('mobile_image_id',v)}),
+          !['categories','info',...agencyTypes].includes(type)&&h(Fragment,null,field('Buton metni · isteğe bağlı',item.button_label,v=>patch('button_label',v),40),field('Bağlantı · /koleksiyon/ veya https://…',item.button_url,v=>patch('button_url',v),2048)),
+          !['info',...agencyTypes].includes(type)&&h(RangeControl,{label:'Görsel odağı · yatay',value:item.focal_x??50,min:0,max:100,onChange:v=>patch('focal_x',v)}),
+          !['info',...agencyTypes].includes(type)&&h(RangeControl,{label:'Görsel odağı · dikey',value:item.focal_y??50,min:0,max:100,onChange:v=>patch('focal_y',v)}))));
   }
   function AddSection({rootId,index,hasHero,count,remaining,onAdded}) {
     const [open,setOpen]=useState(false);const {insertBlock}=useDispatch('core/block-editor');
     return h('div',{className:'cdl-layout-add'},
       h(Button,{variant:'secondary',disabled:count>=maxSections,onClick:()=>setOpen(!open),'aria-expanded':open},count>=maxSections?'10 bölüm sınırına ulaşıldı':'+ Bölüm ekle'),
-      open&&h('div',{className:'cdl-layout-type-picker'},Object.entries(names).map(([type,label])=>h(Button,{key:type,disabled:count>=maxSections||type==='hero'&&hasHero||type==='products'&&remaining<4,
+      open&&h('div',{className:'cdl-layout-type-picker'},Object.entries(names).filter(([type])=>config.agency||!agencyTypes.includes(type)).map(([type,label])=>h(Button,{key:type,disabled:count>=maxSections||type==='hero'&&hasHero||type==='products'&&remaining<4,
         onClick:()=>{const data=fresh(type);insertBlock(createBlock('codela/section-'+type,{data}),type==='hero'?0:index,rootId);setOpen(false);onAdded(data.id);}},
         h('span',{className:'cdl-layout-type-icon','data-type':type,'aria-hidden':true}),h('strong',null,label),
-        h('small',null,{hero:'Fotoğraf ağırlıklı üst vitrin',categories:'6 farklı kategori yerleşimi',products:remaining<4?'Ürün sınırına ulaşıldı':'Yeni ürünler veya çok satanlar',promo:'4 farklı tanıtım yerleşimi',story:'Hikâye, ekip veya üretim süreci',info:'Değerler, hizmetler ve kısa bilgiler',contact:'Telefon, e-posta, adres ve saatler'}[type])))));
+        h('small',null,{hero:'Fotoğraf ağırlıklı üst vitrin',categories:'6 farklı kategori yerleşimi',products:remaining<4?'Ürün sınırına ulaşıldı':'Yeni ürünler veya çok satanlar',promo:'4 farklı tanıtım yerleşimi',story:'Hikâye, ekip veya üretim süreci',info:'Değerler, hizmetler ve kısa bilgiler',contact:'Telefon, e-posta, adres ve saatler','agency-cards':'Üç kartlı etkileşimli ajans karşılama bölümü','agency-scroll':'Kaydırmayla canlanan 3D ajans bölümü'}[type])))));
   }
   function LayoutEdit({clientId}) {
     const blocks=useSelect(select=>select('core/block-editor').getBlocks(clientId),[clientId]);
@@ -176,7 +182,7 @@
     const index=info.index,count=info.siblings.length,hasHero=info.siblings.some(b=>b.name==='codela/section-hero');
     const remaining=maxProducts-productCount(info.siblings),ownProducts=type==='products'&&data.enabled!==false?data.limit:0;
     const move=direction=>{(direction<0?moveBlocksUp:moveBlocksDown)([clientId],info.root);requestAnimationFrame(()=>heading.current?.focus());};
-    const items=data.items||[],itemLimit=type==='categories'?12:type==='story'?1:8,updateItems=next=>patch('items',next);
+    const items=data.items||[],itemLimit=type==='categories'?12:type==='story'?1:agencyTypes.includes(type)?3:8,updateItems=next=>patch('items',next);
     const itemAlreadyRestored=!!removed&&items.some(item=>item.id===removed.item.id);
     useEffect(()=>{if(itemAlreadyRestored)setRemoved(null);},[itemAlreadyRestored]);
     useEffect(()=>{if(!open)return;const frame=requestAnimationFrame(()=>fields.current?.querySelector('button:not(:disabled),input,select')?.focus());return()=>cancelAnimationFrame(frame);},[open]);
@@ -193,7 +199,7 @@
     const [mediaError,setMediaError]=useState('');
     const duplicateBlocked=type==='hero'||count>=maxSections||ownProducts>remaining;
     const duplicate=()=>{if(duplicateBlocked)return;const next={...data,id:uuid(),...(!['products','contact'].includes(type)?{items:items.map(item=>({...item,id:uuid()}))}:{})};insertBlock(createBlock('codela/section-'+type,{data:next}),index+1,info.root);onAdded(next.id);};
-    const contentType=['story','info'].includes(type);
+    const contentType=['story','info',...agencyTypes].includes(type);
     const missing=items.filter(item=>item.enabled!==false&&(contentType?!item.title&&!item.body:type==='categories'?!item.term_id:!item.image_id)).length;
     const emptyContact=type==='contact'&&!['phone','email','address','hours','directions_url'].some(key=>data[key]);
     const summary=type==='contact'?['phone','email','address','hours'].filter(key=>data[key]).length+' bilgi alanı':type==='products'?data.limit+' ürün · '+(data.source==='best_sellers'?'Çok satanlar':'Yeni ürünler'):items.length+' '+(type==='categories'?'kategori':contentType?'içerik':'görsel');
