@@ -150,7 +150,13 @@ $can_update = $newer && ! $requirements;
           <?php endforeach; ?>
         </div>
         <p class="cdl-theme-templates-footnote">Kurulum mevcut siparişleri ve ürünleri silmez. İçerikler sonradan düzenlenebilir.</p>
-        <p class="cdl-theme-choice-feedback" data-template-feedback role="status" aria-live="polite" hidden></p>
+        <?php
+          $agency_refresh = get_option( CODELA_AGENCY_REFRESH_OPTION, [] );
+          $refresh_note = is_array( $agency_refresh )
+              && ( ! empty( $agency_refresh['updated'] ) || ! empty( $agency_refresh['preserved'] ) || ! empty( $agency_refresh['skipped'] ) )
+              ? (string) ( $agency_refresh['message'] ?? '' ) : '';
+        ?>
+        <p class="cdl-theme-choice-feedback" data-template-feedback role="status" aria-live="polite" <?php if ( '' === $refresh_note ) { echo 'hidden'; } ?>><?php echo esc_html( $refresh_note ); ?></p>
       </section>
     <?php endif; ?>
   </div>
