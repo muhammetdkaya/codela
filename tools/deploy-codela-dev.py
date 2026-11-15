@@ -329,13 +329,31 @@ def main():
                         except ftplib.error_perm:
                             ftp.cwd(remote(directory))
                             ftp.cwd(root or '/')
+                    repairs = 0
                     for index, name in enumerate(reusable, 1):
-                        source_bytes = get('releases/' + base + '/' + name)
+                        try:
+                            source_bytes = get('releases/' + base + '/' + name)
+                        except ftplib.error_perm:
+                            source_bytes = b''
+                        # A manifest match is not proof the previous release still
+                        # has unmodified bytes. Repair missing/corrupted old assets
+                        # directly from this checkout before the atomic switch.
                         if hashlib.sha256(source_bytes).hexdigest() != hashes[name]:
-                            raise RuntimeError('Source release checksum mismatch')
-                        put(prefix + '/' + name, source_bytes)
-                        if index % 100 == 0:
-                            print(f'FTPS fallback verified {index}/{len(reusable)} reused files.', flush=True)
+                            source_bytes = package[name]
+                            repairs += 1
+                            print(f'Unusable base asset at entry {index}; restoring verified package bytes.', flush=True)
+                        try:
+                            put(prefix + '/' + name, source_bytes)
+                        except RuntimeError as exc:
+                            if str(exc) != 'Readback checksum mismatch':
+                                raise
+                            # A transient transfer/readback mismatch gets one
+                            # authoritative retry, never an unchecked activation.
+                            put(prefix + '/' + name, package[name])
+                        if index % 25 == 0:
+                            print(f'FTPS fallback verified {index}/{len(reusable)} assets.', flush=True)
+                    if repairs:
+                        print(f'FTPS fallback repaired {repairs} missing or damaged base assets.', flush=True)
                     report = {'commit': commit, 'verified': len(package), 'reused': len(reusable)}
                 if report != {'commit': commit, 'verified': len(package), 'reused': len(reusable)}:
                     raise RuntimeError('Server release verification failed')
