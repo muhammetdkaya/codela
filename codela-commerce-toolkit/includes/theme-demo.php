@@ -232,6 +232,7 @@ add_action( 'wp_ajax_codela_theme_demo', static function() {
 
 function codela_theme_demo_screen(): void {
     $state = codela_theme_demo_public_state( get_option( CODELA_DEMO_STATE, [] ) ); $errors = codela_theme_demo_requirements();
+    $is_active = function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( 'commerce' );
     ?>
     <section class="codela-card cdl-theme-panel" id="codela-theme-demo" aria-labelledby="codela-theme-demo-title" data-demo-action="codela_theme_demo" data-state="<?php echo esc_attr( wp_json_encode( $state ) ); ?>">
         <div class="codela-card-head"><div class="cdl-card-head-row">
@@ -250,7 +251,7 @@ function codela_theme_demo_screen(): void {
         <?php endif; ?>
         <progress class="cdl-demo-progress" aria-label="Demo kurulumu ilerlemesi" max="<?php echo esc_attr( $state['total'] ); ?>" value="<?php echo esc_attr( $state['completed'] ); ?>"></progress>
         <p class="cdl-demo-status" role="status" aria-live="polite"><?php echo esc_html( $state['error'] ?: ( $state['message'] ?: 'Kuruluma hazır.' ) ); ?></p>
-        <div class="cdl-theme-actions"><button class="codela-btn" type="button" data-demo-start <?php disabled( (bool) $errors || $state['done'] ); ?>><?php echo esc_html( $state['done'] ? 'Demo yüklendi' : ( $state['started'] ? 'Kaldığı yerden devam et' : 'Demoyu yükle' ) ); ?></button><button class="cdl-btn-secondary" type="button" data-demo-pause hidden>Duraklat</button><a class="cdl-btn-secondary" href="<?php echo esc_url( $state['home'] ?: home_url( '/' ) ); ?>" data-demo-view <?php if ( ! $state['done'] ) { echo 'hidden'; } ?>>Demoyu görüntüle</a></div>
+        <div class="cdl-theme-actions"><button class="codela-btn" type="button" data-demo-start <?php disabled( (bool) $errors || $state['done'] ); ?>><?php echo esc_html( $state['done'] ? 'Demo yüklendi' : ( $state['started'] ? 'Kaldığı yerden devam et' : 'Demoyu yükle' ) ); ?></button><button class="cdl-btn-secondary" type="button" data-demo-pause hidden>Duraklat</button><a class="cdl-btn-secondary" href="<?php echo esc_url( $state['home'] ?: home_url( '/' ) ); ?>" data-demo-view <?php if ( ! $state['done'] ) { echo 'hidden'; } ?>>Sayfayı görüntüle</a><button class="cdl-btn-secondary cdl-demo-activate" type="button" data-demo-activate data-preset="commerce" <?php if ( ! $state['done'] ) { echo 'hidden'; } ?> <?php disabled( $is_active ); ?>><?php echo esc_html( $is_active ? 'Kullanımda' : 'Ana sayfa yap' ); ?></button></div>
 
         <noscript>Demo kurulumu için bu yönetim ekranında JavaScript etkin olmalıdır.</noscript>
     </div></section>
