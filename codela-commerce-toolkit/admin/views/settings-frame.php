@@ -131,6 +131,8 @@ $current_tab = sanitize_key( (string) wp_unslash( $_GET['tab'] ?? '' ) );
 $legacy_tab_aliases = [
     'efatura'        => 'invoice-pdf',
     'edefter-export' => 'accounting-export',
+    'theme-demo'    => 'theme',
+    'theme-updates' => 'theme',
 ];
 if ( isset( $legacy_tab_aliases[ $current_tab ] ) ) {
     $current_tab = $legacy_tab_aliases[ $current_tab ];
@@ -141,7 +143,7 @@ if ( '' === $current_tab ) {
 // Keep Storefront entirely out of the settings navigation until it is
 // installed locally; inactive installations still retain access to settings.
 $storefront_installed = function_exists( 'codela_theme_is_installed' ) && codela_theme_is_installed();
-$theme_tabs = $storefront_installed ? [ 'theme-demo', 'theme-updates' ] : [];
+$theme_tabs = $storefront_installed ? [ 'theme-appearance', 'theme-integrations' ] : [];
 if ( 'codela-storefront' === get_template() ) { unset( $module_tabs['store-appearance'] ); }
 $valid_tabs = array_merge( [ 'genel', 'security' ], $storefront_installed ? [ 'theme' ] : [], $theme_tabs, array_keys( $module_tabs ) );
 // Child tab'ları da geçerli kıl
@@ -263,10 +265,21 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
 
             <?php if ( $storefront_installed ) : ?>
             <div class="cdl-settings-sidebar-group">
-                <a href="<?php echo esc_url( _wpc_settings_tab_url( 'theme' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( 'theme' === $current_tab || in_array( $current_tab, $theme_tabs, true ) ? 'is-active' : '' ); ?>">
-                    <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'layout' ) ); ?></span>
-                    <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Theme', 'codela-commerce-toolkit' ); ?></span>
-                </a>
+                <div class="cdl-settings-sidebar-group-parent is-open <?php echo esc_attr( in_array( $current_tab, $theme_tabs, true ) ? 'is-child-active' : '' ); ?>" data-group="codela-storefront">
+                    <div class="cdl-sidebar-parent-row">
+                        <a href="<?php echo esc_url( _wpc_settings_tab_url( 'theme' ) ); ?>" class="cdl-settings-sidebar-item cdl-sidebar-parent <?php echo esc_attr( $current_tab === 'theme' ? 'is-active' : '' ); ?>">
+                            <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'layout' ) ); ?></span>
+                            <span class="cdl-settings-sidebar-text">Codela Storefront</span>
+                        </a>
+                    </div>
+                    <div class="cdl-sidebar-children">
+                        <?php foreach ( [ 'theme' => 'Şablonlar', 'theme-appearance' => 'Görünüm', 'theme-integrations' => 'Bağlantılar' ] as $theme_tab => $theme_label ) : ?>
+                            <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $current_tab === $theme_tab ? 'is-active' : '' ); ?>">
+                                <a class="cdl-sidebar-child-link" href="<?php echo esc_url( _wpc_settings_tab_url( $theme_tab ) ); ?>" <?php if ( $current_tab === $theme_tab ) : ?>aria-current="page"<?php endif; ?>><?php echo esc_html( $theme_label ); ?></a>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
             </div>
             <?php endif; ?>
 
