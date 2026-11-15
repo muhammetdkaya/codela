@@ -141,6 +141,38 @@ setup_check( [] === $refresh_repeat['updated']
     'Repeated Agency refresh is idempotent' );
 
 
+// Old sites may have four Agency page IDs but no v1 ownership markers.
+// Do not overwrite any of those pages; generate one private new home preview.
+$unowned_originals = [];
+foreach ( $agency_state['pages'] as $key => $id ) {
+    $unowned_originals[ $key ] = [
+        'content' => get_post_field( 'post_content', $id ),
+        'layout' => get_post_meta( $id, CODELA_LAYOUT_META, true ),
+    ];
+    delete_post_meta( $id, '_codela_agency_demo_key' );
+}
+$unowned_refresh = codela_agency_demo_refresh_pages( $agency_state );
+$preview_id = (int) ( $unowned_refresh['preview_id'] ?? 0 );
+setup_check( $preview_id > 0 && 'private' === get_post_status( $preview_id )
+    && ! empty( $unowned_refresh['preview'] ), 'Unowned Agency home gets a private standalone preview' );
+$preview_layout = get_post_meta( $preview_id, CODELA_LAYOUT_META, true );
+setup_check( ! is_wp_error( codela_sections_validate_meta( $preview_layout ) )
+    && str_contains( $preview_layout, 'agency-starter-services' )
+    && str_contains( $preview_layout, 'agency-starter-process' ), 'Preview contains the new editable Agency modules' );
+foreach ( $agency_state['pages'] as $key => $id ) {
+    setup_check( get_post_field( 'post_content', $id ) === $unowned_originals[ $key ]['content']
+        && get_post_meta( $id, CODELA_LAYOUT_META, true ) === $unowned_originals[ $key ]['layout'],
+        'Unowned existing Agency page remains untouched: ' . $key );
+}
+setup_check( (int) get_option( 'page_on_front' ) === $shop_before_refresh
+    && (int) ( get_theme_mod( 'nav_menu_locations' )['primary'] ?? 0 ) === $shop_menu_before_refresh,
+    'Preview creation does not change the live E-Commerce homepage or menu' );
+$unowned_again = codela_agency_demo_refresh_pages( $agency_state );
+setup_check( (int) ( $unowned_again['preview_id'] ?? 0 ) === $preview_id,
+    'Refreshing an unowned legacy Agency installation reuses its private preview page' );
+
+
+
 // Exercise the actual authenticated AJAX handler with a valid subscriber nonce and a GET.
 class SetupAjaxStopped extends RuntimeException {}
 if(!defined('DOING_AJAX'))define('DOING_AJAX',true);
