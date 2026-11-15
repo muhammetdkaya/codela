@@ -5,7 +5,7 @@ function codela_sections_is_list( array $value ): bool { return [] === $value ||
 function codela_sections_variants(): array {
     static $registry = null;
     if ( null !== $registry ) { return $registry; }
-    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ], 'story' => [ 'image-left' => 'Görsel solda', 'image-right' => 'Görsel sağda' ], 'info' => [ 'grid' => 'Kartlar' ], 'contact' => [ 'grid' => 'İletişim bilgileri' ] ];
+    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ], 'story' => [ 'image-left' => 'Görsel solda', 'image-right' => 'Görsel sağda' ], 'info' => [ 'grid' => 'Kartlar' ], 'contact' => [ 'grid' => 'İletişim bilgileri' ], 'agency-cards' => [ 'cardswap' => 'Kartlı Vitrin' ], 'agency-scroll' => [ 'scroll3d' => '3D Kaydırma' ] ];
     $declared = apply_filters( 'codela_page_section_variants', $defaults );
     $registry = $defaults;
     foreach ( $defaults as $type => $fallback ) {
@@ -56,7 +56,7 @@ function codela_sections_clean( string $type, $raw ) {
         $data['directions_url'] = codela_sections_url( $raw['directions_url'] ?? '' );
         return is_wp_error( $data['directions_url'] ) ? $data['directions_url'] : $data;
     }
-    $items = $raw['items'] ?? []; $max = 'categories' === $type ? 12 : ( 'story' === $type ? 1 : 8 );
+    $items = $raw['items'] ?? []; $max = 'categories' === $type ? 12 : ( 'story' === $type ? 1 : ( in_array( $type, [ 'agency-cards', 'agency-scroll' ], true ) ? 3 : 8 ) );
     if ( ! is_array( $items ) || ! codela_sections_is_list( $items ) || count( $items ) > $max ) { return codela_sections_error( 'Bu bölümün öğe sınırı aşıldı.' ); }
     $data['items'] = []; $ids = [];
     foreach ( $items as $item ) {
@@ -64,12 +64,12 @@ function codela_sections_clean( string $type, $raw ) {
         $clean = [ 'id' => $item['id'] ?? '', 'enabled' => $item['enabled'] ?? true ];
         if ( ! is_string( $clean['id'] ) || ! preg_match( '/^[a-zA-Z0-9-]{1,64}$/D', $clean['id'] ) || isset( $ids[ $clean['id'] ] ) || ! is_bool( $clean['enabled'] ) ) { return codela_sections_error( 'Öğe kimliklerini kontrol edin.' ); }
         $ids[ $clean['id'] ] = true;
-        if ( in_array( $type, [ 'story', 'info' ], true ) ) {
+        if ( in_array( $type, [ 'story', 'info', 'agency-cards', 'agency-scroll' ], true ) ) {
             foreach ( [ 'title' => 100, 'body' => 'story' === $type ? 2000 : 500 ] as $key => $max_length ) {
                 $clean[ $key ] = codela_sections_text( $item[ $key ] ?? '', $max_length, 'body' === $key );
                 if ( is_wp_error( $clean[ $key ] ) ) { return $clean[ $key ]; }
             }
-            if ( 'info' === $type ) { $data['items'][] = $clean; continue; }
+            if ( in_array( $type, [ 'info', 'agency-cards', 'agency-scroll' ], true ) ) { $data['items'][] = $clean; continue; }
         }
         foreach ( [ 'image_id', 'mobile_image_id', 'term_id' ] as $key ) {
             $clean[ $key ] = $item[ $key ] ?? 0;
