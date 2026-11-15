@@ -173,7 +173,8 @@ function codela_theme_demo_verify( array $state ): void {
     if ( ! wp_get_nav_menu_object( $state['menu']['main'] ) ) { throw new RuntimeException( 'Demo menüsü bulunamadı.' ); }
 }
 function codela_theme_demo_public_state( array $state ): array {
-    return [ 'started' => ! empty( $state ), 'done' => ! empty( $state['done'] ), 'completed' => (int) ( $state['cursor'] ?? 0 ), 'total' => count( codela_theme_demo_jobs() ), 'message' => $state['message'] ?? '', 'error' => $state['error'] ?? '', 'home' => ! empty( $state['page']['home'] ) ? get_permalink( $state['page']['home'] ) : '' ];
+    return [ 'started' => ! empty( $state ), 'done' => ! empty( $state['done'] ), 'completed' => (int) ( $state['cursor'] ?? 0 ), 'total' => count( codela_theme_demo_jobs() ), 'message' => $state['message'] ?? '', 'error' => $state['error'] ?? '', 'home' => ! empty( $state['page']['home'] ) ? get_permalink( $state['page']['home'] ) : '',
+        'active' => function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( 'commerce' ) ];
 }
 
 /** A database-backed lease excludes double clicks, multiple tabs and parallel administrators. */
