@@ -112,7 +112,7 @@ add_action( 'admin_enqueue_scripts', static function( $hook ) {
     if ( ! $screen || 'page' !== $screen->post_type || ! $post || ! current_user_can( 'edit_post', $post->ID ) ) { return; }
     wp_enqueue_media( [ 'post' => $post->ID ] );
     wp_enqueue_script( 'codela-page-sections-editor' ); wp_enqueue_style( 'codela-page-sections-editor' );
-    $config = [ 'variants' => codela_sections_variants(), 'supported' => current_theme_supports( 'codela-page-sections' ), 'maxSections' => 10, 'maxProducts' => 48,
+    $config = [ 'variants' => codela_sections_variants(), 'supported' => current_theme_supports( 'codela-page-sections' ), 'agency' => function_exists( 'codela_sf_site_mode' ) && 'agency' === codela_sf_site_mode(), 'maxSections' => 10, 'maxProducts' => 48,
         'metaKey' => CODELA_LAYOUT_META, 'classic' => ! use_block_editor_for_post( $post ), 'postId' => $post->ID,
     ];
     wp_add_inline_script( 'codela-page-sections-editor', 'window.codelaPageSections=' . wp_json_encode( $config ) . ';', 'before' );
