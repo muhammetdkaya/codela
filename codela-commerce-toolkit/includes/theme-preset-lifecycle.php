@@ -146,6 +146,21 @@ function codela_preset_reset_plan( string $preset ): array {
                  WHERE meta_key = '_product_image_gallery' AND FIND_IN_SET(%s, meta_value)
                  AND post_id NOT IN (" . implode( ',', array_map( 'intval', $owned['product'] ?: [ 0 ] ) ) . ") LIMIT 1", (string) $id ) );
             if ( $gallery ) { $blocked[] = 'Örnek görsel #' . $id . ' başka bir ürün galerisinde kullanılıyor.'; }
+            $url = wp_get_attachment_url( $id );
+            $unowned_content = $wpdb->get_var( $wpdb->prepare(
+                "SELECT 1 FROM {$wpdb->posts}
+                 WHERE post_type NOT IN ('revision', 'attachment')
+                 AND post_status NOT IN ('trash', 'auto-draft')
+                 AND ID NOT IN (" . implode( ',', array_map( 'intval', array_merge( $owned['page'], $owned['product'] ) ?: [ 0 ] ) ) . ")
+                 AND (post_content LIKE %s OR post_content LIKE %s) LIMIT 1",
+                '%' . $wpdb->esc_like( 'wp-image-' . $id ) . '%',
+                $url ? '%' . $wpdb->esc_like( $url ) . '%' : '__codela_no_media_url__'
+            ) );
+            $attachment = get_post( $id );
+            $parent = $attachment ? (int) $attachment->post_parent : 0;
+            if ( $unowned_content || ( $parent && ! in_array( $parent, array_merge( $owned['product'], $owned['page'] ), true ) ) ) {
+                $blocked[] = 'Örnek görsel #' . $id . ' kullanıcı içeriklerinde kullanılıyor.';
+            }
         }
     }
     $counts = array_map( 'count', $owned );
@@ -201,6 +216,9 @@ function codela_preset_reset_execute( string $preset, string $mode, string $sign
         $plan = codela_preset_reset_plan( $preset );
         if ( ! hash_equals( codela_preset_reset_signature( $plan ), $signature ) ) {
             throw new RuntimeException( 'İçerikler kontrol sonrasında değişmiş. Önce tekrar analiz edin.' );
+        }
+        if ( 'test' === $mode && 'commerce' === $preset && ! function_exists( 'wc_get_product' ) ) {
+            throw new RuntimeException( 'E-Ticaret test verilerini temizlemek için WooCommerce etkin olmalı.' );
         }
         if ( 'test' === $mode && $plan['blocked'] ) {
             throw new RuntimeException( implode( ' ', $plan['blocked'] ) );
