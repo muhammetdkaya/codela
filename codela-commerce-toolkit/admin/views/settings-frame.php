@@ -275,7 +275,7 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                     <div class="cdl-sidebar-children">
                         <?php foreach ( [ 'theme' => 'Şablonlar', 'theme-appearance' => 'Görünüm', 'theme-integrations' => 'Bağlantılar' ] as $theme_tab => $theme_label ) : ?>
                             <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $current_tab === $theme_tab ? 'is-active' : '' ); ?>">
-                                <a class="cdl-sidebar-child-link" href="<?php echo esc_url( _wpc_settings_tab_url( $theme_tab ) ); ?>" <?php if ( $current_tab === $theme_tab ) : ?>aria-current="page"<?php endif; ?>><?php echo esc_html( $theme_label ); ?></a>
+                                <a class="cdl-sidebar-child-link" href="<?php echo esc_url( _wpc_settings_tab_url( $theme_tab ) ); ?>" <?php if ( $current_tab === $theme_tab ) : ?>aria-current="page"<?php endif; ?>><span class="cdl-settings-sidebar-text"><?php echo esc_html( $theme_label ); ?></span></a>
                             </div>
                         <?php endforeach; ?>
                     </div>
