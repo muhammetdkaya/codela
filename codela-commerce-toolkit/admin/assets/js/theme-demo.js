@@ -15,7 +15,7 @@
     if (badge) { badge.hidden = !installed; badge.textContent = active ? 'Kullanımda' : 'Kuruldu'; }
     if (choice) { choice.hidden = active; choice.disabled = false; choice.textContent = installed ? 'Uygula' : 'İçeriği yükle'; }
     if (visit) visit.hidden = !active;
-    if (preview) preview.hidden = !installed || (active && !preview.href.includes('codela-ajans-yeni-anasayfa'));
+    if (preview) preview.hidden = !installed || (active && preview.dataset.newAgencyPreview !== '1');
     if (refresh) refresh.hidden = !installed;
   };
   const syncCatalog = preset => {
@@ -86,6 +86,7 @@
       const preview = card.querySelector('[data-template-preview]');
       if (preview && data.preview) {
         preview.href = data.preview;
+        preview.dataset.newAgencyPreview = '1';
         preview.textContent = 'Yeni Ajans’ı gör';
         preview.hidden = false;
       }
