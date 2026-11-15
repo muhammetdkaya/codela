@@ -121,7 +121,18 @@ function codela_agency_demo_menu( array $pages ): int {
             if ( 'post_type' === $item->type && (int) $item->object_id === $post_id ) { $found = true; break; }
         }
         if ( $found ) { continue; }
-        $result = wp_update_nav_menu_item( $id, 0, [ 'menu-item-object-id' => $post_id,
+        // Update an earlier Agency demo homepage link instead of adding a
+        // second "Ana Sayfa" link when reconciling a shop-demo homepage.
+        $replace_id = 0;
+        if ( 'home' === $key ) {
+            foreach ( is_array( $existing ) ? $existing : [] as $item ) {
+                if ( 'post_type' === $item->type && 'Ana Sayfa' === trim( (string) $item->title ) ) {
+                    $replace_id = (int) $item->ID;
+                    break;
+                }
+            }
+        }
+        $result = wp_update_nav_menu_item( $id, $replace_id, [ 'menu-item-object-id' => $post_id,
             'menu-item-object' => 'page', 'menu-item-type' => 'post_type',
             'menu-item-title' => $labels[ $key ],
             'menu-item-status' => 'publish', 'menu-item-position' => $position + 1 ] );
@@ -230,6 +241,72 @@ add_action( 'init', static function() {
         error_log( '[Codela] Agency preset migration deferred: ' . get_class( $error ) );
     }
 }, 80 );
+
+
+/**
+ * Follow-up repair for Agency sites whose old theme switch hid a different,
+ * e-commerce-demo WordPress homepage. The original shop page is never erased.
+ * After converting to native pages, render the actual Agency starter instead.
+ */
+function codela_agency_demo_reconcile_legacy_home(): void {
+    if ( get_option( 'codela_agency_home_reconciled_v1', false )
+        || ! get_option( 'codela_agency_legacy_migrated_v1', false )
+        || 'codela-storefront' !== get_template()
+        || version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.321', '<' ) ) {
+        return;
+    }
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $previous = (int) get_option( 'page_on_front' );
+    $post = $previous ? get_post( $previous ) : null;
+    if ( ! $post || 'page' !== $post->post_type || 'page' !== get_option( 'show_on_front' ) ) { return; }
+    $marker = get_post_meta( $previous, '_codela_demo_key', true );
+    $raw = get_post_meta( $previous, CODELA_LAYOUT_META, true );
+    $is_shop_home = is_string( $marker ) && str_ends_with( $marker, ':page:home' );
+    // Some older sample imports had no stable marker, only a products/categories
+    // layout. Explicit agency widgets always win over this heuristic.
+    if ( ! $is_shop_home && is_string( $raw ) ) {
+        $is_shop_home = str_contains( $raw, 'codela/section-products' )
+            && str_contains( $raw, 'codela/section-categories' )
+            && ! str_contains( $raw, 'codela/section-agency-' );
+    }
+    if ( ! $is_shop_home ) {
+        update_option( 'codela_agency_home_reconciled_v1', 1, false );
+        return;
+    }
+    try {
+        $home = codela_agency_demo_page( 'home' );
+        $layout = get_post_meta( $home, CODELA_LAYOUT_META, true );
+        if ( ! is_string( $layout ) || is_wp_error( codela_sections_validate_meta( $layout ) )
+            || ! str_contains( $layout, 'codela/section-agency-cards' ) ) {
+            throw new RuntimeException( 'Ajans vitrini doğrulanamadı.' );
+        }
+        $pages = is_array( $state['pages'] ?? null ) ? $state['pages'] : [];
+        $pages['home'] = $home;
+        foreach ( [ 'hizmetler', 'hakkimizda', 'iletisim' ] as $key ) {
+            if ( empty( $pages[ $key ] ) ) { $pages[ $key ] = codela_agency_demo_page( $key ); }
+        }
+        $locations = get_theme_mod( 'nav_menu_locations', [] );
+        $expected_menu = (int) ( $state['menu'] ?? 0 );
+        // Respect an administrator's manual menu change since migration.
+        if ( $expected_menu && (int) ( $locations['primary'] ?? 0 ) !== $expected_menu ) { return; }
+        $menu = codela_agency_demo_menu( $pages );
+        if ( (int) get_option( 'page_on_front' ) !== $previous ) { return; }
+        update_option( 'page_on_front', $home );
+        update_option( 'show_on_front', 'page' );
+        $locations['primary'] = $menu;
+        set_theme_mod( 'nav_menu_locations', $locations );
+        $state['pages'] = $pages;
+        $state['menu'] = $menu;
+        $state['message'] = 'Ajans vitrini ayrı WordPress ana sayfasına taşındı. Eski mağaza demosu korundu.';
+        $state['done'] = true;
+        $state['cursor'] = count( codela_agency_demo_jobs() );
+        update_option( CODELA_AGENCY_DEMO_STATE, $state, false );
+        update_option( 'codela_agency_home_reconciled_v1', 1, false );
+    } catch ( Throwable $error ) {
+        error_log( '[Codela] Agency homepage reconciliation deferred: ' . get_class( $error ) );
+    }
+}
+add_action( 'init', 'codela_agency_demo_reconcile_legacy_home', 90 );
 
 if ( is_admin() ) {
     add_action( 'wp_ajax_codela_theme_agency_demo', static function() {
