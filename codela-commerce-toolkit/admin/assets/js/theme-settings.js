@@ -83,6 +83,7 @@
     panel.setAttribute('aria-busy', 'true');
     status.setAttribute('role', 'status');
     status.dataset.themeCurrent = '0';
+    status.hidden = false;
     status.textContent = operation === 'check' ? 'Sürüm kontrol ediliyor…' : 'Güncelleme yapılıyor… Sayfayı kapatmayın.';
     try {
       const body = new URLSearchParams({action:'codela_theme_manage',operation,nonce:config.nonce});
