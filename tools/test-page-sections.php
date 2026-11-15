@@ -43,4 +43,16 @@ check(is_wp_error(codela_sections_clean('agency-cards',['id'=>'bad','items'=>arr
 check(is_wp_error(codela_sections_clean('agency-scroll',['id'=>'bad','items'=>[['id'=>'a','title'=>str_repeat('x',101)]]])),'Agency widget titles are bounded');
 $duplicate=$agency;$duplicate['innerBlocks'][3]['attrs']['data']['id']='cards-one';
 check(is_wp_error(codela_sections_validate_root($duplicate)),'Duplicated sections require unique IDs');
+
+$service_items = array_map(static fn($i) => [ 'id' => 'service-' . $i, 'title' => 'Service ' . $i, 'body' => 'Independent service text' ], range(1,4));
+$services = section('agency-services','agency-services-one',['title'=>'What we do','items'=>$service_items]);
+$process = section('agency-process','agency-process-one',['title'=>'Our process','items'=>array_slice($service_items,0,3)]);
+$modular = codela_sections_root_block([$cards,$services,$process,$scroll]);
+check(true===codela_sections_validate_root($modular),'Agency widgets share one native editable page root');
+check(codela_sections_clean('agency-services',$services['attrs']['data'])['items'][3]['title']==='Service 4','Four services retain their own editorial copy');
+check(codela_sections_clean('agency-process',$process['attrs']['data'])['items'][2]['body']==='Independent service text','Three process steps retain their copy');
+check(is_wp_error(codela_sections_clean('agency-services',['id'=>'bad','items'=>array_merge($service_items,[['id'=>'service-5']])])),'Services are bounded to four cards');
+check(is_wp_error(codela_sections_clean('agency-process',['id'=>'bad','items'=>$service_items])),'Process is bounded to three steps');
+check(is_wp_error(codela_sections_clean('agency-process',['id'=>'bad','variant'=>'unknown'])),'Agency variants reject invalid values');
+
 echo "Independent agency section positions, duplicates, persistence and validation passed.\n";

@@ -57,7 +57,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  if (await page.locator('input[name="theme_values[account_downloads_enabled]"]').count()) {
    assert(await page.getByText('Hesabımda indirmeleri göster',{exact:true}).count(),'Downloads label is localized when the deployed schema provides it');
  }
- assert(await page.locator('.cdl-theme-save-row .codela-btn').evaluate(el=>el.getBoundingClientRect().height<=42),'Save button is compact');
+ assert(await page.locator('.cdl-theme-save-row .codela-btn').evaluate(el=>{const h=el.getBoundingClientRect().height;return h>=44&&h<=54;}),'Save button matches Codela native 44px touch target');
 
  await page.locator('input[name="theme_values[footer_text]"]').fill('Tarayıcı kabul notu');
  await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Kaydet',exact:true}).click()]);assert.equal(await page.locator('input[name="theme_values[accent_color]"]').count(),0,'Shared accent is not duplicated');assert.equal(await page.locator('input[name="theme_values[footer_text]"]').inputValue(),'Tarayıcı kabul notu');
@@ -81,7 +81,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert.equal(await modal.locator('select[name$="[codela_sf_focus]"]').inputValue(),'bottom-right','Focal point persists through native media editing');
  if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/image-framing-editor.png',fullPage:true});
  await page.keyboard.press('Escape');
- await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor();
+ await page.goto(hub+'theme-demo');await page.locator('#codela-theme-demo').waitFor({state:'attached'});
   assert.equal(await page.locator('.cdl-theme-template-card').count(),2,'Two visual starter cards are always displayed');
   assert.equal(await page.locator('.cdl-theme-template-preview img').count(),2,'Both starter previews are real images');
   const previewImages=await page.locator('.cdl-theme-template-preview img').evaluateAll(async images=>{
@@ -124,7 +124,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
   // the browser checks the authenticated selection and reachable homepage.
   const agencyPage=await page.request.get(base+'/');
   assert.equal(agencyPage.status(),200,'Activated Agency homepage is reachable');
-  await page.locator('#codela-theme-demo [data-demo-activate]').click();
+  await page.locator('.cdl-theme-template-card[data-template-preset="commerce"] [data-template-choice]').click();
   await page.waitForFunction(()=>document.querySelector('[data-template-preset="commerce"]')?.classList.contains('is-active'));
   const shopPage=await (await page.request.get(base+'/')).text();
   assert(shopPage.includes('sf-section--hero'),'Selected shop starter restored without data loss');

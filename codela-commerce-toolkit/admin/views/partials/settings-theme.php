@@ -86,7 +86,7 @@ $can_update = $newer && ! $requirements;
           'id' => 'agency', 'name' => 'Ajans',
           'description' => 'Ana sayfa, hizmetler, hakkımızda ve iletişim.',
           'preview' => plugins_url( 'admin/assets/images/starter-agency.svg', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ),
-          'features' => [ '4 sayfa', 'Kartlı vitrin', '3D kaydırma' ],
+          'features' => [ '4 sayfa', 'Kartlı vitrin', 'Hizmet vitrini', 'Çalışma süreci' ],
           'render' => 'codela_agency_demo_screen',
         ],
         [
@@ -128,6 +128,10 @@ $can_update = $newer && ! $requirements;
                 <?php endif; ?>
                 <div class="cdl-theme-template-action">
                   <a class="cdl-btn-secondary" href="<?php echo esc_url( home_url( '/' ) ); ?>" data-template-visit <?php if ( ! $preset_active ) { echo 'hidden'; } ?>>Siteyi aç</a>
+                  <?php if ( 'agency' === $preset_id ) : ?>
+                    <a class="cdl-btn-secondary" href="<?php echo esc_url( $preset_installed && ! empty( $preset_state['page'] ) ? get_permalink( (int) $preset_state['page'] ) : home_url( '/' ) ); ?>" data-template-preview <?php if ( ! $preset_installed || $preset_active ) { echo 'hidden'; } ?>>Ajans sayfasını aç</a>
+                    <button type="button" class="cdl-btn-secondary cdl-theme-preset-refresh" data-agency-refresh <?php if ( ! $preset_installed ) { echo 'hidden'; } ?>>Düzeni yenile</button>
+                  <?php endif; ?>
                   <button class="codela-btn" type="button" data-template-choice data-preset="<?php echo esc_attr( $preset_id ); ?>" aria-controls="cdl-theme-install-panel" <?php if ( $preset_active ) { echo 'hidden'; } ?>><?php echo esc_html( $preset_installed ? 'Uygula' : 'İçeriği yükle' ); ?></button>
                 </div>
               </div>
@@ -146,7 +150,13 @@ $can_update = $newer && ! $requirements;
           <?php endforeach; ?>
         </div>
         <p class="cdl-theme-templates-footnote">Kurulum mevcut siparişleri ve ürünleri silmez. İçerikler sonradan düzenlenebilir.</p>
-        <p class="cdl-theme-choice-feedback" data-template-feedback role="status" aria-live="polite" hidden></p>
+        <?php
+          $agency_refresh = get_option( 'codela_agency_refresh_v2', [] );
+          $refresh_note = is_array( $agency_refresh )
+              && ( ! empty( $agency_refresh['updated'] ) || ! empty( $agency_refresh['preserved'] ) || ! empty( $agency_refresh['skipped'] ) )
+              ? (string) ( $agency_refresh['message'] ?? '' ) : '';
+        ?>
+        <p class="cdl-theme-choice-feedback" data-template-feedback role="status" aria-live="polite" <?php if ( '' === $refresh_note ) { echo 'hidden'; } ?>><?php echo esc_html( $refresh_note ); ?></p>
       </section>
     <?php endif; ?>
   </div>

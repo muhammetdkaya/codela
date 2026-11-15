@@ -9,10 +9,14 @@
     const badge = card.querySelector('[data-template-state]');
     const choice = card.querySelector('[data-template-choice]');
     const visit = card.querySelector('[data-template-visit]');
+    const preview = card.querySelector('[data-template-preview]');
+    const refresh = card.querySelector('[data-agency-refresh]');
     card.classList.toggle('is-active', active);
     if (badge) { badge.hidden = !installed; badge.textContent = active ? 'Kullanımda' : 'Kuruldu'; }
     if (choice) { choice.hidden = active; choice.disabled = false; choice.textContent = installed ? 'Uygula' : 'İçeriği yükle'; }
     if (visit) visit.hidden = !active;
+    if (preview) preview.hidden = !installed || active;
+    if (refresh) refresh.hidden = !installed;
   };
   const syncCatalog = preset => {
     document.querySelectorAll('.cdl-theme-template-card[data-template-preset]').forEach(card => {
@@ -62,6 +66,34 @@
       if (button) { button.disabled = false; updateCard(card); }
     }
   };
+  // Existing demo content can be refreshed without reinstalling, deleting
+  // products, or replacing a manually edited page.
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-agency-refresh]');
+    if (!button || button.disabled) return;
+    const card = button.closest('.cdl-theme-template-card[data-template-preset="agency"]');
+    const config = window.codelaThemeDemo;
+    if (!card || card.dataset.installed !== '1' || !config?.url || !config?.nonce) return;
+    button.disabled = true;
+    button.textContent = 'Yenileniyor…';
+    feedback('Eski Ajans sayfaları kontrol ediliyor…');
+    try {
+      const body = new URLSearchParams({action:'codela_theme_agency_refresh',nonce:config.nonce});
+      const response = await fetch(config.url,{method:'POST',credentials:'same-origin',body});
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.data?.message || 'Ajans sayfaları yenilenemedi.');
+      const data = result.data || {};
+      const preserved = [...(data.preserved || []),...(data.skipped || [])];
+      feedback((data.message || 'Ajans düzeni güncel.') +
+        (preserved.length ? ' Korunanlar: ' + preserved.join('; ') : ''));
+    } catch(error) {
+      feedback(error?.message || 'Ajans sayfaları yenilenemedi.', true);
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Düzeni yenile';
+    }
+  });
+
   document.addEventListener('click',event => {
     if (event.target.closest('[data-theme-install-close]')) {
       const panel = document.querySelector('[data-theme-install-panel]');
@@ -113,6 +145,8 @@
         if (card && data.done) {
           card.dataset.installed = '1';
           card.dataset.active = data.active ? '1' : '0';
+          const preview = card.querySelector('[data-template-preview]');
+          if (preview && data.home) preview.href = data.home;
           updateCard(card);
         }
         if (data.active) syncCatalog(preset);

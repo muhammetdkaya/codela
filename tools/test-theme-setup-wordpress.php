@@ -56,8 +56,16 @@ for($i=0;$i<12;++$i){$agency_result=codela_agency_demo_step(false);setup_check(!
 setup_check($agency_result['done'],'Agency demo completes');$agency_state=get_option(CODELA_AGENCY_DEMO_STATE);
 setup_check(count($agency_state['pages'])===4,'Four editable agency pages created');
 $agency_home_layout=get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true);
-setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-cards')&&str_contains($agency_home_layout,'agency-scroll'),'Native page layout contains both independent agency widgets');
+setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-cards')&&str_contains($agency_home_layout,'agency-services')&&str_contains($agency_home_layout,'agency-process'),'Agency homepage contains the editable hero, services carousel and process');
 setup_check(get_option('page_on_front')==$before_agency_home&&get_theme_mod('nav_menu_locations')['primary']==$before_agency_menu,'Agency starter without assignment preserves the existing shop');
+
+foreach ( [ 'hizmetler' => 'agency-services', 'hakkimizda' => 'agency-about', 'iletisim' => 'agency-contact' ] as $slug => $pattern ) {
+    $page_id = $agency_state['pages'][$slug];
+    setup_check( has_block( 'core/pattern', get_post( $page_id ) ), 'New Agency ' . $slug . ' page contains a native pattern block' );
+    setup_check( str_contains( get_post_field( 'post_content', $page_id ), 'codela-storefront/' . $pattern ), 'Agency ' . $slug . ' uses complete theme pattern' );
+    setup_check( '' === get_post_meta( $page_id, CODELA_LAYOUT_META, true ), 'Native Agency pattern does not carry duplicate demo layout' );
+}
+
 setup_check(codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Shop is initially selected');
 $activated_agency=codela_theme_preset_activate('agency');
 setup_check($activated_agency['preset']==='agency'&&codela_theme_preset_is_active('agency')&&!codela_theme_preset_is_active('commerce'),'Installed Agency can become the homepage in one step');
@@ -80,6 +88,58 @@ setup_check(count($agency_menu_items)===4&&count($home_links)===1&&(int)$home_li
     'Agency shop-to-agency homepage repair keeps one menu home link');
 wp_update_post(['ID'=>$agency_state['pages']['home'],'post_title'=>'Edited agency home']);
 setup_check(codela_agency_demo_page('home')===$agency_state['pages']['home']&&get_the_title($agency_state['pages']['home'])==='Edited agency home','Agent-owned demo preserves user edits');
+
+
+// Regression: refresh pages installed by an older Agency demo without
+// replacing edited cards, custom page text or the currently selected shop.
+$shop_before_refresh = (int) get_option( 'page_on_front' );
+$shop_menu_before_refresh = (int) ( get_theme_mod( 'nav_menu_locations' )['primary'] ?? 0 );
+$old_home_blocks = parse_blocks( $agency_home_layout )[0]['innerBlocks'];
+$legacy_cards = array_values( array_filter( $old_home_blocks,
+    static fn($child) => 'codela/section-agency-cards' === ( $child['blockName'] ?? '' ) ) )[0];
+$legacy_cards['attrs']['data']['items'][0]['title'] = 'Özel düzenlenmiş kart';
+$legacy_scroll = codela_agency_demo_section( 'agency-scroll', 'agency-starter-scroll',
+    'Tasarım, E-Ticaret ve Yazılım. Tek Ajansta.', 'Kullanıcıya ait 3D alan.',
+    [ [ 'Kurumsal', 'Özel Tema & Elementor' ],
+      [ 'E-Ticaret', 'WooCommerce & POS' ],
+      [ 'Yazılım', 'Özel Eklenti & API' ] ] );
+$old_home = serialize_block( codela_sections_root_block( [ $legacy_cards, $legacy_scroll ] ) );
+setup_check( ! is_wp_error( codela_sections_validate_meta( $old_home ) ), 'Legacy agency homepage layout is valid' );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $old_home ) );
+$old_home_stored = get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true );
+foreach ( [ 'hizmetler', 'hakkimizda', 'iletisim' ] as $key ) {
+    wp_update_post( [ 'ID' => $agency_state['pages'][ $key ], 'post_content' => '' ] );
+    update_post_meta( $agency_state['pages'][ $key ], CODELA_LAYOUT_META, wp_slash( codela_agency_demo_layout( $key ) ) );
+}
+wp_update_post( [ 'ID' => $agency_state['pages']['hakkimizda'], 'post_content' => 'Kullanıcının özgün hakkımızda metni.' ] );
+$refresh = codela_agency_demo_refresh_pages( $agency_state );
+setup_check( count( $refresh['updated'] ) === 3 && ! empty( $refresh['preserved'] )
+    && count( $refresh['preserved'] ) === 1, 'Only three original Agency pages refresh; custom About is preserved' );
+$updated_home = get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true );
+setup_check( str_contains( $updated_home, 'Özel düzenlenmiş kart' )
+    && str_contains( $updated_home, 'agency-starter-scroll' )
+    && str_contains( $updated_home, 'agency-starter-services' )
+    && str_contains( $updated_home, 'agency-starter-process' ), 'Old cards and 3D section survive while missing widgets appear' );
+setup_check( ! is_wp_error( codela_sections_validate_meta( $updated_home ) ), 'Updated homepage validates against live section schema' );
+foreach ( [ 'hizmetler' => 'agency-services', 'iletisim' => 'agency-contact' ] as $key => $pattern ) {
+    $id = $agency_state['pages'][ $key ];
+    setup_check( str_contains( get_post_field( 'post_content', $id ), 'codela-storefront/' . $pattern )
+        && '' === get_post_meta( $id, CODELA_LAYOUT_META, true ), 'Untouched ' . $key . ' becomes full native pattern without duplicate layout' );
+    setup_check( get_post_meta( $id, '_codela_agency_refresh_backup_v2', true )['layout'] === codela_agency_demo_layout( $key ),
+        'Old ' . $key . ' sample layout is backed up' );
+}
+setup_check( get_post_field( 'post_content', $agency_state['pages']['hakkimizda'] ) === 'Kullanıcının özgün hakkımızda metni.',
+    'Customized About paragraph stays byte-for-byte intact' );
+setup_check( get_post_meta( $agency_state['pages']['home'], '_codela_agency_refresh_backup_v2', true )['layout'] === $old_home_stored,
+    'Original Agency homepage backup retains custom card copy' );
+setup_check( $shop_before_refresh === (int) get_option( 'page_on_front' )
+    && $shop_menu_before_refresh === (int) ( get_theme_mod( 'nav_menu_locations' )['primary'] ?? 0 ),
+    'Legacy Agency refresh never switches the active E-Commerce front page or menu' );
+$refresh_repeat = codela_agency_demo_refresh_pages( $agency_state );
+setup_check( [] === $refresh_repeat['updated']
+    && get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $updated_home,
+    'Repeated Agency refresh is idempotent' );
+
 
 // Exercise the actual authenticated AJAX handler with a valid subscriber nonce and a GET.
 class SetupAjaxStopped extends RuntimeException {}
