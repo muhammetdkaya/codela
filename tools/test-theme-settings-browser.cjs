@@ -20,6 +20,8 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
  assert.deepEqual(await fields.locator('label').allTextContents(),['Footer notu','Mobil alt menü','Accent'],'Footer note precedes native switches and remaining fields');
  assert.equal(await page.locator('.cdl-theme-fields > .cdl-list-item').count(),0,'Compact rows are isolated from generic module-list CSS');
  assert.equal(await page.locator('.cdl-theme-section').count(),0,'Category headers do not consume extra rows');
+ assert(await page.locator('input[name="theme_values[footer_text]"]').evaluate(el=>el.getBoundingClientRect().height>=44),'Appearance text input uses native 44px minimum height');
+ assert(await page.locator('.cdl-theme-fields > .cdl-theme-field-copy label').count()===0,'Rows retain their paired label and control structure');
  assert.equal(await page.locator('.cdl-theme-shell').count(),1,'Appearance uses one native settings panel');
  const ids=await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));assert.equal(new Set(ids).size,ids.length);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile hub does not overflow');
  // Native on/off submission, label activation and Space remain usable at every width.
@@ -30,13 +32,13 @@ execFileSync(process.env.PHP_BIN||'php',['tools/test-theme-support.php'],{env:{.
   await page.evaluate(mode=>{document.documentElement.className=`codela-theme-${mode}`;document.body.className=`codela-theme-${mode}`;},mode);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`Theme hub fits ${mode} ${width}px`);
   assert(await dock.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44;}),'Switch has a 44px target');
-  assert(await dock.evaluate(el=>{const r=el.nextElementSibling.getBoundingClientRect();return Math.abs(r.width-28)<1&&Math.abs(r.height-16)<1;}),'Visual switch is only 28 by 16 pixels');
+  assert(await dock.evaluate(el=>{const r=el.nextElementSibling.getBoundingClientRect();return Math.abs(r.width-42)<1&&Math.abs(r.height-24)<1;}),'Theme switch matches shared 42 by 24 Codela control');
   assert(await page.locator('.cdl-theme-fields').evaluate(el=>getComputedStyle(el).display==='block'),'Appearance stays single-column at every width');
   const measured=await page.locator('.cdl-theme-fields > .cdl-theme-field').evaluateAll(nodes=>nodes.map(node=>{
    const label=node.querySelector('label').getBoundingClientRect(),row=node.getBoundingClientRect(),ctrl=node.querySelector('.cdl-theme-control').getBoundingClientRect();
    return {left:label.left-row.left,right:row.right-ctrl.right,height:row.height};
   }));
-  assert(measured.every(x=>x.left>=-1&&x.left<=14&&x.right>=-1&&x.right<=14&&x.height<=54),'Controls align and rows stay compact: '+JSON.stringify({mode,width,measured}));
+  assert(measured.every(x=>x.left>=-1&&x.left<=14&&x.right>=-1&&x.right<=14&&x.height<=92),'Controls align and rows match native Codela sizing: '+JSON.stringify({mode,width,measured}));
   await dock.uncheck();
   assert.equal(await page.locator('.cdl-theme-appearance').evaluate(form=>new FormData(form).get('theme_values[mobile_dock_enabled]')),'0','Unchecked switch submits the hidden zero');
   await page.locator('label[for="codela-theme-mobile_dock_enabled"]').click();assert(await dock.isChecked(),'Text label toggles the setting');
