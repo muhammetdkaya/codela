@@ -15,7 +15,7 @@
     if (badge) { badge.hidden = !installed; badge.textContent = active ? 'Kullanımda' : 'Kuruldu'; }
     if (choice) { choice.hidden = active; choice.disabled = false; choice.textContent = installed ? 'Uygula' : 'İçeriği yükle'; }
     if (visit) visit.hidden = !active;
-    if (preview) preview.hidden = !installed || (active && preview.dataset.newAgencyPreview !== '1');
+    if (preview) preview.hidden = false;
     if (refresh) refresh.hidden = !installed;
   };
   const syncCatalog = preset => {
@@ -83,13 +83,7 @@
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.data?.message || 'Ajans sayfaları yenilenemedi.');
       const data = result.data || {};
-      const preview = card.querySelector('[data-template-preview]');
-      if (preview && data.preview) {
-        preview.href = data.preview;
-        preview.dataset.newAgencyPreview = '1';
-        preview.textContent = 'Yeni Ajans’ı gör';
-        preview.hidden = false;
-      }
+      // Stateless preview links never point to a WordPress preview page.
       const preserved = [...(data.preserved || []),...(data.skipped || [])];
       feedback((data.message || 'Ajans düzeni güncel.') +
         (preserved.length ? ' Korunanlar: ' + preserved.join('; ') : ''));
@@ -98,6 +92,82 @@
     } finally {
       button.disabled = false;
       button.textContent = 'Düzeni yenile';
+    }
+  });
+
+  const resetDialog = document.querySelector('[data-reset-mode]')?.closest('dialog');
+  let resetPlan = null;
+  const resetMode = resetDialog?.querySelector('[data-reset-mode]');
+  const resetInput = resetDialog?.querySelector('[data-reset-confirm]');
+  const resetSubmit = resetDialog?.querySelector('[data-reset-submit]');
+  const resetEffects = resetDialog?.querySelector('[data-reset-effects]');
+  const resetExclusions = resetDialog?.querySelector('[data-reset-exclusions]');
+  const resetTitle = resetDialog?.querySelector('#cdl-preset-reset-title');
+  const resetSummary = resetDialog?.querySelector('[data-reset-summary]');
+  const countNames = {page:'sayfa',preview:'eski önizleme',menu:'menü',nav_menu_item:'menü bağlantısı',product:'ürün',product_variation:'varyasyon',attachment:'örnek görsel',category:'kategori'};
+  const resetUrl = () => window.codelaThemeDemo;
+  const resetDisplay = () => {
+    if (!resetDialog || !resetEffects || !resetExclusions || !resetSubmit) return;
+    const mode = resetMode?.value;
+    const issues = mode === 'test' ? (resetPlan?.blocked || []) : [];
+    const counts = Object.entries(resetPlan?.counts || {}).filter(([,n]) => n>0)
+      .map(([kind,n]) => n+' '+(countNames[kind] || kind)).join(', ');
+    resetEffects.textContent = mode === 'test'
+      ? (counts ? 'Temizlenecek Codela örnekleri: '+counts+'.' : 'Temizlenecek Codela örneği bulunmadı.') +
+        (resetPlan?.active ? ' Aktif şablon kaldırılır; ana sayfa güvenli bir düzene döner.' : '')
+      : 'Yalnız ana sayfa ve menü ataması kaldırılacak. Sayfalar, ürünler ve görseller korunacak.';
+    resetExclusions.replaceChildren();
+    [...(resetPlan?.excluded || []),...issues].slice(0,18).forEach(item=>{
+      const li=document.createElement('li');li.textContent=item;resetExclusions.append(li);
+    });
+    resetSubmit.disabled = !resetPlan || !!issues.length || resetInput?.value !== 'SIFIRLA';
+  };
+  resetMode?.addEventListener('change',resetDisplay);
+  resetInput?.addEventListener('input',resetDisplay);
+  resetDialog?.querySelector('[data-reset-cancel]')?.addEventListener('click',()=>{
+    resetDialog.close();resetPlan=null;
+  });
+  document.addEventListener('click',async event=>{
+    const trigger=event.target.closest('[data-preset-reset]');
+    if(!trigger || !resetDialog || resetDialog.open)return;
+    const preset=trigger.dataset.presetReset, config=resetUrl();
+    if(!['agency','commerce'].includes(preset) || !config?.url || !config?.nonce)return;
+    resetPlan=null;resetInput.value='';resetMode.value='assignments';
+    resetTitle.textContent=(preset==='agency'?'Ajans':'E-Ticaret')+' · Her şeyi başa döndür';
+    resetSummary.textContent='Kalıcı verilere dokunulmadan kurulum kontrol ediliyor…';
+    resetEffects.textContent='';resetExclusions.replaceChildren();resetSubmit.disabled=true;
+    resetDialog.showModal();
+    try{
+      const params=new URLSearchParams({action:'codela_preset_reset',operation:'plan',preset,nonce:config.nonce});
+      const response=await fetch(config.url,{method:'POST',credentials:'same-origin',body:params});
+      const result=await response.json();
+      if(!response.ok||!result.success)throw new Error(result.data?.message||'Ön kontrol yapılamadı.');
+      resetPlan=result.data;
+      resetSummary.textContent='Şablon: '+(resetPlan.installed?'kurulum kaydı var':'kurulum kaydı yok')+
+        (resetPlan.active?' · şu anda kullanımda':' · etkin değil')+
+        '. Codela dışı içeriklere dokunulmayacak.';
+      resetDisplay();
+    }catch(error){resetSummary.textContent=error.message||'Ön kontrol başarısız.';resetEffects.textContent='İşleme devam edilemez.';}
+  });
+  resetSubmit?.addEventListener('click',async()=>{
+    if(!resetPlan||resetSubmit.disabled||resetInput.value!=='SIFIRLA')return;
+    const config=resetUrl(), mode=resetMode.value, plan=resetPlan;
+    resetSubmit.disabled=true;resetSubmit.textContent='Sıfırlanıyor…';
+    try{
+      const params=new URLSearchParams({
+        action:'codela_preset_reset',operation:'execute',preset:plan.preset,
+        mode,signature:plan.signature,confirmation:'SIFIRLA',nonce:config.nonce,
+      });
+      const response=await fetch(config.url,{method:'POST',credentials:'same-origin',body:params});
+      const result=await response.json();
+      if(!response.ok||!result.success)throw new Error(result.data?.message||'Sıfırlama başarısız.');
+      resetSummary.textContent=result.data?.message||'İşlem tamamlandı.';
+      resetEffects.textContent='Yapılan değişiklikler doğrulandı. Şablon kartları yeniden yüklenecek.';
+      window.location.reload();
+    }catch(error){
+      resetSummary.textContent=error.message||'Sıfırlama başarısız.';
+      resetSubmit.textContent='Sıfırla';
+      resetDisplay();
     }
   });
 
