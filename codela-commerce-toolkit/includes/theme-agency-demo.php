@@ -328,7 +328,7 @@ add_action( 'init', 'codela_agency_demo_reconcile_legacy_home', 90 );
  * replacing custom page content or discarding editorial edits. Automatic
  * refresh only runs inside authenticated wp-admin with the matching theme.
  */
-const CODELA_AGENCY_REFRESH_OPTION = 'codela_agency_refresh_v3';
+const CODELA_AGENCY_REFRESH_OPTION = 'codela_agency_refresh_v4';
 
 function codela_agency_demo_refresh_existing(): array {
     if ( 'codela-storefront' !== get_template()
@@ -354,53 +354,10 @@ function codela_agency_demo_refresh_existing(): array {
  * isolated WordPress regression tests can exercise legacy data without a new
  * remote theme package installed on the test site.
  */
-/**
- * Create a private, standalone preview when an older Agency homepage has no
- * reliable starter ownership marker. Never change the source page, menu or
- * currently active shop. Repeated refreshes reuse the existing preview.
- */
-function codela_agency_demo_preview_home( int $source_id ): int {
-    $matches = get_posts( [
-        'post_type' => 'page', 'post_status' => 'any',
-        'meta_key' => '_codela_agency_preview_source',
-        'meta_value' => (string) $source_id, 'numberposts' => 20,
-        'suppress_filters' => true,
-    ] );
-    foreach ( is_array( $matches ) ? $matches : [] as $match ) {
-        $id = (int) ( is_object( $match ) ? $match->ID : $match );
-        $post = $id ? get_post( $id ) : null;
-        if ( $post && 'trash' !== $post->post_status
-            && 'page' === $post->post_type
-            && '3' === (string) get_post_meta( $id, '_codela_agency_preview_version', true ) ) {
-            return $id; // Respect any changes the administrator made to it.
-        }
-    }
-    $layout = codela_agency_demo_layout( 'home' );
-    $result = wp_insert_post( [
-        'post_type' => 'page', 'post_status' => 'private',
-        'post_title' => 'Ajans · Yeni Ana Sayfa Önizlemesi',
-        'post_name' => 'codela-ajans-yeni-anasayfa',
-        'post_content' => '',
-        'meta_input' => [
-            '_codela_agency_preview_source' => (string) $source_id,
-            '_codela_agency_preview_version' => '3',
-            CODELA_LAYOUT_META => wp_slash( $layout ),
-        ],
-    ], true );
-    if ( is_wp_error( $result ) || ! $result ) {
-        throw new RuntimeException( 'Ajans önizleme sayfası oluşturulamadı.' );
-    }
-    $id = (int) $result;
-    if ( get_post_meta( $id, CODELA_LAYOUT_META, true ) !== $layout
-        || is_wp_error( codela_sections_validate_meta( $layout ) ) ) {
-        wp_delete_post( $id, true );
-        throw new RuntimeException( 'Yeni Ajans sayfası doğrulanamadı.' );
-    }
-    return $id;
-}
-
+/** No persistent preview pages are created. Preview is a signed, in-memory route. */
 function codela_agency_demo_refresh_pages( array $state ): array {
-    $report = [ 'updated' => [], 'unchanged' => [], 'preserved' => [], 'skipped' => [], 'preview' => '', 'preview_id' => 0 ];
+    $report = [ 'updated' => [], 'unchanged' => [], 'preserved' => [], 'skipped' => [],
+        'preview' => function_exists( 'codela_preset_preview_url' ) ? codela_preset_preview_url( 'agency' ) : '', 'preview_id' => 0 ];
     $patterns = [ 'hizmetler' => 'agency-services', 'hakkimizda' => 'agency-about', 'iletisim' => 'agency-contact' ];
     $labels = [ 'home' => 'Ana Sayfa', 'hizmetler' => 'Hizmetler', 'hakkimizda' => 'Hakkımızda', 'iletisim' => 'İletişim' ];
     foreach ( $labels as $key => $name ) {
@@ -421,10 +378,7 @@ function codela_agency_demo_refresh_pages( array $state ): array {
         // Do not infer ownership from a page's title or slug and overwrite it.
         if ( get_post_meta( $id, '_codela_agency_demo_key', true ) !== 'codela-agency-starter:1:' . $key ) {
             if ( 'home' === $key && current_user_can( 'publish_pages' ) ) {
-                $preview_id = codela_agency_demo_preview_home( $id );
-                $report['preview_id'] = $preview_id;
-                $report['preview'] = get_permalink( $preview_id );
-                $report['unchanged'][] = $name . ' (orijinal korundu; yeni özel önizleme hazır)';
+                $report['unchanged'][] = $name . ' (orijinal korundu; salt okunur önizleme kullanılabilir)';
                 continue;
             }
             if ( 'home' !== $key && '' === trim( $layout )
@@ -537,7 +491,7 @@ function codela_agency_demo_refresh_pages( array $state ): array {
     $updated = count( $report['updated'] );
     $preserved = count( $report['preserved'] ) + count( $report['skipped'] );
     $report['message'] = $report['preview']
-        ? sprintf( 'Yeni Ajans ana sayfası önizlemeye hazır. %d mevcut sayfa korunuyor; E-Ticaret ana sayfası değişmedi.', count( $report['unchanged'] ) + $preserved )
+        ? sprintf( 'Sanal Ajans önizlemesi hazır; kalıcı sayfa veya revizyon oluşturulmadı. %d mevcut sayfa korundu.', count( $report['unchanged'] ) + $preserved )
         : ( $updated
             ? sprintf( '%d Ajans sayfası yenilendi. %d sayfanın mevcut içeriği korundu.', $updated, $preserved )
             : ( $preserved ? sprintf( '%d Ajans sayfası korunuyor. İçerikleri değiştirilmedi; sayfa bazında kontrol edin.', $preserved )
