@@ -973,8 +973,6 @@
 .cdl-theme-hub .cdl-theme-appearance-panel .cdl-theme-control { width:100% !important; justify-content:flex-end; }
 .cdl-theme-hub .cdl-theme-appearance-panel .cdl-theme-control :is(input.regular-text,select) { width:100%; min-width:0; font-family:inherit; font-size:13px; }
 .cdl-theme-hub .cdl-theme-appearance-panel .cdl-theme-field--checkbox .cdl-theme-control { width:100%; }
-.cdl-theme-hub .cdl-theme-appearance-panel .codela-switch { width:40px; height:32px; }
-.cdl-theme-hub .cdl-theme-appearance-panel .codela-switch .codela-slider { inset:7px 0; }
 .cdl-theme-hub .cdl-theme-save-row { justify-content:flex-end; padding:13px 20px; border-top:1px solid var(--surface-line); }
 .cdl-theme-hub .cdl-theme-save-row .codela-btn { width:auto; min-height:34px; padding:7px 17px; }
 .cdl-theme-hub .cdl-theme-connections { padding:18px 20px; background:var(--surface-strong); border-radius:0 0 var(--r-sm) var(--r-sm); }
