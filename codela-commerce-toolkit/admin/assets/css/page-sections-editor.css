@@ -82,3 +82,36 @@
 .cdl-layout-advanced>summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-weight:600;color:var(--cdl-layout-muted)}
 .cdl-layout-advanced>summary:focus-visible{outline:2px solid var(--cdl-layout-accent);outline-offset:2px}
 .cdl-layout-starters{display:flex;gap:8px;flex-wrap:wrap}.cdl-layout-starters p{flex-basis:100%}.cdl-layout-type-icon[data-type=story]::after{content:'▤'}.cdl-layout-type-icon[data-type=info]::after{content:'▦'}.cdl-layout-type-icon[data-type=contact]::after{content:'@'}
+
+/* 2026-11-16 · neutral layout library and compact item rows */
+.cdl-layout-library{border:1px solid var(--cdl-layout-line);border-radius:14px;margin:10px 0 16px;padding:14px;background:var(--cdl-layout-surface)}
+.cdl-layout-library-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;margin-bottom:13px}
+.cdl-layout-library-head>span,.cdl-layout-group-label small{font-size:11px;color:var(--cdl-layout-muted);font-weight:400}
+.cdl-layout-picker-controls{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cdl-layout-picker-controls input{border:1px solid var(--cdl-layout-line);border-radius:9px;background:var(--cdl-layout-surface);color:var(--cdl-layout-ink);font-size:13px;padding:7px 11px;min-height:39px;min-width:170px;flex:1;max-width:260px}
+.cdl-layout-template-switch{display:flex;gap:3px;border:1px solid var(--cdl-layout-line);border-radius:10px;padding:3px;background:var(--cdl-layout-surface)}
+.cdl-layout-template-switch .components-button{border-radius:7px;min-height:34px!important;padding:5px 13px;font-size:12px}
+.cdl-layout-template-switch [aria-pressed="true"]{background:var(--cdl-layout-ink);color:var(--cdl-layout-surface)}
+.cdl-layout-group-label{font-size:12px;font-weight:700;margin:13px 0 8px}
+.cdl-layout-type-picker{margin:0 0 10px;gap:10px}
+.cdl-layout-type-picker>.components-button.cdl-layout-type-card{border:1px solid var(--cdl-layout-line);border-radius:12px;min-height:100px;padding:12px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;background:var(--cdl-layout-surface);color:var(--cdl-layout-ink);text-align:left}
+.cdl-layout-type-picker>.components-button.cdl-layout-type-card:hover{border-color:var(--cdl-layout-muted)}
+.cdl-layout-type-picker>.components-button.cdl-layout-type-card:disabled{opacity:.48}
+.cdl-layout-card-copy{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.cdl-layout-card-copy strong{font-size:13px;line-height:1.25}
+.cdl-layout-card-copy small{font-size:11px;line-height:1.4;font-weight:400;color:var(--cdl-layout-muted)}
+.cdl-layout-suitability{font-size:10px;font-weight:500;color:var(--cdl-layout-muted)}
+.cdl-section-preview{width:116px;max-width:42%;aspect-ratio:16/9;display:block;flex:none;border:1px solid var(--cdl-layout-line);border-radius:9px;background:#f6f7f9;overflow:hidden}
+.cdl-section-preview svg{display:block;width:100%;height:100%}
+.cdl-preview-canvas{fill:#f6f7f9}.cdl-preview-dark{fill:#9da8b8}.cdl-preview-mid{fill:#c7ced8}.cdl-preview-light{fill:#eef0f4}.cdl-preview-line{fill:#d7dce4}.cdl-preview-stroke{stroke:#aab4c1;stroke-width:2;fill:none}
+.cdl-layout-add.is-between{margin:0 0 2px;display:flex;justify-content:center}
+.cdl-layout-add.is-between>.components-button{min-height:30px;height:30px;border:0;padding:0 15px;border-radius:100px;background:transparent;font-size:19px;color:var(--cdl-layout-muted)}
+.cdl-layout-item{padding-top:7px}
+.cdl-layout-item .cdl-layout-actions{flex-wrap:nowrap;gap:3px}
+.cdl-layout-item-title{flex:1!important;display:flex!important;flex-direction:column;align-items:flex-start!important;gap:3px!important;min-width:0;text-align:left!important;white-space:normal!important;line-height:1.3}
+.cdl-layout-item-title>span:first-child{font-size:13px;font-weight:600}
+.cdl-layout-item-title small{font-size:11px;font-weight:400;color:var(--cdl-layout-muted);display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdl-layout-item-chevron{display:none}
+.cdl-layout-item .cdl-layout-actions>.components-button:not(.cdl-layout-item-title){min-width:34px;padding:5px 7px}
+.cdl-layout-fields textarea{min-height:54px}
+@media(max-width:700px){.cdl-layout-type-picker{grid-template-columns:minmax(0,1fr)}.cdl-layout-library{padding:11px}.cdl-layout-type-picker>.components-button.cdl-layout-type-card{min-height:90px}.cdl-section-preview{width:96px}.cdl-layout-picker-controls input{max-width:none}}

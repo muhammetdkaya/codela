@@ -105,7 +105,7 @@ await hero.getByLabel('Başlık',{exact:true}).first().fill('Toplu görsel başl
 let mediaReads=0;const countMedia=request=>{if(/rest_route=%2Fwp%2Fv2%2Fmedia%2F|\/wp\/v2\/media\//.test(request.url()))mediaReads++;};page.on('request',countMedia);
 await hero.locator('.cdl-section-title').click();await hero.locator('.cdl-section-title').click();await hero.getByLabel('Başlık',{exact:true}).first().waitFor();
 assert.equal(mediaReads,0,'Selected media metadata is shared across field remounts');page.off('request',countMedia);
-await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Kategoriler 6 farklı kategori yerleşimi'}).click();
+await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'Kategoriler 6 farklı kategori yerleşimi'}).click();await page.getByRole('button',{name:/^Görünüm seç: Kompakt kartlar/}).click();
 const categories=page.locator('.cdl-section-editor').last();await categories.getByRole('button',{name:'+ Kategori ekle',exact:true}).click();
 await categories.getByText('Kategori seçilmediği için bu öğe sitede görünmeyecek.',{exact:true}).waitFor();
 await categories.getByRole('button',{name:'Layout lighting',exact:true}).click();
