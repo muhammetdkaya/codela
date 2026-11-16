@@ -151,14 +151,14 @@ foreach ( $agency_state['pages'] as $key => $id ) {
     ];
     delete_post_meta( $id, '_codela_agency_demo_key' );
 }
+// Virtual preview must not create WordPress pages, postmeta or revisions.
+$before_virtual = (int) wp_count_posts( 'page' )->private;
 $unowned_refresh = codela_agency_demo_refresh_pages( $agency_state );
-$preview_id = (int) ( $unowned_refresh['preview_id'] ?? 0 );
-setup_check( $preview_id > 0 && 'private' === get_post_status( $preview_id )
-    && ! empty( $unowned_refresh['preview'] ), 'Unowned Agency home gets a private standalone preview' );
-$preview_layout = get_post_meta( $preview_id, CODELA_LAYOUT_META, true );
-setup_check( ! is_wp_error( codela_sections_validate_meta( $preview_layout ) )
-    && str_contains( $preview_layout, 'agency-starter-services' )
-    && str_contains( $preview_layout, 'agency-starter-process' ), 'Preview contains the new editable Agency modules' );
+setup_check( 0 === (int) ( $unowned_refresh['preview_id'] ?? -1 )
+    && $unowned_refresh['preview'] === codela_preset_preview_url( 'agency' ),
+    'Legacy Agency pages provide a signed virtual preview, not a private post' );
+setup_check( (int) wp_count_posts( 'page' )->private === $before_virtual,
+    'Read-only preview generates no database posts or revisions' );
 foreach ( $agency_state['pages'] as $key => $id ) {
     setup_check( get_post_field( 'post_content', $id ) === $unowned_originals[ $key ]['content']
         && get_post_meta( $id, CODELA_LAYOUT_META, true ) === $unowned_originals[ $key ]['layout'],
@@ -166,12 +166,11 @@ foreach ( $agency_state['pages'] as $key => $id ) {
 }
 setup_check( (int) get_option( 'page_on_front' ) === $shop_before_refresh
     && (int) ( get_theme_mod( 'nav_menu_locations' )['primary'] ?? 0 ) === $shop_menu_before_refresh,
-    'Preview creation does not change the live E-Commerce homepage or menu' );
+    'Virtual preview never changes the shop homepage or menu' );
 $unowned_again = codela_agency_demo_refresh_pages( $agency_state );
-setup_check( (int) ( $unowned_again['preview_id'] ?? 0 ) === $preview_id,
-    'Refreshing an unowned legacy Agency installation reuses its private preview page' );
-
-
+setup_check( $unowned_again['preview'] === $unowned_refresh['preview']
+    && (int) wp_count_posts( 'page' )->private === $before_virtual,
+    'Repeated preview never allocates persistent records' );
 
 // Exercise the actual authenticated AJAX handler with a valid subscriber nonce and a GET.
 class SetupAjaxStopped extends RuntimeException {}
@@ -187,5 +186,6 @@ ob_start();try{do_action('wp_ajax_codela_theme_demo');}catch(SetupAjaxStopped $e
 setup_check(isset($denied['success'])&&!$denied['success']&&get_option(CODELA_DEMO_STATE)===$journal,'GET cannot mutate demo');
 $_SERVER['REQUEST_METHOD']='POST';
 if(getenv('SF_REPORT_DIR')){wp_mkdir_p(getenv('SF_REPORT_DIR'));file_put_contents(getenv('SF_REPORT_DIR').'/theme-setup.json',wp_json_encode(['wordpress'=>get_bloginfo('version'),'woocommerce'=>WC_VERSION,'demo'=>$result,'native_upgrade'=>true,'counts'=>$counts,'simple_product'=>$state['product']['atlas-saksi'],'cart_url'=>get_permalink($state['woo']['cart']),'checkout_url'=>get_permalink($state['woo']['checkout'])]));}
+
 echo "Real WP/Woo demo retry, concurrency, idempotency, variations, native ownership, corrupt package rejection and native update preservation passed.\n";
 

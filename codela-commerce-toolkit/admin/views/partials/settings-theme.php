@@ -105,7 +105,7 @@ $can_update = $newer && ! $requirements;
           $valid_presets[] = $preset;
       }
     ?>
-      <?php $agency_preview_report = get_option( 'codela_agency_refresh_v3', [] ); ?>
+      <?php $agency_preview_report = get_option( 'codela_agency_refresh_v4', [] ); ?>
       <section class="cdl-theme-templates" id="codela-theme-demo-details" aria-label="Başlangıç şablonları">
         <div class="cdl-theme-template-grid">
           <?php foreach ( $valid_presets as $preset ) :
@@ -129,16 +129,37 @@ $can_update = $newer && ! $requirements;
                 <?php endif; ?>
                 <div class="cdl-theme-template-action">
                   <a class="cdl-btn-secondary" href="<?php echo esc_url( home_url( '/' ) ); ?>" data-template-visit <?php if ( ! $preset_active ) { echo 'hidden'; } ?>>Siteyi aç</a>
+                  <a class="cdl-btn-secondary" href="<?php echo esc_url( function_exists( 'codela_preset_preview_url' ) ? codela_preset_preview_url( $preset_id ) : home_url( '/' ) ); ?>" data-template-preview target="_blank" rel="noopener noreferrer">Önizle</a>
                   <?php if ( 'agency' === $preset_id ) : ?>
-                    <a class="cdl-btn-secondary" href="<?php echo esc_url( ! empty( $agency_preview_report['preview'] ) ? $agency_preview_report['preview'] : ( $preset_installed && ! empty( $preset_state['page'] ) ? get_permalink( (int) $preset_state['page'] ) : home_url( '/' ) ) ); ?>" data-template-preview data-new-agency-preview="<?php echo ! empty( $agency_preview_report['preview'] ) ? '1' : '0'; ?>" <?php if ( ! $preset_installed || ( $preset_active && empty( $agency_preview_report['preview'] ) ) ) { echo 'hidden'; } ?>><?php echo ! empty( $agency_preview_report['preview'] ) ? 'Yeni Ajans’ı gör' : 'Ajans sayfasını aç'; ?></a>
                     <button type="button" class="cdl-btn-secondary cdl-theme-preset-refresh" data-agency-refresh <?php if ( ! $preset_installed ) { echo 'hidden'; } ?>>Düzeni yenile</button>
                   <?php endif; ?>
+                  <button type="button" class="cdl-btn-secondary cdl-theme-preset-reset" data-preset-reset="<?php echo esc_attr( $preset_id ); ?>">Her şeyi başa döndür</button>
                   <button class="codela-btn" type="button" data-template-choice data-preset="<?php echo esc_attr( $preset_id ); ?>" aria-controls="cdl-theme-install-panel" <?php if ( $preset_active ) { echo 'hidden'; } ?>><?php echo esc_html( $preset_installed ? 'Uygula' : 'İçeriği yükle' ); ?></button>
                 </div>
               </div>
             </article>
           <?php endforeach; ?>
         </div>
+        <dialog class="cdl-preset-reset-dialog" id="cdl-preset-reset-dialog" aria-labelledby="cdl-preset-reset-title">
+          <div class="cdl-preset-reset-inner">
+            <h4 id="cdl-preset-reset-title">Şablonu başa döndür</h4>
+            <p data-reset-summary>Şablonun kurulum kayıtları kontrol ediliyor.</p>
+            <label for="cdl-preset-reset-mode">Sıfırlama türü</label>
+            <select id="cdl-preset-reset-mode" data-reset-mode>
+              <option value="assignments">Ana sayfa ve menü atamasını kaldır · içerikler kalsın</option>
+              <option value="test">Test içeriklerini temizle · yeniden kuruluma hazırla</option>
+            </select>
+            <p class="cdl-preset-reset-effects" data-reset-effects role="status"></p>
+            <ul data-reset-exclusions></ul>
+            <p class="cdl-preset-reset-warning">Test temizliği yalnız Codela işaretli örnek kayıtları hedefler. Düzenlenmiş örnek kayıtlar da silinebilir. Gerçek siparişlerle bağlantılı ürünler için işlem engellenir.</p>
+            <label for="cdl-preset-reset-confirm">İşlemi onaylamak için <strong>SIFIRLA</strong> yazın</label>
+            <input id="cdl-preset-reset-confirm" type="text" data-reset-confirm autocomplete="off" spellcheck="false" placeholder="SIFIRLA">
+            <div class="cdl-preset-reset-actions">
+              <button type="button" class="cdl-btn-secondary" data-reset-cancel>Vazgeç</button>
+              <button type="button" class="codela-btn" data-reset-submit disabled>Sıfırla</button>
+            </div>
+          </div>
+        </dialog>
         <div class="cdl-theme-install-panel" id="cdl-theme-install-panel" data-theme-install-panel hidden>
           <div class="cdl-theme-install-head">
             <h4 data-theme-install-title>İçerik kurulumu</h4>
@@ -152,7 +173,7 @@ $can_update = $newer && ! $requirements;
         </div>
         <p class="cdl-theme-templates-footnote">Kurulum mevcut siparişleri ve ürünleri silmez. İçerikler sonradan düzenlenebilir.</p>
         <?php
-          $agency_refresh = get_option( 'codela_agency_refresh_v3', [] );
+          $agency_refresh = get_option( 'codela_agency_refresh_v4', [] );
           $refresh_note = is_array( $agency_refresh )
               && ( ! empty( $agency_refresh['updated'] ) || ! empty( $agency_refresh['preserved'] ) || ! empty( $agency_refresh['skipped'] ) || ! empty( $agency_refresh['preview'] ) )
               ? (string) ( $agency_refresh['message'] ?? '' ) : '';
