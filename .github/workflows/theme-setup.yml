@@ -65,14 +65,21 @@ jobs:
           wp theme activate codela-storefront --path=/tmp/setup-wp
           wp eval-file tools/test-theme-setup-wordpress.php --path=/tmp/setup-wp
           php -S 127.0.0.1:8895 -t /tmp/setup-wp > /tmp/setup-server.log 2>&1 &
+      - name: Isolated preset reset and clean reinstall acceptance
+        run: |
+          # Mirror the freshly installed sample into a separate test database.
+          # The browser tests continue against /tmp/setup-wp, untouched.
+          wp db export /tmp/codela-reset-source.sql --path=/tmp/setup-wp
+          mysql -h 127.0.0.1 -P 3306 -u root -pci-setup-local -e 'CREATE DATABASE IF NOT EXISTS setup_reset_ci'
+          mysql -h 127.0.0.1 -P 3306 -u root -pci-setup-local setup_reset_ci < /tmp/codela-reset-source.sql
+          cp -a /tmp/setup-wp /tmp/setup-reset-wp
+          wp config set DB_NAME setup_reset_ci --path=/tmp/setup-reset-wp
+          wp eval-file tools/test-preset-reset-wordpress.php --path=/tmp/setup-reset-wp
       - name: Real admin and frontend browser acceptance
         run: |
           npm install --no-save --package-lock=false playwright@1.62.1
           npx playwright install --with-deps chromium
           node tools/test-theme-setup-browser.cjs
-      - name: Isolated preset reset and clean reinstall acceptance
-        run: |
-          wp eval-file tools/test-preset-reset-wordpress.php --path=/tmp/setup-wp
       - uses: actions/upload-artifact@v4
         if: always()
         with:
