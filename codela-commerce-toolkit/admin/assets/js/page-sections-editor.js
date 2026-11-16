@@ -194,8 +194,8 @@
       h(SectionPreview,{type}),h('span',{className:'cdl-layout-card-copy'},
         h('strong',null,names[type]),h('small',null,sectionDescriptions[type]),
         h('span',{className:'cdl-layout-suitability'},typeSuitability(type))));
-    return h('div',{className:'cdl-layout-add'+(compact?' is-between':'')},
-      h(Button,{variant:'secondary',disabled:count>=maxSections,onClick:()=>{setOpen(!open);setChosen('');},'aria-expanded':open},
+    return h('div',{className:compact?'cdl-layout-insert':'cdl-layout-add'},
+      h(Button,{variant:'secondary',disabled:count>=maxSections,onClick:()=>{setOpen(!open);setChosen('');},'aria-expanded':open,'aria-label':compact?'Buraya bölüm ekle':'Bölüm ekle'},
         count>=maxSections?'10 bölüm sınırına ulaşıldı':compact?'+':' + Bölüm ekle'),
       open&&h('div',{className:'cdl-layout-library'},
         chosen?h(Fragment,null,
@@ -246,10 +246,13 @@
       removed&&h(Notice,{status:'info',onRemove:()=>setRemoved(null)},'Bölüm silindi. ',h(Button,{disabled:restoreBlocked,onClick:restore},'Bölümü geri al'),restoreBlocked&&h('span',null,' Geri almak için bölüm/ürün sınırında yer açın; tek vitrin kuralı korunur.')),
       !count&&h('div',{className:'cdl-layout-starters'},h('p',null,'Boş bir düzenle başlayın veya başlangıç bölümlerini ekleyin. Metin alanınız değişmez; örnek iletişim bilgisi eklenmez.'),['about','contact'].map(kind=>h(Button,{key:kind,variant:'secondary',onClick:()=>{const types=kind==='about'?['story','info']:['contact'];const added=types.map(type=>{const data=fresh(type);data.title={story:'Hikâyemiz',info:'Değerlerimiz',contact:'Bize ulaşın'}[type];if(type==='info')data.items=[emptyItem(),emptyItem(),emptyItem()];return createBlock('codela/section-'+type,{data});});insertBlocks(added,0,clientId);setActiveId(added[0].attributes.data.id);}},kind==='about'?'Hakkımızda düzeni ekle':'İletişim düzeni ekle'))),
       !count&&h('p',null,'Bölüm türünü seçin ve içeriği ekleyin. Bölümleri tutamaktan sürükleyin veya yukarı/aşağı düğmeleriyle sıralayın.'),
-      blocks.map(block=>h(SectionEdit,{key:block.clientId,clientId:block.clientId,type:block.name.replace('codela/section-',''),attributes:block.attributes,
-        open:activeId===block.clientId||activeId===block.attributes.data?.id,onOpen:()=>setActiveId(activeId===block.clientId?null:block.clientId),onAdded:setActiveId,
-        onRemoved:()=>{setRemoved({block,index:blocks.indexOf(block)});setActiveId(null);},
-        setAttributes:attrs=>updateBlockAttributes(block.clientId,attrs)})),
+      blocks.map((block,i)=>h(Fragment,{key:block.clientId},
+        h(SectionEdit,{clientId:block.clientId,type:block.name.replace('codela/section-',''),attributes:block.attributes,
+          open:activeId===block.clientId||activeId===block.attributes.data?.id,onOpen:()=>setActiveId(activeId===block.clientId?null:block.clientId),onAdded:setActiveId,
+          onRemoved:()=>{setRemoved({block,index:blocks.indexOf(block)});setActiveId(null);},
+          setAttributes:attrs=>updateBlockAttributes(block.clientId,attrs)}),
+        h(AddSection,{rootId:clientId,index:i+1,count,hasHero:heroes.length>0,remaining,onAdded:setActiveId,
+          suggestedTemplate:blocks.some(b=>agencyTypes.includes(b.name.replace('codela/section-','')))?'agency':'commerce',compact:true}))),
       h(AddSection,{rootId:clientId,index:count,count,hasHero:heroes.length>0,remaining,onAdded:setActiveId,suggestedTemplate:blocks.some(b=>agencyTypes.includes(b.name.replace('codela/section-','')))?'agency':'commerce'}));
   }
   function SectionEdit({attributes,setAttributes,clientId,type,open,onOpen,onAdded,onRemoved}) {
