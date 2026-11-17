@@ -56,7 +56,7 @@ for($i=0;$i<12;++$i){$agency_result=codela_agency_demo_step(false);setup_check(!
 setup_check($agency_result['done'],'Agency demo completes');$agency_state=get_option(CODELA_AGENCY_DEMO_STATE);
 setup_check(count($agency_state['pages'])===4,'Four editable agency pages created');
 $agency_home_layout=get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true);
-setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-cards')&&str_contains($agency_home_layout,'agency-services')&&str_contains($agency_home_layout,'agency-process'),'Agency homepage contains the editable hero, services carousel and process');
+setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-scroll')&&str_contains($agency_home_layout,'agency-services')&&str_contains($agency_home_layout,'agency-process'),'Agency homepage contains the editable hero, services carousel and process');
 setup_check(get_option('page_on_front')==$before_agency_home&&get_theme_mod('nav_menu_locations')['primary']==$before_agency_menu,'Agency starter without assignment preserves the existing shop');
 
 foreach ( [ 'hizmetler' => 'agency-services', 'hakkimizda' => 'agency-about', 'iletisim' => 'agency-contact' ] as $slug => $pattern ) {
@@ -70,6 +70,17 @@ setup_check(codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_a
 $activated_agency=codela_theme_preset_activate('agency');
 setup_check($activated_agency['preset']==='agency'&&codela_theme_preset_is_active('agency')&&!codela_theme_preset_is_active('commerce'),'Installed Agency can become the homepage in one step');
 setup_check((int)get_theme_mod('nav_menu_locations')['primary']===(int)$agency_state['menu'],'Agency activation assigns its WordPress menu');
+// Verify a pristine pre-1.2.17 starter is upgraded once and can be restored.
+$legacy_home_layout = codela_agency_demo_legacy_home_layout();
+setup_check( ! is_wp_error( codela_sections_validate_meta( $legacy_home_layout ) ) &&
+    str_contains( $legacy_home_layout, 'agency-starter-cards' ), 'Old starter fingerprint is valid' );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $legacy_home_layout ) );
+setup_check( codela_agency_demo_upgrade_pristine_home(), 'Pristine Codela-owned starter migrates to 3D Scroll' );
+setup_check( get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $agency_home_layout &&
+    get_post_meta( $agency_state['pages']['home'], '_codela_agency_hero_backup_v1', true )['layout'] === $legacy_home_layout,
+    'Exact previous starter is backed up; converted page matches fresh 3D starter' );
+setup_check( ! codela_agency_demo_upgrade_pristine_home(),
+    '3D starter migration cannot overwrite or duplicate an already upgraded layout' );
 $activated_commerce=codela_theme_preset_activate('commerce');
 setup_check($activated_commerce['preset']==='commerce'&&codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Commerce can be re-selected without reimport');
 setup_check(get_post_field('post_content',$original)==='KEEP THIS CONTENT'&&get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true)===$agency_home_layout,'Preset switching does not delete original content or widgets');
@@ -95,8 +106,7 @@ setup_check(codela_agency_demo_page('home')===$agency_state['pages']['home']&&ge
 $shop_before_refresh = (int) get_option( 'page_on_front' );
 $shop_menu_before_refresh = (int) ( get_theme_mod( 'nav_menu_locations' )['primary'] ?? 0 );
 $old_home_blocks = parse_blocks( $agency_home_layout )[0]['innerBlocks'];
-$legacy_cards = array_values( array_filter( $old_home_blocks,
-    static fn($child) => 'codela/section-agency-cards' === ( $child['blockName'] ?? '' ) ) )[0];
+$legacy_cards = ( parse_blocks( codela_agency_demo_legacy_home_layout() )[0]['innerBlocks'] ?? [] )[0];
 $legacy_cards['attrs']['data']['items'][0]['title'] = 'Özel düzenlenmiş kart';
 $legacy_scroll = codela_agency_demo_section( 'agency-scroll', 'agency-starter-scroll',
     'Tasarım, E-Ticaret ve Yazılım. Tek Ajansta.', 'Kullanıcıya ait 3D alan.',
