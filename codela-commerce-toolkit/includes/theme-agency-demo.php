@@ -36,14 +36,14 @@ function codela_agency_demo_section( string $type, string $id, string $title, st
 function codela_agency_demo_layout( string $page ): string {
     $blocks = [];
     if ( 'home' === $page ) {
-        // The first hero stays independent. The 3D Scroll remains available as
-        // a separate editor widget, rather than duplicating the page's hero.
-        $blocks[] = codela_agency_demo_section( 'agency-cards', 'agency-starter-cards',
-            'WordPress’te sınırları kaldıran dijital ajans.',
-            'Kurumsal web siteleri, WooCommerce mağazaları ve özel yazılım çözümleri.',
-            [ [ 'Web Tasarımı', 'Özgün, hızlı ve mobil öncelikli web siteleri.' ],
-              [ 'E-Ticaret', 'WooCommerce ile güçlü mağazalar ve kusursuz alışveriş deneyimi.' ],
-              [ 'Özel Yazılım', 'WordPress eklentileri, entegrasyonlar ve API çözümleri.' ] ] );
+        // One clear first-screen hero. Card Swap remains an independent
+        // insertable alternative; starter services and process follow below.
+        $blocks[] = codela_agency_demo_section( 'agency-scroll', 'agency-starter-scroll',
+            'Tasarım, e-ticaret ve yazılım. Tek bir deneyimde.',
+            'WordPress, WooCommerce ve özel yazılım çözümlerini aynı ekipte buluşturuyoruz.',
+            [ [ 'Web Tasarımı', 'Özgün WordPress deneyimleri' ],
+              [ 'E-Ticaret', 'WooCommerce & ödeme' ],
+              [ 'Özel Yazılım', 'Eklentiler & API' ] ] );
         $blocks[] = codela_agency_demo_section( 'agency-services', 'agency-starter-services',
             'WordPress üzerine her türlü çözüm.',
             'İhtiyaca uygun tasarım, e-ticaret ve özel geliştirme hizmetleri.',
@@ -83,6 +83,80 @@ function codela_agency_demo_layout( string $page ): string {
     if ( is_wp_error( $valid ) ) { throw new RuntimeException( $valid->get_error_message() ); }
     return $layout;
 }
+/**
+ * Exact fingerprint of the untouched 1.2.16 Agency homepage starter.
+ * Only this original three-section layout is eligible for automatic conversion.
+ */
+function codela_agency_demo_legacy_home_layout(): string {
+    $roots = parse_blocks( codela_agency_demo_layout( 'home' ) );
+    $blocks = $roots[0]['innerBlocks'] ?? [];
+    if ( count( $blocks ) !== 3 ) { throw new RuntimeException( 'Ajans başlangıç bölümleri değişmiş.' ); }
+    $blocks[0] = codela_agency_demo_section( 'agency-cards', 'agency-starter-cards',
+        'WordPress’te sınırları kaldıran dijital ajans.',
+        'Kurumsal web siteleri, WooCommerce mağazaları ve özel yazılım çözümleri.',
+        [ [ 'Web Tasarımı', 'Özgün, hızlı ve mobil öncelikli web siteleri.' ],
+          [ 'E-Ticaret', 'WooCommerce ile güçlü mağazalar ve kusursuz alışveriş deneyimi.' ],
+          [ 'Özel Yazılım', 'WordPress eklentileri, entegrasyonlar ve API çözümleri.' ] ] );
+    return serialize_block( codela_sections_root_block( $blocks ) );
+}
+
+/**
+ * One-time transition for the UNMODIFIED Codela-owned homepage starter.
+ * Never rewrite custom layouts, other websites' imported pages, the menu,
+ * commerce pages, or any of the following services/process sections.
+ * The prior layout is saved once for manual restoration if requested.
+ */
+function codela_agency_demo_upgrade_pristine_home(): bool {
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    if ( ! is_array( $state ) || empty( $state['done'] ) ) { return false; }
+    $id = (int) ( $state['pages']['home'] ?? 0 );
+    if ( ! $id || 'page' !== get_option( 'show_on_front' ) ||
+        $id !== (int) get_option( 'page_on_front' ) ||
+        get_post_meta( $id, '_codela_agency_demo_key', true ) !== 'codela-agency-starter:1:home' ) {
+        return false;
+    }
+    $post = get_post( $id );
+    if ( ! $post || 'page' !== $post->post_type || '' !== trim( (string) $post->post_content ) ) {
+        return false;
+    }
+    $old = get_post_meta( $id, CODELA_LAYOUT_META, true );
+    if ( ! is_string( $old ) || $old !== codela_agency_demo_legacy_home_layout() ) { return false; }
+    $next = codela_agency_demo_layout( 'home' );
+    if ( is_wp_error( codela_sections_validate_meta( $next ) ) ) { return false; }
+    // Store one recovery copy before touching the section meta.
+    $key = '_codela_agency_hero_backup_v1';
+    if ( ! add_post_meta( $id, $key, wp_slash( [
+        'layout' => $old, 'date' => gmdate( 'c' ), 'version' => '1.2.16',
+    ] ), true ) && ! metadata_exists( 'post', $id, $key ) ) {
+        return false;
+    }
+    update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $next ) );
+    if ( get_post_meta( $id, CODELA_LAYOUT_META, true ) !== $next ) {
+        update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $old ) );
+        throw new RuntimeException( 'Ajans karşılaması kaydedilemedi; önceki düzen geri yüklendi.' );
+    }
+    return true;
+}
+
+add_action( 'init', static function(): void {
+    if ( get_option( 'codela_agency_scroll_default_v1', false ) ||
+        'codela-storefront' !== get_template() ||
+        version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.343', '<' ) ) {
+        return;
+    }
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $id = (int) ( is_array( $state ) ? ( $state['pages']['home'] ?? 0 ) : 0 );
+    // Never even inspect content when another template/homepage is selected.
+    if ( ! $id || 'page' !== get_option( 'show_on_front' ) ||
+        $id !== (int) get_option( 'page_on_front' ) ) { return; }
+    try {
+        $result = codela_agency_demo_upgrade_pristine_home();
+        update_option( 'codela_agency_scroll_default_v1', $result ? 'upgraded' : 'preserved', false );
+    } catch ( Throwable $error ) {
+        error_log( '[Codela] Agency hero upgrade deferred: ' . get_class( $error ) );
+    }
+}, 110 );
+
 function codela_agency_demo_page( string $key ): int {
     $pages = [ 'home' => [ 'Ajans Ana Sayfa', 'codela-ajans-anasayfa' ],
         'hizmetler' => [ 'Hizmetler', 'hizmetler' ],
@@ -293,7 +367,8 @@ function codela_agency_demo_reconcile_legacy_home(): void {
         $home = codela_agency_demo_page( 'home' );
         $layout = get_post_meta( $home, CODELA_LAYOUT_META, true );
         if ( ! is_string( $layout ) || is_wp_error( codela_sections_validate_meta( $layout ) )
-            || ! str_contains( $layout, 'codela/section-agency-cards' ) ) {
+            || ! ( str_contains( $layout, 'codela/section-agency-cards' )
+                || str_contains( $layout, 'codela/section-agency-scroll' ) ) ) {
             throw new RuntimeException( 'Ajans vitrini doğrulanamadı.' );
         }
         $pages = is_array( $state['pages'] ?? null ) ? $state['pages'] : [];
@@ -411,8 +486,10 @@ function codela_agency_demo_refresh_pages( array $state ): array {
             foreach ( $children as $child ) {
                 $type = $child['blockName'] ?? '';
                 $existing_types[ $type ] = true;
-                if ( 'codela/section-agency-cards' === $type
-                    && 'agency-starter-cards' === ( $child['attrs']['data']['id'] ?? '' ) ) {
+                if ( ( 'codela/section-agency-cards' === $type &&
+                    'agency-starter-cards' === ( $child['attrs']['data']['id'] ?? '' ) ) ||
+                    ( 'codela/section-agency-scroll' === $type &&
+                    'agency-starter-scroll' === ( $child['attrs']['data']['id'] ?? '' ) ) ) {
                     $has_starter_hero = true;
                 }
             }
@@ -436,7 +513,8 @@ function codela_agency_demo_refresh_pages( array $state ): array {
             }
             $position = 0;
             foreach ( $children as $index => $child ) {
-                if ( 'agency-starter-cards' === ( $child['attrs']['data']['id'] ?? '' ) ) {
+                if ( in_array( (string) ( $child['attrs']['data']['id'] ?? '' ),
+                    [ 'agency-starter-cards', 'agency-starter-scroll' ], true ) ) {
                     $position = $index + 1;
                     break;
                 }
