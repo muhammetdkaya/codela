@@ -59,7 +59,7 @@ $agency_home_layout=get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_M
 setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-scroll')&&str_contains($agency_home_layout,'agency-services')&&str_contains($agency_home_layout,'agency-process'),'Agency homepage contains the editable hero, services carousel and process');
 $minimal_block = ( parse_blocks( $agency_home_layout )[0]['innerBlocks'] ?? [] )[0] ?? [];
 setup_check( ( $minimal_block['attrs']['data']['items'] ?? null ) === [] &&
-    str_contains( $minimal_block['attrs']['data']['title'] ?? '', 'Web siteleri.' ),
+    str_contains( $minimal_block['attrs']['data']['title'] ?? '', 'Markanıza özel' ),
     'Minimal welcome stores only editable headline and lead; no obsolete 3D content rows.' );
 setup_check(get_option('page_on_front')==$before_agency_home&&get_theme_mod('nav_menu_locations')['primary']==$before_agency_menu,'Agency starter without assignment preserves the existing shop');
 
@@ -97,6 +97,36 @@ setup_check( get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, 
     get_post_meta( $agency_state['pages']['home'], '_codela_agency_minimal_backup_v1', true )['layout'] === $previous_agency_layout,
     'Minimal starter upgrades only editor copy and stores exact recoverable 1.2.17 layout' );
 setup_check( ! codela_agency_demo_upgrade_minimal_home(), 'Minimal upgrade runs only once' );
+// Only replace the pristine 1.2.18 hero fields: Services/Process edits survive.
+$editorial_root = parse_blocks( $agency_home_layout )[0];
+$editorial_root['innerBlocks'][0]['attrs']['data']['title'] = 'Web siteleri. E-ticaret. Özel yazılım.';
+$editorial_root['innerBlocks'][0]['attrs']['data']['description'] = 'İşinizi büyüten dijital deneyimleri tasarlıyor, geliştiriyor ve yayına alıyoruz.';
+$prior_editorial_layout = serialize_block( $editorial_root );
+setup_check( ! is_wp_error( codela_sections_validate_meta( $prior_editorial_layout ) ),
+    'Prior 1.2.18 default Agency layout is valid' );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $prior_editorial_layout ) );
+setup_check( codela_agency_demo_upgrade_editorial_home(),
+    '1.2.18 untouched welcome copy upgrades without recreating the page' );
+setup_check( get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $agency_home_layout &&
+    get_post_meta( $agency_state['pages']['home'], '_codela_agency_editorial_backup_v1', true )['layout'] === $prior_editorial_layout,
+    'Approved Editorial Light is persisted, with an exact fallback backup' );
+setup_check( ! codela_agency_demo_upgrade_editorial_home(),
+    'Already upgraded editorial copy never repeats' );
+$custom_services_root = $editorial_root;
+$custom_services_root['innerBlocks'][1]['attrs']['data']['title'] = 'Özel hizmetlerimiz';
+$services_edit = serialize_block( $custom_services_root );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $services_edit ) );
+setup_check( codela_agency_demo_upgrade_editorial_home() &&
+    str_contains( get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ), 'Özel hizmetlerimiz' ),
+    'Custom Services remain intact when default hero text is upgraded' );
+$custom_hero_root = $editorial_root;
+$custom_hero_root['innerBlocks'][0]['attrs']['data']['title'] = 'Bize özel açılış başlığı';
+$custom_hero = serialize_block( $custom_hero_root );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $custom_hero ) );
+setup_check( ! codela_agency_demo_upgrade_editorial_home() &&
+    get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $custom_hero,
+    'Personally edited hero copy is never replaced' );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $agency_home_layout ) );
 // A user's customized layout must NEVER be rewritten.
 $custom_previous = str_replace( 'Tasarım, e-ticaret ve yazılım.', 'Özel ajans vitrini.', $previous_agency_layout );
 update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $custom_previous ) );
