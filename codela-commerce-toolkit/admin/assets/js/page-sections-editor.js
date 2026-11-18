@@ -94,7 +94,7 @@
     }
     return h('span',{className:'cdl-section-preview','aria-hidden':true},h('svg',{viewBox:'0 0 160 90',focusable:'false',preserveAspectRatio:'xMidYMid meet'},elements));
   }
-  const sectionDescriptions={hero:'Fotoğraf ağırlıklı üst vitrin',categories:'6 farklı kategori yerleşimi',products:'Yeni ürünler veya çok satanlar',promo:'4 farklı tanıtım yerleşimi',story:'Hikâye, ekip veya üretim süreci',info:'Değerler, hizmetler ve kısa bilgiler',contact:'Telefon, e-posta, adres ve saatler','agency-cards':'Üç kartlı etkileşimli ajans karşılama bölümü','agency-scroll':'Üç satırlı sade ve hafif animasyonlu ajans karşılaması','agency-services':'Yatay kaydırılabilir hizmet kartları','agency-process':'Üç aşamalı etkileşimli çalışma süreci'};
+  const sectionDescriptions={hero:'Fotoğraf ağırlıklı üst vitrin',categories:'6 farklı kategori yerleşimi',products:'Yeni ürünler veya çok satanlar',promo:'4 farklı tanıtım yerleşimi',story:'Hikâye, ekip veya üretim süreci',info:'Değerler, hizmetler ve kısa bilgiler',contact:'Telefon, e-posta, adres ve saatler','agency-cards':'Üç kartlı etkileşimli ajans karşılama bölümü','agency-scroll':'Sola hizalı, dört satırlı açık editoryal karşılama','agency-services':'Yatay kaydırılabilir hizmet kartları','agency-process':'Üç aşamalı etkileşimli çalışma süreci'};
   const typeSuitability=type=>agencyTypes.includes(type)?'Ajans':['categories','products'].includes(type)?'E-ticaret':'Her iki şablon';
   const sectionNames=Object.keys(names).map(type=>'codela/section-'+type);
   const uuid=()=>globalThis.crypto?.randomUUID?.()||'section-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
@@ -102,7 +102,7 @@
   const fresh=type=>{
     const base={...defaults(type),id:uuid()};
     if(type==='agency-cards')return {...base,title:'WordPress’te sınırları kaldıran dijital ajans.',description:'Kurumsal web siteleri, WooCommerce mağazaları ve özel yazılım çözümleri.',items:[['Web Tasarımı','Özgün, hızlı ve mobil öncelikli web deneyimleri.'],['E-Ticaret','WooCommerce ile size özel satış deneyimi.'],['Özel Geliştirme','İşinize özel eklentiler ve entegrasyonlar.']].map(([title,body])=>({...emptyItem(),title,body}))};
-    if(type==='agency-scroll')return {...base,title:'Web siteleri. E-ticaret. Özel yazılım.',description:'İşinizi büyüten dijital deneyimleri tasarlıyor, geliştiriyor ve yayına alıyoruz.',items:[]};
+    if(type==='agency-scroll')return {...base,title:'Markanıza özel web siteleri, e-ticaret ve yazılım.',description:'İşiniz için doğru dijital deneyimi tasarlıyor, geliştiriyor ve yayına alıyoruz.',items:[]};
     if(type==='agency-services')return {...base,title:'WordPress üzerine her türlü çözüm.',description:'Projenize göre şekillenen dijital hizmetler.',items:[['Kurumsal Web Tasarım','Markanıza özel, mobil öncelikli kurumsal web siteleri.'],['Elementor & Widget','Kolay yönetilebilir, markanıza özel bileşenler.'],['WooCommerce','Ödeme ve kargo entegrasyonlu e-ticaret çözümleri.'],['Özel Yazılım','WordPress eklentileri ve API bağlantıları.']].map(([title,body])=>({...emptyItem(),title,body}))};
     if(type==='agency-process')return {...base,title:'Birlikte nasıl çalışıyoruz?',description:'Keşiften yayına kadar şeffaf bir süreç.',items:[['Analiz ve Planlama','Hedefleri, site haritasını ve ihtiyaçlara uygun altyapıyı belirleriz.'],['Tasarım ve Geliştirme','Arayüz, widget ve entegrasyonları test ortamında geliştiririz.'],['Test, Yayın ve Destek','Hız, mobil, güvenlik kontrollerinden sonra yayına alırız.']].map(([title,body])=>({...emptyItem(),title,body}))};
     return {...base,...(['story','info'].includes(type)?{items:[emptyItem()]}:{})};
@@ -284,7 +284,7 @@
     const contentType=['story','info',...agencyTypes].includes(type);
     const missing=items.filter(item=>item.enabled!==false&&(contentType?!item.title&&!item.body:type==='categories'?!item.term_id:!item.image_id)).length;
     const emptyContact=type==='contact'&&!['phone','email','address','hours','directions_url'].some(key=>data[key]);
-    const summary=type==='agency-scroll'?'3 cümlelik başlık · iletişim bağlantısı':type==='contact'?['phone','email','address','hours'].filter(key=>data[key]).length+' bilgi alanı':type==='products'?data.limit+' ürün · '+(data.source==='best_sellers'?'Çok satanlar':'Yeni ürünler'):items.length+' '+(type==='categories'?'kategori':contentType?'içerik':'görsel');
+    const summary=type==='agency-scroll'?'Editoryal başlık · iletişim bağlantısı':type==='contact'?['phone','email','address','hours'].filter(key=>data[key]).length+' bilgi alanı':type==='products'?data.limit+' ürün · '+(data.source==='best_sellers'?'Çok satanlar':'Yeni ürünler'):items.length+' '+(type==='categories'?'kategori':contentType?'içerik':'görsel');
     const props={className:'cdl-section-editor'+(data.enabled===false?' is-disabled':''),'data-section-id':clientId,
       onDragOver:event=>{if(type!=='hero')event.preventDefault();},
       onDrop:event=>{event.preventDefault();const source=event.dataTransfer.getData('application/x-codela-section');const sibling=info.siblings.find(b=>b.clientId===source);if(type==='hero'||!sibling||sibling.name==='codela/section-hero'||source===clientId)return;moveBlockToPosition(source,info.root,info.root,index);}
@@ -316,9 +316,9 @@
           h(SelectControl,{label:'Ürün adedi',value:String(data.limit),options:[4,8,12].map(n=>({value:String(n),label:String(n),disabled:data.enabled!==false&&n>remaining+ownProducts})),onChange:v=>patch('limit',Number(v))}),
           h('p',{className:'cdl-layout-help'},'Sayfada kalan ürün kapasitesi: '+Math.max(0,remaining)+'. Fiyat ve stok WooCommerce üzerinden güncel gelir.')):
         type==='agency-scroll'?h(Fragment,null,
-          field('Karşılama başlığı · 3 kısa cümle',data.title,v=>patch('title',v)),
+          field('Karşılama başlığı',data.title,v=>patch('title',v)),
           h(TextareaControl,{label:'Kısa açıklama',value:data.description||'',maxLength:300,onChange:v=>patch('description',v)}),
-          h('p',{className:'cdl-layout-help'},'Başlığı üç kısa cümle halinde yazın. Her cümle kendi satırında yumuşakça görünür; açıklamanın ardından tek iletişim bağlantısı yer alır.')):
+          h('p',{className:'cdl-layout-help'},'Varsayılan başlık dört satırlı editoryal yerleşimle sunulur. Değiştirdiğiniz başlık ve açıklama kaydedilir; tek iletişim bağlantısı korunur.')):
         h(Fragment,null,
           h('p',{className:'cdl-layout-help'},contentType?(type==='story'?'Metni yazın; görsel ve bağlantı isteğe bağlıdır.':agencyTypes.includes(type)?'En fazla '+itemLimit+' içerik ekleyebilirsiniz. Boş alanlar sitede görünmez.':'En fazla 8 kart ekleyebilirsiniz. Boş kartlar sitede görünmez.'):type==='categories'?'Önce kategoriyi seçin. Başlık ve görsel boşsa kategoriden alınır.':items.length+' / '+itemLimit+' görsel. Birden fazla görsel seçebilirsiniz; sıralamayı aşağıdan değiştirebilirsiniz.'),
           mediaError&&h(Notice,{status:'warning',onRemove:()=>setMediaError('')},mediaError),
