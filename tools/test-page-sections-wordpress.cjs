@@ -121,7 +121,7 @@ await page.waitForFunction(()=>document.querySelectorAll('.cdl-section-title').l
 await page.locator('.cdl-section-title').first().click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled());
 // Native WP7's resized metabox can clip the Add control at its bottom status strip in WebKit.
 // Use its real keyboard activation here; pointer add actions are exercised above.
-await page.locator('.cdl-layout-add > button').focus();await page.keyboard.press('Enter');await page.locator('.cdl-layout-type-picker').waitFor();assert(await page.getByRole('button',{name:'Ürünler Ürün sınırına ulaşıldı'}).isDisabled());
+await page.locator('.cdl-layout-add > button').focus();await page.keyboard.press('Enter');await page.locator('.cdl-layout-type-picker').first().waitFor();assert(await page.getByRole('button',{name:'Ürünler Ürün sınırına ulaşıldı'}).isDisabled());
 await page.getByLabel('Ürün adedi',{exact:true}).selectOption('8');
 assert(await page.getByLabel('Ürün adedi',{exact:true}).locator('option[value="12"]').isEnabled(),'Own quantity is credited in capacity calculation');
 await page.locator('.cdl-section-title').nth(1).click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled(),'Four free slots do not permit duplicating twelve products');
@@ -141,13 +141,17 @@ await page.getByRole('button',{name:'İletişim düzeni ekle',exact:true}).waitF
 await page.getByRole('button',{name:'İletişim düzeni ekle',exact:true}).click();assert.equal((await root()).innerBlocks.length,1,'Contact starter');
 await page.evaluate(()=>wp.data.dispatch('core/editor').undo());
 await page.getByRole('button',{name:'Hakkımızda düzeni ekle',exact:true}).click();
+const firstStory=page.locator('.cdl-section-title').first();
+if (await firstStory.getAttribute('aria-expanded') !== 'true') await firstStory.click();
 const storySection=page.locator('.cdl-section-editor').first();
+await storySection.locator('.cdl-layout-item-title').first().click();
 await storySection.getByLabel('Başlık',{exact:true}).fill('Marka hikâyesi');
 const longStory='Uzun marka hikâyemiz. '.repeat(60);
 await storySection.getByLabel('Metin',{exact:true}).fill(longStory);
 await storySection.getByLabel('Görünüm',{exact:true}).selectOption('image-right');
 await page.locator('.cdl-section-title').nth(1).click();
 const infoSection=page.locator('.cdl-section-editor').nth(1);
+await infoSection.locator('.cdl-layout-item-title').first().click();
 await infoSection.getByLabel('Başlık',{exact:true}).first().fill('Özenli üretim');await infoSection.getByLabel('Metin',{exact:true}).first().fill('Kalıcı değerler.');
 await page.locator('.cdl-layout-add > button').click();await page.getByRole('button',{name:'İletişim bilgileri Telefon, e-posta, adres ve saatler'}).click();
 await page.getByLabel('Telefon',{exact:true}).fill('+90 (212) 555 00 00');await page.getByLabel('E-posta',{exact:true}).fill('hello@example.test');await page.getByLabel('Adres',{exact:true}).fill('Adres birinci satır\nİkinci satır');await page.getByLabel('Çalışma saatleri',{exact:true}).fill('09:00–18:00');await page.getByLabel('Yol tarifi bağlantısı · isteğe bağlı',{exact:true}).fill('https://example.com/map');
