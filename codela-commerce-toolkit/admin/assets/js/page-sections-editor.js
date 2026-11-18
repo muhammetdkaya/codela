@@ -330,8 +330,8 @@
           removed&&h(Notice,{status:'info',onRemove:()=>setRemoved(null)},'Öğe silindi. ',h(Button,{disabled:items.length>=itemLimit,onClick:()=>{const next=[...items];next.splice(Math.min(removed.index,next.length),0,removed.item);updateItems(next);setRemoved(null);}},'Öğeyi geri al'))),
         Object.keys(variants[type]).length>1&&h(SelectControl,{label:'Görünüm',value:data.variant,options:Object.entries(variants[type]).map(([value,label])=>({value,label})),onChange:v=>patch('variant',v)}),
         type!=='products'&&type!=='hero'&&type!=='agency-scroll'&&field('Bölüm başlığı',data.title,v=>patch('title',v)),
-        h(Advanced,null,
-          type!=='hero'&&type!=='agency-scroll'&&h(TextareaControl,{label:'Bölüm açıklaması · isteğe bağlı',value:data.description,maxLength:300,onChange:v=>patch('description',v)}),
+        type!=='agency-scroll'&&h(Advanced,null,
+          type!=='hero'&&h(TextareaControl,{label:'Bölüm açıklaması · isteğe bağlı',value:data.description,maxLength:300,onChange:v=>patch('description',v)}),
           type==='products'&&h(ToggleControl,{label:'Tümünü gör bağlantısı',checked:data.show_all,onChange:v=>patch('show_all',v)}))));
   }
   function LegacyLayoutNotice(){
