@@ -81,6 +81,25 @@ setup_check( get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, 
     'Exact previous starter is backed up; converted page matches fresh 3D starter' );
 setup_check( ! codela_agency_demo_upgrade_pristine_home(),
     '3D starter migration cannot overwrite or duplicate an already upgraded layout' );
+// Upgrade exactly the untouched 1.2.17 starter to the V2 copy (with backup).
+$previous_agency_layout = codela_agency_demo_previous_home_layout();
+setup_check( ! is_wp_error( codela_sections_validate_meta( $previous_agency_layout ) ) &&
+    str_contains( $previous_agency_layout, 'Tasarım, e-ticaret ve yazılım.' ),
+    '1.2.17 editor layout fingerprint is valid' );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $previous_agency_layout ) );
+setup_check( codela_agency_demo_upgrade_minimal_home(),
+    'Only untouched Codela-owned 1.2.17 homepage upgrades to approved V2 copy' );
+setup_check( get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $agency_home_layout &&
+    get_post_meta( $agency_state['pages']['home'], '_codela_agency_minimal_backup_v1', true )['layout'] === $previous_agency_layout,
+    'Minimal starter upgrades only editor copy and stores exact recoverable 1.2.17 layout' );
+setup_check( ! codela_agency_demo_upgrade_minimal_home(), 'Minimal upgrade runs only once' );
+// A user's customized layout must NEVER be rewritten.
+$custom_previous = str_replace( 'Tasarım, e-ticaret ve yazılım.', 'Özel ajans vitrini.', $previous_agency_layout );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $custom_previous ) );
+setup_check( ! codela_agency_demo_upgrade_minimal_home() &&
+    get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $custom_previous,
+    'Customized 1.2.17 Agency content remains untouched' );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $agency_home_layout ) );
 $activated_commerce=codela_theme_preset_activate('commerce');
 setup_check($activated_commerce['preset']==='commerce'&&codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Commerce can be re-selected without reimport');
 setup_check(get_post_field('post_content',$original)==='KEEP THIS CONTENT'&&get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true)===$agency_home_layout,'Preset switching does not delete original content or widgets');
