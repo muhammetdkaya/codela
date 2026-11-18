@@ -41,9 +41,7 @@ function codela_agency_demo_layout( string $page ): string {
         $blocks[] = codela_agency_demo_section( 'agency-scroll', 'agency-starter-scroll',
             'Web siteleri. E-ticaret. Özel yazılım.',
             'İşinizi büyüten dijital deneyimleri tasarlıyor, geliştiriyor ve yayına alıyoruz.',
-            [ [ 'Web siteleri.', 'Mobil öncelikli web deneyimleri' ],
-              [ 'E-ticaret.', 'WooCommerce mağazaları' ],
-              [ 'Özel yazılım.', 'İşinize özel geliştirmeler' ] ] );
+            [] );
         $blocks[] = codela_agency_demo_section( 'agency-services', 'agency-starter-services',
             'Fikirden yayına, yanınızdayız.',
             'İhtiyacınıza göre tasarlanan, kullanımı kolay ve hızlı dijital çözümler.',
