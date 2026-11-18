@@ -121,7 +121,7 @@ await page.waitForFunction(()=>document.querySelectorAll('.cdl-section-title').l
 await page.locator('.cdl-section-title').first().click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled());
 // Native WP7's resized metabox can clip the Add control at its bottom status strip in WebKit.
 // Use its real keyboard activation here; pointer add actions are exercised above.
-await page.locator('.cdl-layout-add > button').focus();await page.keyboard.press('Enter');await page.locator('.cdl-layout-type-picker').waitFor();assert(await page.getByRole('button',{name:'Ürünler Ürün sınırına ulaşıldı'}).isDisabled());
+await page.locator('.cdl-layout-add > button').focus();await page.keyboard.press('Enter');await page.locator('.cdl-layout-type-picker').first().waitFor();assert(await page.getByRole('button',{name:'Ürünler Ürün sınırına ulaşıldı'}).isDisabled());
 await page.getByLabel('Ürün adedi',{exact:true}).selectOption('8');
 assert(await page.getByLabel('Ürün adedi',{exact:true}).locator('option[value="12"]').isEnabled(),'Own quantity is credited in capacity calculation');
 await page.locator('.cdl-section-title').nth(1).click();assert(await page.getByRole('button',{name:'Çoğalt',exact:true}).isDisabled(),'Four free slots do not permit duplicating twelve products');
