@@ -57,6 +57,10 @@ setup_check($agency_result['done'],'Agency demo completes');$agency_state=get_op
 setup_check(count($agency_state['pages'])===4,'Four editable agency pages created');
 $agency_home_layout=get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true);
 setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-scroll')&&str_contains($agency_home_layout,'agency-services')&&str_contains($agency_home_layout,'agency-process'),'Agency homepage contains the editable hero, services carousel and process');
+$minimal_block = ( parse_blocks( $agency_home_layout )[0]['innerBlocks'] ?? [] )[0] ?? [];
+setup_check( ( $minimal_block['attrs']['data']['items'] ?? null ) === [] &&
+    str_contains( $minimal_block['attrs']['data']['title'] ?? '', 'Web siteleri.' ),
+    'Minimal welcome stores only editable headline and lead; no obsolete 3D content rows.' );
 setup_check(get_option('page_on_front')==$before_agency_home&&get_theme_mod('nav_menu_locations')['primary']==$before_agency_menu,'Agency starter without assignment preserves the existing shop');
 
 foreach ( [ 'hizmetler' => 'agency-services', 'hakkimizda' => 'agency-about', 'iletisim' => 'agency-contact' ] as $slug => $pattern ) {
