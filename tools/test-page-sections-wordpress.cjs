@@ -141,6 +141,8 @@ await page.getByRole('button',{name:'İletişim düzeni ekle',exact:true}).waitF
 await page.getByRole('button',{name:'İletişim düzeni ekle',exact:true}).click();assert.equal((await root()).innerBlocks.length,1,'Contact starter');
 await page.evaluate(()=>wp.data.dispatch('core/editor').undo());
 await page.getByRole('button',{name:'Hakkımızda düzeni ekle',exact:true}).click();
+const firstStory=page.locator('.cdl-section-title').first();
+if (await firstStory.getAttribute('aria-expanded') !== 'true') await firstStory.click();
 const storySection=page.locator('.cdl-section-editor').first();
 await storySection.getByLabel('Başlık',{exact:true}).fill('Marka hikâyesi');
 const longStory='Uzun marka hikâyemiz. '.repeat(60);
