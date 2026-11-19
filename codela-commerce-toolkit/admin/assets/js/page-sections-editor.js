@@ -56,11 +56,11 @@
   }
   const config=window.codelaPageSections||{};
   wp.hooks.addFilter('editor.MediaUpload','codela/page-layout',()=>wp.mediaUtils.MediaUpload);
-  const names={hero:'Vitrin',categories:'Kategoriler',products:'Ürünler',promo:'Tanıtım',story:'Görsel + metin',info:'Bilgi kartları',contact:'İletişim bilgileri','agency-cards':'Kartlı Vitrin','agency-scroll':'Eski Karşılama','agency-studio':'Studio Karşılama','agency-services':'Hizmet Vitrini','agency-process':'Çalışma Süreci'};
-  const agencyTypes=['agency-cards','agency-scroll','agency-studio','agency-services','agency-process'];
+  const names={hero:'Vitrin',categories:'Kategoriler',products:'Ürünler',promo:'Tanıtım',story:'Görsel + metin',info:'Bilgi kartları',contact:'İletişim bilgileri','agency-cards':'Kartlı Vitrin','agency-scroll':'Eski Karşılama','agency-studio':'Studio Karşılama','agency-bento':'Bento Hizmetler','agency-services':'Hizmet Vitrini','agency-process':'Çalışma Süreci'};
+  const agencyTypes=['agency-cards','agency-scroll','agency-studio','agency-services','agency-bento','agency-process'];
   // Retired sections stay registered for existing content but cannot be newly inserted.
-  const retiredAgencyInsertTypes=['agency-cards','agency-scroll','agency-process'];
-  const variants={story:{'image-left':'Görsel solda','image-right':'Görsel sağda'},info:{grid:'Kartlar'},contact:{grid:'İletişim bilgileri'},'agency-cards':{cardswap:'Kartlı Vitrin'},'agency-scroll':{scroll3d:'Minimal Karşılama'},'agency-studio':{studio:'Studio Karşılama'},'agency-services':{carousel:'Hizmet Vitrini'},'agency-process':{steps:'Çalışma Süreci'},...(config.variants||{hero:{showcase:'Vitrin'},categories:{grid:'Izgara'},products:{grid:'Ürünler'},promo:{split:'Metin + görsel'}})};
+  const retiredAgencyInsertTypes=['agency-cards','agency-scroll','agency-services','agency-process'];
+  const variants={story:{'image-left':'Görsel solda','image-right':'Görsel sağda'},info:{grid:'Kartlar'},contact:{grid:'İletişim bilgileri'},'agency-cards':{cardswap:'Kartlı Vitrin'},'agency-scroll':{scroll3d:'Minimal Karşılama'},'agency-studio':{studio:'Studio Karşılama'},'agency-bento':{bento:'Bento Hizmetler'},'agency-services':{carousel:'Hizmet Vitrini'},'agency-process':{steps:'Çalışma Süreci'},...(config.variants||{hero:{showcase:'Vitrin'},categories:{grid:'Izgara'},products:{grid:'Ürünler'},promo:{split:'Metin + görsel'}})};
   // Neutral vector previews share a visual language; no screenshots, fonts or extra image requests.
   function SectionPreview({type,variant}) {
     const rect=(x,y,w,height,tone='mid',radius=3)=>h('rect',{key:[x,y,w,height,tone].join('-'),x,y,width:w,height,rx:radius,className:'cdl-preview-'+tone});
@@ -84,6 +84,8 @@
     }else if(type==='agency-scroll'){
       // Typographic welcome, not the retired 3D device.
       elements.push(rect(32,21,96,9,'dark'),rect(40,35,80,9,'dark'),rect(48,49,64,9,'mid'),rect(50,64,60,4,'line'),rect(59,75,42,6,'dark'));
+    }else if(type==='agency-bento'){
+      elements.push(rect(10,19,140,31,'dark',6),rect(10,54,68,20,'mid',5),rect(82,54,68,20,'mid',5),rect(10,77,140,7,'line',3));
     }else if(type==='agency-services'){
       elements.push(...tiles(4,22,52));
     }else if(type==='agency-process'){
@@ -98,7 +100,7 @@
     }
     return h('span',{className:'cdl-section-preview','aria-hidden':true},h('svg',{viewBox:'0 0 160 90',focusable:'false',preserveAspectRatio:'xMidYMid meet'},elements));
   }
-  const sectionDescriptions={hero:'Fotoğraf ağırlıklı üst vitrin',categories:'6 farklı kategori yerleşimi',products:'Yeni ürünler veya çok satanlar',promo:'4 farklı tanıtım yerleşimi',story:'Hikâye, ekip veya üretim süreci',info:'Değerler, hizmetler ve kısa bilgiler',contact:'Telefon, e-posta, adres ve saatler','agency-cards':'Üç kartlı etkileşimli ajans karşılama bölümü','agency-scroll':'Eski editoryal karşılama · kayıtlı bölümler korunur','agency-studio':'MONA referansındaki koyu karşılama ve tek odak görseli','agency-services':'Yatay kaydırılabilir hizmet kartları','agency-process':'Üç aşamalı etkileşimli çalışma süreci'};
+  const sectionDescriptions={hero:'Fotoğraf ağırlıklı üst vitrin',categories:'6 farklı kategori yerleşimi',products:'Yeni ürünler veya çok satanlar',promo:'4 farklı tanıtım yerleşimi',story:'Hikâye, ekip veya üretim süreci',info:'Değerler, hizmetler ve kısa bilgiler',contact:'Telefon, e-posta, adres ve saatler','agency-cards':'Üç kartlı etkileşimli ajans karşılama bölümü','agency-scroll':'Eski editoryal karşılama · kayıtlı bölümler korunur','agency-studio':'MONA referansındaki koyu karşılama ve tek odak görseli','agency-services':'Eski yatay hizmet kartları · kayıtlı bölümler korunur','agency-bento':'Büyük görsel, iki küçük kart ve destek bandı','agency-process':'Üç aşamalı etkileşimli çalışma süreci'};
   const typeSuitability=type=>agencyTypes.includes(type)?'Ajans':['categories','products'].includes(type)?'E-ticaret':'Her iki şablon';
   const sectionNames=Object.keys(names).map(type=>'codela/section-'+type);
   const uuid=()=>globalThis.crypto?.randomUUID?.()||'section-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
@@ -108,6 +110,7 @@
     if(type==='agency-cards')return {...base,title:'WordPress’te sınırları kaldıran dijital ajans.',description:'Kurumsal web siteleri, WooCommerce mağazaları ve özel yazılım çözümleri.',items:[['Web Tasarımı','Özgün, hızlı ve mobil öncelikli web deneyimleri.'],['E-Ticaret','WooCommerce ile size özel satış deneyimi.'],['Özel Geliştirme','İşinize özel eklentiler ve entegrasyonlar.']].map(([title,body])=>({...emptyItem(),title,body}))};
     if(type==='agency-scroll')return {...base,title:'Markanıza özel web siteleri, e-ticaret ve yazılım.',description:'İşiniz için doğru dijital deneyimi tasarlıyor, geliştiriyor ve yayına alıyoruz.',items:[]};
     if(type==='agency-studio')return {...base,title:'Markanız için dijitalin ötesinde.',description:'Web tasarım, e-ticaret ve özel yazılım çözümleri.',items:[]};
+    if(type==='agency-bento')return {...base,title:'Uzmanlık Alanları',description:'',items:[['Web Tasarım','Kurumsal · Arayüz · Dönüşüm'],['E-Ticaret','Satış · Akış'],['Özel Yazılım','Ölçek · API'],['Optimizasyon / Destek','Hız · Güvenlik · Sürekli bakım']].map(([title,body])=>({...emptyItem(),title,body}))};
     if(type==='agency-services')return {...base,title:'WordPress üzerine her türlü çözüm.',description:'Projenize göre şekillenen dijital hizmetler.',items:[['Kurumsal Web Tasarım','Markanıza özel, mobil öncelikli kurumsal web siteleri.'],['Elementor & Widget','Kolay yönetilebilir, markanıza özel bileşenler.'],['WooCommerce','Ödeme ve kargo entegrasyonlu e-ticaret çözümleri.'],['Özel Yazılım','WordPress eklentileri ve API bağlantıları.']].map(([title,body])=>({...emptyItem(),title,body}))};
     if(type==='agency-process')return {...base,title:'Birlikte nasıl çalışıyoruz?',description:'Keşiften yayına kadar şeffaf bir süreç.',items:[['Analiz ve Planlama','Hedefleri, site haritasını ve ihtiyaçlara uygun altyapıyı belirleriz.'],['Tasarım ve Geliştirme','Arayüz, widget ve entegrasyonları test ortamında geliştiririz.'],['Test, Yayın ve Destek','Hız, mobil, güvenlik kontrollerinden sonra yayına alırız.']].map(([title,body])=>({...emptyItem(),title,body}))};
     return {...base,...(['story','info'].includes(type)?{items:[emptyItem()]}:{})};
@@ -269,7 +272,7 @@
     const index=info.index,count=info.siblings.length,hasHero=info.siblings.some(b=>b.name==='codela/section-hero');
     const remaining=maxProducts-productCount(info.siblings),ownProducts=type==='products'&&data.enabled!==false?data.limit:0;
     const move=direction=>{(direction<0?moveBlocksUp:moveBlocksDown)([clientId],info.root);requestAnimationFrame(()=>heading.current?.focus());};
-    const items=data.items||[],itemLimit=type==='categories'?12:type==='story'?1:type==='agency-services'?4:agencyTypes.includes(type)?3:8,updateItems=next=>patch('items',next);
+    const items=data.items||[],itemLimit=type==='categories'?12:type==='story'?1:['agency-services','agency-bento'].includes(type)?4:agencyTypes.includes(type)?3:8,updateItems=next=>patch('items',next);
     const itemAlreadyRestored=!!removed&&items.some(item=>item.id===removed.item.id);
     useEffect(()=>{if(itemAlreadyRestored)setRemoved(null);},[itemAlreadyRestored]);
     useEffect(()=>{if(!open)return;const frame=requestAnimationFrame(()=>fields.current?.querySelector('button:not(:disabled),input,select')?.focus());return()=>cancelAnimationFrame(frame);},[open]);
