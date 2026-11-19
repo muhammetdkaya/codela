@@ -186,6 +186,35 @@ setup_check( ! codela_agency_demo_upgrade_bento_home() &&
   get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $edited_bento_before,
   'Personally edited Services copy never silently gets overwritten' );
 update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $agency_home_layout ) );
+// MONA stage 3: four actual WordPress child pages, never replace an owned page after creation.
+$detail_pages = codela_agency_demo_install_service_details();
+setup_check( count($detail_pages) === 4, 'Four source service details created under the installed Services page' );
+$reference = codela_agency_demo_detail_definitions();
+foreach ($detail_pages as $slug => $id) {
+    $page = get_post($id);
+    $serialized = get_post_meta($id,CODELA_LAYOUT_META,true);
+    $block = parse_blocks($serialized)[0]['innerBlocks'][0] ?? [];
+    setup_check($page && 'publish' === $page->post_status &&
+        (int)$page->post_parent === (int)$agency_state['pages']['hizmetler'] &&
+        get_post_meta($id,'_codela_agency_service_detail_key',true)==='codela-agency-detail:1:'.$slug &&
+        $block['blockName'] === 'codela/section-agency-detail' &&
+        ($block['attrs']['data']['variant']??'') === $reference[$slug]['variant'] &&
+        count($block['attrs']['data']['items']??[]) === 4 &&
+        !is_wp_error(codela_sections_validate_meta($serialized)),
+        'Each new page has an owned parent, exact source data and valid native editor section: '.$slug);
+}
+setup_check(codela_agency_demo_install_service_details()===$detail_pages,
+    'A second service-page install cannot produce duplicate WordPress pages');
+$web_id=$detail_pages['web-tasarimi'];
+$web_saved=get_post_meta($web_id,CODELA_LAYOUT_META,true);
+$web_root=parse_blocks($web_saved)[0];
+$web_root['innerBlocks'][0]['attrs']['data']['title']='Müşterinin düzenlediği Web';
+$web_custom=serialize_block($web_root);
+update_post_meta($web_id,CODELA_LAYOUT_META,wp_slash($web_custom));
+setup_check(codela_agency_demo_install_service_details()===$detail_pages &&
+    get_post_meta($web_id,CODELA_LAYOUT_META,true)===$web_custom,
+    'Subsequent installs preserve an edited service detail without rewriting it');
+update_post_meta($web_id,CODELA_LAYOUT_META,wp_slash($web_saved));
 $activated_commerce=codela_theme_preset_activate('commerce');
 setup_check($activated_commerce['preset']==='commerce'&&codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Commerce can be re-selected without reimport');
 setup_check(get_post_field('post_content',$original)==='KEEP THIS CONTENT'&&get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true)===$agency_home_layout,'Preset switching does not delete original content or widgets');
