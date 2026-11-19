@@ -389,6 +389,8 @@ add_action( 'init', static function(): void {
 
 
 /**
+ * Deployment note: guarded Bento migration requires Storefront 0.1.357;
+ *
  * MONA phase 2: convert ONLY the pristine Codela-owned Agency services block.
  *
  * - Unchanged home page ID / ownership guard from the existing demo installer
