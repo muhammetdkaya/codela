@@ -1,13 +1,11 @@
 {
-  "version": "1.2.11",
-  "source_sha": "05df18944792f4942d8f103d1ea7d2ec75e344e0",
+  "version": "1.2.20",
+  "source_sha": "7801856e2cbe8d83e797ec955b610b4b094c21ce",
   "notes": [
-    "Tema ayarlarında etiketler artık solda, alanlar ve küçük switchler aynı sağ kenarda hizalanır; altı ayar tek sütundadır.",
-    "Eklentinin genel modül listesi CSS kuralları bu ayarlara uygulanmaz; sayfa 860 px azami genişlik ve kompakt satırlarla sunulur.",
-    "Kaydet düğmesinin gereksiz yüksekliği azaltıldı ve yönetim paneli tasarımıyla uyumlu koyu renge getirildi.",
-    "Codela Storefront için eksik Türkçe ayar etiketleri tamamlandı.",
-    "Sürüm güncel olduğunda gereksiz ikinci Güncel satırı gizlenir; sürüm kontrolü ve güncelleme hataları görünür kalır.",
-    "WordPress üzerinde mobil ve masaüstü hizalama, kontrol boyutları, kayıt, Google giriş ve demo işlemleri test edildi.",
-    "Sürüm GitHub üzerinden manuel yükleme için sunulur; WordPress.org veya tema sürümü değişmez."
+    "MONA karşılama alanı Codela Storefront 0.1.356 ile birlikte kullanılabilecek ayrı, düzenlenebilir bir ajans bölümü olarak eklendi.",
+    "Sayfa düzenleyicide eski ajans karşılama seçenekleri yeni bölüm ekleme listesinden kaldırıldı; kayıtlı bloklar ve kullanıcı düzenlemeleri korunur.",
+    "Yalnız Codela'nın değiştirilmemiş ajans başlangıç sayfasında ilk karşılama bloğu, tam yedek alınarak Studio karşılamasına dönüştürülür.",
+    "Diğer hizmetler, iletişim, sayfalar, menüler ve e-ticaret verileri değiştirilmez. İlerideki tasarım aşamaları bu sürüme dahil değildir.",
+    "WordPress.org yayını yapılmaz; GitHub paketi ve Codela test sitesi dağıtımı hedeflenir."
   ]
 }
