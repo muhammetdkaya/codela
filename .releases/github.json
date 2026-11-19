@@ -1,11 +1,11 @@
 {
-  "version": "1.2.20",
-  "source_sha": "7801856e2cbe8d83e797ec955b610b4b094c21ce",
+  "version": "1.2.21",
+  "source_sha": "e2884d256ef24fe9fcbd35b1d5848bf76ab5809b",
   "notes": [
-    "MONA karşılama alanı Codela Storefront 0.1.356 ile birlikte kullanılabilecek ayrı, düzenlenebilir bir ajans bölümü olarak eklendi.",
-    "Sayfa düzenleyicide eski ajans karşılama seçenekleri yeni bölüm ekleme listesinden kaldırıldı; kayıtlı bloklar ve kullanıcı düzenlemeleri korunur.",
-    "Yalnız Codela'nın değiştirilmemiş ajans başlangıç sayfasında ilk karşılama bloğu, tam yedek alınarak Studio karşılamasına dönüştürülür.",
-    "Diğer hizmetler, iletişim, sayfalar, menüler ve e-ticaret verileri değiştirilmez. İlerideki tasarım aşamaları bu sürüme dahil değildir.",
-    "WordPress.org yayını yapılmaz; GitHub paketi ve Codela test sitesi dağıtımı hedeflenir."
+    "Ajans sayfası için orijinal Codela tasarımına dayanan, dört kartlı Hizmetler Bento bileşeni ve düzenleyici kontrolü eklendi.",
+    "Web Tasarım, E-Ticaret, Özel Yazılım ve Optimizasyon / Destek kartları; tüm başlık ve açıklamalar sayfa düzenleyicisinden değiştirilebilir.",
+    "Eski Ajans Hizmet Vitrini yeni ekleme menüsünden kaldırıldı; mevcut kaydedilmiş bölümler silinmez veya geçersiz hale gelmez.",
+    "Yalnız değiştirilmemiş Codela ajans başlangıç sayfası, tam yedek alınarak yeni Bento görünümüne geçirilir.",
+    "Hizmet detayları, iletişim ve proje başlatma sayfaları bu sürümde değiştirilmedi. WordPress.org yayını yapılmaz."
   ]
 }
