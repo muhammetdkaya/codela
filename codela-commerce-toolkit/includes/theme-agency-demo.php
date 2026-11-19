@@ -304,6 +304,8 @@ add_action( 'init', static function(): void {
 
 
 /**
+ * FTP rollout note: this guarded migration activates only after the compatible
+ * Storefront 0.1.356 theme is installed; all unrelated layouts remain intact.
  * MONA Studio phase 1: change only the verified, unedited welcome on an
  * installed Codela-owned agency homepage. Never reset sibling blocks,
  * shop pages, native content, menu assignments, or personally edited copy.
