@@ -1,12 +1,12 @@
 {
-  "version": "1.2.23",
-  "source_sha": "76c1ab59715e88af712ee65cf437b723edef7ed1",
+  "version": "1.2.24",
+  "source_sha": "a0c62c934a39cf3195ed8cb6dbc28ab4de887522",
   "notes": [
-    "Onaylı MONA İletişim ekranı için 1+2+1 Bento düzenleyici bileşeni eklendi.",
-    "Yalnız değiştirilmemiş, Codela'ya ait etkin Ajans İletişim sayfası tam yedek alınarak yeni düzenlenebilir Bento'ya geçirilir.",
-    "E-posta, WhatsApp ve stüdyo bilgileri isteğe bağlı, doğrulamalı alanlardır; gerçekte tanımlanmamış bilgiler ziyaretçiye gösterilmez.",
-    "Gerçek WordPress iletişim formunun nonce, honeypot, onay ve sunucu gönderim korumaları aynen korunur.",
-    "Proje Başlat kartı, 5. aşamadaki yeni akış yayınlanana kadar mevcut iletişim formuna yönelir.",
-    "Codela Storefront 0.1.359 veya üzeri gerekir; e-ticaret ve önceki sayfalar değiştirilmez. WordPress.org yayını yapılmaz."
+    "Kaynak MONA tasarımından iki adımlı Proje Başlat ekranı için WordPress sayfa düzenleyici desteği eklendi.",
+    "Dört hizmet, üç hedef zaman, üç proje ölçeği; ad/marka, e-posta veya telefon ve isteğe bağlı not korunur.",
+    "Proje Başlat sayfası yalnız Codela ajans kurulumuna bir kez eklenir; kullanıcı sayfaları ve kayıtlı değişiklikler korunur.",
+    "Form, gerçek WordPress admin-post işleyicisine bağlanır; nonce, iletişim izni, honeypot, hız sınırı ve onaylı gönderim kaydı bulunur.",
+    "Yeni sayfa bağlantıları yalnız sahipliği doğrulanmış sayfa yayında olduğunda etkinleşir; eski iletişim formu güvenli yedektir.",
+    "Yalnız Codela Storefront 0.1.360 ile kullanılmalıdır. WordPress.org dağıtımı yapılmaz."
   ]
 }
