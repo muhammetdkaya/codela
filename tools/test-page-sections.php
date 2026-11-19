@@ -33,6 +33,10 @@ $cards = section('agency-cards','cards-one',['title'=>'A first hero','descriptio
     ['id'=>'card-a','title'=>'Web Design','body'=>'Fast, accessible sites'],
     ['id'=>'card-b','title'=>'Commerce','body'=>'WooCommerce projects'],
 ]]);
+$detail = section('agency-detail','detail-one',['title'=>'Web Tasarım','description'=>'Marka odaklı modern arayüzler.', 'variant'=>'web','items'=>array_map(fn($n)=>['id'=>'scope'.$n,'title'=>'Scope '.$n,'body'=>''],range(1,4))]);
+check(true===codela_sections_validate_root(codela_sections_root_block([$detail])),'Service detail editor contract accepts four scope tags');
+check(is_wp_error(codela_sections_clean('agency-detail',['id'=>'detail-five','variant'=>'web','items'=>array_map(fn($n)=>['id'=>'scope'.$n,'title'=>'Label'],range(1,5))])),'Service detail rejects a fifth scope tag');
+check(is_wp_error(codela_sections_clean('agency-detail',['id'=>'detail-variant','variant'=>'bad','items'=>[]])),'Service detail rejects unknown visual variant');
 $bento = section('agency-bento','bento-one',['title'=>'Uzmanlık Alanları','items'=>array_map(fn($n)=>['id'=>'b'.$n,'title'=>'Service '.$n,'body'=>'Reference'],range(1,4))]);
 check(true===codela_sections_validate_root(codela_sections_root_block([$bento])),'MONA four-card Bento valid');
 check(is_wp_error(codela_sections_clean('agency-bento',['id'=>'bento-five','items'=>array_map(fn($n)=>['id'=>'b'.$n],range(1,5))])),'MONA Bento rejects fifth card');

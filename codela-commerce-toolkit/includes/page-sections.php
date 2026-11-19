@@ -82,7 +82,7 @@ add_action( 'rest_api_init', static function() {
 
 /** Safe theme-independent fallback. Product prices are always live Woo data, never snapshots. */
 function codela_sections_fallback( string $type, array $data ): string {
-    if ( in_array( $type, [ 'story', 'info', 'contact', 'agency-cards', 'agency-scroll', 'agency-services', 'agency-process' ], true ) ) { return codela_sections_content_fallback( $type, $data ); }
+    if ( in_array( $type, [ 'story', 'info', 'contact', 'agency-cards', 'agency-scroll', 'agency-services', 'agency-detail', 'agency-process' ], true ) ) { return codela_sections_content_fallback( $type, $data ); }
     $out = $data['title'] ? '<h2>' . esc_html( $data['title'] ) . '</h2>' : '';
     if ( 'products' === $type ) { return $out; }
     foreach ( $data['items'] as $item ) {
