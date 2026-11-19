@@ -1,12 +1,12 @@
 {
-  "version": "1.2.22",
-  "source_sha": "3900599980181656a6c5dfa17c47f1172958a8a7",
+  "version": "1.2.23",
+  "source_sha": "76c1ab59715e88af712ee65cf437b723edef7ed1",
   "notes": [
-    "MONA referans HTML'deki dört hizmet detayı Codela'nın yerel sayfa düzenleyicisine eklendi.",
-    "Web Tasarım, E-Ticaret, Özel Yazılım ve Optimizasyon / Destek için dört ayrı WordPress alt sayfası, yalnızca doğrulanmış Codela ajans kurulumuna bir kez oluşturulur.",
-    "Başlık, açıklama, hizmet türü ve dört kapsam etiketi ayrı düzenlenebilir; kullanıcı tarafından düzenlenmiş sayfalar korunur.",
-    "Proje Başlat bağlantıları, özel proje akışı tamamlanana kadar mevcut iletişim sayfasına seçilen hizmeti gönderir.",
-    "Yeni görünüm Codela Storefront 0.1.358 ile çalışır; e-ticaret ve diğer mevcut sayfalar değiştirilmez.",
-    "WordPress.org yayını yapılmaz; bu paket yalnızca GitHub sürümü ve Codela test sitesi içindir."
+    "Onaylı MONA İletişim ekranı için 1+2+1 Bento düzenleyici bileşeni eklendi.",
+    "Yalnız değiştirilmemiş, Codela'ya ait etkin Ajans İletişim sayfası tam yedek alınarak yeni düzenlenebilir Bento'ya geçirilir.",
+    "E-posta, WhatsApp ve stüdyo bilgileri isteğe bağlı, doğrulamalı alanlardır; gerçekte tanımlanmamış bilgiler ziyaretçiye gösterilmez.",
+    "Gerçek WordPress iletişim formunun nonce, honeypot, onay ve sunucu gönderim korumaları aynen korunur.",
+    "Proje Başlat kartı, 5. aşamadaki yeni akış yayınlanana kadar mevcut iletişim formuna yönelir.",
+    "Codela Storefront 0.1.359 veya üzeri gerekir; e-ticaret ve önceki sayfalar değiştirilmez. WordPress.org yayını yapılmaz."
   ]
 }
