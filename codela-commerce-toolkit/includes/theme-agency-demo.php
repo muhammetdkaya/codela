@@ -606,6 +606,85 @@ add_action( 'init', static function(): void {
     }
 }, 116 );
 
+
+/**
+ * MONA phase 4: migrate ONLY the unchanged, owned Agency contact pattern.
+ *
+ * The source is a WordPress pattern without user edits; a full backup is
+ * retained before replacing it with a native editable Codela Contact Bento
+ * section. The existing admin-post handler/nonce remains unchanged.
+ */
+function codela_agency_demo_upgrade_contact_bento(): bool {
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    if ( ! is_array( $state ) || empty( $state['done'] ) ) { return false; }
+    $home_id = (int) ( $state['pages']['home'] ?? 0 );
+    $id = (int) ( $state['pages']['iletisim'] ?? 0 );
+    if ( ! $home_id || ! $id || 'page' !== get_option( 'show_on_front' )
+        || $home_id !== (int) get_option( 'page_on_front' ) ) { return false; }
+    $post = get_post( $id );
+    if ( ! $post || 'page' !== $post->post_type || 'publish' !== $post->post_status
+        || 'codela-agency-starter:1:iletisim' !==
+            get_post_meta( $id, '_codela_agency_demo_key', true ) ) { return false; }
+    // Do not adopt user-created pages or change even a one-line custom edit.
+    $content = (string) $post->post_content;
+    $pattern = '<!-- wp:pattern {"slug":"codela-storefront/agency-contact"} /-->';
+    if ( trim( $content ) !== $pattern ) { return false; }
+    $old_layout = get_post_meta( $id, CODELA_LAYOUT_META, true );
+    if ( ! is_string( $old_layout ) || '' !== $old_layout ) { return false; }
+
+    $block = codela_agency_demo_section(
+        'agency-contact-bento', 'agency-starter-contact-bento',
+        'Birlikte başlayalım.', 'İhtiyacını paylaş, birlikte netleştirelim.',
+        [], [ 'variant' => 'bento',
+              // No fabricated telephone, availability or public email.
+              'public_email' => '', 'whatsapp_phone' => '',
+              'studio_name' => 'Codela · Dijital stüdyo', 'studio_hours' => '' ]
+    );
+    $next = serialize_block( codela_sections_root_block( [ $block ] ) );
+    if ( is_wp_error( codela_sections_validate_meta( $next ) ) ) {
+        throw new RuntimeException( 'İletişim Bento verisi geçersiz.' );
+    }
+
+    $backup_key = '_codela_agency_contact_bento_backup_v1';
+    if ( metadata_exists( 'post', $id, $backup_key ) ) { return false; }
+    $backup = [ 'content' => $content, 'layout' => $old_layout, 'date' => gmdate( 'c' ) ];
+    if ( ! add_post_meta( $id, $backup_key, wp_slash( $backup ), true ) ) {
+        throw new RuntimeException( 'Eski İletişim sayfası yedeklenemedi.' );
+    }
+    update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $next ) );
+    $updated = wp_update_post( [ 'ID' => $id, 'post_content' => '' ], true );
+    if ( is_wp_error( $updated ) || (int) $updated !== $id
+        || '' !== (string) get_post_field( 'post_content', $id )
+        || $next !== get_post_meta( $id, CODELA_LAYOUT_META, true ) ) {
+        // The original content is never lost on an interrupted or failed save.
+        wp_update_post( [ 'ID' => $id, 'post_content' => $content ], true );
+        if ( '' === $old_layout ) { delete_post_meta( $id, CODELA_LAYOUT_META ); }
+        else { update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $old_layout ) ); }
+        throw new RuntimeException( 'İletişim sayfası doğrulanamadı; eski içerik korundu.' );
+    }
+    return true;
+}
+add_action( 'init', static function(): void {
+    if ( get_option( 'codela_agency_contact_bento_v1', false )
+        || 'codela-storefront' !== get_template()
+        || version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.359', '<' ) ) {
+        return;
+    }
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $home_id = is_array( $state ) && ! empty( $state['done'] )
+        ? (int) ( $state['pages']['home'] ?? 0 ) : 0;
+    if ( ! $home_id || 'page' !== get_option( 'show_on_front' )
+        || $home_id !== (int) get_option( 'page_on_front' ) ) { return; }
+    try {
+        $result = codela_agency_demo_upgrade_contact_bento();
+        update_option( 'codela_agency_contact_bento_v1',
+            $result ? 'upgraded' : 'preserved', false );
+    } catch ( Throwable $error ) {
+        error_log( '[Codela] Contact Bento upgrade deferred: ' . get_class( $error ) );
+    }
+}, 117 );
+
+
 function codela_agency_demo_page( string $key ): int {
     $pages = [ 'home' => [ 'Ajans Ana Sayfa', 'codela-ajans-anasayfa' ],
         'hizmetler' => [ 'Hizmetler', 'hizmetler' ],
