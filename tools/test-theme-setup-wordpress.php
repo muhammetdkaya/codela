@@ -215,6 +215,35 @@ setup_check(codela_agency_demo_install_service_details()===$detail_pages &&
     get_post_meta($web_id,CODELA_LAYOUT_META,true)===$web_custom,
     'Subsequent installs preserve an edited service detail without rewriting it');
 update_post_meta($web_id,CODELA_LAYOUT_META,wp_slash($web_saved));
+// MONA Stage 4: migrate ONLY the Codela-owned pristine Contact native pattern.
+$contact_id = (int) $agency_state['pages']['iletisim'];
+$contact_original = get_post_field('post_content',$contact_id);
+$contact_original_layout = get_post_meta($contact_id,CODELA_LAYOUT_META,true);
+setup_check(str_contains($contact_original,'codela-storefront/agency-contact') &&
+    ''===$contact_original_layout, 'Contact fixture starts as the untouched Agency native pattern');
+wp_update_post(['ID'=>$contact_id,'post_content'=>$contact_original."\n<!-- user edited -->"]);
+setup_check(!codela_agency_demo_upgrade_contact_bento() &&
+    str_contains(get_post_field('post_content',$contact_id),'user edited'),
+    'Contact Bento cannot overwrite personally edited WordPress content');
+wp_update_post(['ID'=>$contact_id,'post_content'=>$contact_original]);
+setup_check(codela_agency_demo_upgrade_contact_bento(),
+    'Pristine owned Agency Contact page becomes native MONA Contact Bento');
+$contact_layout = get_post_meta($contact_id,CODELA_LAYOUT_META,true);
+$contact_block = parse_blocks($contact_layout)[0]['innerBlocks'][0]??[];
+setup_check(''===get_post_field('post_content',$contact_id) &&
+    'codela/section-agency-contact-bento'===($contact_block['blockName']??'') &&
+    'Birlikte başlayalım.'===($contact_block['attrs']['data']['title']??'') &&
+    ''===($contact_block['attrs']['data']['public_email']??'missing') &&
+    ''===($contact_block['attrs']['data']['whatsapp_phone']??'missing') &&
+    !is_wp_error(codela_sections_validate_meta($contact_layout)),
+    'Contact Bento preserves native editor contract and never seeds fake contacts');
+$contact_backup=get_post_meta($contact_id,'_codela_agency_contact_bento_backup_v1',true);
+setup_check($contact_backup['content']===$contact_original &&
+    $contact_backup['layout']===$contact_original_layout,
+    'Byte-for-byte old Contact pattern and layout are recoverable');
+setup_check(!codela_agency_demo_upgrade_contact_bento() &&
+    get_post_meta($contact_id,CODELA_LAYOUT_META,true)===$contact_layout,
+    'Contact migration is idempotent and does not rewrite the new layout');
 $activated_commerce=codela_theme_preset_activate('commerce');
 setup_check($activated_commerce['preset']==='commerce'&&codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Commerce can be re-selected without reimport');
 setup_check(get_post_field('post_content',$original)==='KEEP THIS CONTENT'&&get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true)===$agency_home_layout,'Preset switching does not delete original content or widgets');
