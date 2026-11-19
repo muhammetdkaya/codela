@@ -387,6 +387,102 @@ add_action( 'init', static function(): void {
     }
 }, 113 );
 
+
+/**
+ * MONA phase 2: convert ONLY the pristine Codela-owned Agency services block.
+ *
+ * - Unchanged home page ID / ownership guard from the existing demo installer
+ * - Service is the expected second block with the expected stable starter ID
+ * - Every editor-owned field and nested service row matches the stored starter
+ * - A byte-for-byte previous layout is backed up before any data is written
+ * - Customised sibling sections and all other WordPress pages are untouched
+ */
+function codela_agency_demo_upgrade_bento_home(): bool {
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    if ( ! is_array( $state ) || empty( $state['done'] ) ) { return false; }
+    $id = (int) ( $state['pages']['home'] ?? 0 );
+    if ( ! $id || 'page' !== get_option( 'show_on_front' ) ||
+        $id !== (int) get_option( 'page_on_front' ) ||
+        'codela-agency-starter:1:home' !== get_post_meta( $id, '_codela_agency_demo_key', true ) ) {
+        return false;
+    }
+    $post = get_post( $id );
+    if ( ! $post || 'page' !== $post->post_type ||
+        '' !== trim( (string) $post->post_content ) ) { return false; }
+    $old = get_post_meta( $id, CODELA_LAYOUT_META, true );
+    if ( ! is_string( $old ) || '' === $old ||
+        is_wp_error( codela_sections_validate_meta( $old ) ) ) { return false; }
+    $roots = array_values( array_filter( parse_blocks( $old ), static fn( $root ) =>
+        ! empty( $root['blockName'] ) || '' !== trim( (string) ( $root['innerHTML'] ?? '' ) ) ) );
+    if ( 1 !== count( $roots ) || 'codela/page-layout' !== ( $roots[0]['blockName'] ?? '' ) ) {
+        return false;
+    }
+    $root = $roots[0];
+    $children = $root['innerBlocks'] ?? [];
+    $section = $children[1] ?? [];
+    if ( 'codela/section-agency-services' !== ( $section['blockName'] ?? '' ) ) {
+        return false;
+    }
+    $saved = $section['attrs']['data'] ?? [];
+    if ( ! is_array( $saved ) || 'agency-starter-services' !== ( $saved['id'] ?? '' ) ) {
+        return false;
+    }
+    // Match all author-editable fields, not only the block ID. Do not overwrite
+    // services a user has renamed or reworded since importing the demo.
+    $baseline_root = parse_blocks( codela_agency_demo_layout( 'home' ) )[0] ?? [];
+    $base = $baseline_root['innerBlocks'][1]['attrs']['data'] ?? [];
+    $compare_keys = [ 'enabled', 'variant', 'title', 'description', 'items' ];
+    foreach ( $compare_keys as $key ) {
+        if ( ( $saved[ $key ] ?? null ) !== ( $base[ $key ] ?? null ) ) { return false; }
+    }
+    $children[1] = codela_agency_demo_section(
+        'agency-bento', 'agency-starter-bento', 'Uzmanlık Alanları', '',
+        [
+            [ 'Web Tasarım', 'Kurumsal · Arayüz · Dönüşüm' ],
+            [ 'E-Ticaret', 'Satış · Akış' ],
+            [ 'Özel Yazılım', 'Ölçek · API' ],
+            [ 'Optimizasyon / Destek', 'Hız · Güvenlik · Sürekli bakım' ],
+        ]
+    );
+    $root['innerBlocks'] = $children;
+    $root['innerContent'] = array_fill( 0, count( $children ), null );
+    $next = serialize_block( $root );
+    if ( is_wp_error( codela_sections_validate_meta( $next ) ) ) { return false; }
+
+    $backup_key = '_codela_agency_bento_backup_v1';
+    // Refuse to overwrite a backup made by another attempt or an old release.
+    if ( metadata_exists( 'post', $id, $backup_key ) ) { return false; }
+    if ( ! add_post_meta( $id, $backup_key, wp_slash( [
+        'layout' => $old, 'date' => gmdate( 'c' ), 'source' => 'agency-starter-services',
+    ] ), true ) ) { return false; }
+    update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $next ) );
+    if ( get_post_meta( $id, CODELA_LAYOUT_META, true ) !== $next ) {
+        update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $old ) );
+        throw new RuntimeException( 'Bento hizmetler kaydedilemedi; eski sayfa düzeni geri yüklendi.' );
+    }
+    return true;
+}
+add_action( 'init', static function(): void {
+    if ( get_option( 'codela_agency_bento_home_v1', false ) ||
+        'codela-storefront' !== get_template() ||
+        version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.357', '<' ) ) {
+        return;
+    }
+    // Another template may be selected today. Do not lock the one-time migration
+    // to "preserved" until the owner's Agency homepage is actually front-page.
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $id = is_array( $state ) && ! empty( $state['done'] )
+        ? (int) ( $state['pages']['home'] ?? 0 ) : 0;
+    if ( ! $id || 'page' !== get_option( 'show_on_front' ) ||
+        $id !== (int) get_option( 'page_on_front' ) ) { return; }
+    try {
+        $result = codela_agency_demo_upgrade_bento_home();
+        update_option( 'codela_agency_bento_home_v1', $result ? 'upgraded' : 'preserved', false );
+    } catch ( Throwable $error ) {
+        error_log( '[Codela] Agency Bento upgrade deferred: ' . get_class( $error ) );
+    }
+}, 114 );
+
 function codela_agency_demo_page( string $key ): int {
     $pages = [ 'home' => [ 'Ajans Ana Sayfa', 'codela-ajans-anasayfa' ],
         'hizmetler' => [ 'Hizmetler', 'hizmetler' ],
