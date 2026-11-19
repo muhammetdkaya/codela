@@ -5,7 +5,7 @@ function codela_sections_is_list( array $value ): bool { return [] === $value ||
 function codela_sections_variants(): array {
     static $registry = null;
     if ( null !== $registry ) { return $registry; }
-    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ], 'story' => [ 'image-left' => 'Görsel solda', 'image-right' => 'Görsel sağda' ], 'info' => [ 'grid' => 'Kartlar' ], 'contact' => [ 'grid' => 'İletişim bilgileri' ], 'agency-cards' => [ 'cardswap' => 'Kartlı Vitrin' ], 'agency-scroll' => [ 'scroll3d' => 'Minimal Karşılama' ], 'agency-studio' => [ 'studio' => 'Studio Karşılama' ], 'agency-bento' => [ 'bento' => 'Bento Hizmetler' ], 'agency-contact-bento' => [ 'bento' => 'İletişim Bento' ], 'agency-detail' => [ 'web' => 'Web Tasarım', 'commerce' => 'E-Ticaret', 'software' => 'Özel Yazılım', 'support' => 'Optimizasyon / Destek' ], 'agency-services' => [ 'carousel' => 'Hizmet Vitrini' ], 'agency-process' => [ 'steps' => 'Çalışma Süreci' ] ];
+    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ], 'story' => [ 'image-left' => 'Görsel solda', 'image-right' => 'Görsel sağda' ], 'info' => [ 'grid' => 'Kartlar' ], 'contact' => [ 'grid' => 'İletişim bilgileri' ], 'agency-cards' => [ 'cardswap' => 'Kartlı Vitrin' ], 'agency-scroll' => [ 'scroll3d' => 'Minimal Karşılama' ], 'agency-studio' => [ 'studio' => 'Studio Karşılama' ], 'agency-bento' => [ 'bento' => 'Bento Hizmetler' ], 'agency-contact-bento' => [ 'bento' => 'İletişim Bento' ], 'agency-project' => [ 'flow' => 'İki Adımlı Proje Başlat' ], 'agency-detail' => [ 'web' => 'Web Tasarım', 'commerce' => 'E-Ticaret', 'software' => 'Özel Yazılım', 'support' => 'Optimizasyon / Destek' ], 'agency-services' => [ 'carousel' => 'Hizmet Vitrini' ], 'agency-process' => [ 'steps' => 'Çalışma Süreci' ] ];
     $declared = apply_filters( 'codela_page_section_variants', $defaults );
     $registry = $defaults;
     foreach ( $defaults as $type => $fallback ) {
@@ -40,6 +40,10 @@ function codela_sections_clean( string $type, $raw ) {
     foreach ( [ 'title' => 100, 'description' => 300 ] as $key => $max ) {
         $data[ $key ] = codela_sections_text( $raw[ $key ] ?? '', $max, 'description' === $key );
         if ( is_wp_error( $data[ $key ] ) ) { return $data[ $key ]; }
+    }
+    if ( 'agency-project' === $type ) {
+        $data['items'] = [];
+        return $data;
     }
     if ( 'agency-contact-bento' === $type ) {
         foreach ( [ 'public_email' => 254, 'whatsapp_phone' => 30,

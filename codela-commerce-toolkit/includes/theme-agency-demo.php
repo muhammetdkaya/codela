@@ -686,6 +686,83 @@ add_action( 'init', static function(): void {
 }, 117 );
 
 
+
+/**
+ * Phase 5: create ONE real, independently editable Project Start page.
+ * Never adopt an existing project slug, reset a user's content or overwrite
+ * an already-created owned page. The WordPress permalink is resolved by ID.
+ */
+function codela_agency_demo_install_project_page(): int {
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $home = is_array( $state ) && ! empty( $state['done'] )
+        ? (int) ( $state['pages']['home'] ?? 0 ) : 0;
+    if ( ! $home || 'page' !== get_option( 'show_on_front' )
+        || $home !== (int) get_option( 'page_on_front' )
+        || 'codela-agency-starter:1:home' !== get_post_meta( $home, '_codela_agency_demo_key', true ) ) {
+        return 0;
+    }
+    $marker = 'codela-agency-project:1';
+    $existing = get_posts( [
+        'post_type' => 'page', 'post_status' => 'any',
+        'meta_key' => '_codela_agency_project_key', 'meta_value' => $marker,
+        'fields' => 'ids', 'numberposts' => 2, 'suppress_filters' => true,
+    ] );
+    if ( count( $existing ) > 1 ) { throw new RuntimeException( 'Birden fazla Proje Başlat sayfası bulundu.' ); }
+    if ( $existing ) {
+        $page = get_post( (int) $existing[0] );
+        // A privately edited, trashed, or moved page remains user-owned content;
+        // do not revive it or create a duplicate.
+        if ( ! $page || 'publish' !== $page->post_status || 'page' !== $page->post_type ) {
+            return 0;
+        }
+        return (int) $page->ID;
+    }
+    $section = codela_agency_demo_section( 'agency-project', 'agency-project-start',
+        'Neye odaklanıyoruz?', '', [], [ 'variant' => 'flow' ] );
+    $layout = serialize_block( codela_sections_root_block( [ $section ] ) );
+    if ( is_wp_error( codela_sections_validate_meta( $layout ) ) ) {
+        throw new RuntimeException( 'Proje Başlat sayfa verisi doğrulanamadı.' );
+    }
+    // WordPress resolves collisions by suffixing post_name; do not re-use or
+    // update an existing visitor-owned /proje-baslat/ page.
+    $id = wp_insert_post( [
+        'post_type' => 'page',
+        'post_status' => 'publish',
+        'post_name' => 'proje-baslat',
+        'post_title' => 'Proje Başlat',
+        'post_content' => '',
+        'meta_input' => [
+            '_codela_agency_project_key' => $marker,
+            CODELA_LAYOUT_META => wp_slash( $layout ),
+        ],
+    ], true );
+    if ( is_wp_error( $id ) || ! $id ) { throw new RuntimeException( 'Proje Başlat sayfası oluşturulamadı.' ); }
+    if ( $layout !== get_post_meta( (int) $id, CODELA_LAYOUT_META, true ) ) {
+        throw new RuntimeException( 'Proje Başlat sayfa içeriği doğrulanamadı.' );
+    }
+    return (int) $id;
+}
+add_action( 'init', static function(): void {
+    if ( get_option( 'codela_agency_project_install_v1', false )
+        || 'codela-storefront' !== get_template()
+        || version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.360', '<' ) ) {
+        return;
+    }
+    $lock = 'codela_agency_project_install_lock_v1';
+    $previous = (int) get_option( $lock, 0 );
+    if ( $previous && time() - $previous < 300 ) { return; }
+    if ( $previous ) { delete_option( $lock ); }
+    if ( ! add_option( $lock, time(), '', false ) ) { return; }
+    try {
+        $id = codela_agency_demo_install_project_page();
+        if ( $id ) { update_option( 'codela_agency_project_install_v1', $id, false ); }
+    } catch ( Throwable $error ) {
+        error_log( '[Codela] Project Start page installation deferred: ' . get_class( $error ) );
+    } finally {
+        delete_option( $lock );
+    }
+}, 118 );
+
 function codela_agency_demo_page( string $key ): int {
     $pages = [ 'home' => [ 'Ajans Ana Sayfa', 'codela-ajans-anasayfa' ],
         'hizmetler' => [ 'Hizmetler', 'hizmetler' ],
