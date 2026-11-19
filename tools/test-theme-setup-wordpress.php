@@ -244,6 +244,26 @@ setup_check($contact_backup['content']===$contact_original &&
 setup_check(!codela_agency_demo_upgrade_contact_bento() &&
     get_post_meta($contact_id,CODELA_LAYOUT_META,true)===$contact_layout,
     'Contact migration is idempotent and does not rewrite the new layout');
+// MONA stage 5: one owned standalone Project Start page, exact editor data and no duplicate.
+$project_id = codela_agency_demo_install_project_page();
+$project_layout = $project_id ? get_post_meta($project_id,CODELA_LAYOUT_META,true) : '';
+$project_block = $project_layout ? (parse_blocks($project_layout)[0]['innerBlocks'][0]??[]) : [];
+setup_check($project_id>0 && 'publish'===get_post_status($project_id)
+    && 'codela-agency-project:1'===get_post_meta($project_id,'_codela_agency_project_key',true)
+    && 'codela/section-agency-project'===($project_block['blockName']??'')
+    && 'Neye odaklanıyoruz?'===($project_block['attrs']['data']['title']??'')
+    && !is_wp_error(codela_sections_validate_meta($project_layout)),
+    'Codela installs real native editable Project Start without replacing existing pages');
+setup_check($project_id===codela_agency_demo_install_project_page(),
+    'Project Start installation is idempotent');
+$edited_project=parse_blocks($project_layout)[0];
+$edited_project['innerBlocks'][0]['attrs']['data']['title']='Müşterinin başlığı';
+$custom_project=serialize_block($edited_project);
+update_post_meta($project_id,CODELA_LAYOUT_META,wp_slash($custom_project));
+setup_check($project_id===codela_agency_demo_install_project_page() &&
+    get_post_meta($project_id,CODELA_LAYOUT_META,true)===$custom_project,
+    'Reinstall never overwrites a customized Project Start page');
+update_post_meta($project_id,CODELA_LAYOUT_META,wp_slash($project_layout));
 $activated_commerce=codela_theme_preset_activate('commerce');
 setup_check($activated_commerce['preset']==='commerce'&&codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Commerce can be re-selected without reimport');
 setup_check(get_post_field('post_content',$original)==='KEEP THIS CONTENT'&&get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true)===$agency_home_layout,'Preset switching does not delete original content or widgets');
