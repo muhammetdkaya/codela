@@ -57,6 +57,10 @@ $bento = section('agency-bento','bento-one',['title'=>'Uzmanlık Alanları','ite
 check(true===codela_sections_validate_root(codela_sections_root_block([$bento])),'MONA four-card Bento valid');
 check(is_wp_error(codela_sections_clean('agency-bento',['id'=>'bento-five','items'=>array_map(fn($n)=>['id'=>'b'.$n],range(1,5))])),'MONA Bento rejects fifth card');
 check(!is_wp_error(codela_sections_clean('agency-bento',$bento['attrs']['data'])),'MONA Bento saved copy preserved');
+$project = section('agency-project','project-start',['title'=>'Neye odaklanıyoruz?','description'=>'']);
+check(true===codela_sections_validate_root(codela_sections_root_block([$project])),'Project Start validates as a native editor-owned section');
+check(is_wp_error(codela_sections_clean('agency-project',['id'=>'project-bad','variant'=>'unknown','title'=>'x'])),'Project Start rejects unknown variants');
+check(!is_wp_error(codela_sections_clean('agency-project',$project['attrs']['data'])),'Project Start preserves editor data');
 $studio = section('agency-studio','studio-one',['title'=>'Markanız için dijitalin ötesinde.','description'=>'Web tasarım, e-ticaret ve özel yazılım çözümleri.']);
 check(true===codela_sections_validate_root(codela_sections_root_block([$studio])),'New Studio hero shares the validated section contract');
 check(!is_wp_error(codela_sections_clean('agency-studio',$studio['attrs']['data'])),'New Studio section is accepted');
