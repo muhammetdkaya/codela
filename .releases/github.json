@@ -1,11 +1,12 @@
 {
-  "version": "1.2.21",
-  "source_sha": "e2884d256ef24fe9fcbd35b1d5848bf76ab5809b",
+  "version": "1.2.22",
+  "source_sha": "3900599980181656a6c5dfa17c47f1172958a8a7",
   "notes": [
-    "Ajans sayfası için orijinal Codela tasarımına dayanan, dört kartlı Hizmetler Bento bileşeni ve düzenleyici kontrolü eklendi.",
-    "Web Tasarım, E-Ticaret, Özel Yazılım ve Optimizasyon / Destek kartları; tüm başlık ve açıklamalar sayfa düzenleyicisinden değiştirilebilir.",
-    "Eski Ajans Hizmet Vitrini yeni ekleme menüsünden kaldırıldı; mevcut kaydedilmiş bölümler silinmez veya geçersiz hale gelmez.",
-    "Yalnız değiştirilmemiş Codela ajans başlangıç sayfası, tam yedek alınarak yeni Bento görünümüne geçirilir.",
-    "Hizmet detayları, iletişim ve proje başlatma sayfaları bu sürümde değiştirilmedi. WordPress.org yayını yapılmaz."
+    "MONA referans HTML'deki dört hizmet detayı Codela'nın yerel sayfa düzenleyicisine eklendi.",
+    "Web Tasarım, E-Ticaret, Özel Yazılım ve Optimizasyon / Destek için dört ayrı WordPress alt sayfası, yalnızca doğrulanmış Codela ajans kurulumuna bir kez oluşturulur.",
+    "Başlık, açıklama, hizmet türü ve dört kapsam etiketi ayrı düzenlenebilir; kullanıcı tarafından düzenlenmiş sayfalar korunur.",
+    "Proje Başlat bağlantıları, özel proje akışı tamamlanana kadar mevcut iletişim sayfasına seçilen hizmeti gönderir.",
+    "Yeni görünüm Codela Storefront 0.1.358 ile çalışır; e-ticaret ve diğer mevcut sayfalar değiştirilmez.",
+    "WordPress.org yayını yapılmaz; bu paket yalnızca GitHub sürümü ve Codela test sitesi içindir."
   ]
 }
