@@ -608,6 +608,7 @@ add_action( 'init', static function(): void {
 
 
 /**
+ * Deployment note: activate only with Storefront >=0.1.359 and verified agency ownership.
  * MONA phase 4: migrate ONLY the unchanged, owned Agency contact pattern.
  *
  * The source is a WordPress pattern without user edits; a full backup is
