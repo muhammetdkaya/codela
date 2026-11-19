@@ -127,6 +127,30 @@ setup_check( ! codela_agency_demo_upgrade_editorial_home() &&
     get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $custom_hero,
     'Personally edited hero copy is never replaced' );
 update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $agency_home_layout ) );
+// MONA Stage 1: migrate ONLY the original welcome; preserve edited sibling blocks.
+$studio_root = parse_blocks( $agency_home_layout )[0];
+$studio_root['innerBlocks'][1]['attrs']['data']['title'] = 'Kullanıcı tarafından düzenlenmiş hizmetler';
+$studio_previous = serialize_block( $studio_root );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $studio_previous ) );
+setup_check( codela_agency_demo_upgrade_studio_home(), 'Verified Codela-owned starter migrates to MONA Studio' );
+$studio_new = get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true );
+$studio_blocks = parse_blocks( $studio_new )[0]['innerBlocks'] ?? [];
+setup_check( 'codela/section-agency-studio' === $studio_blocks[0]['blockName'] &&
+    'agency-starter-studio' === $studio_blocks[0]['attrs']['data']['id'] &&
+    'Kullanıcı tarafından düzenlenmiş hizmetler' === $studio_blocks[1]['attrs']['data']['title'] &&
+    'codela/section-agency-process' === $studio_blocks[2]['blockName'],
+    'Stage 1 does not replace manually edited Services or the existing Process' );
+setup_check( get_post_meta( $agency_state['pages']['home'], '_codela_agency_studio_backup_v1', true )['layout'] === $studio_previous,
+    'Studio saves a byte-for-byte backup before modifying the editor layout' );
+setup_check( ! codela_agency_demo_upgrade_studio_home(), 'Studio migration is idempotent' );
+$studio_custom = parse_blocks( $agency_home_layout )[0];
+$studio_custom['innerBlocks'][0]['attrs']['data']['title'] = 'Kişisel açılış';
+$studio_custom_layout = serialize_block( $studio_custom );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $studio_custom_layout ) );
+setup_check( ! codela_agency_demo_upgrade_studio_home() &&
+    get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $studio_custom_layout,
+    'Studio does not overwrite custom homepage copy even when Codela owns the page' );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $agency_home_layout ) );
 // A user's customized layout must NEVER be rewritten.
 $custom_previous = str_replace( 'Tasarım, e-ticaret ve yazılım.', 'Özel ajans vitrini.', $previous_agency_layout );
 update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $custom_previous ) );
