@@ -158,6 +158,34 @@ setup_check( ! codela_agency_demo_upgrade_minimal_home() &&
     get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $custom_previous,
     'Customized 1.2.17 Agency content remains untouched' );
 update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $agency_home_layout ) );
+// MONA phase 2: convert only pristine Services, even with an already customised Hero.
+$bento_root = parse_blocks( $agency_home_layout )[0];
+$bento_root['innerBlocks'][0] = codela_agency_demo_section(
+  'agency-studio', 'agency-starter-studio', 'Markanız için dijitalin ötesinde.',
+  'Web tasarım, e-ticaret ve özel yazılım çözümleri.' );
+$bento_root['innerBlocks'][2]['attrs']['data']['title'] = 'Özel süreç başlığı';
+$bento_before = serialize_block( $bento_root );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $bento_before ) );
+setup_check( codela_agency_demo_upgrade_bento_home(), 'Unedited owned Services section migrates to MONA Bento' );
+$bento_after = get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true );
+$bento_blocks = parse_blocks( $bento_after )[0]['innerBlocks'] ?? [];
+setup_check( 'codela/section-agency-studio' === $bento_blocks[0]['blockName'] &&
+  'codela/section-agency-bento' === $bento_blocks[1]['blockName'] &&
+  'Uzmanlık Alanları' === $bento_blocks[1]['attrs']['data']['title'] &&
+  4 === count( $bento_blocks[1]['attrs']['data']['items'] ?? [] ) &&
+  'Özel süreç başlığı' === $bento_blocks[2]['attrs']['data']['title'],
+  'Bento changes no unrelated Hero, Process, or native pages' );
+setup_check( get_post_meta( $agency_state['pages']['home'], '_codela_agency_bento_backup_v1', true )['layout'] === $bento_before,
+  'Bento transition saves the original exact serialized page layout' );
+setup_check( ! codela_agency_demo_upgrade_bento_home(), 'Bento one-time migration cannot overwrite updated layout' );
+$edited_services = parse_blocks( $agency_home_layout )[0];
+$edited_services['innerBlocks'][1]['attrs']['data']['items'][0]['title'] = 'Müşterinin değiştirdiği hizmet';
+$edited_bento_before = serialize_block( $edited_services );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $edited_bento_before ) );
+setup_check( ! codela_agency_demo_upgrade_bento_home() &&
+  get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $edited_bento_before,
+  'Personally edited Services copy never silently gets overwritten' );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $agency_home_layout ) );
 $activated_commerce=codela_theme_preset_activate('commerce');
 setup_check($activated_commerce['preset']==='commerce'&&codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Commerce can be re-selected without reimport');
 setup_check(get_post_field('post_content',$original)==='KEEP THIS CONTENT'&&get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true)===$agency_home_layout,'Preset switching does not delete original content or widgets');
