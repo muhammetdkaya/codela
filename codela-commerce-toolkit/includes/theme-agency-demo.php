@@ -485,6 +485,127 @@ add_action( 'init', static function(): void {
     }
 }, 114 );
 
+
+/**
+ * Source-of-truth copy from Codela's approved MONA service-detail prototype.
+ * The created WordPress pages own the editor data from that point onwards.
+ */
+function codela_agency_demo_detail_definitions(): array {
+    return [
+        'web-tasarimi' => [
+            'title' => 'Web Tasarım', 'variant' => 'web',
+            'description' => 'Markanızın duruşunu ilk saniyede hissettiren, mobil öncelikli ve dönüşüm odaklı modern web arayüzleri tasarlıyoruz.',
+            'scope' => [ 'UI / UX Tasarım', 'Kurumsal Web', 'Landing Page', 'Tasarım Sistemi' ],
+        ],
+        'e-ticaret' => [
+            'title' => 'E-Ticaret', 'variant' => 'commerce',
+            'description' => 'Hızlı ürün keşfi, pürüzsüz sepet akışı ve güvenli ödeme entegrasyonlarıyla satışa odaklanan mağazalar kuruyoruz.',
+            'scope' => [ 'Özel Mağaza', 'Sepet & Ödeme', 'Mobil Alışveriş', 'Dönüşüm Kurgusu' ],
+        ],
+        'ozel-yazilim' => [
+            'title' => 'Özel Yazılım', 'variant' => 'software',
+            'description' => 'İş süreçlerinize tam oturan yönetim panelleri, API bağlantıları ve ölçeklenebilir web uygulamaları geliştiriyoruz.',
+            'scope' => [ 'Web Uygulamaları', 'Yönetim Panelleri', 'API & ERP', 'Özel Altyapı' ],
+        ],
+        'gelistirme-destek' => [
+            'title' => 'Optimizasyon / Destek', 'variant' => 'support',
+            'description' => 'Yayındaki sitenizin hızını, teknik SEO performansını ve güvenliğini sürekli izleyerek sorunsuz çalışmasını sağlıyoruz.',
+            'scope' => [ 'Core Web Vitals', 'Teknik SEO', 'Güvenlik', 'Sürekli Bakım' ],
+        ],
+    ];
+}
+
+/** Create actual child pages only beneath a verified, installed Agency Services page. */
+function codela_agency_demo_install_service_details(): array {
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    if ( ! is_array( $state ) || empty( $state['done'] ) ) { return []; }
+    $home = (int) ( $state['pages']['home'] ?? 0 );
+    $parent_id = (int) ( $state['pages']['hizmetler'] ?? 0 );
+    if ( ! $home || 'page' !== get_option( 'show_on_front' )
+        || $home !== (int) get_option( 'page_on_front' ) || ! $parent_id ) { return []; }
+    $parent = get_post( $parent_id );
+    if ( ! $parent || 'page' !== $parent->post_type || 'publish' !== $parent->post_status
+        || post_password_required( $parent )
+        || 'codela-agency-starter:1:hizmetler' !== get_post_meta( $parent_id, '_codela_agency_demo_key', true ) ) {
+        return [];
+    }
+    $pages = [];
+    foreach ( codela_agency_demo_detail_definitions() as $slug => $definition ) {
+        $marker = 'codela-agency-detail:1:' . $slug;
+        $ids = get_posts( [
+            'post_type' => 'page', 'post_status' => 'any',
+            'meta_key' => '_codela_agency_service_detail_key', 'meta_value' => $marker,
+            'fields' => 'ids', 'numberposts' => 2, 'suppress_filters' => true,
+        ] );
+        if ( count( $ids ) > 1 ) { throw new RuntimeException( 'Birden fazla hizmet detay sayfası: ' . $slug ); }
+        if ( $ids ) {
+            $existing = get_post( (int) $ids[0] );
+            // Never reactivate, adopt, rename, overwrite or move a user-edited page.
+            if ( ! $existing || 'page' !== $existing->post_type
+                || 'publish' !== $existing->post_status || (int) $existing->post_parent !== $parent_id ) {
+                throw new RuntimeException( 'Mevcut hizmet detay sayfası korunuyor: ' . $slug );
+            }
+            $pages[ $slug ] = (int) $existing->ID;
+            continue;
+        }
+        $rows = array_map( static fn( string $label ) => [ $label, '' ], $definition['scope'] );
+        $section = codela_agency_demo_section( 'agency-detail',
+            'agency-detail-' . $slug, $definition['title'], $definition['description'],
+            $rows, [ 'variant' => $definition['variant'] ] );
+        $serialized = serialize_block( codela_sections_root_block( [ $section ] ) );
+        if ( is_wp_error( codela_sections_validate_meta( $serialized ) ) ) {
+            throw new RuntimeException( 'Hizmet detay içeriği doğrulanamadı: ' . $slug );
+        }
+        // WordPress will suffix the slug if a personally owned child already
+        // exists. The theme resolves the actual owned ID, never assumes the slug.
+        $id = wp_insert_post( [
+            'post_type' => 'page', 'post_status' => 'publish',
+            'post_parent' => $parent_id,
+            'post_name' => $slug, 'post_title' => $definition['title'],
+            'post_content' => '',
+            'meta_input' => [
+                '_codela_agency_service_detail_key' => $marker,
+                CODELA_LAYOUT_META => wp_slash( $serialized ),
+            ],
+        ], true );
+        if ( is_wp_error( $id ) || ! $id ) {
+            throw new RuntimeException( 'Hizmet detay sayfası oluşturulamadı: ' . $slug );
+        }
+        $stored = get_post_meta( (int) $id, CODELA_LAYOUT_META, true );
+        if ( $stored !== $serialized || is_wp_error( codela_sections_validate_meta( $stored ) ) ) {
+            throw new RuntimeException( 'Yeni hizmet detay sayfası doğrulanamadı: ' . $slug );
+        }
+        $pages[ $slug ] = (int) $id;
+    }
+    return $pages;
+}
+/**
+ * Theme-first rollout: never introduce unsupported editor blocks while the old
+ * theme is installed. On a partial deployment, retries only missing pages.
+ */
+add_action( 'init', static function(): void {
+    if ( get_option( 'codela_agency_service_details_v1', false )
+        || 'codela-storefront' !== get_template()
+        || version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.358', '<' ) ) {
+        return;
+    }
+    $lock_key = 'codela_agency_detail_install_lock_v1';
+    $locked = (int) get_option( $lock_key, 0 );
+    if ( $locked && time() - $locked < 300 ) { return; }
+    if ( $locked ) { delete_option( $lock_key ); }
+    if ( ! add_option( $lock_key, time(), '', false ) ) { return; }
+    try {
+        $pages = codela_agency_demo_install_service_details();
+        if ( count( $pages ) === 4 ) {
+            update_option( 'codela_agency_service_details_v1', $pages, false );
+        }
+    } catch ( Throwable $error ) {
+        error_log( '[Codela] Service detail pages deferred: ' . get_class( $error ) );
+    } finally {
+        delete_option( $lock_key );
+    }
+}, 116 );
+
 function codela_agency_demo_page( string $key ): int {
     $pages = [ 'home' => [ 'Ajans Ana Sayfa', 'codela-ajans-anasayfa' ],
         'hizmetler' => [ 'Hizmetler', 'hizmetler' ],
