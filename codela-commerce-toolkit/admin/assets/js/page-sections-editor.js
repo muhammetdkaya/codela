@@ -339,7 +339,7 @@
           field('Stüdyo adı',data.studio_name||'',v=>patch('studio_name',v),100),
           field('Bilgi bandı / çalışma saatleri · isteğe bağlı',data.studio_hours||'',v=>patch('studio_hours',v),120),
           h('p',{className:'cdl-layout-help'},
-            'Sahte telefon, e-posta veya müsaitlik durumu gösterilmez. Boş kanallar güvenli alternatif bağlantılara dönüşür. Proje Başlat mevcut gerçek iletişim formuna gider; form güvenlik kuralları korunur.'))):
+            'Sahte telefon, e-posta veya müsaitlik durumu gösterilmez. Boş kanallar güvenli alternatif bağlantılara dönüşür. Proje Başlat mevcut gerçek iletişim formuna gider; form güvenlik kuralları korunur.')):
         type==='agency-detail'?h(Fragment,null,
           field('Hizmet adı',data.title,v=>patch('title',v)),
           h(TextareaControl,{label:'Kısa açıklama',value:data.description||'',maxLength:300,onChange:v=>patch('description',v)}),
