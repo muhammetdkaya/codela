@@ -370,6 +370,13 @@ add_action( 'init', static function(): void {
         version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.356', '<' ) ) {
         return;
     }
+    // Do not mark another template's homepage as "preserved" before the
+    // owner actually activates the installed Agency home later on.
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $owned_home = is_array( $state ) && ! empty( $state['done'] )
+        ? (int) ( $state['pages']['home'] ?? 0 ) : 0;
+    if ( ! $owned_home || 'page' !== get_option( 'show_on_front' ) ||
+        $owned_home !== (int) get_option( 'page_on_front' ) ) { return; }
     try {
         $result = codela_agency_demo_upgrade_studio_home();
         update_option( 'codela_agency_studio_home_v1', $result ? 'upgraded' : 'preserved', false );
