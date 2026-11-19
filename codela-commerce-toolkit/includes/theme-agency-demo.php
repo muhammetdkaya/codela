@@ -688,6 +688,7 @@ add_action( 'init', static function(): void {
 
 
 /**
+ * FTP sync marker for the verified 1.2.24 Project Start rollout.
  * Phase 5: create ONE real, independently editable Project Start page.
  * Never adopt an existing project slug, reset a user's content or overwrite
  * an already-created owned page. The WordPress permalink is resolved by ID.
