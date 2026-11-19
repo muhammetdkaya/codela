@@ -5,7 +5,7 @@ function codela_sections_is_list( array $value ): bool { return [] === $value ||
 function codela_sections_variants(): array {
     static $registry = null;
     if ( null !== $registry ) { return $registry; }
-    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ], 'story' => [ 'image-left' => 'Görsel solda', 'image-right' => 'Görsel sağda' ], 'info' => [ 'grid' => 'Kartlar' ], 'contact' => [ 'grid' => 'İletişim bilgileri' ], 'agency-cards' => [ 'cardswap' => 'Kartlı Vitrin' ], 'agency-scroll' => [ 'scroll3d' => 'Minimal Karşılama' ], 'agency-services' => [ 'carousel' => 'Hizmet Vitrini' ], 'agency-process' => [ 'steps' => 'Çalışma Süreci' ] ];
+    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ], 'story' => [ 'image-left' => 'Görsel solda', 'image-right' => 'Görsel sağda' ], 'info' => [ 'grid' => 'Kartlar' ], 'contact' => [ 'grid' => 'İletişim bilgileri' ], 'agency-cards' => [ 'cardswap' => 'Kartlı Vitrin' ], 'agency-scroll' => [ 'scroll3d' => 'Minimal Karşılama' ], 'agency-studio' => [ 'studio' => 'Studio Karşılama' ], 'agency-services' => [ 'carousel' => 'Hizmet Vitrini' ], 'agency-process' => [ 'steps' => 'Çalışma Süreci' ] ];
     $declared = apply_filters( 'codela_page_section_variants', $defaults );
     $registry = $defaults;
     foreach ( $defaults as $type => $fallback ) {

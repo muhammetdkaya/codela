@@ -33,6 +33,9 @@ $cards = section('agency-cards','cards-one',['title'=>'A first hero','descriptio
     ['id'=>'card-a','title'=>'Web Design','body'=>'Fast, accessible sites'],
     ['id'=>'card-b','title'=>'Commerce','body'=>'WooCommerce projects'],
 ]]);
+$studio = section('agency-studio','studio-one',['title'=>'Markanız için dijitalin ötesinde.','description'=>'Web tasarım, e-ticaret ve özel yazılım çözümleri.']);
+check(true===codela_sections_validate_root(codela_sections_root_block([$studio])),'New Studio hero shares the validated section contract');
+check(!is_wp_error(codela_sections_clean('agency-studio',$studio['attrs']['data'])),'New Studio section is accepted');
 $scroll = section('agency-scroll','scroll-one',['title'=>'3D presentation','items'=>[['id'=>'specialty','title'=>'API','body'=>'Integrations']]]);
 $agency = codela_sections_root_block([section('info','intro'),$cards,$scroll,section('agency-cards','cards-two')]);
 check(true===codela_sections_validate_root($agency),'Agency cards and scroll may appear after other sections or be duplicated');
