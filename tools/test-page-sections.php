@@ -37,6 +37,22 @@ $detail = section('agency-detail','detail-one',['title'=>'Web Tasarım','descrip
 check(true===codela_sections_validate_root(codela_sections_root_block([$detail])),'Service detail editor contract accepts four scope tags');
 check(is_wp_error(codela_sections_clean('agency-detail',['id'=>'detail-five','variant'=>'web','items'=>array_map(fn($n)=>['id'=>'scope'.$n,'title'=>'Label'],range(1,5))])),'Service detail rejects a fifth scope tag');
 check(is_wp_error(codela_sections_clean('agency-detail',['id'=>'detail-variant','variant'=>'bad','items'=>[]])),'Service detail rejects unknown visual variant');
+
+$contact_bento = section('agency-contact-bento','contact-bento',['title'=>'Birlikte başlayalım.',
+  'description'=>'İhtiyacını paylaş, birlikte netleştirelim.',
+  'public_email'=>'', 'whatsapp_phone'=>'','studio_name'=>'Codela · Dijital stüdyo','studio_hours'=>'']);
+check(true===codela_sections_validate_root(codela_sections_root_block([$contact_bento])),'MONA Contact Bento valid without fake contact details');
+check(is_wp_error(codela_sections_clean('agency-contact-bento',[
+   'id'=>'bad-email','title'=>'Test','public_email'=>'fake@','whatsapp_phone'=>''])),
+   'Invalid public email cannot be published');
+check(is_wp_error(codela_sections_clean('agency-contact-bento',[
+   'id'=>'bad-phone','title'=>'Test','public_email'=>'','whatsapp_phone'=>'000 00'])),
+   'Placeholder or short WhatsApp numbers rejected');
+check(!is_wp_error(codela_sections_clean('agency-contact-bento',[
+   'id'=>'valid-contact','title'=>'Test','public_email'=>'hello@example.org',
+   'whatsapp_phone'=>'+90 555 123 45 67','studio_name'=>'Codela Studio'])),
+   'Verified format WhatsApp and public email accepted');
+
 $bento = section('agency-bento','bento-one',['title'=>'Uzmanlık Alanları','items'=>array_map(fn($n)=>['id'=>'b'.$n,'title'=>'Service '.$n,'body'=>'Reference'],range(1,4))]);
 check(true===codela_sections_validate_root(codela_sections_root_block([$bento])),'MONA four-card Bento valid');
 check(is_wp_error(codela_sections_clean('agency-bento',['id'=>'bento-five','items'=>array_map(fn($n)=>['id'=>'b'.$n],range(1,5))])),'MONA Bento rejects fifth card');
