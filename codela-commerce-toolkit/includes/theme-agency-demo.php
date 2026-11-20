@@ -1012,7 +1012,7 @@ add_action( 'init', 'codela_agency_demo_reconcile_legacy_home', 90 );
  * replacing custom page content or discarding editorial edits. Automatic
  * refresh only runs inside authenticated wp-admin with the matching theme.
  */
-const CODELA_AGENCY_REFRESH_OPTION = 'codela_agency_refresh_v4';
+const CODELA_AGENCY_REFRESH_OPTION = 'codela_agency_refresh_v5';
 
 function codela_agency_demo_refresh_existing(): array {
     if ( 'codela-storefront' !== get_template()
