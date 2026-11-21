@@ -81,6 +81,8 @@ jobs:
           find codela-commerce-toolkit -name '*.php' -type f -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
           php tools/test-theme-support.php
           php tools/test-page-sections.php
+          php tools/test-client-portal.php
+          node --check codela-commerce-toolkit/assets/js/codela-client-portal.js
           node --check codela-commerce-toolkit/admin/assets/js/page-sections-editor.js
           node --check codela-commerce-toolkit/admin/assets/js/theme-settings.js
           node --input-type=module --check < codela-commerce-toolkit/theme-package/codela-storefront/assets/storefront.js
