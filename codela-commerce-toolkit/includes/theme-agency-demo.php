@@ -62,11 +62,20 @@ function codela_agency_demo_layout( string $page ): string {
               [ 'E-Ticaret', 'WooCommerce mağaza deneyimi ve entegrasyonlar.' ],
               [ 'Özel Yazılım', 'İşinize özgü eklenti, API ve otomasyon.' ] ] );
     } elseif ( 'hakkimizda' === $page ) {
-        $blocks[] = codela_agency_demo_section( 'info', 'agency-starter-about',
-            'Nasıl Çalışıyoruz?', 'Her projede şeffaflık, hız ve sürdürülebilirlik.',
-            [ [ 'Keşif', 'Hedefleri ve kullanıcı ihtiyaçlarını birlikte belirliyoruz.' ],
-              [ 'Tasarım ve Kod', 'Ölçülebilir, hızlı ve anlaşılır çözümler üretiyoruz.' ],
-              [ 'İş Birliği', 'Teslim sonrasında da geliştirmeye devam ediyoruz.' ] ] );
+        $blocks[] = codela_agency_demo_section( 'agency-about', 'agency-starter-about-compact',
+            'Dijitalde iyi görünmek yetmez. İyi çalışmalı.',
+            'Codela, markalar için web siteleri, e-ticaret deneyimleri ve özel yazılımlar tasarlayan bir dijital stüdyo. Fikirden yayına, tasarım ve teknolojiyi tek bir bütün olarak ele alıyoruz.',
+            [
+              [ 'Önce doğru çözüm', 'İşin amacını ve kullanıcıların ihtiyacını netleştirir, gereksiz karmaşıklığı azaltırız.' ],
+              [ 'Tasarım ve yazılım birlikte', 'Görsel kaliteyi hız, erişilebilirlik ve sürdürülebilir koddan ayrı düşünmeyiz.' ],
+              [ 'Şeffaf iş birliği', 'Kararları anlaşılır kılar, geri bildirimleri sürecin doğal parçası olarak ele alırız.' ],
+            ],
+            [
+                'approach_title' => 'Az karmaşa. Daha iyi deneyim.',
+                'approach_description' => 'Her projede önce asıl ihtiyacı anlamaya odaklanıyoruz. Ardından tasarım kararlarını, teknik altyapıyı ve kullanıcı deneyimini aynı hedef etrafında birleştiriyoruz.',
+                'contact_title' => 'Aklında bir proje mi var?',
+                'contact_description' => 'İhtiyacını kısaca anlat. Nereden başlayabileceğimizi birlikte netleştirelim.',
+            ] );
     } elseif ( 'iletisim' === $page ) {
         $blocks[] = codela_agency_demo_section( 'contact', 'agency-starter-contact',
             'İletişim', 'Bu e-posta adresi örnektir. Yayına geçmeden önce kendi iletişim bilgilerinizi yazın.', [], [ 'email' => 'merhaba@example.com' ] );
@@ -792,8 +801,10 @@ function codela_agency_demo_page( string $key ): int {
         ? '<!-- wp:pattern {"slug":"codela-storefront/' . $pattern_slugs[ $key ] . '"} /-->'
         : '';
     $meta = [ '_codela_agency_demo_key' => $marker ];
-    if ( 'home' === $key ) {
+    if ( in_array( $key, [ 'home', 'hakkimizda' ], true ) ) {
+        // The About page is one editable Codela section, not a fixed pattern.
         $meta[ CODELA_LAYOUT_META ] = wp_slash( codela_agency_demo_layout( $key ) );
+        if ( 'hakkimizda' === $key ) { $content = ''; }
     }
     $data = [ 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $pages[ $key ][1],
         'post_title' => $pages[ $key ][0], 'post_content' => $content,
