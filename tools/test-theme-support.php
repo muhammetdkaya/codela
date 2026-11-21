@@ -84,6 +84,41 @@ expect(substr_count($html,'data-template-preview')===2,'Virtual template preview
   $repeater=codela_theme_field_schema(['id'=>'slides','label'=>'Slides','type'=>'repeater','max_items'=>3,'fields'=>[['id'=>'title','label'=>'Slide title','type'=>'text','description'=>'A title for this slide.']]]);
   ob_start();codela_theme_render_fields([$repeater],[]);file_put_contents(getenv('RENDER_THEME_REPEATER'),ob_get_clean());
  }
+ // Shared settings migration only runs once per missing field; future template selections cannot overwrite it.
+ $migration_schema=[
+  'schema_version'=>1,'sections'=>[
+   ['id'=>'presentation','label'=>'Presentation','fields'=>[
+    ['id'=>'menu_design','type'=>'select','label'=>'Menu','default'=>'standard','options'=>['standard'=>'Standard','editorial'=>'Editorial']],
+    ['id'=>'account_design','type'=>'select','label'=>'Account','default'=>'standard','options'=>['standard'=>'Standard','editorial'=>'Editorial']],
+   ]],
+   ['id'=>'account','label'=>'Account','fields'=>[
+    ['id'=>'account_projects_enabled','type'=>'checkbox','label'=>'Projects','default'=>false],
+   ]],
+  ],
+ ];
+ file_put_contents($theme_root.'/config/settings.json',json_encode($migration_schema));
+ $options['codela_theme_settings']=[
+  'site_experience'=>'agency','agency_menu_design'=>'standard','agency_account_design'=>'editorial',
+  'commerce_menu_design'=>'editorial','commerce_account_design'=>'standard',
+ ];
+ $options['codela_client_portal_enabled']='auto';
+ codela_theme_migrate_shared_settings();
+ $shared=codela_theme_settings();
+ expect($shared['menu_design']==='standard'&&$shared['account_design']==='editorial','Migration takes current Agency styles');
+ expect($shared['account_projects_enabled']===true,'Agency auto portal maps to shared projects enabled');
+ $options['codela_theme_settings']['site_experience']='commerce';
+ codela_theme_migrate_shared_settings();
+ $shared=codela_theme_settings();
+ expect($shared['menu_design']==='standard'&&$shared['account_design']==='editorial'&&$shared['account_projects_enabled']===true,
+  'Switching to Commerce does not mutate shared styles or projects');
+ $options['codela_theme_settings']['account_projects_enabled']=false;
+ codela_theme_migrate_shared_settings();
+ expect(codela_theme_settings()['account_projects_enabled']===false,'Explicit off survives another migration pass');
+ $options['codela_theme_settings']=['site_experience'=>'commerce','commerce_menu_design'=>'editorial','commerce_account_design'=>'standard'];
+ $options['codela_client_portal_enabled']='auto';
+ codela_theme_migrate_shared_settings();
+ expect(codela_theme_settings()['account_projects_enabled']===false,'Commerce migration keeps Projects opt-in');
+ expect(codela_theme_settings()['menu_design']==='editorial','Commerce migration preserves active menu style');
 }finally{unlink($theme_root.'/config/settings.json');rmdir($theme_root.'/config');rmdir($theme_root);}
 echo "Native ownership, atomic settings, rendered hub, release cache and updater integration passed.\n";
 
@@ -113,10 +148,10 @@ require CODELA_PLUGIN_DIR.'includes/store-appearance.php';
 $options['codela_theme_settings']=['accent_color'=>'#123456'];
 $options['codela_store_appearance_settings']=['accent_color'=>'#abcdef'];
 $caps=['manage_options'=>true];
-$hooks['admin_init'][0]();
+$hooks['admin_init'][1]();
 expect(\Codela\Includes\StoreAppearance::get_accent_color()==='#123456','Preserve existing effective theme accent');
 \Codela\Includes\StoreAppearance::save_settings(['accent_color'=>'#654321']);
-$hooks['admin_init'][0]();
+$hooks['admin_init'][1]();
 expect(\Codela\Includes\StoreAppearance::get_accent_color()==='#654321','Vitrin edits are not overwritten by retired theme values');
 echo "Single shared color migration and subsequent editing passed.\n";
 

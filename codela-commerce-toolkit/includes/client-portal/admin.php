@@ -11,41 +11,20 @@ add_action( 'admin_menu', __NAMESPACE__ . '\\admin_menu', 5 );
 
 function admin_home(): void {
     if ( ! current_user_can( 'manage_options' ) ) { return; }
-    $value = (string) get_option( 'codela_client_portal_enabled', 'auto' );
     $counts = [];
     foreach ( [ PROJECT => 'Projeler', DELIVERY => 'Teslimatlar', REQUEST => 'Talepler' ] as $type => $name ) {
         $obj = wp_count_posts( $type );
         $counts[] = [ $name, (int) ( $obj->publish ?? 0 ), admin_url( 'edit.php?post_type=' . $type ) ];
     }
-    echo '<div class="wrap"><h1>Codela Müşteri Paneli</h1><p>Ajans müşterilerinin projeleri, teslimatları ve revizyonları. Veriler WordPress kullanıcılarına bağlıdır. Örnek proje oluşturulmaz.</p>';
+    echo '<div class="wrap"><h1>Codela Müşteri Paneli</h1><p>Müşteri projeleri, teslimatları ve revizyonları. Veriler WordPress kullanıcılarına bağlıdır. Örnek proje oluşturulmaz.</p>';
     echo '<div style="display:flex;gap:16px;flex-wrap:wrap;margin:20px 0">';
     foreach ( $counts as $c ) {
         echo '<a class="button button-secondary" style="padding:14px;height:auto" href="' . esc_url( $c[2] ) . '"><strong>' . esc_html( $c[0] ) . ':</strong> ' . (int) $c[1] . '</a>';
     }
-    echo '</div><form action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" method="post">';
-    echo '<input type="hidden" name="action" value="cdl_portal_settings">';
-    wp_nonce_field( 'cdl_portal_settings' );
-    echo '<table class="form-table"><tr><th scope="row">Portal görünürlüğü</th><td><select name="enabled">';
-    foreach ( [ 'auto' => 'Otomatik (ajans şablonunda açık)', 'on' => 'Açık', 'off' => 'Kapalı' ] as $key => $label ) {
-        echo '<option value="' . esc_attr( $key ) . '"' . selected( $value, $key, false ) . '>' . esc_html( $label ) . '</option>';
-    }
-    echo '</select><p class="description">Giriş WooCommerce hesapları üzerinden yapılır. E-ticaret şablonunda otomatik olarak kapalıdır.</p></td></tr></table>';
-    submit_button( 'Kaydet' );
-    echo '</form><p><strong>Durum:</strong> ' . ( enabled() ? 'Etkin' : 'Pasif' ) . '</p>';
+    echo '</div><p><strong>Projelerim:</strong> ' . ( enabled() ? 'Açık' : 'Kapalı' ) . '</p>';
+    echo '<p>Bu özellik şablondan bağımsızdır. Tek bir ayar üzerinden yönetilir: <a href="' . esc_url( function_exists( 'codela_theme_admin_url' ) ? codela_theme_admin_url( 'appearance' ) : admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=theme-appearance' ) ) . '">Codela → Tema → Görünüm → Hesabım</a>.</p>';
     echo '<p>Önce müşterinin WordPress hesabını oluşturun. Sonra Projeler → Yeni Ekle ekranında hesabın e-posta adresini atayın.</p></div>';
 }
-function save_settings(): void {
-    if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Yetkisiz işlem', '', [ 'response' => 403 ] ); }
-    check_admin_referer( 'cdl_portal_settings' );
-    $value = sanitize_key( (string) ( $_POST['enabled'] ?? 'auto' ) );
-    if ( ! in_array( $value, [ 'auto', 'on', 'off' ], true ) ) { $value = 'auto'; }
-    update_option( 'codela_client_portal_enabled', $value, false );
-    delete_option( 'codela_client_portal_rewrite_v1' );
-    wp_safe_redirect( admin_url( 'admin.php?page=codela-client-portal&updated=1' ) );
-    exit;
-}
-add_action( 'admin_post_cdl_portal_settings', __NAMESPACE__ . '\\save_settings' );
-
 function meta_boxes(): void {
     add_meta_box( 'cdl-cp-project-fields', 'Müşteri & Proje Durumu',
         __NAMESPACE__ . '\\project_box', PROJECT, 'normal', 'high' );

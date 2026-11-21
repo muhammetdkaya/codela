@@ -18,13 +18,20 @@ const REQUEST = 'cdl_client_request';
 const EVENT = 'cdl_client_event';
 
 function enabled(): bool {
+    // The selected starter template does not own customer account modules.
+    // A single Theme > My Account switch controls Projects in every template.
+    $settings = function_exists( 'codela_theme_settings' )
+        ? codela_theme_settings() : get_option( 'codela_theme_settings', [] );
+    $settings = is_array( $settings ) ? $settings : [];
+    if ( 'codela-storefront' === get_template() && array_key_exists( 'account_projects_enabled', $settings ) ) {
+        return true === $settings['account_projects_enabled'];
+    }
+    // Backward-compatible behavior until the Theme settings migration runs.
     $value = get_option( 'codela_client_portal_enabled', 'auto' );
     if ( 'on' === $value ) { return true; }
     if ( 'off' === $value ) { return false; }
-    if ( ! function_exists( 'wp_get_theme' ) || 'codela-storefront' !== get_template() ) { return false; }
-    if ( function_exists( 'codela_sf_site_mode' ) && 'agency' === codela_sf_site_mode() ) { return true; }
-    $demo = get_option( 'codela_agency_demo_state_v1', [] );
-    return is_array( $demo ) && ! empty( $demo['done'] );
+    return 'codela-storefront' === get_template()
+        && 'agency' === ( $settings['site_experience'] ?? 'commerce' );
 }
 
 function register_types(): void {
