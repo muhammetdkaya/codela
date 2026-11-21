@@ -112,14 +112,24 @@ function request_box( $post ): void {
             echo '<p><a href="' . esc_url( get_edit_post_link( $created ) ) . '">Oluşturulan projeyi aç (#' . $created . ')</a></p>';
         } else {
             echo '<p><strong>Başvuru kabul edildiğinde projeyi aç:</strong></p>';
-            echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-            echo '<input type="hidden" name="action" value="cdl_portal_accept_brief">';
-            echo '<input type="hidden" name="brief_id" value="' . (int) $post->ID . '">';
-            wp_nonce_field( 'cdl_portal_accept_brief_' . $post->ID );
-            echo '<button type="submit" class="button button-primary">Başvuruyu Projeye Dönüştür</button></form>';
+            echo '<button type="submit" form="cdl-portal-accept-brief-form" class="button button-primary">Başvuruyu Projeye Dönüştür</button>';
         }
     }
 }
+
+/* Admin post editor already owns a form: keep this second POST form outside it. */
+function accept_brief_form(): void {
+    $screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+    if ( ! $screen || 'post' !== $screen->base || REQUEST !== $screen->post_type || ! current_user_can( 'manage_options' ) ) { return; }
+    $brief_id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0;
+    $post = $brief_id ? get_post( $brief_id ) : null;
+    if ( ! $post || 'brief' !== get_post_meta( $brief_id, '_cdl_portal_kind', true ) ) { return; }
+    echo '<form id="cdl-portal-accept-brief-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+    echo '<input type="hidden" name="action" value="cdl_portal_accept_brief"><input type="hidden" name="brief_id" value="' . $brief_id . '">';
+    wp_nonce_field( 'cdl_portal_accept_brief_' . $brief_id );
+    echo '</form>';
+}
+add_action( 'admin_footer', __NAMESPACE__ . '\\accept_brief_form' );
 
 function accept_brief(): void {
     if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Yetkisiz işlem', '', [ 'response' => 403 ] ); }
