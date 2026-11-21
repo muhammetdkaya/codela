@@ -168,6 +168,78 @@ add_action( 'init', static function(): void {
     }
 }, 126 );
 
+
+/**
+ * Existing websites already upgraded from Services to Bento store real editor
+ * data. Reconcile only the fully untouched original starter (not individual
+ * modified cards), with full backup and rollback.
+ */
+function codela_agency_demo_upgrade_bento_copy_v1(): bool {
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $id = is_array( $state ) && ! empty( $state['done'] )
+        ? (int) ( $state['pages']['home'] ?? 0 ) : 0;
+    if ( ! $id || 'page' !== get_option( 'show_on_front' )
+        || $id !== (int) get_option( 'page_on_front' )
+        || 'codela-agency-starter:1:home' !== get_post_meta( $id, '_codela_agency_demo_key', true )
+        || metadata_exists( 'post', $id, '_codela_agency_bento_copy_backup_v1' ) ) { return false; }
+    $post = get_post( $id );
+    if ( ! $post || 'page' !== $post->post_type || '' !== trim( (string) $post->post_content ) ) { return false; }
+    $old = get_post_meta( $id, CODELA_LAYOUT_META, true );
+    if ( ! is_string( $old ) || '' === $old ) { return false; }
+    $roots = array_values( array_filter( parse_blocks( $old ), static fn( $block ) =>
+        ! empty( $block['blockName'] ) || '' !== trim( (string) ( $block['innerHTML'] ?? '' ) ) ) );
+    if ( 1 !== count( $roots ) || 'codela/page-layout' !== ( $roots[0]['blockName'] ?? '' ) ) { return false; }
+    $root = $roots[0];
+    $children = $root['innerBlocks'] ?? [];
+    $current = $children[1] ?? [];
+    $old_bento = codela_agency_demo_section( 'agency-bento', 'agency-starter-bento', 'Uzmanlık Alanları', '',
+        [
+            [ 'Web Tasarım', 'Kurumsal · Arayüz · Dönüşüm' ],
+            [ 'E-Ticaret', 'Satış · Akış' ],
+            [ 'Özel Yazılım', 'Ölçek · API' ],
+            [ 'Optimizasyon / Destek', 'Hız · Güvenlik · Sürekli bakım' ],
+        ] );
+    if ( ( $current['blockName'] ?? '' ) !== $old_bento['blockName']
+        || ( $current['attrs']['data'] ?? null ) !== $old_bento['attrs']['data'] ) { return false; }
+    $children[1] = codela_agency_demo_section( 'agency-bento', 'agency-starter-bento',
+        'Uzmanlık Alanları', '', [
+            [ 'Web Tasarım', 'Kurumsal · UI/UX · WordPress' ],
+            [ 'E-Ticaret', 'WooCommerce · POS · Kargo' ],
+            [ 'Özel Yazılım', 'Eklenti · API · Entegrasyon' ],
+            [ 'Optimizasyon / Destek', 'Performans · Güvenlik · Bakım' ],
+        ] );
+    $root['innerBlocks'] = $children;
+    $root['innerContent'] = array_fill( 0, count( $children ), null );
+    $next = serialize_block( $root );
+    if ( is_wp_error( codela_sections_validate_meta( $next ) ) ) { return false; }
+    if ( ! add_post_meta( $id, '_codela_agency_bento_copy_backup_v1', wp_slash( [
+        'layout' => $old, 'date' => gmdate( 'c' ), 'version' => '1.2.28',
+    ] ), true ) ) { return false; }
+    update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $next ) );
+    if ( get_post_meta( $id, CODELA_LAYOUT_META, true ) !== $next ) {
+        update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $old ) );
+        throw new RuntimeException( 'Bento metin geçişi doğrulanamadı; eski sayfa geri yüklendi.' );
+    }
+    return true;
+}
+add_action( 'init', static function(): void {
+    if ( get_option( 'codela_agency_bento_copy_v1', false ) || ! is_admin()
+        || ! current_user_can( 'manage_options' )
+        || 'codela-storefront' !== get_template()
+        || version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.384', '<' ) ) { return; }
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $id = is_array( $state ) && ! empty( $state['done'] )
+        ? (int) ( $state['pages']['home'] ?? 0 ) : 0;
+    if ( ! $id || 'page' !== get_option( 'show_on_front' )
+        || $id !== (int) get_option( 'page_on_front' ) ) { return; }
+    try {
+        $result = codela_agency_demo_upgrade_bento_copy_v1();
+        update_option( 'codela_agency_bento_copy_v1', $result ? 'upgraded' : 'preserved', false );
+    } catch ( Throwable $e ) {
+        error_log( '[Codela] Bento copy migration deferred: ' . get_class( $e ) );
+    }
+}, 127 );
+
 /**
  * Adjust only the welcome's two pristine 1.2.17/1.2.18 copy fields, even if
  * the owner has customized Services or Process. Never reset other page data.
@@ -527,10 +599,10 @@ function codela_agency_demo_upgrade_bento_home(): bool {
     $children[1] = codela_agency_demo_section(
         'agency-bento', 'agency-starter-bento', 'Uzmanlık Alanları', '',
         [
-            [ 'Web Tasarım', 'Kurumsal · Arayüz · Dönüşüm' ],
-            [ 'E-Ticaret', 'Satış · Akış' ],
-            [ 'Özel Yazılım', 'Ölçek · API' ],
-            [ 'Optimizasyon / Destek', 'Hız · Güvenlik · Sürekli bakım' ],
+            [ 'Web Tasarım', 'Kurumsal · UI/UX · WordPress' ],
+            [ 'E-Ticaret', 'WooCommerce · POS · Kargo' ],
+            [ 'Özel Yazılım', 'Eklenti · API · Entegrasyon' ],
+            [ 'Optimizasyon / Destek', 'Performans · Güvenlik · Bakım' ],
         ]
     );
     $root['innerBlocks'] = $children;

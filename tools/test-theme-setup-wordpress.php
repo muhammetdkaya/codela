@@ -106,6 +106,24 @@ setup_check( codela_agency_demo_upgrade_home_content_v1()
     'Pristine editable services and process migrate to approved copy' );
 setup_check( get_post_meta( $agency_state['pages']['home'], '_codela_agency_content_backup_v1', true )['layout'] === $old_content
     && ! codela_agency_demo_upgrade_home_content_v1(), 'Copy migration keeps an exact backup and is idempotent' );
+
+$bento_content_root = parse_blocks( $agency_home_layout )[0];
+$bento_content_root['innerBlocks'][1] = codela_agency_demo_section(
+    'agency-bento', 'agency-starter-bento', 'Uzmanlık Alanları', '', [
+      [ 'Web Tasarım', 'Kurumsal · Arayüz · Dönüşüm' ],
+      [ 'E-Ticaret', 'Satış · Akış' ],
+      [ 'Özel Yazılım', 'Ölçek · API' ],
+      [ 'Optimizasyon / Destek', 'Hız · Güvenlik · Sürekli bakım' ],
+    ] );
+$bento_old_content = serialize_block( $bento_content_root );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $bento_old_content ) );
+setup_check( codela_agency_demo_upgrade_bento_copy_v1(), 'Original Bento editorial tags are updated' );
+$bento_new_content = get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true );
+setup_check( str_contains( $bento_new_content, 'WooCommerce · POS · Kargo' )
+    && get_post_meta( $agency_state['pages']['home'], '_codela_agency_bento_copy_backup_v1', true )['layout'] === $bento_old_content
+    && ! codela_agency_demo_upgrade_bento_copy_v1(),
+    'Original Bento values backup, migrate and cannot overwrite twice' );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $agency_home_layout ) );
 // Verify a pristine pre-1.2.17 starter is upgraded once and can be restored.
 $legacy_home_layout = codela_agency_demo_legacy_home_layout();
 setup_check( ! is_wp_error( codela_sections_validate_meta( $legacy_home_layout ) ) &&
