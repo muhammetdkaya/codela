@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Codela – Checkout, Shipping & Notifications for WooCommerce
  * Description:       Manage checkout, shipping, notifications, invoices, customer accounts and conversion tools for WooCommerce in one modular toolkit.
- * Version:           1.2.25
+ * Version:           1.2.26
  * Author:            Codela
  * Author URI:        https://codela.dev
  * License:           GPLv2 or later
@@ -23,11 +23,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Constants
 if ( ! defined( 'CODELA_VERSION' ) ) {
-    define( 'CODELA_VERSION', '1.2.25' );
+    define( 'CODELA_VERSION', '1.2.26' );
 }
 // Build marker to make it obvious which zip is deployed.
 if ( ! defined( 'CODELA_BUILD' ) ) {
-    define( 'CODELA_BUILD', 'v1.2.25' );
+    define( 'CODELA_BUILD', 'v1.2.26' );
 }
 if ( ! defined( 'CODELA_PLUGIN_DIR' ) ) {
     define( 'CODELA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -197,6 +197,10 @@ spl_autoload_register( function( $class ) {
 // readiness gate, so the order store is inert (reader falls back to legacy,
 // writer is a no-op) until then.
 require_once CODELA_PLUGIN_DIR . 'includes/identity/bootstrap.php';
+
+// Agency Client Portal is opt-in/agency-scoped, with independent admin/data logic.
+// Existing WooCommerce login, checkout and account layout remain authoritative.
+require_once CODELA_PLUGIN_DIR . 'includes/client-portal/bootstrap.php';
 
 // Aktivasyon & Deaktivasyon
 register_activation_hook( CODELA_PLUGIN_FILE, function() {
