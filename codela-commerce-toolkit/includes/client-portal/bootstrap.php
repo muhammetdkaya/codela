@@ -197,9 +197,35 @@ function menu_items( array $items ): array {
 }
 add_filter( 'woocommerce_account_menu_items', __NAMESPACE__ . '\\menu_items', 35 );
 
+/** Agency visitors land directly on projects after the existing Woo/quick login. */
+function dashboard_context(): bool {
+    if ( ! enabled() || ! is_user_logged_in() || ! function_exists( 'is_account_page' )
+        || ! is_account_page() || ! function_exists( 'is_wc_endpoint_url' )
+        || is_wc_endpoint_url() ) { return false; }
+    if ( function_exists( 'WC' ) && WC()->query && WC()->query->get_current_endpoint() ) { return false; }
+    global $wp;
+    foreach ( (array) ( $wp->query_vars ?? [] ) as $key => $_value ) {
+        $key = sanitize_key( (string) $key );
+        if ( $key && 'pagename' !== $key
+            && false !== has_action( 'woocommerce_account_' . $key . '_endpoint' ) ) { return false; }
+    }
+    return true;
+}
+function mount_dashboard(): void {
+    if ( ! dashboard_context() ) { return; }
+    // Executed after MyAccountLayout's priority-20 dashboard registration.
+    // Do not change login state, Woo endpoint handling or other account routes.
+    remove_action( 'woocommerce_account_content', 'woocommerce_account_content', 10 );
+    if ( class_exists( '\\Codela\\Includes\\MyAccountLayout' ) ) {
+        remove_action( 'woocommerce_account_content', [ '\\Codela\\Includes\\MyAccountLayout', 'render_dashboard' ], 10 );
+    }
+    add_action( 'woocommerce_account_content', __NAMESPACE__ . '\\render_endpoint', 10 );
+}
+add_action( 'wp', __NAMESPACE__ . '\\mount_dashboard', 90 );
+
 function portal_context(): bool {
     return enabled() && is_user_logged_in() && function_exists( 'is_account_page' ) && is_account_page()
-        && function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'projelerim' );
+        && ( dashboard_context() || ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'projelerim' ) ) );
 }
 function protect_page(): void {
     if ( ! portal_context() ) { return; }
