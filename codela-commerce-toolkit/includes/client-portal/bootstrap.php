@@ -297,8 +297,11 @@ function approve(): void {
     if ( ! delivery_belongs( $delivery, $project ) || 'pending' !== delivery_status( $delivery ) ) {
         respond( 'invalid', $project );
     }
-    // State transition is idempotent: duplicate approvals are never re-applied.
-    update_post_meta( $delivery, '_cdl_portal_delivery_status', 'approved' );
+    // Compare against the expected previous state: a replay cannot approve a
+    // newer revision or write duplicate approval events.
+    if ( ! update_post_meta( $delivery, '_cdl_portal_delivery_status', 'approved', 'pending' ) ) {
+        respond( 'invalid', $project );
+    }
     update_post_meta( $delivery, '_cdl_portal_approved_by', get_current_user_id() );
     update_post_meta( $delivery, '_cdl_portal_approved_at', current_time( 'mysql', true ) );
     $version = (string) get_post_meta( $delivery, '_cdl_portal_version', true );
