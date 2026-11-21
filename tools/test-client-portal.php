@@ -1,0 +1,78 @@
+<?php
+/** Standalone agency-client-portal permission and lifecycle contract. */
+declare(strict_types=1);
+define( 'ABSPATH', __DIR__ . '/../' );
+define( 'CODELA_PLUGIN_DIR', __DIR__ . '/../codela-commerce-toolkit/' );
+$GLOBALS['options'] = [];
+$GLOBALS['theme'] = 'codela-storefront';
+$GLOBALS['role'] = 'customer';
+$GLOBALS['user'] = 11;
+$GLOBALS['project_rows'] = [
+    100 => (object) [ 'ID' => 100, 'post_type' => 'cdl_client_project', 'post_status' => 'publish', 'post_title' => 'Alpha' ],
+    200 => (object) [ 'ID' => 200, 'post_type' => 'cdl_client_project', 'post_status' => 'publish', 'post_title' => 'Beta' ],
+    300 => (object) [ 'ID' => 300, 'post_type' => 'cdl_client_project', 'post_status' => 'draft', 'post_title' => 'Secret' ],
+    400 => (object) [ 'ID' => 400, 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Not project' ],
+];
+$GLOBALS['meta'] = [
+    100 => [ '_cdl_portal_customer' => 11, '_cdl_portal_phase' => 'development', '_cdl_portal_percent' => 68 ],
+    200 => [ '_cdl_portal_customer' => 22, '_cdl_portal_percent' => 135 ],
+    300 => [ '_cdl_portal_customer' => 11 ],
+];
+function add_action(...$args): void {}
+function add_filter(...$args): void {}
+function get_option(string $key, $fallback = null) { return $GLOBALS['options'][$key] ?? $fallback; }
+function get_template(): string { return $GLOBALS['theme']; }
+function wp_get_theme(): object { return (object) []; }
+function current_user_can(string $cap): bool { return $GLOBALS['role'] === 'admin' && $cap === 'manage_options'; }
+function get_current_user_id(): int { return (int) $GLOBALS['user']; }
+function get_post(int $id) { return $GLOBALS['project_rows'][$id] ?? null; }
+function get_post_meta(int $id, string $key, bool $single = true) { return $GLOBALS['meta'][$id][$key] ?? ''; }
+function get_posts(array $args): array {
+    return array_values(array_filter($GLOBALS['project_rows'], static function($p) use ($args) {
+        if ($p->post_type !== $args['post_type'] || $p->post_status !== $args['post_status']) return false;
+        $wanted = $args['meta_query'][0]['value'] ?? null;
+        if ($wanted !== null && (int) get_post_meta($p->ID,'_cdl_portal_customer') !== (int) $wanted) return false;
+        return true;
+    }));
+}
+require __DIR__ . '/../codela-commerce-toolkit/includes/client-portal/bootstrap.php';
+
+function expect(bool $condition, string $message): void {
+    if (!$condition) { throw new RuntimeException($message); }
+}
+use function Codela\ClientPortal\enabled;
+use function Codela\ClientPortal\can_view;
+use function Codela\ClientPortal\percent;
+use function Codela\ClientPortal\phase;
+use function Codela\ClientPortal\project_list;
+use function Codela\ClientPortal\menu_items;
+
+expect(!enabled(), 'Other sites must stay off by default.');
+$GLOBALS['options']['codela_agency_demo_state_v1'] = [ 'done' => true ];
+expect(enabled(), 'Agency demo should enable the opt-in automatic portal.');
+expect(can_view(100), 'Assigned customer should see project.');
+expect(!can_view(200), 'A customer must not see another customer project.');
+expect(!can_view(300), 'Draft projects must never be exposed.');
+expect(!can_view(400), 'Nonproject IDs must never be exposed.');
+expect(count(project_list()) === 1, 'Project list must not disclose another customer.');
+expect(phase(100) === 'development', 'The saved phase should be read.');
+expect(percent(200) === 100, 'Percent must be clamped.');
+expect(array_key_exists('projelerim', menu_items([ 'dashboard' => 'Overview' ])), 'Portal menu should exist.');
+
+$GLOBALS['user'] = 22;
+expect(!can_view(100) && can_view(200), 'Switching customers must change scope.');
+$GLOBALS['user'] = 0;
+expect(!can_view(100), 'Guest cannot access project.');
+$GLOBALS['role'] = 'admin'; $GLOBALS['user'] = 1;
+expect(can_view(100) && can_view(200), 'Admin can inspect published projects.');
+expect(!can_view(300), 'Admin portal view must not display drafts.');
+
+$GLOBALS['options']['codela_client_portal_enabled'] = 'off';
+expect(!enabled(), 'Explicit off takes priority over agency mode.');
+expect(!can_view(100), 'Portal disabled must deny data.');
+expect(!array_key_exists('projelerim', menu_items([ 'dashboard' => 'Overview' ])), 'Disabled portal must not alter Woo menu.');
+$GLOBALS['options']['codela_client_portal_enabled'] = 'on';
+$GLOBALS['theme'] = 'another-theme';
+expect(enabled(), 'Explicit administrator opt-in works independent of theme.');
+
+echo "Codela Client Portal permission contracts: passed\n";

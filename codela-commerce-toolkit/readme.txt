@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.2.25
+Stable tag: 1.2.26
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -19,6 +19,7 @@ Codela Commerce Toolkit is a modular WooCommerce plugin for every step an order 
 = Modules at a glance =
 
 * 👤 **Customer Portal:** a mobile-friendly layout for My Account and order pages, plus a swipe gallery and a sticky cart bar on product pages
+* 🗂️ **Agency Client Portal (agency sites only):** private project progress, deliveries, approval and revision requests for assigned customers. Automatically visible only on Codela Agency installs, with a manual administrator switch.
 * 🛒 **Smart Checkout**
     * 🗂️ **Advanced Checkout:** saved address cards, individual/company billing fields
     * 📍 **Regional Address Layer:** province, district and neighbourhood selection

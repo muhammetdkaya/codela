@@ -1,0 +1,145 @@
+/*
+ * Codela Client Portal — scoped agency graphite materials.
+ * Reuses final Agency glass tokens when available; never restyles Woo auth.
+ */
+.cdl-client-portal{
+  --cp-bg:#0c0c12;--cp-ink:#f8f7fa;--cp-muted:#b5afbe;--cp-faint:#807987;
+  --cp-accent:#d3a480;--cp-good:#6ee7b7;--cp-line:rgba(255,255,255,.095);
+  color:var(--cp-ink);color-scheme:dark;font-family:inherit;
+  width:100%;max-width:920px;margin:0 auto;padding:16px 0 70px;
+  -webkit-font-smoothing:antialiased;
+}
+.cdl-client-portal *, .cdl-client-portal *::before,.cdl-client-portal *::after{box-sizing:border-box}
+.cdl-client-portal button,.cdl-client-portal input,.cdl-client-portal textarea,.cdl-client-portal select{font:inherit}
+.cdl-client-portal a{color:inherit;text-decoration:none}
+.cdl-client-portal button{cursor:pointer}
+.cdl-client-portal h1,.cdl-client-portal h2,.cdl-client-portal p{margin-top:0}
+.cdl-client-portal h1{font-size:clamp(28px,4.4vw,39px);letter-spacing:-.045em;line-height:1.1;font-weight:600;margin:10px 0 0;color:var(--cp-ink)}
+.cdl-client-portal h2{font-size:17px;letter-spacing:-.025em;color:var(--cp-ink);font-weight:600}
+.cdl-cp-kicker{display:inline-flex;align-items:center;gap:9px;color:var(--cp-accent);font-size:11px;font-weight:600;letter-spacing:.17em;text-transform:uppercase}
+.cdl-cp-kicker i{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 10px rgba(211,164,128,.35)}
+.cdl-cp-heading{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap;margin-bottom:26px}
+.cdl-cp-glass{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;padding:0 18px;min-height:40px;border:1px solid transparent!important;border-radius:999px!important;color:var(--cp-ink)!important;font-size:13px!important;font-weight:500!important;background:var(--cdl-agency-glass-back,linear-gradient(rgba(255,255,255,.03),transparent)) padding-box,linear-gradient(var(--cdl-agency-glass-body,rgba(34,34,36,.72)),var(--cdl-agency-glass-body,rgba(34,34,36,.72))) padding-box,var(--cdl-agency-glass-rim,linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.08))) border-box!important;box-shadow:var(--cdl-agency-glass-shadow,0 6px 18px -6px rgba(0,0,0,.24))!important;-webkit-backdrop-filter:var(--cdl-agency-glass-filter,blur(20px) saturate(145%));backdrop-filter:var(--cdl-agency-glass-filter,blur(20px) saturate(145%))}
+.cdl-cp-glass:hover{filter:brightness(1.12)}
+.cdl-cp-primary{background:linear-gradient(180deg,#e0b695,#cfa07b)!important;color:#161113!important;border:0!important;border-radius:999px!important;font-weight:600!important;font-size:13px!important;min-height:40px;padding:0 19px;box-shadow:0 8px 24px -8px rgba(211,164,128,.28)}
+.cdl-cp-primary:hover{filter:brightness(1.04)}
+.cdl-client-portal a:focus-visible,.cdl-client-portal button:focus-visible,.cdl-client-portal :is(input,select,textarea):focus-visible{outline:2px solid var(--cp-accent);outline-offset:3px}
+.cdl-cp-surface{position:relative;overflow:hidden;border-radius:26px;border:1px solid rgba(255,255,255,.11);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.004)),linear-gradient(125deg,rgba(25,24,31,.96),rgba(13,13,18,.97));box-shadow:0 24px 58px -32px rgba(0,0,0,.7);color:var(--cp-ink)}
+.cdl-cp-project-list{display:flex;flex-direction:column;gap:16px}
+.cdl-cp-project{display:block;padding:clamp(24px,3.6vw,32px);transition:transform .22s ease,border-color .22s ease}
+.cdl-cp-project:hover{transform:translateY(-2px);border-color:rgba(211,164,128,.25)}
+.cdl-cp-project-top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}
+.cdl-cp-project-top>div:first-child{min-width:0;flex:1}
+.cdl-cp-status{display:inline-flex;align-items:center;gap:7px;color:var(--cp-accent);font-size:12px;font-weight:500}
+.cdl-cp-project h2{font-size:clamp(20px,3vw,25px);line-height:1.2;margin:9px 0 7px}
+.cdl-cp-project p,.cdl-cp-hero p{font-size:14px;line-height:1.55;color:var(--cp-muted);margin:0}
+.cdl-cp-metric{text-align:right;flex-shrink:0}
+.cdl-cp-metric strong{display:block;font-variant-numeric:tabular-nums;font-size:clamp(28px,4.5vw,42px);line-height:1;letter-spacing:-.05em;font-weight:600}
+.cdl-cp-metric span{display:block;font-size:12px;margin-top:7px;color:var(--cp-accent)}
+.cdl-cp-track{height:3px;width:100%;border-radius:999px;background:var(--cp-line);overflow:hidden;margin-bottom:18px}
+.cdl-cp-track span{height:100%;display:block;border-radius:inherit;background:linear-gradient(90deg,rgba(211,164,128,.35),var(--cp-accent));transition:width .36s ease}
+.cdl-cp-track span.is-done{background:linear-gradient(90deg,rgba(110,231,183,.35),var(--cp-good))}
+.cdl-cp-project-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--cp-muted)}
+.cdl-cp-project-foot span:last-child{color:var(--cp-ink)}
+.cdl-cp-back{display:inline-flex;margin:2px 0 23px;align-items:center;gap:8px;color:var(--cp-muted)!important;font-size:13px}
+.cdl-cp-back:hover{color:var(--cp-ink)!important}
+.cdl-cp-hero{padding:clamp(26px,4vw,38px);margin-bottom:18px}
+.cdl-cp-hero .cdl-cp-project-top{margin-bottom:28px}
+.cdl-cp-hero h1{margin:12px 0 9px}
+.cdl-cp-phases{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--cp-faint);margin:0 0 27px}
+.cdl-cp-phases .is-now{color:var(--cp-ink);font-weight:600}
+.cdl-cp-hero-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-top:20px;border-top:1px solid var(--cp-line)}
+.cdl-cp-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.cdl-cp-module{padding:26px 27px;align-self:start}
+.cdl-cp-module-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+.cdl-cp-module-head h2{margin:0;font-size:16px}
+.cdl-cp-module-head>span{color:var(--cp-faint);font-size:12px;white-space:nowrap}
+.cdl-cp-delivery,.cdl-cp-request{border-top:1px solid var(--cp-line);padding:15px 0}
+.cdl-cp-delivery:first-of-type,.cdl-cp-request:first-of-type{border-top:0}
+.cdl-cp-delivery-top,.cdl-cp-request{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.cdl-cp-delivery-top>div,.cdl-cp-request>span{min-width:0}
+.cdl-cp-delivery strong,.cdl-cp-request strong{display:block;font-weight:500;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.cdl-cp-delivery small,.cdl-cp-request small{display:block;color:var(--cp-faint);font-size:12px;margin-top:3px}
+.cdl-cp-delivery-top>span,.cdl-cp-request em{font-style:normal;font-size:11px;white-space:nowrap;color:var(--cp-accent)}
+.cdl-cp-delivery-top .is-good,.cdl-cp-request .is-good{color:var(--cp-good)}
+.cdl-cp-delivery-note{font-size:12px;color:var(--cp-muted);margin:8px 0}
+.cdl-cp-textlink{background:transparent!important;border:0!important;padding:0!important;color:var(--cp-accent)!important;font-size:13px!important;text-decoration:none!important;white-space:nowrap}
+.cdl-cp-buttons{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:14px}
+.cdl-cp-buttons form{margin:0}
+.cdl-cp-muted{font-size:13px;line-height:1.6;color:var(--cp-muted)}
+.cdl-cp-request-form{border-top:1px solid var(--cp-line);padding-top:15px}
+.cdl-cp-request-form[hidden]{display:none!important}
+.cdl-client-portal label{display:block;color:var(--cp-muted);font-size:12px;font-weight:500;margin:0 0 13px}
+.cdl-client-portal :is(input:not([type=hidden]),select,textarea){display:block;width:100%;margin:7px 0 0;padding:11px 13px;min-height:43px;border:1px solid rgba(255,255,255,.15);border-radius:12px;background:rgba(10,10,15,.8);color:var(--cp-ink);outline:none;font-size:13px}
+.cdl-client-portal textarea{resize:vertical;min-height:85px}
+.cdl-client-portal input::placeholder,.cdl-client-portal textarea::placeholder{color:var(--cp-faint)}
+.cdl-cp-notice{border:1px solid rgba(211,164,128,.22);background:rgba(211,164,128,.07);padding:13px 16px;border-radius:13px;font-size:13px;color:var(--cp-ink);margin:0 0 22px}
+.cdl-cp-bottom{border-top:1px solid var(--cp-line);margin-top:27px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--cp-muted)}
+.cdl-cp-bottom a{color:var(--cp-accent)}
+.cdl-cp-empty{padding:32px}
+.cdl-cp-empty h2{margin-bottom:8px}
+.cdl-cp-empty p{color:var(--cp-muted);line-height:1.55;font-size:14px}
+.cdl-cp-briefs,.cdl-cp-activity{margin-top:24px}
+.cdl-cp-briefs h2,.cdl-cp-activity h2{font-size:16px;margin:0 0 10px}
+.cdl-cp-brief,.cdl-cp-activity-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--cp-line);font-size:13px;color:var(--cp-muted)}
+.cdl-cp-brief span:first-child,.cdl-cp-activity-row span{color:var(--cp-ink)}
+.cdl-cp-brief span:last-child,.cdl-cp-activity-row time{white-space:nowrap;color:var(--cp-accent);font-size:12px}
+.cdl-cp-shade{position:fixed;inset:0;z-index:100000;background:rgba(6,6,10,.75);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;justify-content:flex-end}
+.cdl-cp-shade[hidden]{display:none!important}
+.cdl-cp-drawer{width:min(430px,100%);height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:24px 24px max(32px,env(safe-area-inset-bottom));background:#101016;border-left:1px solid var(--cp-line);box-shadow:-20px 0 60px rgba(0,0,0,.35)}
+.cdl-cp-drawer-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:20px}
+.cdl-cp-drawer-top h2{margin:0}
+.cdl-cp-drawer .cdl-cp-muted{margin-bottom:24px}
+.cdl-cp-full{width:100%}
+/* The Storefront adds a generic endpoint heading separately; the portal has its own h1. */
+body.woocommerce-account:has(.cdl-client-portal) .sf-account-endpoint-title{display:none!important}
+@media(max-width:760px){
+ .cdl-client-portal{padding:8px 0 84px}
+ .cdl-cp-heading{align-items:center}
+ .cdl-cp-project-top{flex-direction:column;gap:14px}
+ .cdl-cp-metric{text-align:left}
+ .cdl-cp-two{grid-template-columns:minmax(0,1fr)}
+ .cdl-cp-surface{border-radius:22px}
+ .cdl-cp-module{padding:23px 20px}
+ .cdl-cp-phases{font-size:10px;gap:5px;flex-wrap:wrap}
+}
+@media(max-width:350px){
+ .cdl-cp-heading .cdl-cp-action{width:100%}
+ .cdl-cp-phases{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .cdl-cp-project,.cdl-cp-track span{transition:none}
+}
+@media(prefers-reduced-transparency:reduce){
+ .cdl-cp-glass,.cdl-cp-shade{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
+
+/* Portal is a focused workspace, not another narrow Woo account tab.
+   Keep the site's real header; suppress only the redundant account side menu. */
+body.woocommerce-account:has(.cdl-client-portal){
+  background:#06060a;color:#f8f7fa;
+  --sf-ui-ink:#f8f7fa;--sf-ui-control-ink:#f8f7fa;
+}
+body.woocommerce-account:has(.cdl-client-portal) .woocommerce:has(> .cdl-account-navigation),
+body.woocommerce-account:not(.codela-my-account-layout):has(.cdl-client-portal) .woocommerce:has(> .woocommerce-MyAccount-navigation){
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;
+}
+body.woocommerce-account:has(.cdl-client-portal) :is(.cdl-account-navigation,.woocommerce-MyAccount-navigation){
+  display:none!important;
+}
+body.woocommerce-account:has(.cdl-client-portal) .woocommerce-MyAccount-content{
+  grid-column:1/-1!important;grid-row:auto!important;float:none!important;
+  width:100%!important;min-width:0!important;max-width:980px;margin:0 auto;
+  padding:0!important;border:0!important;background:transparent!important;
+}
+body.woocommerce-account:has(.cdl-client-portal) .woocommerce-MyAccount-content .cdl-client-portal{
+  margin-inline:auto;
+}
+/* Match the approved subdued graphite material when the page is a portal. */
+body.sf-glass-v2:has(.cdl-client-portal){
+  --sf-glass-v2-fill:rgba(34,34,36,.72);
+  --sf-glass-v2-ink:#f8f7fa;
+  --sf-glass-v2-border:rgba(255,255,255,.16);
+  --sf-glass-v2-rim:rgba(255,255,255,.19);
+}
