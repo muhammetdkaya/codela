@@ -19,7 +19,7 @@ Codela Commerce Toolkit is a modular WooCommerce plugin for every step an order 
 = Modules at a glance =
 
 * 👤 **Customer Portal:** a mobile-friendly layout for My Account and order pages, plus a swipe gallery and a sticky cart bar on product pages
-* 🗂️ **Agency Client Portal (agency sites only):** private project progress, deliveries, approval and revision requests for assigned customers. Automatically visible only on Codela Agency installs, with a manual administrator switch.
+* 🗂️ **Projects in My Account (optional):** customers see their private assigned projects, delivery approvals and revision requests when the global Projects switch is enabled in the theme's My Account settings. The same setting applies to all installed site experiences.
 * 🛒 **Smart Checkout**
     * 🗂️ **Advanced Checkout:** saved address cards, individual/company billing fields
     * 📍 **Regional Address Layer:** province, district and neighbourhood selection
