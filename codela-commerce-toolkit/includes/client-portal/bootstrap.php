@@ -1,0 +1,331 @@
+<?php
+/**
+ * Agency Client Portal: private project records + customer-scoped actions.
+ *
+ * Deliberately isolated from WooCommerce's login, quick PIN, Google OAuth,
+ * existing account endpoints, checkout and order state. No seed data.
+ *
+ * @package CodelaCommerceToolkit
+ */
+namespace Codela\ClientPortal;
+
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+const VERSION = '1.0.0';
+const PROJECT = 'cdl_client_project';
+const DELIVERY = 'cdl_client_delivery';
+const REQUEST = 'cdl_client_request';
+const EVENT = 'cdl_client_event';
+
+function enabled(): bool {
+    $value = get_option( 'codela_client_portal_enabled', 'auto' );
+    if ( 'on' === $value ) { return true; }
+    if ( 'off' === $value ) { return false; }
+    if ( ! function_exists( 'wp_get_theme' ) || 'codela-storefront' !== get_template() ) { return false; }
+    if ( function_exists( 'codela_sf_site_mode' ) && 'agency' === codela_sf_site_mode() ) { return true; }
+    $demo = get_option( 'codela_agency_demo_state_v1', [] );
+    return is_array( $demo ) && ! empty( $demo['done'] );
+}
+
+function register_types(): void {
+    $caps = [
+        'edit_post' => 'manage_options', 'read_post' => 'manage_options',
+        'delete_post' => 'manage_options', 'edit_posts' => 'manage_options',
+        'edit_others_posts' => 'manage_options', 'publish_posts' => 'manage_options',
+        'read_private_posts' => 'manage_options', 'delete_posts' => 'manage_options',
+        'delete_private_posts' => 'manage_options', 'delete_published_posts' => 'manage_options',
+        'delete_others_posts' => 'manage_options', 'edit_private_posts' => 'manage_options',
+        'edit_published_posts' => 'manage_options', 'create_posts' => 'manage_options',
+    ];
+    foreach ( [
+        PROJECT => 'Projeler', DELIVERY => 'Teslimatlar',
+        REQUEST => 'Talepler', EVENT => 'İşlem Kayıtları',
+    ] as $type => $label ) {
+        register_post_type( $type, [
+            'labels' => [ 'name' => $label, 'singular_name' => rtrim( $label, 'lar' ), 'add_new_item' => 'Yeni Kayıt', 'edit_item' => 'Kaydı Düzenle' ],
+            'public' => false, 'publicly_queryable' => false, 'show_in_rest' => false,
+            'exclude_from_search' => true, 'show_ui' => EVENT !== $type,
+            'show_in_menu' => EVENT !== $type ? 'codela-client-portal' : false,
+            'supports' => [ 'title', 'editor' ], 'capabilities' => $caps,
+            'map_meta_cap' => false,
+            'rewrite' => false, 'query_var' => false,
+        ] );
+    }
+    if ( enabled() && function_exists( 'add_rewrite_endpoint' ) ) {
+        add_rewrite_endpoint( 'projelerim', EP_ROOT | EP_PAGES );
+    }
+}
+add_action( 'init', __NAMESPACE__ . '\\register_types', 12 );
+
+function ensure_rewrite(): void {
+    if ( ! enabled() || ! current_user_can( 'manage_options' ) ) { return; }
+    $key = 'codela_client_portal_rewrite_v1';
+    if ( get_option( $key ) !== 'ready' ) {
+        flush_rewrite_rules( false );
+        update_option( $key, 'ready', false );
+    }
+}
+add_action( 'admin_init', __NAMESPACE__ . '\\ensure_rewrite', 30 );
+
+function customer_id( int $project ): int {
+    return (int) get_post_meta( $project, '_cdl_portal_customer', true );
+}
+function can_view( int $project, int $user = 0 ): bool {
+    if ( ! enabled() || $project <= 0 ) { return false; }
+    $post = get_post( $project );
+    if ( ! $post || PROJECT !== $post->post_type || 'publish' !== $post->post_status ) { return false; }
+    if ( current_user_can( 'manage_options' ) ) { return true; }
+    $user = $user ?: get_current_user_id();
+    return $user > 0 && customer_id( $project ) === $user;
+}
+function project_list(): array {
+    $user = get_current_user_id();
+    if ( $user < 1 || ! enabled() ) { return []; }
+    $args = [ 'post_type' => PROJECT, 'post_status' => 'publish', 'numberposts' => 100,
+        'orderby' => 'modified', 'order' => 'DESC', 'suppress_filters' => false ];
+    if ( ! current_user_can( 'manage_options' ) ) {
+        $args['meta_query'] = [ [ 'key' => '_cdl_portal_customer', 'value' => $user, 'compare' => '=', 'type' => 'NUMERIC' ] ];
+    }
+    return array_values( array_filter( get_posts( $args ), static function ( $p ): bool { return can_view( (int) $p->ID ); } ) );
+}
+function children( string $type, int $project, int $limit = 100 ): array {
+    return get_posts( [ 'post_type' => $type, 'post_status' => 'publish',
+        'post_parent' => $project, 'numberposts' => $limit,
+        'orderby' => 'date', 'order' => 'DESC' ] );
+}
+function phase( int $project ): string {
+    $phase = (string) get_post_meta( $project, '_cdl_portal_phase', true );
+    return in_array( $phase, [ 'discovery', 'design', 'development', 'launch' ], true ) ? $phase : 'discovery';
+}
+function phase_label( string $phase ): string {
+    return [ 'discovery' => 'Keşif', 'design' => 'Tasarım',
+        'development' => 'Geliştirme', 'launch' => 'Yayın' ][ $phase ] ?? 'Keşif';
+}
+function percent( int $project ): int {
+    return max( 0, min( 100, (int) get_post_meta( $project, '_cdl_portal_percent', true ) ) );
+}
+function project_status( int $project ): string {
+    $s = (string) get_post_meta( $project, '_cdl_portal_status', true );
+    return in_array( $s, [ 'active', 'paused', 'complete' ], true ) ? $s : 'active';
+}
+function status_label( string $s ): string {
+    return [ 'active' => 'Aktif Proje', 'paused' => 'Beklemede', 'complete' => 'Tamamlandı' ][ $s ] ?? 'Aktif Proje';
+}
+function delivery_status( int $id ): string {
+    $s = (string) get_post_meta( $id, '_cdl_portal_delivery_status', true );
+    return in_array( $s, [ 'pending', 'revision', 'approved' ], true ) ? $s : 'pending';
+}
+function request_status( int $id ): string {
+    $s = (string) get_post_meta( $id, '_cdl_portal_request_status', true );
+    return in_array( $s, [ 'open', 'review', 'done' ], true ) ? $s : 'open';
+}
+function event( int $project, string $action, string $detail = '' ): void {
+    $id = wp_insert_post( [
+        'post_type' => EVENT, 'post_status' => 'publish', 'post_parent' => $project,
+        'post_title' => sanitize_text_field( $action ), 'post_content' => sanitize_textarea_field( $detail ),
+        'post_author' => get_current_user_id(),
+    ], true );
+    if ( ! is_wp_error( $id ) ) {
+        update_post_meta( (int) $id, '_cdl_portal_actor', get_current_user_id() );
+    }
+}
+function url( int $project = 0 ): string {
+    $base = function_exists( 'wc_get_account_endpoint_url' ) ? wc_get_account_endpoint_url( 'projelerim' ) : home_url( '/hesabim/projelerim/' );
+    return $project ? add_query_arg( 'project', $project, $base ) : $base;
+}
+function customer_briefs(): array {
+    return get_posts( [ 'post_type' => REQUEST, 'post_status' => 'publish',
+        'numberposts' => 20, 'post_parent' => 0,
+        'meta_query' => [
+            [ 'key' => '_cdl_portal_customer', 'value' => get_current_user_id(), 'type' => 'NUMERIC', 'compare' => '=' ],
+            [ 'key' => '_cdl_portal_kind', 'value' => 'brief' ],
+        ],
+        'orderby' => 'date', 'order' => 'DESC' ] );
+}
+
+/** REST data is a secondary integration surface. Server HTML is authoritative. */
+function rest_routes(): void {
+    register_rest_route( 'codela-portal/v1', '/projects', [
+        'methods' => 'GET',
+        'permission_callback' => static function (): bool { return enabled() && is_user_logged_in(); },
+        'callback' => static function ( $request ) {
+            nocache_headers();
+            $out = [];
+            foreach ( project_list() as $p ) {
+                $out[] = [ 'id' => (int) $p->ID, 'title' => $p->post_title,
+                    'phase' => phase_label( phase( (int) $p->ID ) ),
+                    'percent' => percent( (int) $p->ID ),
+                    'status' => status_label( project_status( (int) $p->ID ) ), 'url' => url( (int) $p->ID ) ];
+            }
+            return rest_ensure_response( $out );
+        },
+    ] );
+    register_rest_route( 'codela-portal/v1', '/projects/(?P<id>[0-9]+)', [
+        'methods' => 'GET',
+        'permission_callback' => static function ( $r ): bool { return can_view( (int) $r['id'] ); },
+        'callback' => static function ( $r ) {
+            nocache_headers();
+            $id = (int) $r['id']; $p = get_post( $id );
+            $deliveries = [];
+            foreach ( children( DELIVERY, $id ) as $d ) {
+                $deliveries[] = [ 'id' => (int) $d->ID, 'title' => $d->post_title,
+                    'status' => delivery_status( (int) $d->ID ),
+                    'version' => (string) get_post_meta( $d->ID, '_cdl_portal_version', true ) ];
+            }
+            return rest_ensure_response( [ 'id' => $id, 'title' => $p->post_title,
+                'phase' => phase_label( phase( $id ) ), 'percent' => percent( $id ),
+                'deliveries' => $deliveries ] );
+        },
+    ] );
+}
+add_action( 'rest_api_init', __NAMESPACE__ . '\\rest_routes' );
+
+/** Existing Woo identity/session remains the sole authentication authority. */
+function menu_items( array $items ): array {
+    if ( ! enabled() ) { return $items; }
+    $out = [];
+    foreach ( $items as $key => $label ) {
+        if ( 'dashboard' === $key ) { $out['projelerim'] = 'Projelerim'; }
+        $out[ $key ] = $label;
+    }
+    if ( ! isset( $out['projelerim'] ) ) { $out = [ 'projelerim' => 'Projelerim' ] + $out; }
+    return $out;
+}
+add_filter( 'woocommerce_account_menu_items', __NAMESPACE__ . '\\menu_items', 35 );
+
+function portal_context(): bool {
+    return enabled() && is_user_logged_in() && function_exists( 'is_account_page' ) && is_account_page()
+        && function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'projelerim' );
+}
+function protect_page(): void {
+    if ( ! portal_context() ) { return; }
+    if ( ! defined( 'DONOTCACHEPAGE' ) ) { define( 'DONOTCACHEPAGE', true ); }
+    nocache_headers();
+}
+add_action( 'template_redirect', __NAMESPACE__ . '\\protect_page', 2 );
+function assets(): void {
+    if ( ! portal_context() ) { return; }
+    $root = CODELA_PLUGIN_DIR . 'assets/';
+    wp_enqueue_style( 'codela-client-portal', CODELA_PLUGIN_URL . 'assets/css/codela-client-portal.css', [], VERSION . '.' . filemtime( $root . 'css/codela-client-portal.css' ) );
+    wp_enqueue_script( 'codela-client-portal', CODELA_PLUGIN_URL . 'assets/js/codela-client-portal.js', [], VERSION . '.' . filemtime( $root . 'js/codela-client-portal.js' ), true );
+}
+add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\assets', 101 );
+
+function render_endpoint(): void {
+    if ( ! portal_context() ) { return; }
+    $id = isset( $_GET['project'] ) ? absint( wp_unslash( $_GET['project'] ) ) : 0;
+    echo '<div class="cdl-client-portal" data-cdl-client-portal>';
+    if ( $id && ! can_view( $id ) ) {
+        echo '<section class="cdl-cp-surface"><h1>Proje bulunamadı.</h1><p>Bu projeye erişim izniniz bulunmuyor.</p><a href="' . esc_url( url() ) . '">Projelerim</a></section>';
+    } elseif ( $id ) {
+        require __DIR__ . '/front.php';
+        render_detail( $id );
+    } else {
+        require __DIR__ . '/front.php';
+        render_list();
+    }
+    echo '</div>';
+}
+add_action( 'woocommerce_account_projelerim_endpoint', __NAMESPACE__ . '\\render_endpoint', 10 );
+
+function respond( string $reason, int $project = 0 ): void {
+    wp_safe_redirect( add_query_arg( 'portal_notice', sanitize_key( $reason ), url( $project ) ) );
+    exit;
+}
+function require_customer_nonce( string $action, int $project = 0 ): void {
+    if ( ! enabled() || ! is_user_logged_in() || ! isset( $_POST['_cdl_portal_nonce'] )
+        || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_cdl_portal_nonce'] ) ), $action ) ) {
+        wp_die( 'İşlem doğrulanamadı.', 'Yetkisiz işlem', [ 'response' => 403 ] );
+    }
+    if ( $project && ! can_view( $project ) ) {
+        wp_die( 'Proje erişimi reddedildi.', 'Yetkisiz işlem', [ 'response' => 403 ] );
+    }
+}
+function throttle( string $kind ): bool {
+    $key = 'cdl_portal_' . $kind . '_' . get_current_user_id();
+    if ( get_transient( $key ) ) { return false; }
+    set_transient( $key, 1, 8 );
+    return true;
+}
+function notify_admin( string $subject, string $body ): void {
+    $mail = sanitize_email( (string) get_option( 'admin_email' ) );
+    if ( is_email( $mail ) ) { wp_mail( $mail, '[Codela Portal] ' . $subject, $body ); }
+}
+function submit_request(): void {
+    $project = isset( $_POST['project_id'] ) ? absint( $_POST['project_id'] ) : 0;
+    require_customer_nonce( 'cdl_portal_request_' . $project, $project );
+    if ( ! $project || ! throttle( 'request' ) ) { respond( 'wait', $project ); }
+    $title = sanitize_text_field( wp_unslash( (string) ( $_POST['request_title'] ?? '' ) ) );
+    $note = sanitize_textarea_field( wp_unslash( (string) ( $_POST['request_note'] ?? '' ) ) );
+    $kind = sanitize_key( (string) ( $_POST['request_kind'] ?? 'request' ) );
+    $delivery = absint( $_POST['delivery_id'] ?? 0 );
+    if ( ! in_array( $kind, [ 'request', 'revision' ], true ) || $title === '' || strlen( $title ) > 250
+        || strlen( $note ) > 4000 || ( 'revision' === $kind && ( ! $delivery || ! delivery_belongs( $delivery, $project ) ) ) ) {
+        respond( 'invalid', $project );
+    }
+    $id = wp_insert_post( [
+        'post_type' => REQUEST, 'post_status' => 'publish', 'post_parent' => $project,
+        'post_title' => $title, 'post_content' => $note, 'post_author' => get_current_user_id(),
+    ], true );
+    if ( is_wp_error( $id ) || ! $id ) { respond( 'failed', $project ); }
+    update_post_meta( (int) $id, '_cdl_portal_kind', $kind );
+    update_post_meta( (int) $id, '_cdl_portal_request_status', 'open' );
+    update_post_meta( (int) $id, '_cdl_portal_customer', get_current_user_id() );
+    if ( $delivery ) {
+        update_post_meta( (int) $id, '_cdl_portal_delivery', $delivery );
+        update_post_meta( $delivery, '_cdl_portal_delivery_status', 'revision' );
+    }
+    event( $project, 'Yeni ' . ( 'revision' === $kind ? 'revizyon' : 'talep' ), $title );
+    notify_admin( 'Yeni müşteri talebi', 'Proje #' . $project . ': ' . $title . "\n" . $note );
+    respond( 'request_saved', $project );
+}
+add_action( 'admin_post_cdl_portal_request', __NAMESPACE__ . '\\submit_request' );
+
+function delivery_belongs( int $delivery, int $project ): bool {
+    $post = get_post( $delivery );
+    return $post && DELIVERY === $post->post_type && 'publish' === $post->post_status
+        && $project === (int) $post->post_parent;
+}
+function approve(): void {
+    $project = absint( $_POST['project_id'] ?? 0 );
+    $delivery = absint( $_POST['delivery_id'] ?? 0 );
+    require_customer_nonce( 'cdl_portal_approve_' . $project . '_' . $delivery, $project );
+    if ( ! delivery_belongs( $delivery, $project ) || 'pending' !== delivery_status( $delivery ) ) {
+        respond( 'invalid', $project );
+    }
+    // State transition is idempotent: duplicate approvals are never re-applied.
+    update_post_meta( $delivery, '_cdl_portal_delivery_status', 'approved' );
+    update_post_meta( $delivery, '_cdl_portal_approved_by', get_current_user_id() );
+    update_post_meta( $delivery, '_cdl_portal_approved_at', current_time( 'mysql', true ) );
+    $version = (string) get_post_meta( $delivery, '_cdl_portal_version', true );
+    update_post_meta( $delivery, '_cdl_portal_approved_version', $version );
+    event( $project, 'Teslimat onaylandı', get_the_title( $delivery ) . ' · ' . $version );
+    notify_admin( 'Müşteri onayı', 'Proje #' . $project . ' / Teslimat #' . $delivery . ' onaylandı. Sürüm: ' . $version );
+    respond( 'approved', $project );
+}
+add_action( 'admin_post_cdl_portal_approve', __NAMESPACE__ . '\\approve' );
+
+function submit_brief(): void {
+    require_customer_nonce( 'cdl_portal_brief' );
+    if ( ! throttle( 'brief' ) ) { respond( 'wait' ); }
+    $title = sanitize_text_field( wp_unslash( (string) ( $_POST['brief_title'] ?? '' ) ) );
+    $scope = sanitize_key( (string) ( $_POST['brief_scope'] ?? '' ) );
+    $note = sanitize_textarea_field( wp_unslash( (string) ( $_POST['brief_note'] ?? '' ) ) );
+    if ( ! $title || strlen( $title ) > 200 || strlen( $note ) > 4000
+        || ! in_array( $scope, [ 'web', 'commerce', 'software', 'support' ], true ) ) { respond( 'invalid' ); }
+    $id = wp_insert_post( [
+        'post_type' => REQUEST, 'post_status' => 'publish',
+        'post_parent' => 0, 'post_title' => $title, 'post_content' => $note,
+        'post_author' => get_current_user_id(),
+    ], true );
+    if ( is_wp_error( $id ) || ! $id ) { respond( 'failed' ); }
+    update_post_meta( $id, '_cdl_portal_kind', 'brief' );
+    update_post_meta( $id, '_cdl_portal_customer', get_current_user_id() );
+    update_post_meta( $id, '_cdl_portal_request_status', 'open' );
+    update_post_meta( $id, '_cdl_portal_scope', $scope );
+    notify_admin( 'Yeni proje başvurusu', $title . "\nHizmet: " . $scope . "\n" . $note );
+    respond( 'brief_saved' );
+}
+add_action( 'admin_post_cdl_portal_brief', __NAMESPACE__ . '\\submit_brief' );
+
+require_once __DIR__ . '/admin.php';
