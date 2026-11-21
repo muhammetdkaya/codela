@@ -113,3 +113,33 @@ body.woocommerce-account:has(.cdl-client-portal) .sf-account-endpoint-title{disp
 @media(prefers-reduced-transparency:reduce){
  .cdl-cp-glass,.cdl-cp-shade{-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+
+/* Portal is a focused workspace, not another narrow Woo account tab.
+   Keep the site's real header; suppress only the redundant account side menu. */
+body.woocommerce-account:has(.cdl-client-portal){
+  background:#06060a;color:#f8f7fa;
+  --sf-ui-ink:#f8f7fa;--sf-ui-control-ink:#f8f7fa;
+}
+body.woocommerce-account:has(.cdl-client-portal) .woocommerce:has(> .cdl-account-navigation),
+body.woocommerce-account:not(.codela-my-account-layout):has(.cdl-client-portal) .woocommerce:has(> .woocommerce-MyAccount-navigation){
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;
+}
+body.woocommerce-account:has(.cdl-client-portal) :is(.cdl-account-navigation,.woocommerce-MyAccount-navigation){
+  display:none!important;
+}
+body.woocommerce-account:has(.cdl-client-portal) .woocommerce-MyAccount-content{
+  grid-column:1/-1!important;grid-row:auto!important;float:none!important;
+  width:100%!important;min-width:0!important;max-width:980px;margin:0 auto;
+  padding:0!important;border:0!important;background:transparent!important;
+}
+body.woocommerce-account:has(.cdl-client-portal) .woocommerce-MyAccount-content .cdl-client-portal{
+  margin-inline:auto;
+}
+/* Match the approved subdued graphite material when the page is a portal. */
+body.sf-glass-v2:has(.cdl-client-portal){
+  --sf-glass-v2-fill:rgba(34,34,36,.72);
+  --sf-glass-v2-ink:#f8f7fa;
+  --sf-glass-v2-border:rgba(255,255,255,.16);
+  --sf-glass-v2-rim:rgba(255,255,255,.19);
+}
