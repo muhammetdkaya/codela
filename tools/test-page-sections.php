@@ -57,6 +57,24 @@ $bento = section('agency-bento','bento-one',['title'=>'Uzmanlık Alanları','ite
 check(true===codela_sections_validate_root(codela_sections_root_block([$bento])),'MONA four-card Bento valid');
 check(is_wp_error(codela_sections_clean('agency-bento',['id'=>'bento-five','items'=>array_map(fn($n)=>['id'=>'b'.$n],range(1,5))])),'MONA Bento rejects fifth card');
 check(!is_wp_error(codela_sections_clean('agency-bento',$bento['attrs']['data'])),'MONA Bento saved copy preserved');
+// One About section owns the hero, editable content, repeated principles and
+// project CTA. An extra fourth principle is rejected before save/render.
+$about = section('agency-about','about-one',[
+  'title'=>'Dijitalde iyi görünmek yetmez. İyi çalışmalı.',
+  'description'=>'Codela dijital ürün stüdyosu.',
+  'approach_title'=>'Az karmaşa. Daha iyi deneyim.',
+  'approach_description'=>'Tasarım ile teknik altyapıyı birlikte çözeriz.',
+  'contact_title'=>'Aklında bir proje mi var?',
+  'contact_description'=>'Projenizi paylaşın.',
+  'items'=>array_map(fn($i)=>['id'=>'ap'.$i,'title'=>'İlke '.$i,'body'=>'Açıklama '.$i],range(1,3))
+]);
+check(true===codela_sections_validate_root(codela_sections_root_block([$about])),'Single compact About section valid');
+$about_clean=codela_sections_clean('agency-about',$about['attrs']['data']);
+check(!is_wp_error($about_clean)&&count($about_clean['items'])===3,'All three repeated About rows preserved');
+check($about_clean['approach_title']==='Az karmaşa. Daha iyi deneyim.','Editable approach heading is preserved');
+check(is_wp_error(codela_sections_clean('agency-about',['id'=>'about-four','items'=>array_map(fn($i)=>['id'=>'ap'.$i],range(1,4))])),'About rejects fourth principle');
+check(is_wp_error(codela_sections_clean('agency-about',['id'=>'about-bad','contact_title'=>str_repeat('x',101)])),'About validates composite copy length');
+
 $project = section('agency-project','project-start',['title'=>'Neye odaklanıyoruz?','description'=>'']);
 check(true===codela_sections_validate_root(codela_sections_root_block([$project])),'Project Start validates as a native editor-owned section');
 check(is_wp_error(codela_sections_clean('agency-project',['id'=>'project-bad','variant'=>'unknown','title'=>'x'])),'Project Start rejects unknown variants');
