@@ -342,8 +342,9 @@ function codela_agency_demo_upgrade_live_studio_bento_v1(): bool {
     };
     foreach ( $children as &$section ) {
         $type = (string) ( $section['blockName'] ?? '' );
+        // Do not create attrs/data on unrelated custom or core WordPress blocks.
+        if ( ! is_array( $section['attrs']['data'] ?? null ) ) { continue; }
         $data = &$section['attrs']['data'];
-        if ( ! is_array( $data ) ) { unset( $data ); continue; }
         $sid = (string) ( $data['id'] ?? '' );
         if ( 'codela/section-agency-studio' === $type && 'agency-starter-studio' === $sid ) {
             $replace( $data, 'title', 'Markanız için dijitalin ötesinde.',
