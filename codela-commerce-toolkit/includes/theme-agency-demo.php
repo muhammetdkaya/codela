@@ -43,18 +43,18 @@ function codela_agency_demo_layout( string $page ): string {
             'İşiniz için doğru dijital deneyimi tasarlıyor, geliştiriyor ve yayına alıyoruz.',
             [] );
         $blocks[] = codela_agency_demo_section( 'agency-services', 'agency-starter-services',
-            'Fikirden yayına, yanınızdayız.',
-            'İhtiyacınıza göre tasarlanan, kullanımı kolay ve hızlı dijital çözümler.',
-            [ [ 'Kurumsal Web & Redesign', 'Markanıza özel, mobil öncelikli WordPress arayüzleri.' ],
-              [ 'Elementor & Özel Widget', 'Figma tasarımını hassas ve kolay yönetilebilir bileşenlere dönüştürürüz.' ],
-              [ 'WooCommerce & E-Ticaret', 'Ödeme, kargo ve dönüşüm akışlarıyla eksiksiz mağazalar.' ],
-              [ 'Özel Eklenti & API', 'ERP/CRM entegrasyonları ve işinize özel WordPress çözümleri.' ] ] );
+            'Web sitenizden özel yazılıma.',
+            'Markanız için web, e-ticaret ve özel yazılım çözümleri geliştiriyoruz.',
+            [ [ 'E-Ticaret', 'Ürün keşfi, güvenli ödeme, sipariş yönetimi ve kargoyu birleştiren WooCommerce mağazaları.' ],
+              [ 'Web Tasarım', 'Özgün, mobil uyumlu kurumsal siteler ve kolay yönetilebilir WordPress sayfaları.' ],
+              [ 'Özel Yazılım', 'İş akışınıza uygun eklentiler, yönetim panelleri ve API bağlantıları.' ],
+              [ 'Bakım ve Geliştirme', 'Mevcut siteniz için hız, güvenlik, teknik bakım ve yeni özellik geliştirme.' ] ] );
         $blocks[] = codela_agency_demo_section( 'agency-process', 'agency-starter-process',
             'Birlikte nasıl çalışıyoruz?',
-            'Keşiften yayına kadar şeffaf ve ölçülebilir bir iş akışı.',
-            [ [ 'Analiz, UX ve Altyapı', 'Hedefleri, içerik mimarisini ve doğru teknolojiyi belirleriz.' ],
-              [ 'Tasarım ve Geliştirme', 'Özel arayüz, Elementor bileşenleri ve entegrasyonları geliştiririz.' ],
-              [ 'Test, Yayın ve Destek', 'Performans, mobil ve güvenlik kontrolleri sonrasında yayına alırız.' ] ] );
+            'Keşiften yayına, hangi adımda ne yaptığımızı açıkça paylaşıyoruz.',
+            [ [ 'Keşif ve Planlama', 'Hedefleri, kullanıcı ihtiyaçlarını ve içerik yapısını netleştirir; yol haritasını oluştururuz.' ],
+              [ 'Tasarım ve Geliştirme', 'Özgün arayüzü geliştirir, gerekli yönetim ve entegrasyon akışlarını kurarız.' ],
+              [ 'Test, Yayın ve Destek', 'Mobil görünümü, temel performansı ve kritik akışları test ederek yayına hazırlarız.' ] ] );
     } elseif ( 'hizmetler' === $page ) {
         $blocks[] = codela_agency_demo_section( 'info', 'agency-starter-services-page',
             'Hizmetlerimiz', 'İhtiyaca uygun dijital çözümler.',
@@ -90,6 +90,84 @@ function codela_agency_demo_layout( string $page ): string {
     if ( is_wp_error( $valid ) ) { throw new RuntimeException( $valid->get_error_message() ); }
     return $layout;
 }
+/**
+ * Update only original 1.2.28 homepage copy, never a personalized section.
+ * This is a data migration: new starters are authored in the editor itself,
+ * rather than visually replaced by the Storefront renderer at each request.
+ */
+function codela_agency_demo_upgrade_home_content_v1(): bool {
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $id = is_array( $state ) && ! empty( $state['done'] )
+        ? (int) ( $state['pages']['home'] ?? 0 ) : 0;
+    if ( ! $id || 'page' !== get_option( 'show_on_front' )
+        || $id !== (int) get_option( 'page_on_front' )
+        || 'codela-agency-starter:1:home' !== get_post_meta( $id, '_codela_agency_demo_key', true )
+        || metadata_exists( 'post', $id, '_codela_agency_content_backup_v1' ) ) { return false; }
+    $post = get_post( $id );
+    if ( ! $post || 'page' !== $post->post_type || '' !== trim( (string) $post->post_content ) ) { return false; }
+    $before = get_post_meta( $id, CODELA_LAYOUT_META, true );
+    if ( ! is_string( $before ) || '' === $before ) { return false; }
+    $roots = array_values( array_filter( parse_blocks( $before ), static fn( $b ) =>
+        ! empty( $b['blockName'] ) || '' !== trim( (string) ( $b['innerHTML'] ?? '' ) ) ) );
+    if ( 1 !== count( $roots ) || 'codela/page-layout' !== ( $roots[0]['blockName'] ?? '' ) ) { return false; }
+    $root = $roots[0];
+    $children = $root['innerBlocks'] ?? [];
+    if ( count( $children ) !== 3 ) { return false; }
+    $old_services = codela_agency_demo_section( 'agency-services', 'agency-starter-services',
+        'Fikirden yayına, yanınızdayız.',
+        'İhtiyacınıza göre tasarlanan, kullanımı kolay ve hızlı dijital çözümler.',
+        [ [ 'Kurumsal Web & Redesign', 'Markanıza özel, mobil öncelikli WordPress arayüzleri.' ],
+          [ 'Elementor & Özel Widget', 'Figma tasarımını hassas ve kolay yönetilebilir bileşenlere dönüştürürüz.' ],
+          [ 'WooCommerce & E-Ticaret', 'Ödeme, kargo ve dönüşüm akışlarıyla eksiksiz mağazalar.' ],
+          [ 'Özel Eklenti & API', 'ERP/CRM entegrasyonları ve işinize özel WordPress çözümleri.' ] ] );
+    $old_process = codela_agency_demo_section( 'agency-process', 'agency-starter-process',
+        'Birlikte nasıl çalışıyoruz?',
+        'Keşiften yayına kadar şeffaf ve ölçülebilir bir iş akışı.',
+        [ [ 'Analiz, UX ve Altyapı', 'Hedefleri, içerik mimarisini ve doğru teknolojiyi belirleriz.' ],
+          [ 'Tasarım ve Geliştirme', 'Özel arayüz, Elementor bileşenleri ve entegrasyonları geliştiririz.' ],
+          [ 'Test, Yayın ve Destek', 'Performans, mobil ve güvenlik kontrolleri sonrasında yayına alırız.' ] ] );
+    $updated = parse_blocks( codela_agency_demo_layout( 'home' ) )[0]['innerBlocks'];
+    $changed = false;
+    foreach ( [ 1 => $old_services, 2 => $old_process ] as $index => $pristine ) {
+        if ( ( $children[ $index ]['blockName'] ?? '' ) === $pristine['blockName']
+            && ( $children[ $index ]['attrs']['data'] ?? null ) === $pristine['attrs']['data'] ) {
+            $children[ $index ] = $updated[ $index ];
+            $changed = true;
+        }
+    }
+    if ( ! $changed ) { return false; }
+    $root['innerBlocks'] = $children;
+    $root['innerContent'] = array_fill( 0, count( $children ), null );
+    $next = serialize_block( $root );
+    if ( is_wp_error( codela_sections_validate_meta( $next ) ) ) { return false; }
+    if ( ! add_post_meta( $id, '_codela_agency_content_backup_v1', wp_slash( [
+        'layout' => $before, 'date' => gmdate( 'c' ), 'version' => '1.2.28',
+    ] ), true ) ) { return false; }
+    update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $next ) );
+    if ( get_post_meta( $id, CODELA_LAYOUT_META, true ) !== $next ) {
+        update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $before ) );
+        throw new RuntimeException( 'Ajans metin geçişi doğrulanamadı, önceki düzen geri yüklendi.' );
+    }
+    return true;
+}
+add_action( 'init', static function(): void {
+    if ( get_option( 'codela_agency_home_content_v1', false ) || ! is_admin()
+        || ! current_user_can( 'manage_options' )
+        || 'codela-storefront' !== get_template()
+        || version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.384', '<' ) ) { return; }
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $home = is_array( $state ) && ! empty( $state['done'] )
+        ? (int) ( $state['pages']['home'] ?? 0 ) : 0;
+    if ( ! $home || 'page' !== get_option( 'show_on_front' )
+        || $home !== (int) get_option( 'page_on_front' ) ) { return; }
+    try {
+        $result = codela_agency_demo_upgrade_home_content_v1();
+        update_option( 'codela_agency_home_content_v1', $result ? 'upgraded' : 'preserved', false );
+    } catch ( Throwable $e ) {
+        error_log( '[Codela] Agency content migration deferred: ' . get_class( $e ) );
+    }
+}, 126 );
+
 /**
  * Adjust only the welcome's two pristine 1.2.17/1.2.18 copy fields, even if
  * the owner has customized Services or Process. Never reset other page data.
