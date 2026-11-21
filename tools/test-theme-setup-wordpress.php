@@ -63,12 +63,22 @@ setup_check( ( $minimal_block['attrs']['data']['items'] ?? null ) === [] &&
     'Minimal welcome stores only editable headline and lead; no obsolete 3D content rows.' );
 setup_check(get_option('page_on_front')==$before_agency_home&&get_theme_mod('nav_menu_locations')['primary']==$before_agency_menu,'Agency starter without assignment preserves the existing shop');
 
-foreach ( [ 'hizmetler' => 'agency-services', 'hakkimizda' => 'agency-about', 'iletisim' => 'agency-contact' ] as $slug => $pattern ) {
+foreach ( [ 'hizmetler' => 'agency-services', 'iletisim' => 'agency-contact' ] as $slug => $pattern ) {
     $page_id = $agency_state['pages'][$slug];
     setup_check( has_block( 'core/pattern', get_post( $page_id ) ), 'New Agency ' . $slug . ' page contains a native pattern block' );
     setup_check( str_contains( get_post_field( 'post_content', $page_id ), 'codela-storefront/' . $pattern ), 'Agency ' . $slug . ' uses complete theme pattern' );
     setup_check( '' === get_post_meta( $page_id, CODELA_LAYOUT_META, true ), 'Native Agency pattern does not carry duplicate demo layout' );
 }
+$about_id = (int) $agency_state['pages']['hakkimizda'];
+$about_layout = get_post_meta( $about_id, CODELA_LAYOUT_META, true );
+setup_check( '' === trim( get_post_field( 'post_content', $about_id ) )
+    && str_contains( $about_layout, 'codela/section-agency-about' )
+    && 1 === substr_count( $about_layout, 'codela/section-agency-about' ),
+    'New Agency About page is one editable compact section, no old pattern or duplicate content' );
+$about_children = parse_blocks( $about_layout )[0]['innerBlocks'];
+setup_check( count( $about_children ) === 1
+    && count( $about_children[0]['attrs']['data']['items'] ) === 3,
+    'Three principles repeat inside one About component' );
 
 setup_check(codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Shop is initially selected');
 $activated_agency=codela_theme_preset_activate('agency');

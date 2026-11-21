@@ -5,7 +5,7 @@ function codela_sections_is_list( array $value ): bool { return [] === $value ||
 function codela_sections_variants(): array {
     static $registry = null;
     if ( null !== $registry ) { return $registry; }
-    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ], 'story' => [ 'image-left' => 'Görsel solda', 'image-right' => 'Görsel sağda' ], 'info' => [ 'grid' => 'Kartlar' ], 'contact' => [ 'grid' => 'İletişim bilgileri' ], 'agency-cards' => [ 'cardswap' => 'Kartlı Vitrin' ], 'agency-scroll' => [ 'scroll3d' => 'Minimal Karşılama' ], 'agency-studio' => [ 'studio' => 'Studio Karşılama' ], 'agency-bento' => [ 'bento' => 'Bento Hizmetler' ], 'agency-contact-bento' => [ 'bento' => 'İletişim Bento' ], 'agency-project' => [ 'flow' => 'İki Adımlı Proje Başlat' ], 'agency-detail' => [ 'web' => 'Web Tasarım', 'commerce' => 'E-Ticaret', 'software' => 'Özel Yazılım', 'support' => 'Optimizasyon / Destek' ], 'agency-services' => [ 'carousel' => 'Hizmet Vitrini' ], 'agency-process' => [ 'steps' => 'Çalışma Süreci' ] ];
+    $defaults = [ 'hero' => [ 'showcase' => 'Vitrin' ], 'categories' => [ 'grid' => 'Izgara' ], 'products' => [ 'grid' => 'Ürünler' ], 'promo' => [ 'split' => 'Metin + görsel' ], 'story' => [ 'image-left' => 'Görsel solda', 'image-right' => 'Görsel sağda' ], 'info' => [ 'grid' => 'Kartlar' ], 'contact' => [ 'grid' => 'İletişim bilgileri' ], 'agency-cards' => [ 'cardswap' => 'Kartlı Vitrin' ], 'agency-scroll' => [ 'scroll3d' => 'Minimal Karşılama' ], 'agency-studio' => [ 'studio' => 'Studio Karşılama' ], 'agency-bento' => [ 'bento' => 'Bento Hizmetler' ], 'agency-about' => [ 'compact' => 'Hakkımızda · Kısa' ], 'agency-contact-bento' => [ 'bento' => 'İletişim Bento' ], 'agency-project' => [ 'flow' => 'İki Adımlı Proje Başlat' ], 'agency-detail' => [ 'web' => 'Web Tasarım', 'commerce' => 'E-Ticaret', 'software' => 'Özel Yazılım', 'support' => 'Optimizasyon / Destek' ], 'agency-services' => [ 'carousel' => 'Hizmet Vitrini' ], 'agency-process' => [ 'steps' => 'Çalışma Süreci' ] ];
     $declared = apply_filters( 'codela_page_section_variants', $defaults );
     $registry = $defaults;
     foreach ( $defaults as $type => $fallback ) {
@@ -40,6 +40,15 @@ function codela_sections_clean( string $type, $raw ) {
     foreach ( [ 'title' => 100, 'description' => 300 ] as $key => $max ) {
         $data[ $key ] = codela_sections_text( $raw[ $key ] ?? '', $max, 'description' === $key );
         if ( is_wp_error( $data[ $key ] ) ) { return $data[ $key ]; }
+    }
+    // The About screen is one composite, editor-owned section. Extra copy
+    // is validated by the same bounded text contract as all other sections.
+    if ( 'agency-about' === $type ) {
+        foreach ( [ 'approach_title' => 100, 'approach_description' => 300,
+                    'contact_title' => 100, 'contact_description' => 300 ] as $key => $limit ) {
+            $data[ $key ] = codela_sections_text( $raw[ $key ] ?? '', $limit, str_contains( $key, 'description' ) );
+            if ( is_wp_error( $data[ $key ] ) ) { return $data[ $key ]; }
+        }
     }
     if ( 'agency-project' === $type ) {
         $data['items'] = [];
@@ -79,7 +88,7 @@ function codela_sections_clean( string $type, $raw ) {
         $data['directions_url'] = codela_sections_url( $raw['directions_url'] ?? '' );
         return is_wp_error( $data['directions_url'] ) ? $data['directions_url'] : $data;
     }
-    $items = $raw['items'] ?? []; $max = 'categories' === $type ? 12 : ( 'story' === $type ? 1 : ( in_array( $type, [ 'agency-services', 'agency-bento', 'agency-detail' ], true ) ? 4 : ( in_array( $type, [ 'agency-cards', 'agency-scroll', 'agency-process' ], true ) ? 3 : 8 ) ) );
+    $items = $raw['items'] ?? []; $max = 'categories' === $type ? 12 : ( 'story' === $type ? 1 : ( in_array( $type, [ 'agency-services', 'agency-bento', 'agency-detail' ], true ) ? 4 : ( in_array( $type, [ 'agency-cards', 'agency-scroll', 'agency-process', 'agency-about' ], true ) ? 3 : 8 ) ) );
     if ( ! is_array( $items ) || ! codela_sections_is_list( $items ) || count( $items ) > $max ) { return codela_sections_error( 'Bu bölümün öğe sınırı aşıldı.' ); }
     $data['items'] = []; $ids = [];
     foreach ( $items as $item ) {
@@ -87,12 +96,12 @@ function codela_sections_clean( string $type, $raw ) {
         $clean = [ 'id' => $item['id'] ?? '', 'enabled' => $item['enabled'] ?? true ];
         if ( ! is_string( $clean['id'] ) || ! preg_match( '/^[a-zA-Z0-9-]{1,64}$/D', $clean['id'] ) || isset( $ids[ $clean['id'] ] ) || ! is_bool( $clean['enabled'] ) ) { return codela_sections_error( 'Öğe kimliklerini kontrol edin.' ); }
         $ids[ $clean['id'] ] = true;
-        if ( in_array( $type, [ 'story', 'info', 'agency-cards', 'agency-scroll', 'agency-services', 'agency-bento', 'agency-detail', 'agency-process' ], true ) ) {
+        if ( in_array( $type, [ 'story', 'info', 'agency-cards', 'agency-scroll', 'agency-services', 'agency-bento', 'agency-detail', 'agency-process', 'agency-about' ], true ) ) {
             foreach ( [ 'title' => 100, 'body' => 'story' === $type ? 2000 : 500 ] as $key => $max_length ) {
                 $clean[ $key ] = codela_sections_text( $item[ $key ] ?? '', $max_length, 'body' === $key );
                 if ( is_wp_error( $clean[ $key ] ) ) { return $clean[ $key ]; }
             }
-            if ( in_array( $type, [ 'info', 'agency-cards', 'agency-scroll', 'agency-services', 'agency-bento', 'agency-detail', 'agency-process' ], true ) ) { $data['items'][] = $clean; continue; }
+            if ( in_array( $type, [ 'info', 'agency-cards', 'agency-scroll', 'agency-services', 'agency-bento', 'agency-detail', 'agency-process', 'agency-about' ], true ) ) { $data['items'][] = $clean; continue; }
         }
         foreach ( [ 'image_id', 'mobile_image_id', 'term_id' ] as $key ) {
             $clean[ $key ] = $item[ $key ] ?? 0;

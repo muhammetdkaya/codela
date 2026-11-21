@@ -134,13 +134,32 @@ await open(fixture.plain_id);
 const contentBefore=await page.evaluate(()=>wp.data.select('core/editor').getEditedPostContent());
 await page.evaluate(()=>{const meta=wp.data.select('core/editor').getEditedPostAttribute('meta');wp.data.dispatch('core/editor').editPost({meta:{...meta,_codela_page_layout:''}});});
 await page.getByRole('button',{name:'Hakkımızda düzeni ekle',exact:true}).click();
-assert.equal((await root()).innerBlocks.length,2);assert.equal((await root()).innerBlocks[1].attributes.data.items.length,3);
+assert.equal((await root()).innerBlocks.length,1,'New About starter is a single section');
+assert.equal((await root()).innerBlocks[0].name,'codela/section-agency-about');
+assert.equal((await root()).innerBlocks[0].attributes.data.items.length,3,'Three reusable principle rows');
 assert.equal(await page.getByRole('button',{name:'İletişim düzeni ekle',exact:true}).count(),0,'Starters disappear once populated');
 await page.evaluate(()=>wp.data.dispatch('core/editor').undo());
 await page.getByRole('button',{name:'İletişim düzeni ekle',exact:true}).waitFor();
 await page.getByRole('button',{name:'İletişim düzeni ekle',exact:true}).click();assert.equal((await root()).innerBlocks.length,1,'Contact starter');
 await page.evaluate(()=>wp.data.dispatch('core/editor').undo());
 await page.getByRole('button',{name:'Hakkımızda düzeni ekle',exact:true}).click();
+const aboutSection=page.locator('.cdl-section-editor').first();
+if(await aboutSection.locator('.cdl-section-title').getAttribute('aria-expanded')!=='true')await aboutSection.locator('.cdl-section-title').click();
+await aboutSection.getByLabel('Yaklaşım başlığı',{exact:true}).fill('Az karmaşa. Daha iyi deneyim.');
+await aboutSection.locator('.cdl-layout-item-title').first().click();
+await aboutSection.getByLabel('Başlık',{exact:true}).fill('Önce doğru çözüm');
+assert.equal((await root()).innerBlocks[0].attributes.data.items.length,3,'About editable as one component');
+// Keep the independent story/info regression below; load its original two
+// modules after exercising the new About starter, without writing site data.
+await page.evaluate(()=>{
+ const item=(id,title,body)=>({id,enabled:true,title,body});
+ const story=wp.blocks.createBlock('codela/section-story',{data:{schemaVersion:1,id:'editor-story-test',enabled:true,variant:'image-left',title:'Hikâyemiz',description:'',items:[item('story-first','', '')]}});
+ const info=wp.blocks.createBlock('codela/section-info',{data:{schemaVersion:1,id:'editor-info-test',enabled:true,variant:'grid',title:'Değerlerimiz',description:'',items:[item('info-a','',''),item('info-b','',''),item('info-c','','')]}});
+ const layout=wp.blocks.serialize(wp.blocks.createBlock('codela/page-layout',{schemaVersion:1},[story,info]));
+ const meta=wp.data.select('core/editor').getEditedPostAttribute('meta')||{};
+ wp.data.dispatch('core/editor').editPost({meta:{...meta,_codela_page_layout:layout}});
+});
+await page.locator('.cdl-section-editor').nth(1).waitFor();
 const firstStory=page.locator('.cdl-section-title').first();
 if (await firstStory.getAttribute('aria-expanded') !== 'true') await firstStory.click();
 const storySection=page.locator('.cdl-section-editor').first();
