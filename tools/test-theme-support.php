@@ -148,10 +148,10 @@ require CODELA_PLUGIN_DIR.'includes/store-appearance.php';
 $options['codela_theme_settings']=['accent_color'=>'#123456'];
 $options['codela_store_appearance_settings']=['accent_color'=>'#abcdef'];
 $caps=['manage_options'=>true];
-$hooks['admin_init'][0]();
+$hooks['admin_init'][1]();
 expect(\Codela\Includes\StoreAppearance::get_accent_color()==='#123456','Preserve existing effective theme accent');
 \Codela\Includes\StoreAppearance::save_settings(['accent_color'=>'#654321']);
-$hooks['admin_init'][0]();
+$hooks['admin_init'][1]();
 expect(\Codela\Includes\StoreAppearance::get_accent_color()==='#654321','Vitrin edits are not overwritten by retired theme values');
 echo "Single shared color migration and subsequent editing passed.\n";
 
