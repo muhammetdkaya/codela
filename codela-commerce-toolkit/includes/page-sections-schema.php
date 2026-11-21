@@ -101,7 +101,7 @@ function codela_sections_clean( string $type, $raw ) {
                 $clean[ $key ] = codela_sections_text( $item[ $key ] ?? '', $max_length, 'body' === $key );
                 if ( is_wp_error( $clean[ $key ] ) ) { return $clean[ $key ]; }
             }
-            if ( in_array( $type, [ 'info', 'agency-cards', 'agency-scroll', 'agency-services', 'agency-bento', 'agency-detail', 'agency-process' ], true ) ) { $data['items'][] = $clean; continue; }
+            if ( in_array( $type, [ 'info', 'agency-cards', 'agency-scroll', 'agency-services', 'agency-bento', 'agency-detail', 'agency-process', 'agency-about' ], true ) ) { $data['items'][] = $clean; continue; }
         }
         foreach ( [ 'image_id', 'mobile_image_id', 'term_id' ] as $key ) {
             $clean[ $key ] = $item[ $key ] ?? 0;
