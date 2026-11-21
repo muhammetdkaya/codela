@@ -123,6 +123,37 @@ setup_check( str_contains( $bento_new_content, 'WooCommerce · POS · Kargo' )
     && get_post_meta( $agency_state['pages']['home'], '_codela_agency_bento_copy_backup_v1', true )['layout'] === $bento_old_content
     && ! codela_agency_demo_upgrade_bento_copy_v1(),
     'Original Bento values backup, migrate and cannot overwrite twice' );
+// The active installed MONA homepage uses Studio + Bento, not the older
+// agency-scroll/services demo. Verify field-level updates and custom copy.
+$live_root = parse_blocks( $agency_home_layout )[0];
+$live_root['innerBlocks'][0] = codela_agency_demo_section( 'agency-studio', 'agency-starter-studio',
+    'Markanız için dijitalin ötesinde.', 'Web tasarım, e-ticaret ve özel yazılım çözümleri.' );
+$live_root['innerBlocks'][1] = codela_agency_demo_section( 'agency-bento', 'agency-starter-bento',
+    'Uzmanlık Alanları', '', [
+      [ 'Web Tasarım', 'Kurumsal · Arayüz · Dönüşüm' ],
+      [ 'E-Ticaret', 'Satış · Akış' ],
+      [ 'Özel Yazılım', 'Ölçek · API' ],
+      [ 'Optimizasyon / Destek', 'Hız · Güvenlik · Sürekli bakım' ],
+    ] );
+$live_root['innerBlocks'][2] = codela_agency_demo_section( 'agency-process', 'agency-starter-process',
+    'Birlikte nasıl çalışıyoruz?', 'Keşiften yayına kadar şeffaf ve ölçülebilir bir iş akışı.', [
+      [ 'Analiz, UX ve Altyapı', 'Hedefleri, içerik mimarisini ve doğru teknolojiyi belirleriz.' ],
+      [ 'Tasarım ve Geliştirme', 'İş sahibinin özel üretim açıklaması.' ],
+      [ 'Test, Yayın ve Destek', 'Performans, mobil ve güvenlik kontrolleri sonrasında yayına alırız.' ],
+    ] );
+$live_old = serialize_block( $live_root );
+update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $live_old ) );
+setup_check( codela_agency_demo_upgrade_live_studio_bento_v1(), 'Active MONA content migrates independently of old section types' );
+$live_new = get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true );
+setup_check( str_contains( $live_new, 'Markanıza özel web siteleri, e-ticaret ve yazılım.' )
+    && str_contains( $live_new, 'Bakım ve geliştirme' )
+    && str_contains( $live_new, 'Ürün, ödeme ve kargo süreçleri bir arada çalışan online mağazalar.' )
+    && str_contains( $live_new, 'Keşif ve Planlama' )
+    && str_contains( $live_new, 'İş sahibinin özel üretim açıklaması.' ),
+    'Only stock Studio, Bento and Process fields update while edited content remains' );
+setup_check( get_post_meta( $agency_state['pages']['home'], '_codela_agency_live_content_backup_v1', true )['layout'] === $live_old
+    && ! codela_agency_demo_upgrade_live_studio_bento_v1(),
+    'Live homepage migration backs up old content and cannot run twice' );
 update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $agency_home_layout ) );
 // Verify a pristine pre-1.2.17 starter is upgraded once and can be restored.
 $legacy_home_layout = codela_agency_demo_legacy_home_layout();

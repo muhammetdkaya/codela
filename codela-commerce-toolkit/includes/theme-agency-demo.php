@@ -312,6 +312,125 @@ add_action( 'init', static function(): void {
     }
 }, 112 );
 
+
+/**
+ * The installed MONA homepage uses Studio + Bento (not agency-scroll and
+ * agency-services). The old content migration intentionally did not touch
+ * these section types. Upgrade only fields still equal to their published
+ * untouched defaults; never overwrite a manually edited sibling field.
+ */
+function codela_agency_demo_upgrade_live_studio_bento_v1(): bool {
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $id = is_array( $state ) && ! empty( $state['done'] )
+        ? (int) ( $state['pages']['home'] ?? 0 ) : 0;
+    if ( ! $id || 'page' !== get_option( 'show_on_front' )
+        || $id !== (int) get_option( 'page_on_front' )
+        || 'codela-agency-starter:1:home' !== get_post_meta( $id, '_codela_agency_demo_key', true )
+        || metadata_exists( 'post', $id, '_codela_agency_live_content_backup_v1' ) ) { return false; }
+    $post = get_post( $id );
+    if ( ! $post || 'page' !== $post->post_type || '' !== trim( (string) $post->post_content ) ) { return false; }
+    $before = get_post_meta( $id, CODELA_LAYOUT_META, true );
+    if ( ! is_string( $before ) || '' === $before ) { return false; }
+    $roots = array_values( array_filter( parse_blocks( $before ), static fn( $b ) =>
+        ! empty( $b['blockName'] ) || '' !== trim( (string) ( $b['innerHTML'] ?? '' ) ) ) );
+    if ( 1 !== count( $roots ) || 'codela/page-layout' !== ( $roots[0]['blockName'] ?? '' ) ) { return false; }
+    $root = $roots[0];
+    $children = $root['innerBlocks'] ?? [];
+    $changed = false;
+    $replace = static function( array &$data, string $key, string $from, string $to ) use ( &$changed ): void {
+        if ( ( $data[ $key ] ?? null ) === $from ) { $data[ $key ] = $to; $changed = true; }
+    };
+    foreach ( $children as &$section ) {
+        $type = (string) ( $section['blockName'] ?? '' );
+        // Do not create attrs/data on unrelated custom or core WordPress blocks.
+        if ( ! is_array( $section['attrs']['data'] ?? null ) ) { continue; }
+        $data = &$section['attrs']['data'];
+        $sid = (string) ( $data['id'] ?? '' );
+        if ( 'codela/section-agency-studio' === $type && 'agency-starter-studio' === $sid ) {
+            $replace( $data, 'title', 'Markanız için dijitalin ötesinde.',
+                'Markanıza özel web siteleri, e-ticaret ve yazılım.' );
+            $replace( $data, 'description', 'Web tasarım, e-ticaret ve özel yazılım çözümleri.',
+                'İşinizi anlatan, satışınızı destekleyen ve günlük işlerinizi kolaylaştıran dijital çözümler geliştiriyoruz.' );
+        } elseif ( 'codela/section-agency-bento' === $type && 'agency-starter-bento' === $sid ) {
+            $old = [ 'Kurumsal · Arayüz · Dönüşüm', 'Satış · Akış',
+                'Ölçek · API', 'Hız · Güvenlik · Sürekli bakım' ];
+            $previous = [ 'Kurumsal · UI/UX · WordPress', 'WooCommerce · POS · Kargo',
+                'Eklenti · API · Entegrasyon', 'Performans · Güvenlik · Bakım' ];
+            $new = [
+                'Markanızı doğru anlatan, mobil uyumlu ve kolay yönetilen web siteleri.',
+                'Ürün, ödeme ve kargo süreçleri bir arada çalışan online mağazalar.',
+                'İşinize özel paneller, eklentiler ve sistem entegrasyonları.',
+                'Web siteniz için hız iyileştirmeleri, güncellemeler ve teknik destek.',
+            ];
+            if ( is_array( $data['items'] ?? null ) ) {
+                foreach ( $data['items'] as $index => &$row ) {
+                    if ( ! is_array( $row ) || $index > 3 ) { continue; }
+                    if ( in_array( (string) ( $row['body'] ?? '' ), [ $old[ $index ], $previous[ $index ] ], true ) ) {
+                        $row['body'] = $new[ $index ]; $changed = true;
+                    }
+                    if ( 3 === $index ) {
+                        $replace( $row, 'title', 'Optimizasyon / Destek', 'Bakım ve geliştirme' );
+                    }
+                }
+                unset( $row );
+            }
+        } elseif ( 'codela/section-agency-process' === $type && 'agency-starter-process' === $sid ) {
+            $replace( $data, 'description', 'Keşiften yayına kadar şeffaf ve ölçülebilir bir iş akışı.',
+                'Keşiften yayına, hangi adımda ne yaptığımızı açıkça paylaşıyoruz.' );
+            $old_titles = [ 'Analiz, UX ve Altyapı', 'Tasarım ve Geliştirme', 'Test, Yayın ve Destek' ];
+            $new_titles = [ 'Keşif ve Planlama', 'Tasarım ve Geliştirme', 'Test, Yayın ve Destek' ];
+            $old_bodies = [ 'Hedefleri, içerik mimarisini ve doğru teknolojiyi belirleriz.',
+                'Özel arayüz, Elementor bileşenleri ve entegrasyonları geliştiririz.',
+                'Performans, mobil ve güvenlik kontrolleri sonrasında yayına alırız.' ];
+            $new_bodies = [
+                'İhtiyaçlarınızı dinler; kapsamı, öncelikleri ve çalışma takvimini birlikte netleştiririz.',
+                'Tasarımı onayınıza sunar, geliştirmeyi tamamlar ve ilerlemeyi sizinle paylaşırız.',
+                'Mobil kullanım, hız ve temel işlevleri kontrol eder; projenizi yayına alırız.',
+            ];
+            if ( is_array( $data['items'] ?? null ) ) {
+                foreach ( $data['items'] as $index => &$row ) {
+                    if ( ! is_array( $row ) || $index > 2 ) { continue; }
+                    $replace( $row, 'title', $old_titles[ $index ], $new_titles[ $index ] );
+                    $replace( $row, 'body', $old_bodies[ $index ], $new_bodies[ $index ] );
+                }
+                unset( $row );
+            }
+        }
+        unset( $data );
+    }
+    unset( $section );
+    if ( ! $changed ) { return false; }
+    $root['innerBlocks'] = $children;
+    $root['innerContent'] = array_fill( 0, count( $children ), null );
+    $next = serialize_block( $root );
+    if ( is_wp_error( codela_sections_validate_meta( $next ) ) ) { return false; }
+    if ( ! add_post_meta( $id, '_codela_agency_live_content_backup_v1', wp_slash( [
+        'layout' => $before, 'date' => gmdate( 'c' ), 'version' => '1.2.29',
+    ] ), true ) ) { return false; }
+    update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $next ) );
+    if ( get_post_meta( $id, CODELA_LAYOUT_META, true ) !== $next ) {
+        update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $before ) );
+        throw new RuntimeException( 'Studio/Bento içerik güncellemesi doğrulanamadı; eski düzen geri yüklendi.' );
+    }
+    return true;
+}
+add_action( 'init', static function(): void {
+    if ( get_option( 'codela_agency_live_content_v1', false ) || ! is_admin()
+        || ! current_user_can( 'manage_options' ) || 'codela-storefront' !== get_template()
+        || version_compare( wp_get_theme( 'codela-storefront' )->get( 'Version' ), '0.1.385', '<' ) ) { return; }
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $home = is_array( $state ) && ! empty( $state['done'] )
+        ? (int) ( $state['pages']['home'] ?? 0 ) : 0;
+    if ( ! $home || 'page' !== get_option( 'show_on_front' )
+        || $home !== (int) get_option( 'page_on_front' ) ) { return; }
+    try {
+        $result = codela_agency_demo_upgrade_live_studio_bento_v1();
+        update_option( 'codela_agency_live_content_v1', $result ? 'upgraded' : 'preserved', false );
+    } catch ( Throwable $e ) {
+        error_log( '[Codela] Agency live content migration deferred: ' . get_class( $e ) );
+    }
+}, 128 );
+
 /**
  * Serialized fingerprint of the untouched 1.2.17 three-section Agency starter.
  * Construct from real editor section data, not a guessed title/URL. Used solely
