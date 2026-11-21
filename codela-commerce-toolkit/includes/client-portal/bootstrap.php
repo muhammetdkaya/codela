@@ -51,11 +51,15 @@ function register_types(): void {
             'rewrite' => false, 'query_var' => false,
         ] );
     }
-    if ( enabled() && function_exists( 'add_rewrite_endpoint' ) ) {
-        add_rewrite_endpoint( 'projelerim', EP_ROOT | EP_PAGES );
-    }
 }
 add_action( 'init', __NAMESPACE__ . '\\register_types', 12 );
+
+/** WooCommerce must own the registered endpoint, not an independent WP route. */
+function account_query_vars( array $vars ): array {
+    if ( enabled() ) { $vars['projelerim'] = 'projelerim'; }
+    return $vars;
+}
+add_filter( 'woocommerce_get_query_vars', __NAMESPACE__ . '\\account_query_vars', 5 );
 
 function ensure_rewrite(): void {
     if ( ! enabled() || ! current_user_can( 'manage_options' ) ) { return; }
