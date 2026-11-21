@@ -82,7 +82,12 @@ function project_box( $post ): void {
 function delivery_box( $post ): void {
     wp_nonce_field( 'cdl_portal_admin_delivery', '_cdl_admin_nonce' );
     $project = (int) $post->post_parent;
-    echo '<p><label for="cdl_delivery_project">Bağlı proje ID</label><br><input type="number" min="1" name="cdl_delivery_project" id="cdl_delivery_project" value="' . $project . '"></p>';
+    echo '<p><label for="cdl_delivery_project">Bağlı proje</label><br><select name="cdl_delivery_project" id="cdl_delivery_project" class="widefat">';
+    echo '<option value="0">Proje seçin</option>';
+    foreach ( get_posts( [ 'post_type' => PROJECT, 'post_status' => 'publish', 'numberposts' => 200, 'orderby' => 'title', 'order' => 'ASC' ] ) as $item ) {
+        echo '<option value="' . (int) $item->ID . '"' . selected( $project, (int) $item->ID, false ) . '>' . esc_html( $item->post_title ) . ' (#' . (int) $item->ID . ')</option>';
+    }
+    echo '</select></p>';
     echo '<p><label for="cdl_version">Teslimat sürümü</label><br><input type="text" maxlength="40" name="cdl_version" id="cdl_version" value="' . esc_attr( get_post_meta( $post->ID, '_cdl_portal_version', true ) ?: 'v1' ) . '"></p>';
     echo '<p><label for="cdl_preview">Herkese açık test/önizleme bağlantısı (HTTPS)</label><br><input type="url" class="widefat" name="cdl_preview" id="cdl_preview" value="' . esc_attr( get_post_meta( $post->ID, '_cdl_portal_preview', true ) ) . '"></p>';
     echo '<p class="description">Gizli belgeleri buraya koymayın. WordPress medya dosyaları için erişim kontrolü bu ilk sürümde yoktur.</p>';
@@ -101,7 +106,50 @@ function request_box( $post ): void {
         echo '<option value="' . esc_attr( $key ) . '"' . selected( request_status( $post->ID ), $key, false ) . '>' . esc_html( $label ) . '</option>';
     }
     echo '</select></p>';
+    if ( 'brief' === (string) get_post_meta( $post->ID, '_cdl_portal_kind', true ) && 0 === (int) $post->post_parent ) {
+        $created = absint( get_post_meta( $post->ID, '_cdl_portal_created_project', true ) );
+        if ( $created ) {
+            echo '<p><a href="' . esc_url( get_edit_post_link( $created ) ) . '">Oluşturulan projeyi aç (#' . $created . ')</a></p>';
+        } else {
+            echo '<p><strong>Başvuru kabul edildiğinde projeyi aç:</strong></p>';
+            echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+            echo '<input type="hidden" name="action" value="cdl_portal_accept_brief">';
+            echo '<input type="hidden" name="brief_id" value="' . (int) $post->ID . '">';
+            wp_nonce_field( 'cdl_portal_accept_brief_' . $post->ID );
+            echo '<button type="submit" class="button button-primary">Başvuruyu Projeye Dönüştür</button></form>';
+        }
+    }
 }
+
+function accept_brief(): void {
+    if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Yetkisiz işlem', '', [ 'response' => 403 ] ); }
+    $brief_id = absint( $_POST['brief_id'] ?? 0 );
+    check_admin_referer( 'cdl_portal_accept_brief_' . $brief_id );
+    $brief = get_post( $brief_id );
+    $customer = absint( get_post_meta( $brief_id, '_cdl_portal_customer', true ) );
+    if ( ! $brief || REQUEST !== $brief->post_type || 'publish' !== $brief->post_status
+        || $brief->post_parent || 'brief' !== (string) get_post_meta( $brief_id, '_cdl_portal_kind', true )
+        || ! $customer || ! get_userdata( $customer ) ) {
+        wp_die( 'Geçersiz proje başvurusu.', '', [ 'response' => 400 ] );
+    }
+    $existing = absint( get_post_meta( $brief_id, '_cdl_portal_created_project', true ) );
+    if ( $existing ) { wp_safe_redirect( get_edit_post_link( $existing, 'raw' ) ); exit; }
+    $id = wp_insert_post( [ 'post_type' => PROJECT, 'post_status' => 'publish',
+        'post_title' => $brief->post_title, 'post_content' => $brief->post_content,
+        'post_author' => get_current_user_id() ], true );
+    if ( ! $id || is_wp_error( $id ) ) { wp_die( 'Proje oluşturulamadı.', '', [ 'response' => 500 ] ); }
+    update_post_meta( $id, '_cdl_portal_customer', $customer );
+    update_post_meta( $id, '_cdl_portal_phase', 'discovery' );
+    update_post_meta( $id, '_cdl_portal_percent', 0 );
+    update_post_meta( $id, '_cdl_portal_status', 'active' );
+    update_post_meta( $id, '_cdl_portal_next', 'Keşif planlanıyor' );
+    update_post_meta( $brief_id, '_cdl_portal_created_project', $id );
+    update_post_meta( $brief_id, '_cdl_portal_request_status', 'done' );
+    event( (int) $id, 'Proje oluşturuldu', 'Başvuru #' . $brief_id . ' kabul edildi' );
+    wp_safe_redirect( get_edit_post_link( $id, 'raw' ) );
+    exit;
+}
+add_action( 'admin_post_cdl_portal_accept_brief', __NAMESPACE__ . '\\accept_brief' );
 
 function save_meta( int $post_id, $post ): void {
     if ( ! $post || ! in_array( $post->post_type, [ PROJECT, DELIVERY, REQUEST ], true )
