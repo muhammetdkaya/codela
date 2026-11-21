@@ -32,6 +32,40 @@ function codela_theme_settings(): array {
     return is_array( $value ) ? $value : [];
 }
 
+/**
+ * One-time, non-destructive migration from four template-scoped visual choices
+ * to two shared choices. Derive the initial shared values from the presentation
+ * that was effective when the migration ran. Thereafter switching templates
+ * changes content, never the user's visual preferences.
+ *
+ * The agency projects switch is also consolidated into Theme > My Account.
+ * Older automatic mode is converted to a concrete boolean *once*.
+ */
+function codela_theme_migrate_shared_settings(): void {
+    if ( ! current_user_can( 'manage_options' ) || 'codela-storefront' !== get_template() ) { return; }
+    $sections = codela_theme_settings_sections();
+    if ( ! isset( $sections['presentation']['fields']['menu_design'],
+        $sections['presentation']['fields']['account_design'],
+        $sections['account']['fields']['account_projects_enabled'] ) ) { return; }
+    $settings = codela_theme_settings();
+    $mode = 'agency' === ( $settings['site_experience'] ?? 'commerce' ) ? 'agency' : 'commerce';
+    $changed = false;
+    foreach ( [ 'menu', 'account' ] as $part ) {
+        $shared = $part . '_design';
+        if ( array_key_exists( $shared, $settings ) ) { continue; }
+        $legacy = $settings[ $mode . '_' . $part . '_design' ] ?? ( 'agency' === $mode ? 'editorial' : 'standard' );
+        $settings[ $shared ] = in_array( $legacy, [ 'standard', 'editorial' ], true ) ? $legacy : 'standard';
+        $changed = true;
+    }
+    if ( ! array_key_exists( 'account_projects_enabled', $settings ) ) {
+        $previous = get_option( 'codela_client_portal_enabled', 'auto' );
+        $settings['account_projects_enabled'] = 'on' === $previous || ( 'auto' === $previous && 'agency' === $mode );
+        $changed = true;
+    }
+    if ( $changed ) { update_option( 'codela_theme_settings', $settings, false ); }
+}
+add_action( 'admin_init', 'codela_theme_migrate_shared_settings', 9 );
+
 /** Move the formerly effective theme accent once; later edits have one owner. */
 add_action( 'admin_init', static function() {
     if ( ! current_user_can( 'manage_options' ) || 'codela-storefront' !== get_template()
