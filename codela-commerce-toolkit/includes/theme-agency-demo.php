@@ -1157,6 +1157,18 @@ function codela_agency_demo_step( bool $configure ): array {
         $jobs = codela_agency_demo_jobs();
         [ $type, $key ] = $jobs[ (int) $state['cursor'] ];
         try {
+            // Prepare optional media before publishing starter pages. Older
+            // themes still ship the stock images and do not expose this API.
+            if ( 0 === (int) $state['cursor'] && function_exists( 'codela_sf_agency_media_prepare' ) ) {
+                $prepared = codela_sf_agency_media_prepare( true, 1 );
+                if ( is_wp_error( $prepared ) ) { throw new RuntimeException( $prepared->get_error_message() ); }
+                if ( false === $prepared ) {
+                    $state['error'] = '';
+                    $state['message'] = 'Ajans görselleri hazırlanıyor…';
+                    update_option( CODELA_AGENCY_DEMO_STATE, $state, false );
+                    return codela_agency_demo_public( $state );
+                }
+            }
             if ( 'page' === $type ) { $state['pages'][ $key ] = codela_agency_demo_page( $key ); }
             elseif ( 'menu' === $type ) { $state['menu'] = codela_agency_demo_menu( $state['pages'] ); }
             elseif ( 'configure' === $type && $state['configure'] ) {
