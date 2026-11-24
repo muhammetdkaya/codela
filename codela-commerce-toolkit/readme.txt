@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.2.30
+Stable tag: 1.2.31
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -300,6 +300,11 @@ All included modules are free. Removes the licensing SDK, paid feature locks and
 Recommended update: fixes false automatic module deactivation when Zend OPcache is unavailable or not started and safely restores modules affected by that exact error.
 
 == Changelog ==
+
+= 1.2.31 =
+* Increase the verified Storefront ZIP download limit for compatibility with existing full-size theme packages.
+* Display independent starter content version records and prepare optional Agency media during import when supported by the theme.
+
 
 = 1.2.5 =
 * Redesigned theme settings using the shared Codela admin cards, controls and responsive layout.
