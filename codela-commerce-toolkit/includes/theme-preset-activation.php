@@ -7,12 +7,14 @@ function codela_theme_preset_activation_state( string $preset ): array {
     if ( 'agency' === $preset ) {
         $state = get_option( 'codela_agency_demo_state_v1', [] );
         return [ 'done' => ! empty( $state['done'] ), 'page' => (int) ( $state['pages']['home'] ?? 0 ),
-            'menu' => (int) ( $state['menu'] ?? 0 ) ];
+            'menu' => (int) ( $state['menu'] ?? 0 ),
+            'installed_version' => ! empty( $state['done'] ) ? (string) ( $state['starter_version'] ?? '' ) : '' ];
     }
     if ( 'commerce' === $preset ) {
         $state = get_option( 'codela_storefront_demo', [] );
         return [ 'done' => ! empty( $state['done'] ), 'page' => (int) ( $state['page']['home'] ?? 0 ),
-            'menu' => (int) ( $state['menu']['main'] ?? 0 ) ];
+            'menu' => (int) ( $state['menu']['main'] ?? 0 ),
+            'installed_version' => ! empty( $state['done'] ) ? (string) ( $state['version'] ?? '' ) : '' ];
     }
     return [];
 }

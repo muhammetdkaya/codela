@@ -84,6 +84,7 @@ $can_update = $newer && ! $requirements;
       $starter_templates = [
         [
           'id' => 'agency', 'name' => 'Ajans',
+          'version' => defined( 'CODELA_AGENCY_STARTER_VERSION' ) ? CODELA_AGENCY_STARTER_VERSION : '',
           'description' => 'Ana sayfa, hizmetler, hakkımızda ve iletişim.',
           'preview' => plugins_url( 'admin/assets/images/starter-agency.svg', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ),
           'features' => [ '4 sayfa', 'Kartlı vitrin', 'Hizmet vitrini', 'Çalışma süreci' ],
@@ -91,6 +92,7 @@ $can_update = $newer && ! $requirements;
         ],
         [
           'id' => 'commerce', 'name' => 'E-Ticaret',
+          'version' => function_exists( 'codela_theme_demo_manifest' ) ? ( codela_theme_demo_manifest()['version'] ?? '' ) : '',
           'description' => 'Mağaza vitrini, kategoriler ve örnek ürünler.',
           'preview' => plugins_url( 'admin/assets/images/starter-commerce.svg', CODELA_PLUGIN_DIR . 'codela-commerce-toolkit.php' ),
           'features' => [ 'Mağaza sayfaları', '10 örnek ürün', 'Kategoriler' ],
@@ -121,6 +123,9 @@ $can_update = $newer && ! $requirements;
               </div>
               <div class="cdl-theme-template-copy">
                 <h4><?php echo esc_html( $preset['name'] ); ?></h4>
+                <?php if ( ! empty( $preset['version'] ) ) : ?>
+                  <p class="description" data-template-version><?php echo esc_html( 'Şablon v' . $preset['version'] ); ?><?php if ( $preset_installed ) { echo esc_html( ' · Kurulu: ' . ( ! empty( $preset_state['installed_version'] ) ? 'v' . $preset_state['installed_version'] : 'Önceki sürüm (kayıt yok)' ) ); } ?></p>
+                <?php endif; ?>
                 <p><?php echo esc_html( $preset['description'] ?? '' ); ?></p>
                 <?php if ( ! empty( $preset['features'] ) && is_array( $preset['features'] ) ) : ?>
                   <div class="cdl-theme-template-features" aria-label="Dahil olanlar">

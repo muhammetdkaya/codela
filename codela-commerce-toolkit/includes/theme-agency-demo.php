@@ -5,6 +5,8 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 const CODELA_AGENCY_DEMO_STATE = 'codela_agency_demo_state_v1';
+// Content revision is independent of plugin, theme and stable ownership keys.
+const CODELA_AGENCY_STARTER_VERSION = '1.0.0';
 
 function codela_agency_demo_requirements(): array {
     $errors = [];
@@ -1149,6 +1151,7 @@ function codela_agency_demo_step( bool $configure ): array {
         if ( ! $state ) {
             $locations = get_theme_mod( 'nav_menu_locations', [] );
             $state = [ 'cursor' => 0, 'pages' => [], 'menu' => 0, 'configure' => $configure,
+                'starter_version' => CODELA_AGENCY_STARTER_VERSION,
                 'previous' => [ 'page_on_front' => get_option( 'page_on_front' ),
                     'show_on_front' => get_option( 'show_on_front' ), 'menu' => $locations['primary'] ?? 0 ] ];
             update_option( CODELA_AGENCY_DEMO_STATE, $state, false );
@@ -1181,6 +1184,7 @@ function codela_agency_demo_step( bool $configure ): array {
             }
             ++$state['cursor'];
             $state['done'] = $state['cursor'] === count( $jobs );
+            if ( $state['done'] ) { $state['starter_version'] = CODELA_AGENCY_STARTER_VERSION; }
             $state['error'] = '';
             $state['message'] = $state['done'] ? 'Ajans demo sayfaları ve modülleri hazır. Metinleri sayfa düzenleyicisinden özelleştirin.'
                 : ucfirst( $type ) . ' · ' . $state['cursor'] . '/' . count( $jobs );
