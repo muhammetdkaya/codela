@@ -84,7 +84,7 @@ function codela_theme_build_zip() {
     foreach ( $urls as $url ) {
         $response = wp_safe_remote_get( $url, [
             'timeout' => 60, 'redirection' => 6, 'stream' => true,
-            'filename' => $zip, 'limit_response_size' => 5 * 1024 * 1024,
+            'filename' => $zip, 'limit_response_size' => 25 * 1024 * 1024,
         ] );
         if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
             $failures[] = is_wp_error( $response )
