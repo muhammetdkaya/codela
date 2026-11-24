@@ -1,12 +1,9 @@
 {
-  "version": "1.2.24",
-  "source_sha": "a0c62c934a39cf3195ed8cb6dbc28ab4de887522",
+  "version": "1.2.31",
+  "source_sha": "0a01c07afbbb7d6fc87851503076b8561f2170e6",
   "notes": [
-    "Kaynak MONA tasarımından iki adımlı Proje Başlat ekranı için WordPress sayfa düzenleyici desteği eklendi.",
-    "Dört hizmet, üç hedef zaman, üç proje ölçeği; ad/marka, e-posta veya telefon ve isteğe bağlı not korunur.",
-    "Proje Başlat sayfası yalnız Codela ajans kurulumuna bir kez eklenir; kullanıcı sayfaları ve kayıtlı değişiklikler korunur.",
-    "Form, gerçek WordPress admin-post işleyicisine bağlanır; nonce, iletişim izni, honeypot, hız sınırı ve onaylı gönderim kaydı bulunur.",
-    "Yeni sayfa bağlantıları yalnız sahipliği doğrulanmış sayfa yayında olduğunda etkinleşir; eski iletişim formu güvenli yedektir.",
-    "Yalnız Codela Storefront 0.1.360 ile kullanılmalıdır. WordPress.org dağıtımı yapılmaz."
+    "Tema paketi indirme sınırı 25 MB; SHA-256 doğrulaması korunuyor.",
+    "Şablon sürümleri bağımsız gösteriliyor; eski kurulumların bilinmeyen sürümleri korunuyor.",
+    "Uyumlu temada ajans görselleri içerik yükleme sırasında hazırlanıyor."
   ]
 }
