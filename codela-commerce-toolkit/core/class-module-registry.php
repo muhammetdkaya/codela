@@ -76,7 +76,7 @@ class ModuleRegistry {
             $seen[ $slug ] = true;
             if ( function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $slug ) ) return false;
             $mod = $this->get( $slug );
-            if ( ! empty( $mod['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) return false;
+ 
             $slug = sanitize_key( (string) ( $mod['parent'] ?? '' ) );
         }
         return true;
@@ -92,6 +92,25 @@ class ModuleRegistry {
         return in_array( sanitize_key( $slug ), $this->selected_slugs(), true );
     }
 
+    /** Dependency availability is independent of saved switches and failsafe state.
+     * A child's dependencies include its entire parent chain. Missing/cyclic
+     * metadata fails closed. This check never mutates stored preferences.
+     */
+    public function dependencies_available( string $slug ): bool {
+        $slug = sanitize_key( $slug );
+        if ( '' === $slug ) return false;
+        $seen = [];
+        while ( '' !== $slug ) {
+            if ( isset( $seen[ $slug ] ) ) return false;
+            $seen[ $slug ] = true;
+            $mod = $this->get( $slug );
+            if ( ! $mod ) return false;
+            if ( ! empty( $mod['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) return false;
+            $slug = sanitize_key( (string) ( $mod['parent'] ?? '' ) );
+        }
+        return true;
+    }
+
     /**
      * Can this shipped module be activated?
      */
@@ -102,7 +121,7 @@ class ModuleRegistry {
             return false;
         }
 
-        return empty( $mod['dev_disabled'] ) && ( $mod['type'] ?? '' ) !== 'dev';
+        return empty( $mod['dev_disabled'] ) && ( $mod['type'] ?? '' ) !== 'dev' && $this->dependencies_available( $slug );
     }
 
     /**
@@ -126,8 +145,7 @@ class ModuleRegistry {
      */
     public function activate( string $slug ): bool {
         $slug = sanitize_key( $slug );
-        $mod  = $this->get( $slug );
-        if ( ! $mod ) {
+        if ( ! $this->can_activate( $slug ) ) {
             return false;
         }
         $active = $this->selected_slugs();

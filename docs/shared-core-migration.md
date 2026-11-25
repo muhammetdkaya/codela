@@ -1,0 +1,9 @@
+# Shared core / optional commerce — staged migration
+
+Phase 1: centralize module dependency checks (including ancestors); keep saved selection separate from effective activation; lock unavailable module controls. Preserve choices during bulk changes. No removal of Requires Plugins or live dependency behavior yet.
+
+Phase 2: inventory plugin bootstrap, Brain providers, cron and admin surfaces; gate Woo-only integrations by capability; retain general settings, design and portal runtime. Preserve public WordPress.org behavior; decide packaging strategy before removing unconditional Requires Plugins. Core must work without Woo in a real WordPress environment.
+
+Phase 3: shared WordPress identity/account contract. Keep existing user IDs, hashes, roles, sessions, security credentials and routes. Move authentication handlers to plugin, reuse existing presentation; one account URL/router and UI, optional Woo adapter retains native checkout and account endpoints/third-party hooks. No parallel credential database. Test login, register, recovery, Google, PIN, passkeys, logout, authorization, no-cache and graceful fallback.
+
+Phase 4: theme capability-driven shared header/footer/navigation/auth UI; no per-template duplication. Only commerce data/components load when supported. Test native Woo active/absent, agency/commerce, plugin-only/third-party theme, upgrade and rollback. Release only after integration checks, staging backup and explicit rollout; no production Woo deactivation during development.

@@ -493,11 +493,8 @@ class Admin {
         if ( ! $registry->parent_is_active( $slug ) || ( $children_only && ! $registry->is_active( $slug ) ) ) {
             wp_send_json_error( [ 'message' => __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ) ] );
         }
-        if ( $active ) {
-            $mod = $registry->get( $slug );
-            if ( $mod && ! empty( $mod['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) {
-                wp_send_json_error( [ 'message' => __( 'This module requires WooCommerce. Please install and activate WooCommerce first.', 'codela-commerce-toolkit' ) ] );
-            }
+        if ( ! $registry->dependencies_available( $slug ) ) {
+            wp_send_json_error( [ 'message' => __( 'This module requires WooCommerce. Please install and activate WooCommerce first.', 'codela-commerce-toolkit' ) ] );
         }
 
         if ( $active && ! $registry->can_activate( $slug ) ) {
@@ -510,7 +507,7 @@ class Admin {
             $selected = $registry->selected_slugs();
             foreach ( (array) ( $group['children'] ?? [] ) as $child_slug ) {
                 $child = $registry->get( $child_slug );
-                if ( ! $child || ! empty( $child['settings_only'] ) ) continue;
+                if ( ! $child || ! empty( $child['settings_only'] ) || ! $registry->dependencies_available( $child_slug ) ) continue;
                 if ( $active ) {
                     if ( ! $registry->can_activate( $child_slug ) ) continue;
                     if ( ! empty( $child['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) continue;
@@ -560,7 +557,11 @@ class Admin {
         }
 
         if ( 'disable_all' === $mode ) {
-            if ( ! $registry->set_active( [] ) ) {
+            // Unavailable modules are paused, not opted out, by bulk actions.
+            $preserved = array_values( array_filter( $registry->selected_slugs(), static function( $slug ) use ( $registry ) {
+                return ! $registry->dependencies_available( $slug );
+            } ) );
+            if ( ! $registry->set_active( $preserved ) ) {
                 wp_send_json_error( [ 'message' => __( 'Action failed', 'codela-commerce-toolkit' ) ] );
             }
             $this->clear_onboarding_snooze();
@@ -611,7 +612,10 @@ class Admin {
         }
 
         $eligible = array_values( array_unique( $eligible ) );
-        if ( ! $registry->set_active( $eligible ) ) {
+        $preserved = array_values( array_filter( $registry->selected_slugs(), static function( $slug ) use ( $registry ) {
+            return ! $registry->dependencies_available( $slug );
+        } ) );
+        if ( ! $registry->set_active( array_values( array_unique( array_merge( $eligible, $preserved ) ) ) ) ) {
             wp_send_json_error( [ 'message' => __( 'Action failed', 'codela-commerce-toolkit' ) ] );
         }
         if ( function_exists( 'codela_bump_brain_cache_version' ) ) {

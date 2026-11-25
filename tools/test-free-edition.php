@@ -162,4 +162,23 @@ check($result->success && $registry->is_active('parent') && !$registry->is_selec
 $GLOBALS['reject_option_writes'] = true;
 check(!toggle_request('child', true)->success, 'AJAX must reject a failed DB write.');
 $GLOBALS['reject_option_writes'] = false;
+// Dependency lock: inherited requirements and user selections are distinct.
+$property = new ReflectionProperty($registry, 'modules');
+$property->setAccessible(true);
+$property->setValue($registry, [
+    'common' => ['type' => 'starter'],
+    'commerce' => ['type' => 'starter', 'woocommerce' => true],
+    'commerce-child' => ['type' => 'starter', 'parent' => 'commerce'],
+    'new-commerce' => ['type' => 'starter', 'woocommerce' => true],
+]);
+$GLOBALS['options']['codela_active_modules'] = ['common', 'commerce', 'commerce-child'];
+check($registry->is_active('common'), 'Common module runs without WooCommerce.');
+check(!$registry->can_activate('commerce') && !$registry->can_activate('commerce-child'), 'Dependency lock includes ancestors.');
+check(!$registry->activate('new-commerce'), 'Direct activation must reject missing dependency.');
+check(!$registry->is_active('commerce') && $registry->is_selected('commerce') && $registry->is_selected('commerce-child'), 'Pause without deleting saved choices.');
+check(!toggle_request('commerce', true)->success && !toggle_request('commerce', false)->success, 'Unavailable switch is locked on both operations.');
+// Define the fixture class only after the absent-dependency assertions.
+if (!class_exists('WooCommerce')) { class CodelaWooFixture {} class_alias(CodelaWooFixture::class, 'WooCommerce'); }
+check($registry->is_active('commerce') && $registry->is_active('commerce-child'), 'Restoring WooCommerce restores selected modules.');
+check(!$registry->is_active('new-commerce'), 'Restoring dependency never enables unselected modules.');
 echo "Free edition regression checks passed.\n";

@@ -211,7 +211,7 @@ if ( empty( $codela_card_stats ) ) {
                 $codela_disabled_map   = function_exists( 'codela_get_disabled_modules' ) ? codela_get_disabled_modules() : [];
                 $codela_disabled_info  = $codela_disabled_map[ $codela_slug ] ?? null;
                 $codela_is_dev_passive = ! empty( $codela_module['dev_disabled'] ) || ( ( $codela_module['type'] ?? '' ) === 'dev' );
-                $codela_is_woo         = ! empty( $codela_module['woocommerce'] );
+                $codela_dependency_locked = ! \Codela\Core\ModuleRegistry::instance()->dependencies_available( $codela_slug );
                 $codela_is_group       = ! empty( $codela_module['group'] ) && ! empty( $codela_module['children'] );
 
                 // ── Popup JSON ─────────────────────────────────────────
@@ -295,6 +295,9 @@ if ( empty( $codela_card_stats ) ) {
                 <div class="wmc-icon" aria-label="<?php echo esc_attr( $codela_needs_setup ? __( 'Main module on; no sub-modules active', 'codela-commerce-toolkit' ) : ( $codela_is_active ? __( 'Active', 'codela-commerce-toolkit' ) : __( 'Inactive', 'codela-commerce-toolkit' ) ) ); ?>"><?php echo wp_kses_post( codela_render_icon( $codela_display_meta['icon'] ) ); ?></div>
 
                 <div class="wmc-badges">
+                    <?php if ( $codela_dependency_locked ) : ?>
+                        <span class="codela-badge"><?php esc_html_e( 'Requires WooCommerce', 'codela-commerce-toolkit' ); ?></span>
+                    <?php endif; ?>
                     <?php if ( $codela_needs_setup ) : ?>
                         <span class="codela-badge codela-badge-setup"><?php esc_html_e( 'Setup required', 'codela-commerce-toolkit' ); ?></span>
                     <?php endif; ?>
@@ -360,10 +363,10 @@ if ( empty( $codela_card_stats ) ) {
                             <span class="codela-coming-soon"><?php esc_html_e( 'Coming Soon', 'codela-commerce-toolkit' ); ?></span>
                         <?php else : ?>
                                 <label class="codela-switch" title="<?php esc_attr_e( 'Toggle', 'codela-commerce-toolkit' ); ?>" data-codela-stop-click>
-                                    <input class="codela-module-toggle" type="checkbox" data-slug="<?php echo esc_attr( $codela_slug ); ?>" <?php checked( $codela_is_active ); ?> />
+                                    <input class="codela-module-toggle" type="checkbox" data-slug="<?php echo esc_attr( $codela_slug ); ?>" <?php checked( $codela_is_active ); ?> <?php if ( $codela_dependency_locked ) : ?>disabled data-module-locked="1" aria-label="<?php esc_attr_e( 'Requires WooCommerce', 'codela-commerce-toolkit' ); ?>"<?php endif; ?> />
                                     <span class="codela-slider"></span>
                                 </label>
-                            <?php if ( $codela_has_settings ) : ?>
+                            <?php if ( $codela_has_settings && ! $codela_dependency_locked ) : ?>
                                 <a href="<?php echo esc_url( $codela_settings_url ); ?>"
                                    class="codela-action-link" data-codela-stop-click><?php esc_html_e( 'Configure', 'codela-commerce-toolkit' ); ?> →</a>
                             <?php endif; ?>
