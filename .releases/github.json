@@ -1,9 +1,8 @@
 {
-  "version": "1.2.32",
-  "source_sha": "1dc5f56298bb0a785d1b230dd774744f39d65ecf",
+  "version": "1.2.33",
+  "source_sha": "f4d4197b4ee9a880d38baafe533eda03e369ebe7",
   "notes": [
-    "WooCommerce bağımlılığı isteğe bağlı; ortak çekirdek ve Brain çalışmaya devam eder.",
-    "Mevcut kullanıcılar, hesap adresi ve modül tercihleri korunur.",
-    "Storefront bağımsız hesap ve güvenli paket güncelleme uyumluluğu."
+    "Ortak hesap altyapısı ve isteğe bağlı WooCommerce entegrasyonu.",
+    "Şablona ait sayfaların geri döndürülebilir geçişi ve ortak ayarlar."
   ]
 }
