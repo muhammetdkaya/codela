@@ -28,6 +28,10 @@ $bad_image=false;$first=codela_theme_demo_step(false);setup_check(1===$first['co
 $lease=codela_theme_demo_lock();$blocked=false;try{codela_theme_demo_step(false);}catch(RuntimeException $e){$blocked=true;}finally{codela_theme_demo_unlock($lease);}setup_check($blocked,'Concurrent imports excluded');
 for($i=0;$i<60;++$i){$result=codela_theme_demo_step(false);setup_check(!$result['error'],'Demo: '.$result['error']);if($result['done'])break;}
 setup_check($result['done'],'Demo completes');$state=get_option(CODELA_DEMO_STATE);
+foreach($state['page'] as $id){
+    setup_check('draft'===get_post_status($id)&&'commerce'===get_post_meta($id,'_codela_preset_suspended',true),'Install-only Commerce pages never become public');
+}
+
 setup_check(has_block('woocommerce/filled-cart-block',get_post_field('post_content',$state['woo']['cart'])),'Complete native cart block template');
 setup_check(has_block('woocommerce/checkout-fields-block',get_post_field('post_content',$state['woo']['checkout'])),'Complete native checkout block template');
 setup_check(count($state['media'])===10&&count($state['product'])===10&&count($state['page'])===3,'All promised records');
@@ -41,6 +45,10 @@ setup_check($counts===[wp_count_posts('product')->publish,wp_count_posts('attach
 wp_update_post(['ID'=>$state['page']['about'],'post_title'=>'Merchant edited About']);setup_check(codela_theme_demo_page('about',$state)===$state['page']['about']&&get_the_title($state['page']['about'])==='Merchant edited About','Completed demo record keeps edits');
 $state['configure']=true;codela_theme_demo_configure($state);setup_check(get_option('page_on_front')==$state['page']['home']&&get_theme_mod('nav_menu_locations')['primary']==$state['menu']['main'],'Explicit assignment uses native records');
 setup_check(str_contains(codela_sf_menu(),'Merchant edited About'),'Frontend uses assigned WP menu');
+foreach($state['page'] as $id){
+    setup_check('publish'===get_post_status($id)&&''===get_post_meta($id,'_codela_preset_suspended',true),'Verified assignment publishes original Commerce IDs');
+}
+
 update_option('blogname','Native Site Name');update_option('codela_theme_settings',['brand'=>'FORBIDDEN BRAND','menu_id'=>$original_menu,'footer_text'=>'Keep note','accent_color'=>'#123456']);
 setup_check(str_contains(codela_sf_footer(),'Native Site Name')&&!str_contains(codela_sf_footer(),'FORBIDDEN BRAND'),'Native site identity');setup_check(str_contains(codela_sf_menu(),'Merchant edited About'),'Old menu option cannot override native location');\Codela\Includes\StoreAppearance::save_settings(['accent_color'=>'#123456']);setup_check(\Codela\Includes\StoreAppearance::get_accent_color()==='#123456','One accent from Vitrin');
 setup_check(codela_theme_save_appearance(['accent_color'=>'#456789','corner_style'=>'round','font_style'=>'theme','mobile_dock_enabled'=>'0','product_gallery_thumbnails'=>'1','footer_text'=>'Keep note']),'Actual schema saves');setup_check(!isset(codela_theme_settings()['brand'],codela_theme_settings()['menu_id']),'Retired fields removed');
@@ -54,6 +62,10 @@ $before_agency_home=get_option('page_on_front');$before_agency_menu=get_theme_mo
 $agency_start=codela_agency_demo_step(false);setup_check(!$agency_start['error'],'Agency starter first step: '.$agency_start['error']);
 for($i=0;$i<12;++$i){$agency_result=codela_agency_demo_step(false);setup_check(!$agency_result['error'],'Agency starter: '.$agency_result['error']);if($agency_result['done'])break;}
 setup_check($agency_result['done'],'Agency demo completes');$agency_state=get_option(CODELA_AGENCY_DEMO_STATE);
+foreach($agency_state['pages'] as $id){
+    setup_check('draft'===get_post_status($id)&&'agency'===get_post_meta($id,'_codela_preset_suspended',true),'Install-only Agency pages never become public');
+}
+
 setup_check(count($agency_state['pages'])===4,'Four editable agency pages created');
 $agency_home_layout=get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true);
 setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-scroll')&&str_contains($agency_home_layout,'agency-services')&&str_contains($agency_home_layout,'agency-process'),'Agency homepage contains the editable hero, services carousel and process');
