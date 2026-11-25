@@ -37,7 +37,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert(await page.evaluate(()=>window.themeNavigationProbe),'Theme opens through AJAX without a reload');
  assert.equal(await page.locator('link[href*="theme-settings.css"]').count(),1,'Theme assets loaded from initial entry');
  await page.locator('#codela-theme-demo[data-initialized="1"]').waitFor({state:'attached'});
- assert.equal(await page.locator('.cdl-sidebar-children a[href*="tab=theme"]').count(),3,'Storefront uses the native Codela sidebar children');
+ assert.equal(await page.locator('.cdl-sidebar-children a[href*="tab=theme"]').count(),4,'Storefront uses the native Codela sidebar children');
  await page.locator('.cdl-sidebar-child-link[href*="tab=theme-appearance"]').first().click();
  await page.locator('.cdl-theme-appearance').waitFor();
  assert.equal(await page.locator('input[name="theme_values[brand]"],select[name="theme_values[menu_id]"]').count(),0);

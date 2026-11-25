@@ -5,8 +5,8 @@ if ( ! function_exists( 'codela_theme_is_installed' ) || ! codela_theme_is_insta
 require_once CODELA_PLUGIN_DIR . 'includes/theme-settings-fields.php';
 $theme = wp_get_theme( 'codela-storefront' );
 $active = 'codela-storefront' === get_template();
-$theme_page = isset( $current_tab ) && in_array( $current_tab, [ 'theme-appearance', 'theme-integrations' ], true ) ? $current_tab : 'theme';
-$headings = [ 'theme' => 'Şablonlar', 'theme-appearance' => 'Görünüm', 'theme-integrations' => 'Bağlantılar' ];
+$theme_page = isset( $current_tab ) && in_array( $current_tab, [ 'theme-general', 'theme-appearance', 'theme-integrations' ], true ) ? $current_tab : 'theme';
+$headings = [ 'theme-general' => 'Genel', 'theme' => 'Şablonlar', 'theme-appearance' => 'Görünüm', 'theme-integrations' => 'Bağlantılar' ];
 $release = codela_theme_remote_package();
 $release_state = get_site_transient( 'codela_storefront_release' );
 $requirements = $release ? codela_theme_release_requirements( $release ) : [];
@@ -52,10 +52,11 @@ $can_update = $newer && ! $requirements;
       <?php if ( is_multisite() ) : ?><p class="cdl-theme-notice">Güncellemeler Ağ Yöneticisi üzerinden yapılır.</p><?php endif; ?>
     </section>
 
-    <?php if ( 'theme-appearance' === $theme_page ) :
+    <?php if ( in_array( $theme_page, [ 'theme-general', 'theme-appearance' ], true ) ) :
+        $scope = 'theme-general' === $theme_page ? 'general' : 'appearance';
         $appearance_fields = [];
         foreach ( codela_theme_settings_sections() as $section ) {
-            foreach ( $section['fields'] as $field ) { $appearance_fields[] = $field; }
+            foreach ( $section['fields'] as $field ) { if ( codela_theme_field_scope( $field['id'] ) === $scope ) { $appearance_fields[] = $field; } }
         }
         $order = [ 'site_font', 'footer_text', 'mobile_dock_enabled', 'product_gallery_thumbnails', 'account_downloads_enabled', 'mobile_footer_hidden' ];
         usort( $appearance_fields, static function( $a, $b ) use ( $order ) {
@@ -67,13 +68,15 @@ $can_update = $newer && ! $requirements;
       <?php if ( $appearance_fields ) : ?>
         <form class="cdl-theme-appearance" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
           <input type="hidden" name="action" value="codela_theme"><input type="hidden" name="operation" value="save">
+          <input type="hidden" name="settings_scope" value="<?php echo esc_attr( $scope ); ?>">
           <?php wp_nonce_field( 'codela_theme_save' ); ?>
-          <section class="cdl-theme-appearance-panel" aria-label="Görünüm ayarları">
+          <section class="cdl-theme-appearance-panel" aria-label="<?php echo esc_attr( $headings[ $theme_page ] ); ?>">
             <div class="cdl-theme-sections"><div class="cdl-theme-fields"><?php codela_theme_render_fields( $appearance_fields, codela_theme_settings() ); ?></div></div>
             <div class="cdl-theme-save-row"><button type="submit" class="codela-btn codela-btn--save">Kaydet</button></div>
           </section>
         </form>
-      <?php else : ?><p class="cdl-theme-notice">Görünüm ayarları yüklenemedi.</p><?php endif; ?>
+      <?php elseif ( 'appearance' === $scope ) : ?><p class="cdl-theme-notice">Görünüm ayarları yüklenemedi.</p><?php endif; ?>
+      <?php if ( $active && 'general' === $scope ) { codela_theme_render_general(); } ?>
     <?php elseif ( 'theme-integrations' === $theme_page ) : ?>
       <?php if ( $active ) : ?>
         <section class="cdl-theme-connections" id="codela-theme-integrations" aria-label="Bağlantılar">
