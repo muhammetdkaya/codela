@@ -5,10 +5,10 @@ function optional_expect( bool $ok, string $message ): void {
 }
 $woo = class_exists( 'WooCommerce' );
 optional_expect( function_exists( 'codela_account_provider' ), 'Codela bootstrap must load.' );
-optional_expect( codela_account_provider() === ( $woo ? 'woocommerce' : 'wordpress' ), 'Correct account adapter.' );
+optional_expect( codela_account_provider() === ( $woo ? 'woocommerce' : 'none' ), 'Correct account adapter.' );
 optional_expect( function_exists( 'codela_sf_ready' ) && codela_sf_ready(), 'The selected site profile must boot.' );
 optional_expect( codela_sf_commerce_available() === $woo, 'Shell capabilities reflect commerce state.' );
-optional_expect( codela_account_url() !== '', 'Configured account destination exists.' );
+optional_expect( ( codela_account_url() !== '' ) === $woo, 'Only the maintained provider exposes an account destination.' );
 if ( ! $woo ) {
     optional_expect( ! has_action( 'wp_enqueue_scripts', [ 'Codela\\Includes\\ProductLayout', 'enqueue_styles' ] ), 'Commerce presentation is not registered.' );
     optional_expect( codela_sf_cart_url() === '' && codela_sf_checkout_url() === '', 'No false commerce destinations.' );
@@ -21,22 +21,8 @@ if ( ! $woo ) {
     update_option('codela_theme_settings', array_replace($previous,['site_experience'=>'commerce']));
     optional_expect( (bool) codela_theme_release_requirements($release), 'Commerce profile still requires WooCommerce.' );
     update_option('codela_theme_settings', $previous);
-    // Test the trusted identity adapter directly; no live Google request.
-    $register = get_option('users_can_register');
-    $role = get_option('default_role');
-    update_option('users_can_register',0);
-    $identity = ['sub'=>'ci-shared-oauth-identity','email'=>'ci-oauth@gmail.com','email_verified'=>true];
-    $user = codela_sf_google_customer($identity);
-    if (!email_exists($identity['email'])) {
-        optional_expect(is_wp_error($user) && $user->get_error_code()==='registration_disabled','Standalone OAuth must respect registration policy.');
-    }
-    update_option('users_can_register',1);
-    update_option('default_role','subscriber');
-    $user = codela_sf_google_customer($identity);
-    optional_expect($user instanceof WP_User && in_array('subscriber',$user->roles,true),'OAuth creates a low-privilege WordPress account.');
-    optional_expect(codela_sf_google_customer($identity)->ID === $user->ID,'OAuth reuses the immutable linked identity.');
-    optional_expect(is_wp_error(codela_sf_google_customer(array_replace($identity,['sub'=>'different-sub']))),'Conflicting Google subject cannot replace the account link.');
-    update_option('users_can_register',$register);
-    update_option('default_role',$role);
+    optional_expect( ! codela_account_registration_enabled(), 'No storefront registration when commerce is off.' );
+    optional_expect( ! function_exists('codela_sf_google_customer'), 'No alternate social-login handler is loaded.' );
+    optional_expect( ! function_exists('codela_account_wordpress_markup'), 'No parallel account renderer is loaded.' );
 }
 echo "Real WordPress capability checks passed.\n";

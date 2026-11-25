@@ -61,6 +61,8 @@ expect(substr_count($html,'data-template-preview')===2,'Virtual template preview
  expect(substr_count($appearance_html,'operation" value="save"')===1,'Appearance has one settings form');
  expect(str_contains($appearance_html,'class="cdl-theme-sections"')&&str_contains($appearance_html,'screen-reader-text cdl-theme-help'),'Appearance help and fields remain');
  expect(!str_contains($appearance_html,'cdl-theme-template-grid'),'Appearance has no template gallery');
+ $current_tab='theme-general';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$general_html=ob_get_clean();
+ expect(!str_contains($general_html,'cdl-theme-template-grid')&&!str_contains($general_html,'theme_values[footer_text]'),'General never owns appearance settings');
  $current_tab='theme-integrations';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$integrations_html=ob_get_clean();
  expect(!str_contains($integrations_html,'cdl-theme-template-grid')&&!str_contains($integrations_html,'class="cdl-theme-sections"'),'Connections is a separate screen');
  $current_tab='theme';
@@ -121,6 +123,23 @@ expect(substr_count($html,'data-template-preview')===2,'Virtual template preview
  codela_theme_migrate_shared_settings();
  expect(codela_theme_settings()['account_projects_enabled']===false,'Commerce migration keeps Projects opt-in');
  expect(codela_theme_settings()['menu_design']==='editorial','Commerce migration preserves active menu style');
+ $migration_schema['sections'][]=['id'=>'site_experience','label'=>'Site','fields'=>[['id'=>'site_experience','type'=>'select','label'=>'Site','default'=>'commerce','options'=>['commerce'=>'Commerce','agency'=>'Agency']]]];
+ file_put_contents($theme_root.'/config/settings.json',json_encode($migration_schema));
+ expect(codela_theme_save_appearance(['site_experience'=>'agency'],'general'),'General scope saves only common site settings');
+ expect(codela_theme_settings()['menu_design']==='editorial'&&codela_theme_settings()['account_projects_enabled']===false,'General save preserves appearance and project settings');
+ expect(codela_theme_save_appearance(['menu_design'=>'standard','account_design'=>'editorial','account_projects_enabled'=>'1'],'appearance'),'Appearance scope saves');
+ expect(codela_theme_settings()['site_experience']==='agency','Appearance cannot reset site experience');
+ $before=codela_theme_settings();expect(!codela_theme_save_appearance(['site_experience'=>'invalid'],'general')&&$before===codela_theme_settings(),'Invalid scoped save is atomic');
+
+ // Regrouped theme schema must not break migrations for sites upgrading directly from old versions.
+ $migration_schema['sections'][0]['id']='appearance';
+ file_put_contents($theme_root.'/config/settings.json',json_encode($migration_schema));
+ $options['codela_theme_settings']=['site_experience'=>'agency','agency_menu_design'=>'editorial','agency_account_design'=>'standard'];
+ codela_theme_migrate_shared_settings();
+ $regrouped=codela_theme_settings();
+ expect($regrouped['menu_design']==='editorial'&&$regrouped['account_design']==='standard'&&$regrouped['account_projects_enabled']===true,
+  'Shared migration resolves fields independently of group IDs');
+
 }finally{unlink($theme_root.'/config/settings.json');rmdir($theme_root.'/config');rmdir($theme_root);}
 echo "Native ownership, atomic settings, rendered hub, release cache and updater integration passed.\n";
 
