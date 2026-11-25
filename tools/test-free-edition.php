@@ -177,6 +177,14 @@ check(!$registry->can_activate('commerce') && !$registry->can_activate('commerce
 check(!$registry->activate('new-commerce'), 'Direct activation must reject missing dependency.');
 check(!$registry->is_active('commerce') && $registry->is_selected('commerce') && $registry->is_selected('commerce-child'), 'Pause without deleting saved choices.');
 check(!toggle_request('commerce', true)->success && !toggle_request('commerce', false)->success, 'Unavailable switch is locked on both operations.');
+// Legacy forms and bulk actions must not discard paused selections or add locked modules.
+check($registry->replace_available_selections(['new-commerce', 'unknown']), 'Replacement must save available choices.');
+check(!$registry->is_selected('common') && !$registry->is_selected('new-commerce') && !$registry->is_selected('unknown'), 'Only available known modules may be selected.');
+check($registry->is_selected('commerce') && $registry->is_selected('commerce-child'), 'Previously selected unavailable modules survive replacement.');
+check($registry->replace_available_selections(['common']), 'Available choices may be restored.');
+$GLOBALS['reject_option_writes'] = true;
+check(!$registry->replace_available_selections([]), 'Replacement must report a failed database write.');
+$GLOBALS['reject_option_writes'] = false;
 // Define the fixture class only after the absent-dependency assertions.
 if (!class_exists('WooCommerce')) { class CodelaWooFixture {} class_alias(CodelaWooFixture::class, 'WooCommerce'); }
 check($registry->is_active('commerce') && $registry->is_active('commerce-child'), 'Restoring WooCommerce restores selected modules.');

@@ -182,6 +182,19 @@ class ModuleRegistry {
         return $this->selected_slugs() === $slugs;
     }
 
+    /**
+     * Replace only available user selections. Missing dependencies pause
+     * selected modules, and cannot be selected through a submitted form.
+     * Internal schema migrations may still use set_active() directly.
+     */
+    public function replace_available_selections( array $slugs ): bool {
+        $eligible = array_filter( array_map( 'sanitize_key', $slugs ), [ $this, 'can_activate' ] );
+        $preserved = array_filter( $this->selected_slugs(), function( $slug ) {
+            return ! $this->dependencies_available( $slug );
+        } );
+        return $this->set_active( array_values( array_unique( array_merge( $eligible, $preserved ) ) ) );
+    }
+
     /** Preserve previously running orphan children when introducing master switches. */
     public function migrate_group_selections(): void {
         if ( get_option( 'codela_module_switch_schema', 0 ) ) return;
