@@ -1,7 +1,7 @@
 name: Optional commerce paired acceptance
 on:
   push:
-    branches: ['main', 'refactor/single-woocommerce-account']
+    branches: ['main', 'refactor/single-woocommerce-account', 'feature/preset-page-lifecycle']
     paths:
       - 'codela-commerce-toolkit/**'
       - 'tools/test-optional-commerce-wordpress.php'
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
-          ref: 73cacaa0bc671e171f741f37c8faa4801eab0e37
+          ref: 3894a7391c7dec50d39bd33b6961d6a9ed6ce2ab
           path: storefront-source
       - uses: shivammathur/setup-php@v2
         with:
