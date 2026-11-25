@@ -141,7 +141,12 @@ function event( int $project, string $action, string $detail = '' ): void {
     }
 }
 function url( int $project = 0 ): string {
-    $base = function_exists( 'wc_get_account_endpoint_url' ) ? wc_get_account_endpoint_url( 'projelerim' ) : home_url( '/hesabim/projelerim/' );
+    $base = function_exists( 'wc_get_account_endpoint_url' ) ? wc_get_account_endpoint_url( 'projelerim' ) : '';
+    if ( ! $base && function_exists( 'codela_account_url' ) ) {
+        $base = codela_account_url();
+    }
+    // No fabricated account route when a standalone page has not been configured.
+    if ( ! $base ) { return ''; }
     return $project ? add_query_arg( 'project', $project, $base ) : $base;
 }
 function customer_briefs(): array {
@@ -231,7 +236,9 @@ function mount_dashboard(): void {
 add_action( 'wp', __NAMESPACE__ . '\\mount_dashboard', 90 );
 
 function portal_context(): bool {
-    return enabled() && is_user_logged_in() && function_exists( 'is_account_page' ) && is_account_page()
+    if ( ! enabled() || ! is_user_logged_in() ) { return false; }
+    if ( function_exists( 'codela_account_is_wordpress_page' ) && codela_account_is_wordpress_page() ) { return true; }
+    return function_exists( 'is_account_page' ) && is_account_page()
         && ( dashboard_context() || ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'projelerim' ) ) );
 }
 function protect_page(): void {
@@ -255,10 +262,10 @@ function render_endpoint(): void {
     if ( $id && ! can_view( $id ) ) {
         echo '<section class="cdl-cp-surface"><h1>Proje bulunamadı.</h1><p>Bu projeye erişim izniniz bulunmuyor.</p><a href="' . esc_url( url() ) . '">Projelerim</a></section>';
     } elseif ( $id ) {
-        require __DIR__ . '/front.php';
+        require_once __DIR__ . '/front.php';
         render_detail( $id );
     } else {
-        require __DIR__ . '/front.php';
+        require_once __DIR__ . '/front.php';
         render_list();
     }
     echo '</div>';

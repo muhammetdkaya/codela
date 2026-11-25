@@ -246,6 +246,9 @@ check(codela_account_url() === 'https://example.test/account/', 'Configured publ
 check(!codela_account_registration_enabled(), 'WordPress registration is closed by default.');
 $GLOBALS['options']['users_can_register'] = 1;
 check(codela_account_registration_enabled(), 'WordPress registration follows site policy.');
+$GLOBALS['options']['default_role'] = 'editor';
+check(!codela_account_registration_enabled(), 'The public account adapter must not advertise privileged registration.');
+$GLOBALS['options']['default_role'] = 'subscriber';
 $GLOBALS['account_multisite'] = true;
 check(!codela_account_registration_enabled(), 'Multisite registration is not implicitly enabled.');
 $GLOBALS['account_multisite'] = false;
