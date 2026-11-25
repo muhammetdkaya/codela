@@ -25,3 +25,5 @@ Phase 5b: initial paired smoke matrix passed with both WooCommerce modes (456134
 Phase 3c: standalone account renderer exposes shared before/after-login and signed-in hooks. Native password processing remains in WordPress. Presentation adapters can mount existing social/device login widgets without simulating WooCommerce hooks or introducing new credentials.
 
 Phase 4b: optional-commerce package capability is explicit boolean metadata; both installed theme management and remote update eligibility retain the older WooCommerce minimum on commerce profiles and old packages. Preserve all existing digest and package validation. Pin paired theme to 7eba2cd and test shared device markup and trusted Google identity creation with registration policy in the isolated real WP matrix. HTTPS provider exchange and actual WebAuthn hardware remain outside HTTP smoke coverage.
+
+Phase 5c: existing sites without a standalone override reuse the previously assigned WooCommerce account page ID. An explicit standalone value of zero disables the route; invalid pages fail closed. No page creation, option migration or content rewrite occurs.

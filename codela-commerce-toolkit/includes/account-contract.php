@@ -22,7 +22,11 @@ function codela_account_url(): string {
 
 /** Only a deliberately selected, published public page is an account route. */
 function codela_account_wordpress_page_id(): int {
-    $page_id = absint( get_option( 'codela_account_page_id', 0 ) );
+    // Existing sites already have an explicitly assigned Woo account page.
+    // Reuse that ID when no standalone override has ever been saved, without
+    // modifying content, permalink, or the original WooCommerce option.
+    $saved = get_option( 'codela_account_page_id', false );
+    $page_id = absint( false === $saved ? get_option( 'woocommerce_myaccount_page_id', 0 ) : $saved );
     if ( ! $page_id || 'page' !== get_post_type( $page_id ) || 'publish' !== get_post_status( $page_id ) ) {
         return 0;
     }

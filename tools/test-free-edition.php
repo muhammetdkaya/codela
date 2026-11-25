@@ -239,6 +239,11 @@ if (!function_exists('user_can')) {
 require $root . 'includes/account-contract.php';
 check(codela_account_provider() === 'wordpress', 'WordPress-only account provider is independent.');
 check(codela_account_url() === '', 'Missing account page must not invent a destination.');
+$GLOBALS['options']['woocommerce_myaccount_page_id'] = 7;
+check(codela_account_url() === 'https://example.test/account/', 'Previously assigned Woo account page is reused without Woo.');
+$GLOBALS['options']['codela_account_page_id'] = 0;
+check(codela_account_url() === '', 'Explicit standalone disable must override legacy page.');
+unset($GLOBALS['options']['codela_account_page_id'], $GLOBALS['options']['woocommerce_myaccount_page_id']);
 $GLOBALS['options']['codela_account_page_id'] = 8;
 check(codela_account_url() === '', 'Draft account pages must not become a destination.');
 $GLOBALS['options']['codela_account_page_id'] = 7;

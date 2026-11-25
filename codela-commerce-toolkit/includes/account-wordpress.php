@@ -12,7 +12,7 @@ function codela_account_page_sanitize( $value ): int {
 
 add_action( 'admin_init', static function(): void {
     register_setting( 'general', 'codela_account_page_id', [
-        'type' => 'integer', 'default' => 0, 'sanitize_callback' => 'codela_account_page_sanitize',
+        'type' => 'integer', 'sanitize_callback' => 'codela_account_page_sanitize',
     ] );
     add_settings_field( 'codela_account_page_id', __( 'Codela account page', 'codela-commerce-toolkit' ), static function(): void {
         wp_dropdown_pages( [
