@@ -59,6 +59,15 @@ function codela_account_wordpress_markup(): string {
 }
 
 add_filter( 'the_content', static function( $content ) {
-    if ( ! codela_account_is_wordpress_page() || ! in_the_loop() || ! is_main_query() ) { return $content; }
+    if ( ! codela_account_is_wordpress_page() || ! in_the_loop() || ! is_main_query()
+        || (int) get_the_ID() !== codela_account_wordpress_page_id() ) { return $content; }
     return codela_account_wordpress_markup();
-}, 9 );
+}, 99 );
+
+// The block theme's post-content renderer can run outside the classic loop.
+add_filter( 'render_block_core/post-content', static function( $html, $block, $instance ) {
+    if ( ! codela_account_is_wordpress_page()
+        || (int) ( $instance->context['postId'] ?? 0 ) !== codela_account_wordpress_page_id()
+        || str_contains( $html, 'class="cdl-shared-account"' ) ) { return $html; }
+    return '<div class="wp-block-post-content">' . codela_account_wordpress_markup() . '</div>';
+}, 99, 3 );
