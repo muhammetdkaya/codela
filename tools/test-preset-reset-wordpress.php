@@ -5,6 +5,12 @@ function preset_test_check( bool $ok, string $message ): void {
     if ( ! $ok ) { throw new RuntimeException( $message ); }
 }
 
+// WP-CLI starts without an authenticated user. Exercise the same privileges
+// as the administrator who invokes the real installer/reset endpoints.
+wp_set_current_user( 1 );
+preset_test_check( current_user_can( 'manage_options' ) && current_user_can( 'publish_pages' ),
+    'Isolated cleanup fixture uses an authorized administrator' );
+
 $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
 $commerce_state = get_option( CODELA_DEMO_STATE, [] );
 preset_test_check( ! empty( $state['done'] ) && ! empty( $commerce_state['done'] ),
@@ -49,10 +55,10 @@ preset_test_check( 'KEEP THIS CONTENT' === get_post_field( 'post_content', $merc
     && wc_get_product( $merchant_product_id ), 'Agency reset preserves unrelated merchant data' );
 
 // After reset an owned starter is recreated, but no ordinary slug is adopted.
-$agency_result = codela_agency_demo_step( false );
+$agency_result = codela_agency_demo_step( true );
 preset_test_check( empty( $agency_result['error'] ), 'Agency clean installer starts again' );
 for ( $i = 0; $i < 12 && empty( $agency_result['done'] ); ++$i ) {
-    $agency_result = codela_agency_demo_step( false );
+    $agency_result = codela_agency_demo_step( true );
     preset_test_check( empty( $agency_result['error'] ), 'Agency clean reinstall: ' . ( $agency_result['error'] ?? '' ) );
 }
 preset_test_check( ! empty( $agency_result['done'] ), 'Clean Agency starter can be fully reinstalled' );
@@ -62,6 +68,17 @@ foreach ( [ 'home', 'hizmetler', 'hakkimizda', 'iletisim' ] as $key ) {
     preset_test_check( $id > 0 && get_post( $id )
         && get_post_meta( $id, '_codela_agency_demo_key', true ) === 'codela-agency-starter:1:' . $key,
         'Clean Agency install owns its newly created ' . $key . ' page' );
+}
+
+preset_test_check( codela_theme_preset_is_active( 'agency' ),
+    'Configured fresh installation activates the verified Agency homepage' );
+foreach ( $new_agency_state['pages'] as $id ) {
+    preset_test_check( 'publish' === get_post_status( $id )
+        && '' === get_post_meta( $id, '_codela_preset_suspended', true ), 'Configured installation restores staged page' );
+}
+foreach ( $commerce_state['page'] as $id ) {
+    preset_test_check( 'draft' === get_post_status( $id )
+        && 'commerce' === get_post_meta( $id, '_codela_preset_suspended', true ), 'Configured install suspends former template pages' );
 }
 
 $commerce_plan = codela_preset_reset_plan( 'commerce' );

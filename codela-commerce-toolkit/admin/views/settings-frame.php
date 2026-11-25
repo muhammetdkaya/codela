@@ -143,7 +143,7 @@ if ( '' === $current_tab ) {
 // Keep Storefront entirely out of the settings navigation until it is
 // installed locally; inactive installations still retain access to settings.
 $storefront_installed = function_exists( 'codela_theme_is_installed' ) && codela_theme_is_installed();
-$theme_tabs = $storefront_installed ? [ 'theme-appearance', 'theme-integrations' ] : [];
+$theme_tabs = $storefront_installed ? [ 'theme-general', 'theme-appearance', 'theme-integrations' ] : [];
 if ( 'codela-storefront' === get_template() ) { unset( $module_tabs['store-appearance'] ); }
 $valid_tabs = array_merge( [ 'genel', 'security' ], $storefront_installed ? [ 'theme' ] : [], $theme_tabs, array_keys( $module_tabs ) );
 // Child tab'ları da geçerli kıl
@@ -273,7 +273,7 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
                         </a>
                     </div>
                     <div class="cdl-sidebar-children">
-                        <?php foreach ( [ 'theme' => 'Şablonlar', 'theme-appearance' => 'Görünüm', 'theme-integrations' => 'Bağlantılar' ] as $theme_tab => $theme_label ) : ?>
+                        <?php foreach ( [ 'theme-general' => 'Genel', 'theme' => 'Şablonlar', 'theme-appearance' => 'Görünüm', 'theme-integrations' => 'Bağlantılar' ] as $theme_tab => $theme_label ) : ?>
                             <div class="cdl-settings-sidebar-item cdl-sidebar-child <?php echo esc_attr( $current_tab === $theme_tab ? 'is-active' : '' ); ?>">
                                 <a class="cdl-sidebar-child-link" href="<?php echo esc_url( _wpc_settings_tab_url( $theme_tab ) ); ?>" <?php if ( $current_tab === $theme_tab ) : ?>aria-current="page"<?php endif; ?>><span class="cdl-settings-sidebar-text"><?php echo esc_html( $theme_label ); ?></span></a>
                             </div>

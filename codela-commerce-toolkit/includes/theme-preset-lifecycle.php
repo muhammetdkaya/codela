@@ -204,7 +204,9 @@ function codela_preset_reset_assignments( string $preset, array $state ): void {
     $other_state = codela_theme_preset_activation_state( $other );
     $other_page = ! empty( $other_state['done'] ) ? get_post( $other_state['page'] ) : null;
     $other_menu = ! empty( $other_state['menu'] ) ? wp_get_nav_menu_object( $other_state['menu'] ) : null;
-    if ( $other_page && 'publish' === $other_page->post_status && $other_menu ) {
+    $fallback_public = $other_page && 'publish' === $other_page->post_status
+        && '' === (string) $other_page->post_password && $other_menu;
+    if ( $fallback_public ) {
         update_option( 'show_on_front', 'page' );
         update_option( 'page_on_front', (int) $other_page->ID );
     } else {
@@ -214,7 +216,7 @@ function codela_preset_reset_assignments( string $preset, array $state ): void {
     $locations = get_theme_mod( 'nav_menu_locations', [] );
     $current_menu = 'agency' === $preset ? (int) ( $state['menu'] ?? 0 ) : (int) ( $state['menu']['main'] ?? 0 );
     if ( (int) ( $locations['primary'] ?? 0 ) === $current_menu ) {
-        if ( $other_menu ) { $locations['primary'] = (int) $other_state['menu']; }
+        if ( $fallback_public ) { $locations['primary'] = (int) $other_state['menu']; }
         else { unset( $locations['primary'] ); }
         set_theme_mod( 'nav_menu_locations', $locations );
     }

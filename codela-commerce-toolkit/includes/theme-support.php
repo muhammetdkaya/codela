@@ -84,9 +84,17 @@ add_action( 'admin_init', static function() {
 } );
 
 function codela_theme_admin_url( string $section = '' ): string {
-    $tab = 'appearance' === $section ? 'theme-appearance' : ( 'integrations' === $section ? 'theme-integrations' : 'theme' );
+    $tab = 'general' === $section ? 'theme-general' : ( 'appearance' === $section ? 'theme-appearance' : ( 'integrations' === $section ? 'theme-integrations' : 'theme' ) );
     $anchor = in_array( $section, [ 'demo', 'updates' ], true ) ? '#codela-theme-' . $section : '';
     return admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $tab ) . $anchor;
+}
+
+/** General controls and active-theme extensions are independent of starter count. */
+function codela_theme_render_general(): void {
+    if ( current_user_can( 'manage_options' ) ) { do_action( 'codela_theme_settings_general' ); }
+}
+function codela_theme_field_scope( string $key ): string {
+    return in_array( $key, [ 'site_experience', 'woo_lightweight_enabled', 'first_entry_feedback_enabled', 'early_html_streaming_enabled', 'woo_deactivation_allowed' ], true ) ? 'general' : 'appearance';
 }
 
 /** Active themes may append their own protected integration forms to the hub. */
@@ -341,10 +349,11 @@ add_action( 'admin_post_codela_theme', function() {
         wp_safe_redirect( codela_theme_admin_url( 'updates' ) ); exit;
     }
     if ( 'save' === $operation ) {
-        if ( ! codela_theme_save_appearance( $_POST['theme_values'] ?? [] ) ) {
+        $scope = sanitize_key( wp_unslash( $_POST['settings_scope'] ?? '' ) );
+        if ( ! codela_theme_save_appearance( $_POST['theme_values'] ?? [], $scope ) ) {
             wp_die( esc_html__( 'Invalid theme settings section or values.', 'codela-commerce-toolkit' ), '', [ 'response' => 400 ] );
         }
-        wp_safe_redirect( codela_theme_admin_url( 'appearance' ) ); exit;
+        wp_safe_redirect( codela_theme_admin_url( 'general' === $scope ? 'general' : 'appearance' ) ); exit;
     }
     $release = 'update' === $operation ? codela_theme_remote_package() : null;
     $errors = $release ? codela_theme_release_requirements( $release ) : codela_theme_requirements();
@@ -426,15 +435,20 @@ function codela_theme_search( WP_REST_Request $request ): WP_REST_Response {
 
 
 /** Validate every declared appearance group before the single write. */
-function codela_theme_save_appearance( $submitted ): bool {
-    if ( ! is_array( $submitted ) ) { return false; }
-    $values = []; $valid = true;
+function codela_theme_save_appearance( $submitted, string $scope = '' ): bool {
+    if ( ! is_array( $submitted ) || ! in_array( $scope, [ '', 'general', 'appearance' ], true ) ) { return false; }
+    $values = []; $valid = true; $saved = codela_theme_settings(); $fields = 0;
     foreach ( codela_theme_settings_sections() as $section ) {
         foreach ( $section['fields'] as $key => $field ) {
+            if ( '' !== $scope && codela_theme_field_scope( $key ) !== $scope ) {
+                if ( array_key_exists( $key, $saved ) ) { $values[ $key ] = $saved[ $key ]; }
+                continue;
+            }
+            ++$fields;
             $values[ $key ] = codela_theme_clean_value( $field, $submitted[ $key ] ?? ( 'checkbox' === $field['type'] ? '' : $field['default'] ), $valid );
         }
     }
-    if ( ! $valid || ! $values ) { return false; }
+    if ( ! $valid || ! $fields || ! $values ) { return false; }
     // No historical homepage, brand or menu option is retained by a new save.
     update_option( 'codela_theme_settings', $values, false );
     return true;

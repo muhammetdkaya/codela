@@ -28,6 +28,10 @@ $bad_image=false;$first=codela_theme_demo_step(false);setup_check(1===$first['co
 $lease=codela_theme_demo_lock();$blocked=false;try{codela_theme_demo_step(false);}catch(RuntimeException $e){$blocked=true;}finally{codela_theme_demo_unlock($lease);}setup_check($blocked,'Concurrent imports excluded');
 for($i=0;$i<60;++$i){$result=codela_theme_demo_step(false);setup_check(!$result['error'],'Demo: '.$result['error']);if($result['done'])break;}
 setup_check($result['done'],'Demo completes');$state=get_option(CODELA_DEMO_STATE);
+foreach($state['page'] as $id){
+    setup_check('draft'===get_post_status($id)&&'commerce'===get_post_meta($id,'_codela_preset_suspended',true),'Install-only Commerce pages never become public');
+}
+
 setup_check(has_block('woocommerce/filled-cart-block',get_post_field('post_content',$state['woo']['cart'])),'Complete native cart block template');
 setup_check(has_block('woocommerce/checkout-fields-block',get_post_field('post_content',$state['woo']['checkout'])),'Complete native checkout block template');
 setup_check(count($state['media'])===10&&count($state['product'])===10&&count($state['page'])===3,'All promised records');
@@ -41,6 +45,10 @@ setup_check($counts===[wp_count_posts('product')->publish,wp_count_posts('attach
 wp_update_post(['ID'=>$state['page']['about'],'post_title'=>'Merchant edited About']);setup_check(codela_theme_demo_page('about',$state)===$state['page']['about']&&get_the_title($state['page']['about'])==='Merchant edited About','Completed demo record keeps edits');
 $state['configure']=true;codela_theme_demo_configure($state);setup_check(get_option('page_on_front')==$state['page']['home']&&get_theme_mod('nav_menu_locations')['primary']==$state['menu']['main'],'Explicit assignment uses native records');
 setup_check(str_contains(codela_sf_menu(),'Merchant edited About'),'Frontend uses assigned WP menu');
+foreach($state['page'] as $id){
+    setup_check('publish'===get_post_status($id)&&''===get_post_meta($id,'_codela_preset_suspended',true),'Verified assignment publishes original Commerce IDs');
+}
+
 update_option('blogname','Native Site Name');update_option('codela_theme_settings',['brand'=>'FORBIDDEN BRAND','menu_id'=>$original_menu,'footer_text'=>'Keep note','accent_color'=>'#123456']);
 setup_check(str_contains(codela_sf_footer(),'Native Site Name')&&!str_contains(codela_sf_footer(),'FORBIDDEN BRAND'),'Native site identity');setup_check(str_contains(codela_sf_menu(),'Merchant edited About'),'Old menu option cannot override native location');\Codela\Includes\StoreAppearance::save_settings(['accent_color'=>'#123456']);setup_check(\Codela\Includes\StoreAppearance::get_accent_color()==='#123456','One accent from Vitrin');
 setup_check(codela_theme_save_appearance(['accent_color'=>'#456789','corner_style'=>'round','font_style'=>'theme','mobile_dock_enabled'=>'0','product_gallery_thumbnails'=>'1','footer_text'=>'Keep note']),'Actual schema saves');setup_check(!isset(codela_theme_settings()['brand'],codela_theme_settings()['menu_id']),'Retired fields removed');
@@ -54,6 +62,10 @@ $before_agency_home=get_option('page_on_front');$before_agency_menu=get_theme_mo
 $agency_start=codela_agency_demo_step(false);setup_check(!$agency_start['error'],'Agency starter first step: '.$agency_start['error']);
 for($i=0;$i<12;++$i){$agency_result=codela_agency_demo_step(false);setup_check(!$agency_result['error'],'Agency starter: '.$agency_result['error']);if($agency_result['done'])break;}
 setup_check($agency_result['done'],'Agency demo completes');$agency_state=get_option(CODELA_AGENCY_DEMO_STATE);
+foreach($agency_state['pages'] as $id){
+    setup_check('draft'===get_post_status($id)&&'agency'===get_post_meta($id,'_codela_preset_suspended',true),'Install-only Agency pages never become public');
+}
+
 setup_check(count($agency_state['pages'])===4,'Four editable agency pages created');
 $agency_home_layout=get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true);
 setup_check(!is_wp_error(codela_sections_validate_meta($agency_home_layout))&&str_contains($agency_home_layout,'agency-scroll')&&str_contains($agency_home_layout,'agency-services')&&str_contains($agency_home_layout,'agency-process'),'Agency homepage contains the editable hero, services carousel and process');
@@ -84,6 +96,12 @@ setup_check(codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_a
 $activated_agency=codela_theme_preset_activate('agency');
 setup_check($activated_agency['preset']==='agency'&&codela_theme_preset_is_active('agency')&&!codela_theme_preset_is_active('commerce'),'Installed Agency can become the homepage in one step');
 setup_check((int)get_theme_mod('nav_menu_locations')['primary']===(int)$agency_state['menu'],'Agency activation assigns its WordPress menu');
+foreach($state['page'] as $owned_id){
+    setup_check('draft'===get_post_status($owned_id)&&'commerce'===get_post_meta($owned_id,'_codela_preset_suspended',true),'Inactive owned Commerce pages are suspended');
+}
+foreach($state['woo'] as $woo_id){setup_check('publish'===get_post_status($woo_id),'Native Woo page stays published');}
+setup_check('publish'===get_post_status($original),'Unowned merchant page stays published');
+
 // Check the safe migration before exercising earlier historic upgrades.
 $old_content_root = parse_blocks( $agency_home_layout )[0];
 $old_content_root['innerBlocks'][1] = codela_agency_demo_section( 'agency-services', 'agency-starter-services',
@@ -348,12 +366,50 @@ update_post_meta($project_id,CODELA_LAYOUT_META,wp_slash($project_layout));
 $activated_commerce=codela_theme_preset_activate('commerce');
 setup_check($activated_commerce['preset']==='commerce'&&codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Commerce can be re-selected without reimport');
 setup_check(get_post_field('post_content',$original)==='KEEP THIS CONTENT'&&get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true)===$agency_home_layout,'Preset switching does not delete original content or widgets');
+setup_check('publish'===get_post_status($state['page']['home'])&&''===get_post_meta($state['page']['home'],'_codela_preset_suspended',true),'Same Commerce homepage restored');
+setup_check('draft'===get_post_status($agency_state['pages']['home'])&&'draft'===get_post_status($project_id),'Inactive Agency home and project suspended');
+$before_switch_home=(int)get_option('page_on_front');
+$before_switch_menu=get_theme_mod('nav_menu_locations');
+$before_switch_status=[];
+foreach(array_merge(array_values($state['page']),array_values($agency_state['pages']),[$project_id]) as $id){
+    $before_switch_status[$id]=[get_post_status($id),get_post_meta($id,'_codela_preset_suspended',true)];
+}
+// Force a write failure after restoring the Agency pages and assigning its menu.
+$deny_archive=static function($data,$postarr)use($state){
+    if((int)($postarr['ID']??0)===(int)$state['page']['home']&&'draft'===($data['post_status']??'')){$data['post_status']='publish';}
+    return $data;
+};
+add_filter('wp_insert_post_data',$deny_archive,10,2);
+$transition_failed=false;
+try{codela_theme_preset_activate('agency');}catch(RuntimeException $e){$transition_failed=true;}finally{remove_filter('wp_insert_post_data',$deny_archive,10);}
+setup_check($transition_failed&&$before_switch_home===(int)get_option('page_on_front')&&$before_switch_menu===get_theme_mod('nav_menu_locations'),'Failed transition rolls back homepage and menu');
+foreach($before_switch_status as $id=>$previous){
+    setup_check($previous===[get_post_status($id),get_post_meta($id,'_codela_preset_suspended',true)],'Failed transition restores page status and ownership journal: '.$id);
+}
+codela_theme_preset_activate('agency');
+setup_check('publish'===get_post_status($project_id)&&$project_id===codela_agency_demo_install_project_page(),'Project page restored with original ID');
+setup_check('publish'===get_post_status($agency_state['pages']['home']),'Agency home restored with original ID');
+// A user-created child must not lose a reachable ancestor; an intentional draft is never revived.
+$shared_parent=(int)$agency_state['pages']['hizmetler'];
+$custom_child=wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Merchant child','post_parent'=>$shared_parent]);
+$intentional_draft=(int)$agency_state['pages']['iletisim'];
+wp_update_post(['ID'=>$intentional_draft,'post_status'=>'draft']);
+codela_theme_preset_activate('commerce');
+setup_check('publish'===get_post_status($custom_child)&&'publish'===get_post_status($shared_parent),'User child and ancestor remain public');
+setup_check('draft'===get_post_status($intentional_draft)&&''===get_post_meta($intentional_draft,'_codela_preset_suspended',true),'Intentional draft never receives lifecycle marker');
+codela_theme_preset_activate('agency');
+setup_check('draft'===get_post_status($intentional_draft),'Intentional draft is not republished');
+wp_delete_post($custom_child,true); // Isolated test fixture only.
+wp_update_post(['ID'=>$intentional_draft,'post_status'=>'publish']);
+codela_theme_preset_activate('commerce');
+
 $invalid_preset=false;try{codela_theme_preset_activate('unknown');}catch(InvalidArgumentException $e){$invalid_preset=true;}setup_check($invalid_preset,'Only declared presets can activate');
 
 $agency_again=codela_agency_demo_step(true);setup_check($agency_again['done'],'Agency install does not duplicate on repeat');
 // Regression: the old Agency mode could point the WordPress homepage to the
 // separate E-Commerce sample. Rebinding the existing Agency menu must replace
 // the home link in place, never add a second "Ana Sayfa".
+codela_theme_preset_activate('agency'); // Read its currently public menu links.
 $old_agency_home=$agency_state['pages'];$old_agency_home['home']=$state['page']['home'];
 $agency_menu_id=codela_agency_demo_menu($old_agency_home);
 $agency_menu_id=codela_agency_demo_menu($agency_state['pages']);
@@ -361,6 +417,7 @@ $agency_menu_items=wp_get_nav_menu_items($agency_menu_id);
 $home_links=array_values(array_filter($agency_menu_items,static fn($item)=>trim($item->title)==='Ana Sayfa'));
 setup_check(count($agency_menu_items)===4&&count($home_links)===1&&(int)$home_links[0]->object_id===(int)$agency_state['pages']['home'],
     'Agency shop-to-agency homepage repair keeps one menu home link');
+codela_theme_preset_activate('commerce');
 wp_update_post(['ID'=>$agency_state['pages']['home'],'post_title'=>'Edited agency home']);
 setup_check(codela_agency_demo_page('home')===$agency_state['pages']['home']&&get_the_title($agency_state['pages']['home'])==='Edited agency home','Agent-owned demo preserves user edits');
 
@@ -445,6 +502,17 @@ $unowned_again = codela_agency_demo_refresh_pages( $agency_state );
 setup_check( $unowned_again['preview'] === $unowned_refresh['preview']
     && (int) wp_count_posts( 'page' )->private === $before_virtual,
     'Repeated preview never allocates persistent records' );
+
+// The preceding legacy scenario deliberately removed ownership metadata.
+$unowned_switch_blocked = false;
+try { codela_theme_preset_activate( 'agency' ); }
+catch ( RuntimeException $error ) { $unowned_switch_blocked = true; }
+setup_check( $unowned_switch_blocked && 'draft' === get_post_status( $agency_state['pages']['home'] ), 'Unowned suspended homepage cannot be republished' );
+// Restore original synthetic ownership before browser tests reuse this fixture.
+foreach ( $agency_state['pages'] as $key => $id ) {
+    update_post_meta( $id, '_codela_agency_demo_key', 'codela-agency-starter:1:' . $key );
+}
+setup_check( isset( codela_preset_owned_pages( 'agency' )[$agency_state['pages']['home']] ), 'Browser fixture owns suspended homepage' );
 
 // Exercise the actual authenticated AJAX handler with a valid subscriber nonce and a GET.
 class SetupAjaxStopped extends RuntimeException {}
