@@ -238,7 +238,7 @@ if ( ! function_exists( 'codela_order_status_count_label' ) ) {
 
 // Register one canonical shipping status.
 add_action( 'init', function() {
-    if ( ! function_exists( 'register_post_status' ) ) return;
+    if ( ! class_exists( 'WooCommerce' ) || ! function_exists( 'register_post_status' ) ) return;
     $codela_shipped_label = codela_shipped_order_status_label();
     register_post_status( 'wc-shipped', [
         'label'                     => $codela_shipped_label,
@@ -256,6 +256,7 @@ add_action( 'init', function() {
 //   - fires before WC's wc_register_order_types (priority 5) so wc-shipped is visible there
 //   - late enough that wc_order_statuses is never called before init
 add_action( 'init', function() {
+    if ( ! class_exists( 'WooCommerce' ) ) return;
     add_filter( 'wc_order_statuses', function( $statuses ) {
         $custom = [
             'wc-shipped' => codela_shipped_order_status_label(),

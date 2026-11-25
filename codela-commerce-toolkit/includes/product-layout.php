@@ -28,7 +28,7 @@ final class ProductLayout {
 	 * Register frontend hooks only once.
 	 */
 	public static function register_hooks(): void {
-		if ( self::$registered ) {
+		if ( self::$registered || ! class_exists( 'WooCommerce' ) ) {
 			return;
 		}
 

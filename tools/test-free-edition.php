@@ -10,6 +10,7 @@ function wp_check_invalid_utf8($s, $strip = false) { return $s; }
 function wp_generate_uuid4() { return 'fixture-uuid'; }
 function esc_html__($s, $domain = '') { return $s; }
 function get_option($key, $default = false) { return $GLOBALS['options'][$key] ?? $default; }
+function delete_option($key) { unset($GLOBALS['options'][$key]); return true; }
 function update_option($key, $value) {
     if (!empty($GLOBALS['reject_option_writes'])) return false;
     $GLOBALS['options'][$key] = $value;
@@ -186,9 +187,12 @@ $GLOBALS['reject_option_writes'] = true;
 check(!$registry->replace_available_selections([]), 'Replacement must report a failed database write.');
 $GLOBALS['reject_option_writes'] = false;
 // Brain must use effective, not stored, module state; standalone retains common work.
-function codela_get_manage_modules() { return ['common' => [], 'commerce' => [], 'commerce-child' => []]; }
-function codela_get_active_modules() { return Codela\Core\ModuleRegistry::instance()->active_slugs(); }
-function codela_is_module_active($slug) { return Codela\Core\ModuleRegistry::instance()->is_active($slug); }
+// Define Brain-specific stubs at runtime, after earlier AJAX fixtures have run.
+if (!function_exists('codela_get_manage_modules')) {
+    function codela_get_manage_modules() { return ['common' => [], 'commerce' => [], 'commerce-child' => []]; }
+    function codela_get_active_modules() { return Codela\Core\ModuleRegistry::instance()->active_slugs(); }
+    function codela_is_module_active($slug) { return Codela\Core\ModuleRegistry::instance()->is_active($slug); }
+}
 require $root . 'modules/system/codela-brain/class-brain.php';
 $brain = Codela\System\CodelaBrain\Brain::class;
 check($brain::can_use_manage_module('common'), 'Brain keeps independent active modules.');
@@ -206,10 +210,28 @@ $registry->replace_available_selections(['common']);
 check($standaloneContext !== $healthContext->invoke(null), 'Health snapshot context changes with effective modules.');
 $standaloneContext = $healthContext->invoke(null);
 check(Codela\System\CodelaBrain\Providers\IdentityAdvisoryProvider::get_tasks() === [], 'No checkout advisory without WooCommerce.');
+// Commerce presentation definitions are available, but must register no hooks.
+if (!function_exists('add_action')) {
+    function add_action($hook, $callback, ...$args) { $GLOBALS['commerce_hooks'][] = [$hook, $callback]; }
+    function add_filter($hook, $callback, ...$args) { add_action($hook, $callback, ...$args); }
+}
+$GLOBALS['commerce_hooks'] = [];
+require $root . 'includes/my-account-layout.php';
+require $root . 'includes/product-layout.php';
+Codela\Includes\ProductLayout::register_hooks();
+check($GLOBALS['commerce_hooks'] === [], 'WordPress-only requests register no Woo presentation hooks.');
 // Define the fixture class only after the absent-dependency assertions.
 if (!class_exists('WooCommerce')) { class CodelaWooFixture {} class_alias(CodelaWooFixture::class, 'WooCommerce'); }
 check($registry->is_active('commerce') && $registry->is_active('commerce-child'), 'Restoring WooCommerce restores selected modules.');
 check(!$registry->is_active('new-commerce'), 'Restoring dependency never enables unselected modules.');
 check($brain::can_use_manage_module('commerce'), 'Brain restores previously selected commerce services.');
+Codela\Includes\MyAccountLayout::register_hooks();
+Codela\Includes\ProductLayout::register_hooks();
+check(in_array('woocommerce_add_notice', array_column($GLOBALS['commerce_hooks'], 0), true), 'WooCommerce restores account hooks.');
+check(in_array('wp_enqueue_scripts', array_column($GLOBALS['commerce_hooks'], 0), true), 'WooCommerce restores presentation assets.');
+$hookCount = count($GLOBALS['commerce_hooks']);
+Codela\Includes\MyAccountLayout::register_hooks();
+Codela\Includes\ProductLayout::register_hooks();
+check(count($GLOBALS['commerce_hooks']) === $hookCount, 'Commerce hooks are idempotent.');
 check($standaloneContext !== $healthContext->invoke(null), 'Health snapshot context changes when WooCommerce returns.');
 echo "Free edition regression checks passed.\n";

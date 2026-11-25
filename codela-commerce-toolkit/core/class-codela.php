@@ -41,23 +41,17 @@ class Codela {
         if ( function_exists( 'codela_failsafe_recover_opcache_false_positives' ) ) {
             codela_failsafe_recover_opcache_false_positives();
         }
+        // Presentation definitions remain available to admin previews.
         require_once CODELA_PLUGIN_DIR . 'includes/order-panel.php';
         require_once CODELA_PLUGIN_DIR . 'includes/my-account-layout.php';
         require_once CODELA_PLUGIN_DIR . 'includes/product-layout.php';
-        if ( class_exists( '\\Codela\\Includes\\ProductLayout' ) ) {
-            \Codela\Includes\ProductLayout::register_hooks();
-        }
+        $this->register_commerce_integrations();
         require_once CODELA_PLUGIN_DIR . 'modules/system/codela-brain/class-brain.php';
         if ( class_exists( 'Codela\\System\\CodelaBrain\\AutopilotEngine' ) ) {
             \Codela\System\CodelaBrain\AutopilotEngine::register_hooks();
         }
         if ( class_exists( 'Codela\\System\\CodelaBrain\\HealthEngine' ) ) {
             \Codela\System\CodelaBrain\HealthEngine::register_hooks();
-        }
-        if ( is_admin() ) {
-            require_once CODELA_PLUGIN_DIR . 'includes/admin-order-panel.php';
-            add_action( 'add_meta_boxes', [ 'Codela\\Includes\\AdminOrderPanel', 'register_meta_box' ], 99 );
-            add_action( 'admin_head',     [ 'Codela\\Includes\\AdminOrderPanel', 'print_styles' ] );
         }
 
         // Cron: dosya log bakÄ±mÄ±
@@ -110,6 +104,22 @@ class Codela {
                 return ( $s && false !== strpos( (string) $s->id, 'codela' ) ) ? '' : $t;
             } );
             if ( method_exists( $admin, 'register_ajax' ) ) { $this->loader->add_action( 'init', $admin, 'register_ajax' ); }
+        }
+    }
+
+    /** Register commerce presentation only when WooCommerce has booted.
+     * Privacy cleanup and common admin/Brain services intentionally stay shared.
+     */
+    private function register_commerce_integrations(): void {
+        if ( ! class_exists( 'WooCommerce' ) ) {
+            return;
+        }
+        \Codela\Includes\MyAccountLayout::register_hooks();
+        \Codela\Includes\ProductLayout::register_hooks();
+        if ( is_admin() ) {
+            require_once CODELA_PLUGIN_DIR . 'includes/admin-order-panel.php';
+            add_action( 'add_meta_boxes', [ 'Codela\\Includes\\AdminOrderPanel', 'register_meta_box' ], 99 );
+            add_action( 'admin_head', [ 'Codela\\Includes\\AdminOrderPanel', 'print_styles' ] );
         }
     }
 
