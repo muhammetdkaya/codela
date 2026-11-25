@@ -84,6 +84,12 @@ setup_check(codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_a
 $activated_agency=codela_theme_preset_activate('agency');
 setup_check($activated_agency['preset']==='agency'&&codela_theme_preset_is_active('agency')&&!codela_theme_preset_is_active('commerce'),'Installed Agency can become the homepage in one step');
 setup_check((int)get_theme_mod('nav_menu_locations')['primary']===(int)$agency_state['menu'],'Agency activation assigns its WordPress menu');
+foreach($state['page'] as $owned_id){
+    setup_check('draft'===get_post_status($owned_id)&&'commerce'===get_post_meta($owned_id,'_codela_preset_suspended',true),'Inactive owned Commerce pages are suspended');
+}
+foreach($state['woo'] as $woo_id){setup_check('publish'===get_post_status($woo_id),'Native Woo page stays published');}
+setup_check('publish'===get_post_status($original),'Unowned merchant page stays published');
+
 // Check the safe migration before exercising earlier historic upgrades.
 $old_content_root = parse_blocks( $agency_home_layout )[0];
 $old_content_root['innerBlocks'][1] = codela_agency_demo_section( 'agency-services', 'agency-starter-services',
@@ -348,12 +354,50 @@ update_post_meta($project_id,CODELA_LAYOUT_META,wp_slash($project_layout));
 $activated_commerce=codela_theme_preset_activate('commerce');
 setup_check($activated_commerce['preset']==='commerce'&&codela_theme_preset_is_active('commerce')&&!codela_theme_preset_is_active('agency'),'Commerce can be re-selected without reimport');
 setup_check(get_post_field('post_content',$original)==='KEEP THIS CONTENT'&&get_post_meta($agency_state['pages']['home'],CODELA_LAYOUT_META,true)===$agency_home_layout,'Preset switching does not delete original content or widgets');
+setup_check('publish'===get_post_status($state['page']['home'])&&''===get_post_meta($state['page']['home'],'_codela_preset_suspended',true),'Same Commerce homepage restored');
+setup_check('draft'===get_post_status($agency_state['pages']['home'])&&'draft'===get_post_status($project_id),'Inactive Agency home and project suspended');
+$before_switch_home=(int)get_option('page_on_front');
+$before_switch_menu=get_theme_mod('nav_menu_locations');
+$before_switch_status=[];
+foreach(array_merge(array_values($state['page']),array_values($agency_state['pages']),[$project_id]) as $id){
+    $before_switch_status[$id]=[get_post_status($id),get_post_meta($id,'_codela_preset_suspended',true)];
+}
+// Force a write failure after restoring the Agency pages and assigning its menu.
+$deny_archive=static function($data,$postarr)use($state){
+    if((int)($postarr['ID']??0)===(int)$state['page']['home']&&'draft'===($data['post_status']??'')){$data['post_status']='publish';}
+    return $data;
+};
+add_filter('wp_insert_post_data',$deny_archive,10,2);
+$transition_failed=false;
+try{codela_theme_preset_activate('agency');}catch(RuntimeException $e){$transition_failed=true;}finally{remove_filter('wp_insert_post_data',$deny_archive,10);}
+setup_check($transition_failed&&$before_switch_home===(int)get_option('page_on_front')&&$before_switch_menu===get_theme_mod('nav_menu_locations'),'Failed transition rolls back homepage and menu');
+foreach($before_switch_status as $id=>$previous){
+    setup_check($previous===[get_post_status($id),get_post_meta($id,'_codela_preset_suspended',true)],'Failed transition restores page status and ownership journal: '.$id);
+}
+codela_theme_preset_activate('agency');
+setup_check('publish'===get_post_status($project_id)&&$project_id===codela_agency_demo_install_project_page(),'Project page restored with original ID');
+setup_check('publish'===get_post_status($agency_state['pages']['home']),'Agency home restored with original ID');
+// A user-created child must not lose a reachable ancestor; an intentional draft is never revived.
+$shared_parent=(int)$agency_state['pages']['hizmetler'];
+$custom_child=wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Merchant child','post_parent'=>$shared_parent]);
+$intentional_draft=(int)$agency_state['pages']['iletisim'];
+wp_update_post(['ID'=>$intentional_draft,'post_status'=>'draft']);
+codela_theme_preset_activate('commerce');
+setup_check('publish'===get_post_status($custom_child)&&'publish'===get_post_status($shared_parent),'User child and ancestor remain public');
+setup_check('draft'===get_post_status($intentional_draft)&&''===get_post_meta($intentional_draft,'_codela_preset_suspended',true),'Intentional draft never receives lifecycle marker');
+codela_theme_preset_activate('agency');
+setup_check('draft'===get_post_status($intentional_draft),'Intentional draft is not republished');
+wp_delete_post($custom_child,true); // Isolated test fixture only.
+wp_update_post(['ID'=>$intentional_draft,'post_status'=>'publish']);
+codela_theme_preset_activate('commerce');
+
 $invalid_preset=false;try{codela_theme_preset_activate('unknown');}catch(InvalidArgumentException $e){$invalid_preset=true;}setup_check($invalid_preset,'Only declared presets can activate');
 
 $agency_again=codela_agency_demo_step(true);setup_check($agency_again['done'],'Agency install does not duplicate on repeat');
 // Regression: the old Agency mode could point the WordPress homepage to the
 // separate E-Commerce sample. Rebinding the existing Agency menu must replace
 // the home link in place, never add a second "Ana Sayfa".
+codela_theme_preset_activate('agency'); // Read its currently public menu links.
 $old_agency_home=$agency_state['pages'];$old_agency_home['home']=$state['page']['home'];
 $agency_menu_id=codela_agency_demo_menu($old_agency_home);
 $agency_menu_id=codela_agency_demo_menu($agency_state['pages']);
@@ -361,6 +405,7 @@ $agency_menu_items=wp_get_nav_menu_items($agency_menu_id);
 $home_links=array_values(array_filter($agency_menu_items,static fn($item)=>trim($item->title)==='Ana Sayfa'));
 setup_check(count($agency_menu_items)===4&&count($home_links)===1&&(int)$home_links[0]->object_id===(int)$agency_state['pages']['home'],
     'Agency shop-to-agency homepage repair keeps one menu home link');
+codela_theme_preset_activate('commerce');
 wp_update_post(['ID'=>$agency_state['pages']['home'],'post_title'=>'Edited agency home']);
 setup_check(codela_agency_demo_page('home')===$agency_state['pages']['home']&&get_the_title($agency_state['pages']['home'])==='Edited agency home','Agent-owned demo preserves user edits');
 
