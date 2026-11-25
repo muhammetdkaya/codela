@@ -1,9 +1,9 @@
 {
-  "version": "1.2.31",
-  "source_sha": "0a01c07afbbb7d6fc87851503076b8561f2170e6",
+  "version": "1.2.32",
+  "source_sha": "1dc5f56298bb0a785d1b230dd774744f39d65ecf",
   "notes": [
-    "Tema paketi indirme sınırı 25 MB; SHA-256 doğrulaması korunuyor.",
-    "Şablon sürümleri bağımsız gösteriliyor; eski kurulumların bilinmeyen sürümleri korunuyor.",
-    "Uyumlu temada ajans görselleri içerik yükleme sırasında hazırlanıyor."
+    "WooCommerce bağımlılığı isteğe bağlı; ortak çekirdek ve Brain çalışmaya devam eder.",
+    "Mevcut kullanıcılar, hesap adresi ve modül tercihleri korunur.",
+    "Storefront bağımsız hesap ve güvenli paket güncelleme uyumluluğu."
   ]
 }
