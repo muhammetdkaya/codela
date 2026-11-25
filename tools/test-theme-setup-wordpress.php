@@ -491,6 +491,17 @@ setup_check( $unowned_again['preview'] === $unowned_refresh['preview']
     && (int) wp_count_posts( 'page' )->private === $before_virtual,
     'Repeated preview never allocates persistent records' );
 
+// The preceding legacy scenario deliberately removed ownership metadata.
+$unowned_switch_blocked = false;
+try { codela_theme_preset_activate( 'agency' ); }
+catch ( RuntimeException $error ) { $unowned_switch_blocked = true; }
+setup_check( $unowned_switch_blocked && 'draft' === get_post_status( $agency_state['pages']['home'] ), 'Unowned suspended homepage cannot be republished' );
+// Restore original synthetic ownership before browser tests reuse this fixture.
+foreach ( $agency_state['pages'] as $key => $id ) {
+    update_post_meta( $id, '_codela_agency_demo_key', 'codela-agency-starter:1:' . $key );
+}
+setup_check( isset( codela_preset_owned_pages( 'agency' )[$agency_state['pages']['home']] ), 'Browser fixture owns suspended homepage' );
+
 // Exercise the actual authenticated AJAX handler with a valid subscriber nonce and a GET.
 class SetupAjaxStopped extends RuntimeException {}
 if(!defined('DOING_AJAX'))define('DOING_AJAX',true);
