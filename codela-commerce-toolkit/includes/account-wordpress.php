@@ -40,23 +40,27 @@ function codela_account_wordpress_markup(): string {
     if ( ! is_user_logged_in() ) {
         do_action( 'codela_account_before_login' );
         echo '<div class="cdl-account-password">';
-        echo '<h2>' . esc_html__( 'Sign in', 'codela-commerce-toolkit' ) . '</h2>';
+        echo '<h2>' . esc_html__( 'Log In' ) . '</h2>';
         // Password verification and anti-abuse integrations stay in wp-login.php.
         echo wp_login_form( [ 'echo' => false, 'redirect' => $url, 'remember' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Native WordPress form.
-        echo '<p><a href="' . esc_url( wp_lostpassword_url( $url ) ) . '">' . esc_html__( 'Forgot your password?', 'codela-commerce-toolkit' ) . '</a></p>';
+        echo '<p><a href="' . esc_url( wp_lostpassword_url( $url ) ) . '">' . esc_html__( 'Lost your password?' ) . '</a></p>';
         if ( codela_account_registration_enabled() ) {
-            echo '<p><a href="' . esc_url( wp_registration_url() ) . '">' . esc_html__( 'Register', 'codela-commerce-toolkit' ) . '</a></p>';
+            echo '<p><a href="' . esc_url( wp_registration_url() ) . '">' . esc_html__( 'Register' ) . '</a></p>';
         }
         echo '</div>';
         do_action( 'codela_account_after_login' );
     } else {
         $user = wp_get_current_user();
-        echo '<h2>' . esc_html( $user->display_name ) . '</h2>';
-        echo '<p>' . esc_html( $user->user_email ) . '</p>';
-        echo '<p><a href="' . esc_url( wp_logout_url( $url ) ) . '">' . esc_html__( 'Log out', 'codela-commerce-toolkit' ) . '</a></p>';
-        do_action( 'codela_account_signed_in', $user );
+        echo '<header class="cdl-account-profile"><div><h2>' . esc_html( $user->display_name ) . '</h2>';
+        echo '<p>' . esc_html( $user->user_email ) . '</p></div>';
+        echo '<a href="' . esc_url( wp_logout_url( $url ) ) . '">' . esc_html__( 'Log Out' ) . '</a></header>';
         if ( function_exists( '\\Codela\\ClientPortal\\enabled' ) && \Codela\ClientPortal\enabled() ) {
             \Codela\ClientPortal\render_endpoint();
+        }
+        if ( has_action( 'codela_account_signed_in' ) ) {
+            echo '<details class="cdl-account-security"><summary>' . esc_html__( 'Security', 'default' ) . '</summary>';
+            do_action( 'codela_account_signed_in', $user );
+            echo '</details>';
         }
     }
     echo '</section>';
