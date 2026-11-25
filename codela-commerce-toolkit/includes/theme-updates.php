@@ -11,6 +11,7 @@ function codela_theme_manifest_valid( $data ): bool {
         && is_string( $data['version'] ?? null ) && preg_match( '/^\d+\.\d+\.\d+$/D', $data['version'] )
         && is_string( $data['sha256'] ?? null ) && preg_match( '/^[a-f0-9]{64}$/D', $data['sha256'] )
         && CODELA_THEME_PACKAGE_URL . 'v' . $data['version'] . '/codela-storefront-' . $data['version'] . '.zip' === ( $data['package'] ?? '' )
+        && ( ! array_key_exists( 'woocommerce_optional', $data ) || is_bool( $data['woocommerce_optional'] ) )
         && is_array( $data['requires'] ?? null )
         && count( array_intersect( [ 'wordpress', 'php', 'woocommerce', 'codela' ], array_keys( $data['requires'] ) ) ) === 4
         && ! array_filter( $data['requires'], static function( $version ) { return ! is_string( $version ) || ! preg_match( '/^\d+(?:\.\d+){1,3}$/D', $version ); } )
@@ -40,6 +41,9 @@ function codela_theme_release_requirements( array $release ): array {
     $actual = [ 'wordpress' => $wp_version, 'php' => PHP_VERSION, 'woocommerce' => defined( 'WC_VERSION' ) ? WC_VERSION : '0', 'codela' => defined( 'CODELA_VERSION' ) ? CODELA_VERSION : '0' ];
     $errors = [];
     foreach ( $release['requires'] as $key => $minimum ) {
+        if ( 'woocommerce' === $key && ! defined( 'WC_VERSION' )
+            && true === ( $release['woocommerce_optional'] ?? false )
+            && function_exists( 'codela_theme_standalone_profile' ) && codela_theme_standalone_profile() ) { continue; }
         if ( ! isset( $actual[ $key ] ) || version_compare( $actual[ $key ], $minimum, '<' ) ) { $errors[] = ucfirst( $key ) . ' ' . $minimum . '+'; }
     }
     return $errors;
