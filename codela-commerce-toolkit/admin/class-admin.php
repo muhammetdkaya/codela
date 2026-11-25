@@ -281,11 +281,14 @@ class Admin {
     public function admin_notices() {
         if ( ! current_user_can( 'manage_options' ) ) return;
 
-        // WooCommerce not active warning
-        if ( ! class_exists( 'WooCommerce' ) ) {
-            echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'Codela Commerce Toolkit', 'codela-commerce-toolkit' ) . ':</strong> '
-                . esc_html__( 'WooCommerce is not active. This plugin requires WooCommerce to function. Please install and activate WooCommerce.', 'codela-commerce-toolkit' )
-                . '</p></div>';
+        // WooCommerce is an optional commerce capability. General services remain available.
+        if ( ! class_exists( 'WooCommerce' ) && function_exists( 'get_current_screen' ) ) {
+            $screen = get_current_screen();
+            if ( $screen && str_contains( (string) $screen->id, 'codela' ) ) {
+                echo '<div class="notice notice-info"><p><strong>' . esc_html__( 'Codela Commerce Toolkit', 'codela-commerce-toolkit' ) . ':</strong> '
+                    . esc_html__( 'WooCommerce is inactive. Commerce modules are paused and saved selections are preserved.', 'codela-commerce-toolkit' )
+                    . '</p></div>';
+            }
         }
 
         // (Removed the "your checkout uses Blocks — switch to Classic" notice:

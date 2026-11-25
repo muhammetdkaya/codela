@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
-          ref: 0538f45e2413f1199d4cc7cb388e5242183f175a
+          ref: cb3a8dfa7fe204b8f225bd7019345d29fa24dae3
           path: storefront-source
       - uses: shivammathur/setup-php@v2
         with:
@@ -56,12 +56,9 @@ jobs:
           cp -R storefront-source/theme/codela-storefront /tmp/optional-wp/wp-content/themes/
           if [ "$MODE" = woocommerce ]; then
             wp plugin install woocommerce --activate --path=/tmp/optional-wp
-            wp plugin activate codela-commerce-toolkit --path=/tmp/optional-wp
-          else
-            # Deliberately bypass the unchanged public dependency header only in
-            # this disposable database. Never deploy or change a live installation.
-            wp option update active_plugins '["codela-commerce-toolkit/codela-commerce-toolkit.php"]' --format=json --path=/tmp/optional-wp
           fi
+          # Native activation in both contexts. No active_plugins bypass.
+          wp plugin activate codela-commerce-toolkit --path=/tmp/optional-wp
           ID=$(wp post create --post_type=page --post_status=publish --post_title='Account acceptance' --post_content='REPLACE_ACCOUNT_CONTENT' --porcelain --path=/tmp/optional-wp)
           wp option update codela_account_page_id "$ID" --path=/tmp/optional-wp
           wp option update codela_theme_settings '{"site_experience":"agency","account_projects_enabled":false,"mobile_dock_enabled":false}' --format=json --path=/tmp/optional-wp
@@ -101,6 +98,15 @@ jobs:
           else
             grep -q 'woocommerce-form-login' /tmp/optional-guest.html
           fi
+      - name: Verify WooCommerce can be disabled and restored without losing Codela
+        if: matrix.mode == 'woocommerce'
+        run: |
+          wp plugin deactivate woocommerce --path=/tmp/optional-wp
+          wp plugin is-active codela-commerce-toolkit --path=/tmp/optional-wp
+          wp eval-file tools/test-optional-commerce-wordpress.php --path=/tmp/optional-wp
+          wp plugin activate woocommerce --path=/tmp/optional-wp
+          wp plugin is-active codela-commerce-toolkit --path=/tmp/optional-wp
+          wp eval-file tools/test-optional-commerce-wordpress.php --path=/tmp/optional-wp
       - name: Inspect runtime errors
         if: always()
         run: |
