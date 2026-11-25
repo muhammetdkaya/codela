@@ -185,8 +185,31 @@ check($registry->replace_available_selections(['common']), 'Available choices ma
 $GLOBALS['reject_option_writes'] = true;
 check(!$registry->replace_available_selections([]), 'Replacement must report a failed database write.');
 $GLOBALS['reject_option_writes'] = false;
+// Brain must use effective, not stored, module state; standalone retains common work.
+function codela_get_manage_modules() { return ['common' => [], 'commerce' => [], 'commerce-child' => []]; }
+function codela_get_active_modules() { return Codela\Core\ModuleRegistry::instance()->active_slugs(); }
+function codela_is_module_active($slug) { return Codela\Core\ModuleRegistry::instance()->is_active($slug); }
+require $root . 'modules/system/codela-brain/class-brain.php';
+$brain = Codela\System\CodelaBrain\Brain::class;
+check($brain::can_use_manage_module('common'), 'Brain keeps independent active modules.');
+check(!$brain::can_use_manage_module('commerce'), 'Brain cannot use paused commerce modules.');
+$registry->replace_available_selections([]);
+check(!$brain::can_use_manage_module('common') && !$brain::can_use_manage_module('commerce'), 'An empty effective list never enables Brain providers.');
+$gate = new ReflectionMethod($brain, 'apply_notification_infrastructure_gate');
+$gate->setAccessible(true);
+$task = ['id' => 'general', 'module' => 'theme'];
+check($gate->invoke(null, [$task]) === [$task], 'Disabled notifications must not generate infrastructure alerts.');
+$healthContext = new ReflectionMethod(Codela\System\CodelaBrain\HealthEngine::class, 'runtime_context');
+$healthContext->setAccessible(true);
+$standaloneContext = $healthContext->invoke(null);
+$registry->replace_available_selections(['common']);
+check($standaloneContext !== $healthContext->invoke(null), 'Health snapshot context changes with effective modules.');
+$standaloneContext = $healthContext->invoke(null);
+check(Codela\System\CodelaBrain\Providers\IdentityAdvisoryProvider::get_tasks() === [], 'No checkout advisory without WooCommerce.');
 // Define the fixture class only after the absent-dependency assertions.
 if (!class_exists('WooCommerce')) { class CodelaWooFixture {} class_alias(CodelaWooFixture::class, 'WooCommerce'); }
 check($registry->is_active('commerce') && $registry->is_active('commerce-child'), 'Restoring WooCommerce restores selected modules.');
 check(!$registry->is_active('new-commerce'), 'Restoring dependency never enables unselected modules.');
+check($brain::can_use_manage_module('commerce'), 'Brain restores previously selected commerce services.');
+check($standaloneContext !== $healthContext->invoke(null), 'Health snapshot context changes when WooCommerce returns.');
 echo "Free edition regression checks passed.\n";

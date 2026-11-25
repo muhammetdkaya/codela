@@ -9,3 +9,5 @@ Phase 3: shared WordPress identity/account contract. Keep existing user IDs, has
 Phase 4: theme capability-driven shared header/footer/navigation/auth UI; no per-template duplication. Only commerce data/components load when supported. Test native Woo active/absent, agency/commerce, plugin-only/third-party theme, upgrade and rollback. Release only after integration checks, staging backup and explicit rollout; no production Woo deactivation during development.
 
 Phase 2a (admin boundary): share selection replacement across bulk and legacy form saves; block unavailable module settings routes and keep failsafe notices visible even without WooCommerce. The plugin dependency header remains unchanged while the standalone boot and account contract are incomplete.
+
+Phase 2b: Brain requires effective activation, suppresses notification configuration warnings when the notification module is off, isolates transient cache keys by WooCommerce availability and active module set, and invalidates persisted health snapshots on context changes. Checkout identity advisory is commerce-only. No credentials or stored module choices are modified.

@@ -269,13 +269,13 @@ class Brain {
     public static function can_use_manage_module( string $slug ): bool {
         $slug           = sanitize_key( $slug );
         $manage_modules = function_exists( 'codela_get_manage_modules' ) ? codela_get_manage_modules() : [];
-        $active_modules = function_exists( 'codela_get_active_modules' ) ? codela_get_active_modules() : get_option( 'codela_active_modules', [] );
+        $active_modules = function_exists( 'codela_get_active_modules' ) ? codela_get_active_modules() : [];
 
         if ( ! isset( $manage_modules[ $slug ] ) ) {
             return false;
         }
 
-        return empty( $active_modules ) || in_array( $slug, $active_modules, true );
+        return in_array( $slug, $active_modules, true );
     }
 
     public static function handle_inline_action( string $task, array $payload ) {
@@ -490,6 +490,10 @@ class Brain {
     }
 
     private static function apply_notification_infrastructure_gate( array $tasks ): array {
+        // A disabled notification system is not a configuration fault.
+        if ( ! function_exists( 'codela_is_module_active' ) || ! codela_is_module_active( 'notifications' ) ) {
+            return $tasks;
+        }
         $status = self::get_notification_infrastructure_status();
         if ( ! empty( $status['configured'] ) ) {
             return $tasks;
