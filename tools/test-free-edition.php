@@ -237,26 +237,12 @@ if (!function_exists('user_can')) {
     function wc_get_page_permalink($slug) { return 'https://example.test/my-account/'; }
 }
 require $root . 'includes/account-contract.php';
-check(codela_account_provider() === 'wordpress', 'WordPress-only account provider is independent.');
-check(codela_account_url() === '', 'Missing account page must not invent a destination.');
-$GLOBALS['options']['woocommerce_myaccount_page_id'] = 7;
-check(codela_account_url() === 'https://example.test/account/', 'Previously assigned Woo account page is reused without Woo.');
-$GLOBALS['options']['codela_account_page_id'] = 0;
-check(codela_account_url() === '', 'Explicit standalone disable must override legacy page.');
-unset($GLOBALS['options']['codela_account_page_id'], $GLOBALS['options']['woocommerce_myaccount_page_id']);
-$GLOBALS['options']['codela_account_page_id'] = 8;
-check(codela_account_url() === '', 'Draft account pages must not become a destination.');
+check(codela_account_provider() === 'none', 'No second account provider when WooCommerce is absent.');
 $GLOBALS['options']['codela_account_page_id'] = 7;
-check(codela_account_url() === 'https://example.test/account/', 'Configured published WordPress page is resolved.');
-check(!codela_account_registration_enabled(), 'WordPress registration is closed by default.');
+$GLOBALS['options']['woocommerce_myaccount_page_id'] = 7;
 $GLOBALS['options']['users_can_register'] = 1;
-check(codela_account_registration_enabled(), 'WordPress registration follows site policy.');
-$GLOBALS['options']['default_role'] = 'editor';
-check(!codela_account_registration_enabled(), 'The public account adapter must not advertise privileged registration.');
-$GLOBALS['options']['default_role'] = 'subscriber';
-$GLOBALS['account_multisite'] = true;
-check(!codela_account_registration_enabled(), 'Multisite registration is not implicitly enabled.');
-$GLOBALS['account_multisite'] = false;
+check(codela_account_url() === '', 'Saved legacy mappings do not expose an unsupported account route.');
+check(!codela_account_registration_enabled(), 'No storefront registration without the maintained provider.');
 check(codela_account_is_public_user(new WP_User(['subscriber'])), 'Subscriber remains a public user.');
 check(codela_account_is_public_user(new WP_User(['customer'])), 'Existing customer identity remains valid.');
 check(!codela_account_is_public_user(new WP_User(['administrator'])), 'Administrator is not a public-login user.');

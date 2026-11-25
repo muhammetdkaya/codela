@@ -1,7 +1,7 @@
 name: Optional commerce paired acceptance
 on:
   push:
-    branches: ['main', 'feature/shared-core-woocommerce-optional']
+    branches: ['main', 'refactor/single-woocommerce-account']
     paths:
       - 'codela-commerce-toolkit/**'
       - 'tools/test-optional-commerce-wordpress.php'
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
-          ref: 1d0523c8cf2310fc2f4f77f5e990dcf775f26d24
+          ref: 73cacaa0bc671e171f741f37c8faa4801eab0e37
           path: storefront-source
       - uses: shivammathur/setup-php@v2
         with:
@@ -83,21 +83,10 @@ jobs:
           grep -q 'sf-header' /tmp/optional-home.html
           ! grep -q 'PrivateAcceptanceIdentity' /tmp/optional-guest.html
           if [ "$MODE" = wordpress ]; then
-            grep -q 'cdl-shared-account' /tmp/optional-guest.html
-            grep -q 'name="log"' /tmp/optional-guest.html
-            grep -q 'sf-quick-login' /tmp/optional-guest.html
-            grep -q 'sf-pk-guest' /tmp/optional-guest.html
-            grep -q 'sf-auth-google' /tmp/optional-guest.html
-            ! grep -q 'REPLACE_ACCOUNT_CONTENT' /tmp/optional-guest.html
-            ! grep -q 'class="sf-cart-trigger"' /tmp/optional-home.html
-            grep -i -q 'cache-control:.*no-cache' /tmp/optional-guest-headers
-            curl -fsS -c /tmp/optional-cookies "$BASE/wp-login.php" -o /dev/null
-            curl -fsS -b /tmp/optional-cookies -c /tmp/optional-cookies -L \
-              --data-urlencode 'log=optional-customer' --data-urlencode 'pwd=LocalAcceptancePass-4321' \
-              --data-urlencode "redirect_to=$ACCOUNT" --data 'testcookie=1' "$BASE/wp-login.php" -o /tmp/optional-user.html
-            grep -q 'PrivateAcceptanceIdentity' /tmp/optional-user.html
-            curl -fsS "$ACCOUNT" -o /tmp/optional-guest-again.html
-            ! grep -q 'PrivateAcceptanceIdentity' /tmp/optional-guest-again.html
+            ! grep -q 'cdl-shared-account' /tmp/optional-guest.html
+            ! grep -q 'sf-cart-trigger' /tmp/optional-home.html
+            ! grep -q 'sf-account-link' /tmp/optional-home.html
+            ! grep -q 'sf-quick-login' /tmp/optional-home.html
           else
             grep -q 'woocommerce-form-login' /tmp/optional-guest.html
           fi
@@ -109,10 +98,7 @@ jobs:
           wp plugin is-active codela-commerce-toolkit --path=/tmp/optional-wp
           wp eval-file tools/test-optional-commerce-wordpress.php --path=/tmp/optional-wp
           curl -fsS "http://127.0.0.1:8896/?page_id=$ACCOUNT_ID" -o /tmp/optional-transition.html
-          grep -q 'cdl-shared-account' /tmp/optional-transition.html
-          grep -q 'sf-standalone-account' /tmp/optional-transition.html
-          grep -q 'sf-account-intro' /tmp/optional-transition.html
-          grep -q 'name="log"' /tmp/optional-transition.html
+          ! grep -q 'cdl-shared-account' /tmp/optional-transition.html
           ! grep -q 'woocommerce-form-login' /tmp/optional-transition.html
           wp plugin activate woocommerce --path=/tmp/optional-wp
           wp plugin is-active codela-commerce-toolkit --path=/tmp/optional-wp
