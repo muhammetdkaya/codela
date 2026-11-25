@@ -121,6 +121,15 @@ expect(substr_count($html,'data-template-preview')===2,'Virtual template preview
  codela_theme_migrate_shared_settings();
  expect(codela_theme_settings()['account_projects_enabled']===false,'Commerce migration keeps Projects opt-in');
  expect(codela_theme_settings()['menu_design']==='editorial','Commerce migration preserves active menu style');
+ // Regrouped theme schema must not break migrations for sites upgrading directly from old versions.
+ $migration_schema['sections'][0]['id']='appearance';
+ file_put_contents($theme_root.'/config/settings.json',json_encode($migration_schema));
+ $options['codela_theme_settings']=['site_experience'=>'agency','agency_menu_design'=>'editorial','agency_account_design'=>'standard'];
+ codela_theme_migrate_shared_settings();
+ $regrouped=codela_theme_settings();
+ expect($regrouped['menu_design']==='editorial'&&$regrouped['account_design']==='standard'&&$regrouped['account_projects_enabled']===true,
+  'Shared migration resolves fields independently of group IDs');
+
 }finally{unlink($theme_root.'/config/settings.json');rmdir($theme_root.'/config');rmdir($theme_root);}
 echo "Native ownership, atomic settings, rendered hub, release cache and updater integration passed.\n";
 
