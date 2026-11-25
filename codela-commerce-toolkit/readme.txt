@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.2.31
+Stable tag: 1.2.32
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -179,7 +179,7 @@ Yes. All included modules are free. There is no Pro edition, paid feature lock, 
 
 = Does this plugin require WooCommerce? =
 
-Yes. WooCommerce must be installed and active.
+WooCommerce is required for commerce modules. Shared account, theme and management services can run without it. Commerce module selections are preserved while WooCommerce is inactive.
 
 = Does the plugin send messages or data immediately after activation? =
 
@@ -300,6 +300,9 @@ All included modules are free. Removes the licensing SDK, paid feature locks and
 Recommended update: fixes false automatic module deactivation when Zend OPcache is unavailable or not started and safely restores modules affected by that exact error.
 
 == Changelog ==
+
+= 1.2.32 =
+* Shared WordPress account foundation and optional WooCommerce capability; preserve existing customer accounts, module selections and update integrity.
 
 = 1.2.31 =
 * Increase the verified Storefront ZIP download limit for compatibility with existing full-size theme packages.
