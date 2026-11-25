@@ -17,7 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class IdentityAdvisoryProvider {
 
     public static function get_tasks( int $limit = 20 ): array {
-        if ( self::encryption_on() || ! self::collects_identity() ) {
+        // Checkout identity configuration is not an active collection surface without WooCommerce.
+        if ( ! class_exists( 'WooCommerce' ) || self::encryption_on() || ! self::collects_identity() ) {
             return [];
         }
 

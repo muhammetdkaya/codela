@@ -63,7 +63,9 @@ function render_list(): void {
         }
         echo '</section>';
     }
-    echo '<div class="cdl-cp-bottom"><span>Hesap bilgilerin ve mevcut siparişlerin aynı hesapta korunur.</span><a href="' . esc_url( wc_get_account_endpoint_url( 'edit-account' ) ) . '">Hesap ayarları &rarr;</a></div>';
+    if ( function_exists( 'wc_get_account_endpoint_url' ) ) {
+        echo '<div class="cdl-cp-bottom"><span>Hesap bilgilerin ve mevcut siparişlerin aynı hesapta korunur.</span><a href="' . esc_url( wc_get_account_endpoint_url( 'edit-account' ) ) . '">Hesap ayarları &rarr;</a></div>';
+    }
     render_brief_drawer();
 }
 

@@ -41,23 +41,17 @@ class Codela {
         if ( function_exists( 'codela_failsafe_recover_opcache_false_positives' ) ) {
             codela_failsafe_recover_opcache_false_positives();
         }
+        // Presentation definitions remain available to admin previews.
         require_once CODELA_PLUGIN_DIR . 'includes/order-panel.php';
         require_once CODELA_PLUGIN_DIR . 'includes/my-account-layout.php';
         require_once CODELA_PLUGIN_DIR . 'includes/product-layout.php';
-        if ( class_exists( '\\Codela\\Includes\\ProductLayout' ) ) {
-            \Codela\Includes\ProductLayout::register_hooks();
-        }
+        $this->register_commerce_integrations();
         require_once CODELA_PLUGIN_DIR . 'modules/system/codela-brain/class-brain.php';
         if ( class_exists( 'Codela\\System\\CodelaBrain\\AutopilotEngine' ) ) {
             \Codela\System\CodelaBrain\AutopilotEngine::register_hooks();
         }
         if ( class_exists( 'Codela\\System\\CodelaBrain\\HealthEngine' ) ) {
             \Codela\System\CodelaBrain\HealthEngine::register_hooks();
-        }
-        if ( is_admin() ) {
-            require_once CODELA_PLUGIN_DIR . 'includes/admin-order-panel.php';
-            add_action( 'add_meta_boxes', [ 'Codela\\Includes\\AdminOrderPanel', 'register_meta_box' ], 99 );
-            add_action( 'admin_head',     [ 'Codela\\Includes\\AdminOrderPanel', 'print_styles' ] );
         }
 
         // Cron: dosya log bakÄ±mÄ±
@@ -113,6 +107,22 @@ class Codela {
         }
     }
 
+    /** Register commerce presentation only when WooCommerce has booted.
+     * Privacy cleanup and common admin/Brain services intentionally stay shared.
+     */
+    private function register_commerce_integrations(): void {
+        if ( ! class_exists( 'WooCommerce' ) ) {
+            return;
+        }
+        \Codela\Includes\MyAccountLayout::register_hooks();
+        \Codela\Includes\ProductLayout::register_hooks();
+        if ( is_admin() ) {
+            require_once CODELA_PLUGIN_DIR . 'includes/admin-order-panel.php';
+            add_action( 'add_meta_boxes', [ 'Codela\\Includes\\AdminOrderPanel', 'register_meta_box' ], 99 );
+            add_action( 'admin_head', [ 'Codela\\Includes\\AdminOrderPanel', 'print_styles' ] );
+        }
+    }
+
     private function load_modules() {
         ModuleRegistry::instance()->migrate_group_selections();
         $registry = ModuleRegistry::instance()->all();
@@ -124,7 +134,7 @@ class Codela {
             if ( ! $settings_only && ! codela_is_module_active( $slug ) ) { continue; }
             if ( $settings_only && ! is_admin() ) { continue; }
             if ( empty( $config['class'] ) )           { continue; }
-            if ( ! empty( $config['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) { continue; }
+            if ( ! ModuleRegistry::instance()->dependencies_available( $slug ) ) { continue; }
 
             $class = $config['class'];
             if ( class_exists( $class, false ) ) {
@@ -168,7 +178,7 @@ class Codela {
             // Settings-only children may need static defaults while paused.
             // Load the definitions for admin configuration, but never init hooks.
             if ( ! $parent_active && empty( $config['settings_only'] ) ) { continue; }
-            if ( ! $parent_config || empty( $parent_config['class'] ) ) { continue; }
+            if ( ! $parent_config || empty( $parent_config['class'] ) || ! ModuleRegistry::instance()->dependencies_available( $parent_slug ) ) { continue; }
 
             $parent_class = $parent_config['class'];
             if ( class_exists( $parent_class, false ) ) {

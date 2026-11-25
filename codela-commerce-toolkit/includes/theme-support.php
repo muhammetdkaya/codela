@@ -217,11 +217,28 @@ function codela_theme_clean_value( array $field, $raw, bool &$valid ) {
 }
 
 
+/** Standalone is opt-in through the selected non-commerce site profile and
+ * the installed/target package capability, never inferred from version alone.
+ */
+function codela_theme_standalone_profile(): bool {
+    return function_exists( 'codela_account_provider' )
+        && 'agency' === ( codela_theme_settings()['site_experience'] ?? 'commerce' );
+}
+function codela_theme_installed_optional_commerce(): bool {
+    if ( ! codela_theme_is_installed() ) { return false; }
+    $path = wp_get_theme( 'codela-storefront' )->get_stylesheet_directory() . '/config/release.json';
+    if ( ! is_file( $path ) || is_link( $path ) || filesize( $path ) > 32768 ) { return false; }
+    $data = json_decode( file_get_contents( $path ), true );
+    return is_array( $data ) && true === ( $data['woocommerce_optional'] ?? false );
+}
 function codela_theme_requirements(): array {
     global $wp_version;
     $errors = [];
     if ( version_compare( $wp_version, '6.5', '<' ) ) { $errors[] = __( 'WordPress 6.5 or later is required.', 'codela-commerce-toolkit' ); }
-    if ( ! defined( 'WC_VERSION' ) || version_compare( WC_VERSION, '9.0', '<' ) ) { $errors[] = __( 'WooCommerce 9.0 or later must be active.', 'codela-commerce-toolkit' ); }
+    $standalone = ! defined( 'WC_VERSION' ) && codela_theme_standalone_profile() && codela_theme_installed_optional_commerce();
+    if ( ! $standalone && ( ! defined( 'WC_VERSION' ) || version_compare( WC_VERSION, '9.0', '<' ) ) ) {
+        $errors[] = __( 'WooCommerce 9.0 or later must be active for this theme package or site profile.', 'codela-commerce-toolkit' );
+    }
     return $errors;
 }
 
@@ -327,7 +344,8 @@ add_action( 'admin_post_codela_theme', function() {
         }
         wp_safe_redirect( codela_theme_admin_url( 'appearance' ) ); exit;
     }
-    $errors = codela_theme_requirements();
+    $release = 'update' === $operation ? codela_theme_remote_package() : null;
+    $errors = $release ? codela_theme_release_requirements( $release ) : codela_theme_requirements();
     if ( $errors ) { wp_die( esc_html( implode( ' ', $errors ) ) ); }
     $theme = wp_get_theme( 'codela-storefront' );
     if ( 'activate' === $operation ) {

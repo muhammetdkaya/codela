@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Codela – Checkout, Shipping & Notifications for WooCommerce
  * Description:       Manage checkout, shipping, notifications, invoices, customer accounts and conversion tools for WooCommerce in one modular toolkit.
- * Version:           1.2.31
+ * Version:           1.2.32
  * Author:            Codela
  * Author URI:        https://codela.dev
  * License:           GPLv2 or later
@@ -11,7 +11,6 @@
  * Domain Path:       /languages
  * Requires at least: 5.9
  * Requires PHP:      8.0
- * Requires Plugins:  woocommerce
  * WC requires at least: 6.0
  * WC tested up to: 11.0
  *
@@ -23,11 +22,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Constants
 if ( ! defined( 'CODELA_VERSION' ) ) {
-    define( 'CODELA_VERSION', '1.2.31' );
+    define( 'CODELA_VERSION', '1.2.32' );
 }
 // Build marker to make it obvious which zip is deployed.
 if ( ! defined( 'CODELA_BUILD' ) ) {
-    define( 'CODELA_BUILD', 'v1.2.31' );
+    define( 'CODELA_BUILD', 'v1.2.32' );
 }
 if ( ! defined( 'CODELA_PLUGIN_DIR' ) ) {
     define( 'CODELA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -140,6 +139,10 @@ if ( is_admin() ) {
     require_once CODELA_PLUGIN_DIR . 'includes/admin-ui.php';
 }
 
+// Account policy is shared by every presentation, independent of WooCommerce.
+require_once CODELA_PLUGIN_DIR . 'includes/account-contract.php';
+require_once CODELA_PLUGIN_DIR . 'includes/account-wordpress.php';
+
 // Optional theme contract and authorized package management.
 require_once CODELA_PLUGIN_DIR . 'includes/theme-support.php';
 require_once CODELA_PLUGIN_DIR . 'includes/page-sections.php';
@@ -238,7 +241,7 @@ if ( ! function_exists( 'codela_order_status_count_label' ) ) {
 
 // Register one canonical shipping status.
 add_action( 'init', function() {
-    if ( ! function_exists( 'register_post_status' ) ) return;
+    if ( ! class_exists( 'WooCommerce' ) || ! function_exists( 'register_post_status' ) ) return;
     $codela_shipped_label = codela_shipped_order_status_label();
     register_post_status( 'wc-shipped', [
         'label'                     => $codela_shipped_label,
@@ -256,6 +259,7 @@ add_action( 'init', function() {
 //   - fires before WC's wc_register_order_types (priority 5) so wc-shipped is visible there
 //   - late enough that wc_order_statuses is never called before init
 add_action( 'init', function() {
+    if ( ! class_exists( 'WooCommerce' ) ) return;
     add_filter( 'wc_order_statuses', function( $statuses ) {
         $custom = [
             'wc-shipped' => codela_shipped_order_status_label(),

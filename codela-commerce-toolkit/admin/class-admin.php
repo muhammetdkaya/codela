@@ -41,7 +41,7 @@ class Admin {
 
         $registry = function_exists('codela_get_module_registry') ? codela_get_module_registry() : [];
         foreach ( $registry as $slug => $config ) {
-            if ( empty( $config['page'] ) ) {
+            if ( empty( $config['page'] ) || ! \Codela\Core\ModuleRegistry::instance()->dependencies_available( $slug ) ) {
                 continue;
             }
             $is_active = function_exists('codela_is_module_active') ? codela_is_module_active( $slug ) : false;
@@ -62,6 +62,9 @@ class Admin {
             add_submenu_page(
                 'codela-commerce-toolkit', $page_title, $page_title, 'manage_options', $config['page'],
                 function() use ( $slug ) {
+                    if ( ! current_user_can( 'manage_options' ) || ! \Codela\Core\ModuleRegistry::instance()->dependencies_available( $slug ) ) {
+                        wp_die( esc_html__( 'Unauthorized access', 'codela-commerce-toolkit' ), '', [ 'response' => 403 ] );
+                    }
                     global $title;
                     if ( empty( $title ) ) $title = 'Codela ' . ucfirst( $slug );
                     $registry = function_exists( 'codela_get_module_registry' ) ? codela_get_module_registry() : [];
@@ -278,12 +281,14 @@ class Admin {
     public function admin_notices() {
         if ( ! current_user_can( 'manage_options' ) ) return;
 
-        // WooCommerce not active warning
-        if ( ! class_exists( 'WooCommerce' ) ) {
-            echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'Codela Commerce Toolkit', 'codela-commerce-toolkit' ) . ':</strong> '
-                . esc_html__( 'WooCommerce is not active. This plugin requires WooCommerce to function. Please install and activate WooCommerce.', 'codela-commerce-toolkit' )
-                . '</p></div>';
-            return; // No need to show Blocks notice if WC isn't even active
+        // WooCommerce is an optional commerce capability. General services remain available.
+        if ( ! class_exists( 'WooCommerce' ) && function_exists( 'get_current_screen' ) ) {
+            $screen = get_current_screen();
+            if ( $screen && str_contains( (string) $screen->id, 'codela' ) ) {
+                echo '<div class="notice notice-info"><p><strong>' . esc_html__( 'Codela Commerce Toolkit', 'codela-commerce-toolkit' ) . ':</strong> '
+                    . esc_html__( 'WooCommerce is inactive. Commerce modules are paused and saved selections are preserved.', 'codela-commerce-toolkit' )
+                    . '</p></div>';
+            }
         }
 
         // (Removed the "your checkout uses Blocks — switch to Classic" notice:
@@ -493,11 +498,8 @@ class Admin {
         if ( ! $registry->parent_is_active( $slug ) || ( $children_only && ! $registry->is_active( $slug ) ) ) {
             wp_send_json_error( [ 'message' => __( 'Main module is off. Your sub-module selections are preserved.', 'codela-commerce-toolkit' ) ] );
         }
-        if ( $active ) {
-            $mod = $registry->get( $slug );
-            if ( $mod && ! empty( $mod['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) {
-                wp_send_json_error( [ 'message' => __( 'This module requires WooCommerce. Please install and activate WooCommerce first.', 'codela-commerce-toolkit' ) ] );
-            }
+        if ( ! $registry->dependencies_available( $slug ) ) {
+            wp_send_json_error( [ 'message' => __( 'This module requires WooCommerce. Please install and activate WooCommerce first.', 'codela-commerce-toolkit' ) ] );
         }
 
         if ( $active && ! $registry->can_activate( $slug ) ) {
@@ -510,7 +512,7 @@ class Admin {
             $selected = $registry->selected_slugs();
             foreach ( (array) ( $group['children'] ?? [] ) as $child_slug ) {
                 $child = $registry->get( $child_slug );
-                if ( ! $child || ! empty( $child['settings_only'] ) ) continue;
+                if ( ! $child || ! empty( $child['settings_only'] ) || ! $registry->dependencies_available( $child_slug ) ) continue;
                 if ( $active ) {
                     if ( ! $registry->can_activate( $child_slug ) ) continue;
                     if ( ! empty( $child['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) continue;
@@ -560,7 +562,8 @@ class Admin {
         }
 
         if ( 'disable_all' === $mode ) {
-            if ( ! $registry->set_active( [] ) ) {
+            // Unavailable modules are paused, not opted out, by bulk actions.
+            if ( ! $registry->replace_available_selections( [] ) ) {
                 wp_send_json_error( [ 'message' => __( 'Action failed', 'codela-commerce-toolkit' ) ] );
             }
             $this->clear_onboarding_snooze();
@@ -611,7 +614,7 @@ class Admin {
         }
 
         $eligible = array_values( array_unique( $eligible ) );
-        if ( ! $registry->set_active( $eligible ) ) {
+        if ( ! $registry->replace_available_selections( $eligible ) ) {
             wp_send_json_error( [ 'message' => __( 'Action failed', 'codela-commerce-toolkit' ) ] );
         }
         if ( function_exists( 'codela_bump_brain_cache_version' ) ) {

@@ -567,7 +567,11 @@ function codela_bump_brain_cache_version() : int {
 }
 
 function codela_get_brain_cache_key( string $suffix ) : string {
-    return 'codela_brain_' . sanitize_key( $suffix ) . '_' . codela_get_brain_cache_version();
+    // Separate caches across WooCommerce and effective module transitions.
+    $active = codela_get_active_modules();
+    sort( $active, SORT_STRING );
+    $context = ( class_exists( 'WooCommerce' ) ? 'woo:' : 'wp:' ) . implode( ',', $active );
+    return 'codela_brain_' . sanitize_key( $suffix ) . '_' . codela_get_brain_cache_version() . '_' . substr( hash( 'sha256', $context ), 0, 16 );
 }
 
 function codela_normalize_log_payload( string $module, string $event, $object_id = null, array $data = [] ) : array {

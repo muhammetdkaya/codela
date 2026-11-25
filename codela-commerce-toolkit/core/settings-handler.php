@@ -30,7 +30,9 @@ add_action('admin_post_codela_save_settings', function () {
     $posted_modules = isset( $_POST['modules'] ) ? (array) wp_unslash( $_POST['modules'] ) : [];
     $modules        = array_values( array_filter( array_map( 'sanitize_key', array_keys( $posted_modules ) ) ) );
 
-    codela_set_active_modules( $modules );
+    if ( ! \Codela\Core\ModuleRegistry::instance()->replace_available_selections( $modules ) ) {
+        wp_die( esc_html__( 'Settings could not be saved.', 'codela-commerce-toolkit' ), '', [ 'response' => 500 ] );
+    }
 
     wp_safe_redirect( admin_url( 'admin.php?page=codela-commerce-toolkit&view=modules&saved=1' ) ); exit;
     exit;

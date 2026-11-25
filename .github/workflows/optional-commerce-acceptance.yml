@@ -1,0 +1,120 @@
+name: Optional commerce paired acceptance
+on:
+  push:
+    branches: ['feature/shared-core-woocommerce-optional']
+    paths:
+      - 'codela-commerce-toolkit/**'
+      - 'tools/test-optional-commerce-wordpress.php'
+      - '.github/workflows/optional-commerce-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [wordpress, woocommerce]
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-local
+          MARIADB_DATABASE: optional_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: muhammetdkaya/codela-storefront
+          ref: b0467b609e075fe8f4a330f0a44c0cd0d1e1ad02
+          path: storefront-source
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, mbstring, zip
+          tools: wp-cli
+          coverage: none
+      - name: Install isolated WordPress and exact paired sources
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          mkdir -p /tmp/optional-wp
+          wp core download --path=/tmp/optional-wp
+          wp config create --path=/tmp/optional-wp --dbname=optional_ci --dbuser=root --dbpass=ci-local --dbhost=127.0.0.1:3306
+          wp config set DISABLE_WP_CRON true --raw --path=/tmp/optional-wp
+          wp config set WP_DEBUG true --raw --path=/tmp/optional-wp
+          wp config set WP_DEBUG_DISPLAY false --raw --path=/tmp/optional-wp
+          wp config set WP_DEBUG_LOG true --raw --path=/tmp/optional-wp
+          wp core install --path=/tmp/optional-wp --url=http://127.0.0.1:8896 --title='Optional commerce CI' --admin_user=ci-admin --admin_password=ci-admin-local --admin_email=admin@example.test --skip-email
+          cp -R codela-commerce-toolkit /tmp/optional-wp/wp-content/plugins/
+          cp -R storefront-source/theme/codela-storefront /tmp/optional-wp/wp-content/themes/
+          if [ "$MODE" = woocommerce ]; then
+            wp plugin install woocommerce --activate --path=/tmp/optional-wp
+          fi
+          # Native activation in both contexts. No active_plugins bypass.
+          wp plugin activate codela-commerce-toolkit --path=/tmp/optional-wp
+          ID=$(wp post create --post_type=page --post_status=publish --post_title='Account acceptance' --post_content='REPLACE_ACCOUNT_CONTENT' --porcelain --path=/tmp/optional-wp)
+          wp option update codela_account_page_id "$ID" --path=/tmp/optional-wp
+          wp option update codela_theme_settings '{"site_experience":"agency","account_projects_enabled":false,"mobile_dock_enabled":false}' --format=json --path=/tmp/optional-wp
+          if [ "$MODE" = woocommerce ]; then
+            wp post update "$ID" --post_content='[woocommerce_my_account]' --path=/tmp/optional-wp
+            wp option update woocommerce_myaccount_page_id "$ID" --path=/tmp/optional-wp
+          fi
+          wp theme activate codela-storefront --path=/tmp/optional-wp
+          wp eval-file tools/test-optional-commerce-wordpress.php --path=/tmp/optional-wp
+          echo "ACCOUNT_ID=$ID" >> "$GITHUB_ENV"
+          wp user create optional-customer optional@example.test --role=subscriber --user_pass='LocalAcceptancePass-4321' --display_name='PrivateAcceptanceIdentity' --path=/tmp/optional-wp
+          php -S 127.0.0.1:8896 -t /tmp/optional-wp > /tmp/optional-server.log 2>&1 &
+      - name: Verify guest, authenticated account and shared shell
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -eu
+          BASE=http://127.0.0.1:8896
+          ACCOUNT="$BASE/?page_id=$ACCOUNT_ID"
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS "$BASE/" -o /tmp/optional-home.html
+          curl -fsS -D /tmp/optional-guest-headers "$ACCOUNT" -o /tmp/optional-guest.html
+          grep -q 'sf-header' /tmp/optional-home.html
+          ! grep -q 'PrivateAcceptanceIdentity' /tmp/optional-guest.html
+          if [ "$MODE" = wordpress ]; then
+            grep -q 'cdl-shared-account' /tmp/optional-guest.html
+            grep -q 'name="log"' /tmp/optional-guest.html
+            grep -q 'sf-quick-login' /tmp/optional-guest.html
+            grep -q 'sf-pk-guest' /tmp/optional-guest.html
+            grep -q 'sf-auth-google' /tmp/optional-guest.html
+            ! grep -q 'REPLACE_ACCOUNT_CONTENT' /tmp/optional-guest.html
+            ! grep -q 'class="sf-cart-trigger"' /tmp/optional-home.html
+            grep -i -q 'cache-control:.*no-cache' /tmp/optional-guest-headers
+            curl -fsS -c /tmp/optional-cookies "$BASE/wp-login.php" -o /dev/null
+            curl -fsS -b /tmp/optional-cookies -c /tmp/optional-cookies -L \
+              --data-urlencode 'log=optional-customer' --data-urlencode 'pwd=LocalAcceptancePass-4321' \
+              --data-urlencode "redirect_to=$ACCOUNT" --data 'testcookie=1' "$BASE/wp-login.php" -o /tmp/optional-user.html
+            grep -q 'PrivateAcceptanceIdentity' /tmp/optional-user.html
+            curl -fsS "$ACCOUNT" -o /tmp/optional-guest-again.html
+            ! grep -q 'PrivateAcceptanceIdentity' /tmp/optional-guest-again.html
+          else
+            grep -q 'woocommerce-form-login' /tmp/optional-guest.html
+          fi
+      - name: Verify WooCommerce can be disabled and restored without losing Codela
+        if: matrix.mode == 'woocommerce'
+        run: |
+          wp plugin deactivate woocommerce --path=/tmp/optional-wp
+          wp plugin is-active codela-commerce-toolkit --path=/tmp/optional-wp
+          wp eval-file tools/test-optional-commerce-wordpress.php --path=/tmp/optional-wp
+          wp plugin activate woocommerce --path=/tmp/optional-wp
+          wp plugin is-active codela-commerce-toolkit --path=/tmp/optional-wp
+          wp eval-file tools/test-optional-commerce-wordpress.php --path=/tmp/optional-wp
+      - name: Inspect runtime errors
+        if: always()
+        run: |
+          cat /tmp/optional-server.log 2>/dev/null || true
+          if [ -f /tmp/optional-wp/wp-content/debug.log ]; then
+            cat /tmp/optional-wp/wp-content/debug.log
+            ! grep -Ei 'PHP (Fatal error|Parse error)|Uncaught (Error|Exception)' /tmp/optional-wp/wp-content/debug.log
+          fi

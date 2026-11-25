@@ -10,6 +10,7 @@ function wp_check_invalid_utf8($s, $strip = false) { return $s; }
 function wp_generate_uuid4() { return 'fixture-uuid'; }
 function esc_html__($s, $domain = '') { return $s; }
 function get_option($key, $default = false) { return $GLOBALS['options'][$key] ?? $default; }
+function delete_option($key) { unset($GLOBALS['options'][$key]); return true; }
 function update_option($key, $value) {
     if (!empty($GLOBALS['reject_option_writes'])) return false;
     $GLOBALS['options'][$key] = $value;
@@ -162,4 +163,122 @@ check($result->success && $registry->is_active('parent') && !$registry->is_selec
 $GLOBALS['reject_option_writes'] = true;
 check(!toggle_request('child', true)->success, 'AJAX must reject a failed DB write.');
 $GLOBALS['reject_option_writes'] = false;
+// Dependency lock: inherited requirements and user selections are distinct.
+$property = new ReflectionProperty($registry, 'modules');
+$property->setAccessible(true);
+$property->setValue($registry, [
+    'common' => ['type' => 'starter'],
+    'commerce' => ['type' => 'starter', 'woocommerce' => true],
+    'commerce-child' => ['type' => 'starter', 'parent' => 'commerce'],
+    'new-commerce' => ['type' => 'starter', 'woocommerce' => true],
+]);
+$GLOBALS['options']['codela_active_modules'] = ['common', 'commerce', 'commerce-child'];
+check($registry->is_active('common'), 'Common module runs without WooCommerce.');
+check(!$registry->can_activate('commerce') && !$registry->can_activate('commerce-child'), 'Dependency lock includes ancestors.');
+check(!$registry->activate('new-commerce'), 'Direct activation must reject missing dependency.');
+check(!$registry->is_active('commerce') && $registry->is_selected('commerce') && $registry->is_selected('commerce-child'), 'Pause without deleting saved choices.');
+check(!toggle_request('commerce', true)->success && !toggle_request('commerce', false)->success, 'Unavailable switch is locked on both operations.');
+// Legacy forms and bulk actions must not discard paused selections or add locked modules.
+check($registry->replace_available_selections(['new-commerce', 'unknown']), 'Replacement must save available choices.');
+check(!$registry->is_selected('common') && !$registry->is_selected('new-commerce') && !$registry->is_selected('unknown'), 'Only available known modules may be selected.');
+check($registry->is_selected('commerce') && $registry->is_selected('commerce-child'), 'Previously selected unavailable modules survive replacement.');
+check($registry->replace_available_selections(['common']), 'Available choices may be restored.');
+$GLOBALS['reject_option_writes'] = true;
+check(!$registry->replace_available_selections([]), 'Replacement must report a failed database write.');
+$GLOBALS['reject_option_writes'] = false;
+// Brain must use effective, not stored, module state; standalone retains common work.
+// Define Brain-specific stubs at runtime, after earlier AJAX fixtures have run.
+if (!function_exists('codela_get_manage_modules')) {
+    function codela_get_manage_modules() { return ['common' => [], 'commerce' => [], 'commerce-child' => []]; }
+    function codela_get_active_modules() { return Codela\Core\ModuleRegistry::instance()->active_slugs(); }
+    function codela_is_module_active($slug) { return Codela\Core\ModuleRegistry::instance()->is_active($slug); }
+}
+require $root . 'modules/system/codela-brain/class-brain.php';
+$brain = Codela\System\CodelaBrain\Brain::class;
+check($brain::can_use_manage_module('common'), 'Brain keeps independent active modules.');
+check(!$brain::can_use_manage_module('commerce'), 'Brain cannot use paused commerce modules.');
+$registry->replace_available_selections([]);
+check(!$brain::can_use_manage_module('common') && !$brain::can_use_manage_module('commerce'), 'An empty effective list never enables Brain providers.');
+$gate = new ReflectionMethod($brain, 'apply_notification_infrastructure_gate');
+$gate->setAccessible(true);
+$task = ['id' => 'general', 'module' => 'theme'];
+check($gate->invoke(null, [$task]) === [$task], 'Disabled notifications must not generate infrastructure alerts.');
+$healthContext = new ReflectionMethod(Codela\System\CodelaBrain\HealthEngine::class, 'runtime_context');
+$healthContext->setAccessible(true);
+$standaloneContext = $healthContext->invoke(null);
+$registry->replace_available_selections(['common']);
+check($standaloneContext !== $healthContext->invoke(null), 'Health snapshot context changes with effective modules.');
+$standaloneContext = $healthContext->invoke(null);
+check(Codela\System\CodelaBrain\Providers\IdentityAdvisoryProvider::get_tasks() === [], 'No checkout advisory without WooCommerce.');
+// Commerce presentation definitions are available, but must register no hooks.
+if (!function_exists('add_action')) {
+    function add_action($hook, $callback, ...$args) { $GLOBALS['commerce_hooks'][] = [$hook, $callback]; }
+    function add_filter($hook, $callback, ...$args) { add_action($hook, $callback, ...$args); }
+}
+$GLOBALS['commerce_hooks'] = [];
+require $root . 'includes/my-account-layout.php';
+require $root . 'includes/product-layout.php';
+Codela\Includes\ProductLayout::register_hooks();
+check($GLOBALS['commerce_hooks'] === [], 'WordPress-only requests register no Woo presentation hooks.');
+// Shared account contract: no new user records, routes or credentials.
+if (!class_exists('WP_User')) {
+    class WP_User {
+        public $roles;
+        public $capabilities;
+        public function __construct($roles, $caps = []) { $this->roles = $roles; $this->capabilities = $caps; }
+    }
+}
+if (!function_exists('user_can')) {
+    function user_can($user, $cap) { return in_array($cap, $user->capabilities, true); }
+    function is_multisite() { return !empty($GLOBALS['account_multisite']); }
+    function get_post_type($id) { return $id === 7 || $id === 8 ? 'page' : 'post'; }
+    function get_post_status($id) { return $id === 7 ? 'publish' : 'draft'; }
+    function get_permalink($id) { return 'https://example.test/account/'; }
+    function wc_get_page_permalink($slug) { return 'https://example.test/my-account/'; }
+}
+require $root . 'includes/account-contract.php';
+check(codela_account_provider() === 'wordpress', 'WordPress-only account provider is independent.');
+check(codela_account_url() === '', 'Missing account page must not invent a destination.');
+$GLOBALS['options']['woocommerce_myaccount_page_id'] = 7;
+check(codela_account_url() === 'https://example.test/account/', 'Previously assigned Woo account page is reused without Woo.');
+$GLOBALS['options']['codela_account_page_id'] = 0;
+check(codela_account_url() === '', 'Explicit standalone disable must override legacy page.');
+unset($GLOBALS['options']['codela_account_page_id'], $GLOBALS['options']['woocommerce_myaccount_page_id']);
+$GLOBALS['options']['codela_account_page_id'] = 8;
+check(codela_account_url() === '', 'Draft account pages must not become a destination.');
+$GLOBALS['options']['codela_account_page_id'] = 7;
+check(codela_account_url() === 'https://example.test/account/', 'Configured published WordPress page is resolved.');
+check(!codela_account_registration_enabled(), 'WordPress registration is closed by default.');
+$GLOBALS['options']['users_can_register'] = 1;
+check(codela_account_registration_enabled(), 'WordPress registration follows site policy.');
+$GLOBALS['options']['default_role'] = 'editor';
+check(!codela_account_registration_enabled(), 'The public account adapter must not advertise privileged registration.');
+$GLOBALS['options']['default_role'] = 'subscriber';
+$GLOBALS['account_multisite'] = true;
+check(!codela_account_registration_enabled(), 'Multisite registration is not implicitly enabled.');
+$GLOBALS['account_multisite'] = false;
+check(codela_account_is_public_user(new WP_User(['subscriber'])), 'Subscriber remains a public user.');
+check(codela_account_is_public_user(new WP_User(['customer'])), 'Existing customer identity remains valid.');
+check(!codela_account_is_public_user(new WP_User(['administrator'])), 'Administrator is not a public-login user.');
+check(!codela_account_is_public_user(new WP_User(['subscriber'], ['manage_options'])), 'Unexpected elevated capability is rejected.');
+check(!codela_account_is_public_user(new WP_User([])), 'Empty role is rejected.');
+// Define the fixture class only after the absent-dependency assertions.
+if (!class_exists('WooCommerce')) { class CodelaWooFixture {} class_alias(CodelaWooFixture::class, 'WooCommerce'); }
+check($registry->is_active('commerce') && $registry->is_active('commerce-child'), 'Restoring WooCommerce restores selected modules.');
+check(!$registry->is_active('new-commerce'), 'Restoring dependency never enables unselected modules.');
+check($brain::can_use_manage_module('commerce'), 'Brain restores previously selected commerce services.');
+check(codela_account_provider() === 'woocommerce', 'WooCommerce adapter resumes when available.');
+check(codela_account_url() === 'https://example.test/my-account/', 'Existing commerce route remains authoritative.');
+check(!codela_account_registration_enabled(), 'WordPress registration setting cannot override WooCommerce.');
+$GLOBALS['options']['woocommerce_enable_myaccount_registration'] = 'yes';
+check(codela_account_registration_enabled(), 'WooCommerce registration follows existing policy.');
+Codela\Includes\MyAccountLayout::register_hooks();
+Codela\Includes\ProductLayout::register_hooks();
+check(in_array('woocommerce_add_notice', array_column($GLOBALS['commerce_hooks'], 0), true), 'WooCommerce restores account hooks.');
+check(in_array('wp_enqueue_scripts', array_column($GLOBALS['commerce_hooks'], 0), true), 'WooCommerce restores presentation assets.');
+$hookCount = count($GLOBALS['commerce_hooks']);
+Codela\Includes\MyAccountLayout::register_hooks();
+Codela\Includes\ProductLayout::register_hooks();
+check(count($GLOBALS['commerce_hooks']) === $hookCount, 'Commerce hooks are idempotent.');
+check($standaloneContext !== $healthContext->invoke(null), 'Health snapshot context changes when WooCommerce returns.');
 echo "Free edition regression checks passed.\n";

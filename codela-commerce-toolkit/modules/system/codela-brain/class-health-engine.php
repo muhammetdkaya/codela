@@ -46,7 +46,7 @@ class HealthEngine {
         }
 
         $stored = get_option( self::OPTION_KEY, [] );
-        if ( $force || ! is_array( $stored ) || empty( $stored['checked_at'] ) ) {
+        if ( $force || ! is_array( $stored ) || empty( $stored['checked_at'] ) || ( $stored['runtime_context'] ?? '' ) !== self::runtime_context() ) {
             return self::refresh_snapshot();
         }
 
@@ -65,8 +65,9 @@ class HealthEngine {
         }
 
         $snapshot = [
-            'checked_at' => $checked,
-            'modules'    => $modules,
+            'checked_at'      => $checked,
+            'runtime_context' => self::runtime_context(),
+            'modules'         => $modules,
             'counts'     => self::count_states( $modules ),
         ];
 
@@ -1896,6 +1897,12 @@ class HealthEngine {
         }
 
         return false === $timestamp ? 0 : (int) $timestamp;
+    }
+
+    /** Persisted snapshots must not survive a change of available services. */
+    private static function runtime_context(): string {
+        $slugs = self::get_health_module_slugs();
+        return ( class_exists( 'WooCommerce' ) ? 'woo:' : 'wp:' ) . hash( 'sha256', implode( ',', $slugs ) );
     }
 
     private static function cache_key( string $suffix ): string {
