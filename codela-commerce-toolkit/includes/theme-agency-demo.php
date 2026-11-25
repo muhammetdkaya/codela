@@ -1044,7 +1044,7 @@ add_action( 'init', static function(): void {
     }
 }, 118 );
 
-function codela_agency_demo_page( string $key ): int {
+function codela_agency_demo_page( string $key, bool $staged = false ): int {
     $pages = [ 'home' => [ 'Ajans Ana Sayfa', 'codela-ajans-anasayfa' ],
         'hizmetler' => [ 'Hizmetler', 'hizmetler' ],
         'hakkimizda' => [ 'Hakkımızda', 'hakkimizda' ],
@@ -1080,6 +1080,11 @@ function codela_agency_demo_page( string $key ): int {
     $data = [ 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $pages[ $key ][1],
         'post_title' => $pages[ $key ][0], 'post_content' => $content,
         'meta_input' => $meta ];
+    if ( $staged ) {
+        $data['post_status'] = 'draft';
+        $data['post_name'] = wp_unique_post_slug( $data['post_name'], 0, 'publish', 'page', 0 );
+        $data['meta_input']['_codela_preset_suspended'] = 'agency';
+    }
     $created = wp_insert_post( $data, true );
     if ( is_wp_error( $created ) || ! $created ) { throw new RuntimeException( 'Ajans sayfası oluşturulamadı: ' . $key ); }
     return (int) $created;
@@ -1130,10 +1135,7 @@ function codela_agency_demo_assign( array $pages, int $menu, array $previous ): 
     if ( $current_menu !== (int) $previous['menu'] && $current_menu !== $menu ) {
         throw new RuntimeException( 'Menü seçimi değiştirildi. Menüleri Görünüm bölümünden atayın.' );
     }
-    update_option( 'page_on_front', $pages['home'] );
-    update_option( 'show_on_front', 'page' );
-    $locations['primary'] = $menu;
-    set_theme_mod( 'nav_menu_locations', $locations );
+    codela_preset_apply_install_locked( 'agency', [ 'pages' => $pages, 'menu' => $menu ] );
 }
 function codela_agency_demo_public( array $state ): array {
     return [ 'started' => ! empty( $state ), 'done' => ! empty( $state['done'] ),
@@ -1172,15 +1174,15 @@ function codela_agency_demo_step( bool $configure ): array {
                     return codela_agency_demo_public( $state );
                 }
             }
-            if ( 'page' === $type ) { $state['pages'][ $key ] = codela_agency_demo_page( $key ); }
+            if ( 'page' === $type ) { $state['pages'][ $key ] = codela_agency_demo_page( $key, true ); }
             elseif ( 'menu' === $type ) { $state['menu'] = codela_agency_demo_menu( $state['pages'] ); }
-            elseif ( 'configure' === $type && $state['configure'] ) {
-                codela_agency_demo_assign( $state['pages'], (int) $state['menu'], $state['previous'] );
-            } elseif ( 'verify' === $type ) {
+            elseif ( 'configure' === $type ) { /* Defer assignment until verification. */ }
+            elseif ( 'verify' === $type ) {
                 foreach ( $state['pages'] as $id ) {
                     if ( 'page' !== get_post_type( $id ) || 'trash' === get_post_status( $id ) ) { throw new RuntimeException( 'Demo sayfası silinmiş.' ); }
                 }
                 if ( ! wp_get_nav_menu_object( (int) $state['menu'] ) ) { throw new RuntimeException( 'Demo menüsü eksik.' ); }
+                if ( $state['configure'] ) { codela_agency_demo_assign( $state['pages'], (int) $state['menu'], $state['previous'] ); }
             }
             ++$state['cursor'];
             $state['done'] = $state['cursor'] === count( $jobs );
