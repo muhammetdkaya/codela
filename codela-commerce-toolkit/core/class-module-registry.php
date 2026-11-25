@@ -76,7 +76,6 @@ class ModuleRegistry {
             $seen[ $slug ] = true;
             if ( function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $slug ) ) return false;
             $mod = $this->get( $slug );
-            if ( ! empty( $mod['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) return false;
             $slug = sanitize_key( (string) ( $mod['parent'] ?? '' ) );
         }
         return true;
@@ -102,7 +101,24 @@ class ModuleRegistry {
             return false;
         }
 
-        return empty( $mod['dev_disabled'] ) && ( $mod['type'] ?? '' ) !== 'dev';
+        return empty( $mod['dev_disabled'] ) && ( $mod['type'] ?? '' ) !== 'dev'
+            && $this->missing_dependency( $slug ) === null;
+    }
+
+    /** Missing runtime dependency, including requirements inherited from parents. */
+    public function missing_dependency( string $slug ): ?string {
+        $slug = sanitize_key( $slug );
+        $seen = [];
+        while ( $slug !== '' && ! isset( $seen[ $slug ] ) ) {
+            $seen[ $slug ] = true;
+            $mod = $this->get( $slug );
+            if ( ! $mod ) { break; }
+            if ( ! empty( $mod['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) {
+                return 'woocommerce';
+            }
+            $slug = sanitize_key( (string) ( $mod['parent'] ?? '' ) );
+        }
+        return null;
     }
 
     /**
@@ -127,7 +143,7 @@ class ModuleRegistry {
     public function activate( string $slug ): bool {
         $slug = sanitize_key( $slug );
         $mod  = $this->get( $slug );
-        if ( ! $mod ) {
+        if ( ! $mod || ! $this->can_activate( $slug ) ) {
             return false;
         }
         $active = $this->selected_slugs();
