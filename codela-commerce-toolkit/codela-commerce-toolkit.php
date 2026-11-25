@@ -140,6 +140,9 @@ if ( is_admin() ) {
     require_once CODELA_PLUGIN_DIR . 'includes/admin-ui.php';
 }
 
+// Account policy is shared by every presentation, independent of WooCommerce.
+require_once CODELA_PLUGIN_DIR . 'includes/account-contract.php';
+
 // Optional theme contract and authorized package management.
 require_once CODELA_PLUGIN_DIR . 'includes/theme-support.php';
 require_once CODELA_PLUGIN_DIR . 'includes/page-sections.php';

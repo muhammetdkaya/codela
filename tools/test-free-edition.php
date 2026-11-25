@@ -220,11 +220,50 @@ require $root . 'includes/my-account-layout.php';
 require $root . 'includes/product-layout.php';
 Codela\Includes\ProductLayout::register_hooks();
 check($GLOBALS['commerce_hooks'] === [], 'WordPress-only requests register no Woo presentation hooks.');
+// Shared account contract: no new user records, routes or credentials.
+if (!class_exists('WP_User')) {
+    class WP_User {
+        public $roles;
+        public $capabilities;
+        public function __construct($roles, $caps = []) { $this->roles = $roles; $this->capabilities = $caps; }
+    }
+}
+if (!function_exists('user_can')) {
+    function user_can($user, $cap) { return in_array($cap, $user->capabilities, true); }
+    function is_multisite() { return !empty($GLOBALS['account_multisite']); }
+    function get_post_type($id) { return $id === 7 || $id === 8 ? 'page' : 'post'; }
+    function get_post_status($id) { return $id === 7 ? 'publish' : 'draft'; }
+    function get_permalink($id) { return 'https://example.test/account/'; }
+    function wc_get_page_permalink($slug) { return 'https://example.test/my-account/'; }
+}
+require $root . 'includes/account-contract.php';
+check(codela_account_provider() === 'wordpress', 'WordPress-only account provider is independent.');
+check(codela_account_url() === '', 'Missing account page must not invent a destination.');
+$GLOBALS['options']['codela_account_page_id'] = 8;
+check(codela_account_url() === '', 'Draft account pages must not become a destination.');
+$GLOBALS['options']['codela_account_page_id'] = 7;
+check(codela_account_url() === 'https://example.test/account/', 'Configured published WordPress page is resolved.');
+check(!codela_account_registration_enabled(), 'WordPress registration is closed by default.');
+$GLOBALS['options']['users_can_register'] = 1;
+check(codela_account_registration_enabled(), 'WordPress registration follows site policy.');
+$GLOBALS['account_multisite'] = true;
+check(!codela_account_registration_enabled(), 'Multisite registration is not implicitly enabled.');
+$GLOBALS['account_multisite'] = false;
+check(codela_account_is_public_user(new WP_User(['subscriber'])), 'Subscriber remains a public user.');
+check(codela_account_is_public_user(new WP_User(['customer'])), 'Existing customer identity remains valid.');
+check(!codela_account_is_public_user(new WP_User(['administrator'])), 'Administrator is not a public-login user.');
+check(!codela_account_is_public_user(new WP_User(['subscriber'], ['manage_options'])), 'Unexpected elevated capability is rejected.');
+check(!codela_account_is_public_user(new WP_User([])), 'Empty role is rejected.');
 // Define the fixture class only after the absent-dependency assertions.
 if (!class_exists('WooCommerce')) { class CodelaWooFixture {} class_alias(CodelaWooFixture::class, 'WooCommerce'); }
 check($registry->is_active('commerce') && $registry->is_active('commerce-child'), 'Restoring WooCommerce restores selected modules.');
 check(!$registry->is_active('new-commerce'), 'Restoring dependency never enables unselected modules.');
 check($brain::can_use_manage_module('commerce'), 'Brain restores previously selected commerce services.');
+check(codela_account_provider() === 'woocommerce', 'WooCommerce adapter resumes when available.');
+check(codela_account_url() === 'https://example.test/my-account/', 'Existing commerce route remains authoritative.');
+check(!codela_account_registration_enabled(), 'WordPress registration setting cannot override WooCommerce.');
+$GLOBALS['options']['woocommerce_enable_myaccount_registration'] = 'yes';
+check(codela_account_registration_enabled(), 'WooCommerce registration follows existing policy.');
 Codela\Includes\MyAccountLayout::register_hooks();
 Codela\Includes\ProductLayout::register_hooks();
 check(in_array('woocommerce_add_notice', array_column($GLOBALS['commerce_hooks'], 0), true), 'WooCommerce restores account hooks.');
