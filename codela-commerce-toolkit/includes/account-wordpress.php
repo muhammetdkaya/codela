@@ -38,6 +38,8 @@ function codela_account_wordpress_markup(): string {
     ob_start();
     echo '<section class="cdl-shared-account">';
     if ( ! is_user_logged_in() ) {
+        do_action( 'codela_account_before_login' );
+        echo '<div class="cdl-account-password">';
         echo '<h2>' . esc_html__( 'Sign in', 'codela-commerce-toolkit' ) . '</h2>';
         // Password verification and anti-abuse integrations stay in wp-login.php.
         echo wp_login_form( [ 'echo' => false, 'redirect' => $url, 'remember' => true ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Native WordPress form.
@@ -45,11 +47,14 @@ function codela_account_wordpress_markup(): string {
         if ( codela_account_registration_enabled() ) {
             echo '<p><a href="' . esc_url( wp_registration_url() ) . '">' . esc_html__( 'Register', 'codela-commerce-toolkit' ) . '</a></p>';
         }
+        echo '</div>';
+        do_action( 'codela_account_after_login' );
     } else {
         $user = wp_get_current_user();
         echo '<h2>' . esc_html( $user->display_name ) . '</h2>';
         echo '<p>' . esc_html( $user->user_email ) . '</p>';
         echo '<p><a href="' . esc_url( wp_logout_url( $url ) ) . '">' . esc_html__( 'Log out', 'codela-commerce-toolkit' ) . '</a></p>';
+        do_action( 'codela_account_signed_in', $user );
         if ( function_exists( '\\Codela\\ClientPortal\\enabled' ) && \Codela\ClientPortal\enabled() ) {
             \Codela\ClientPortal\render_endpoint();
         }
