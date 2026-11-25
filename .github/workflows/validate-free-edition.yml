@@ -8,6 +8,7 @@ on:
       - 'tools/test-free-edition.php'
       - 'tools/test-module-toggles.cjs'
       - 'tools/test-master-switch-loader.php'
+      - 'tools/test-module-dependencies.php'
       - 'tools/fixtures/master-switch/**'
       - '.github/workflows/validate-free-edition.yml'
   workflow_dispatch:
@@ -34,6 +35,10 @@ jobs:
         run: |
           php tools/test-master-switch-loader.php off
           php tools/test-master-switch-loader.php on
+      - name: Verify optional commerce dependency states
+        run: |
+          php tools/test-module-dependencies.php standalone
+          php tools/test-module-dependencies.php woo
       - name: Check changed JavaScript surfaces
         run: |
           node --check codela-commerce-toolkit/admin/assets/admin.js

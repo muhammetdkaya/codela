@@ -124,7 +124,7 @@ class Codela {
             if ( ! $settings_only && ! codela_is_module_active( $slug ) ) { continue; }
             if ( $settings_only && ! is_admin() ) { continue; }
             if ( empty( $config['class'] ) )           { continue; }
-            if ( ! empty( $config['woocommerce'] ) && ! class_exists( 'WooCommerce' ) ) { continue; }
+            if ( ModuleRegistry::instance()->missing_dependency( $slug ) !== null ) { continue; }
 
             $class = $config['class'];
             if ( class_exists( $class, false ) ) {
@@ -164,6 +164,7 @@ class Codela {
             if ( function_exists( 'codela_is_module_disabled' ) && codela_is_module_disabled( $parent_slug ) ) { continue; }
 
             $parent_config = $registry[ $parent_slug ] ?? null;
+            if ( ModuleRegistry::instance()->missing_dependency( $parent_slug ) !== null ) { continue; }
             $parent_active = codela_is_module_active( $parent_slug );
             // Settings-only children may need static defaults while paused.
             // Load the definitions for admin configuration, but never init hooks.
