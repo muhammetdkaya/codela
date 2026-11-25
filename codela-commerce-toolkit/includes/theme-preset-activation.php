@@ -28,8 +28,8 @@ function codela_theme_preset_is_active( string $preset ): bool {
  * Only exact installed IDs + ownership markers qualify. An adopted page or
  * ambiguous marker never qualifies merely because its title/slug looks familiar.
  */
-function codela_preset_owned_pages( string $preset ): array {
-    $state = get_option( 'agency' === $preset ? 'codela_agency_demo_state_v1' : 'codela_storefront_demo', [] );
+function codela_preset_owned_pages( string $preset, ?array $install_state = null ): array {
+    $state = $install_state ?? get_option( 'agency' === $preset ? 'codela_agency_demo_state_v1' : 'codela_storefront_demo', [] );
     if ( ! is_array( $state ) || empty( $state['done'] ) ) { return []; }
     $owned = [];
     $accept = static function( int $id, string $key, string $marker ) use ( &$owned ): void {
@@ -130,13 +130,20 @@ function codela_theme_preset_activate( string $preset ): array {
     // while a different demo is still importing pages.
     $token = codela_theme_demo_lock();
     try {
-        $state = codela_theme_preset_activation_state( $preset );
+        return codela_preset_apply_locked( $preset, codela_theme_preset_activation_state( $preset ) );
+    } finally {
+        codela_theme_demo_unlock( $token );
+    }
+}
+
+/** Shared transaction, called under the installer lease or explicit activation lease. */
+function codela_preset_apply_locked( string $preset, array $state, ?array $install_state = null ): array {
         if ( empty( $state['done'] ) || ! $state['page'] || ! $state['menu'] ) {
             throw new RuntimeException( 'Önce başlangıç şablonunu yükleyin.' );
         }
         $page = get_post( $state['page'] );
         $menu = wp_get_nav_menu_object( $state['menu'] );
-        $incoming = codela_preset_owned_pages( $preset );
+        $incoming = codela_preset_owned_pages( $preset, $install_state );
         $other = 'agency' === $preset ? 'commerce' : 'agency';
         $restore = array_filter( $incoming, static fn( $p ) => 'draft' === $p->post_status
             && '' === (string) $p->post_password && $preset === get_post_meta( $p->ID, '_codela_preset_suspended', true ) );
@@ -168,7 +175,8 @@ function codela_theme_preset_activate( string $preset ): array {
             update_option( 'show_on_front', 'page' );
             update_option( 'page_on_front', $state['page'] );
             set_theme_mod( 'nav_menu_locations', $locations );
-            if ( ! codela_theme_preset_is_active( $preset ) || (int) ( get_theme_mod( 'nav_menu_locations', [] )['primary'] ?? 0 ) !== $state['menu'] ) {
+            if ( 'page' !== get_option( 'show_on_front' ) || (int) get_option( 'page_on_front' ) !== $state['page']
+                || (int) ( get_theme_mod( 'nav_menu_locations', [] )['primary'] ?? 0 ) !== $state['menu'] ) {
                 throw new RuntimeException( 'Ana sayfa ve menü ataması doğrulanamadı.' );
             }
             foreach ( $archive as $id => $record ) {
@@ -193,9 +201,17 @@ function codela_theme_preset_activate( string $preset ): array {
         return [ 'preset' => $preset, 'home' => get_permalink( $state['page'] ),
             'archived' => count( $archive ), 'restored' => count( $restore ),
             'message' => 'Şablon etkinleştirildi. Kullanılmayan özel sayfalar korundu.' ];
-    } finally {
-        codela_theme_demo_unlock( $token );
-    }
+}
+
+/** Installation verifies all content before the same reversible activation transaction. */
+function codela_preset_apply_install_locked( string $preset, array $record ): array {
+    $record['done'] = true; // Local verified snapshot; persisted only after success.
+    $state = [
+        'done' => true,
+        'page' => (int) ( 'agency' === $preset ? ( $record['pages']['home'] ?? 0 ) : ( $record['page']['home'] ?? 0 ) ),
+        'menu' => (int) ( 'agency' === $preset ? ( $record['menu'] ?? 0 ) : ( $record['menu']['main'] ?? 0 ) ),
+    ];
+    return codela_preset_apply_locked( $preset, $state, $record );
 }
 
 if ( is_admin() ) {
