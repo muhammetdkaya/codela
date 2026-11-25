@@ -5,6 +5,12 @@ function preset_test_check( bool $ok, string $message ): void {
     if ( ! $ok ) { throw new RuntimeException( $message ); }
 }
 
+// WP-CLI starts without an authenticated user. Exercise the same privileges
+// as the administrator who invokes the real installer/reset endpoints.
+wp_set_current_user( 1 );
+preset_test_check( current_user_can( 'manage_options' ) && current_user_can( 'publish_pages' ),
+    'Isolated cleanup fixture uses an authorized administrator' );
+
 $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
 $commerce_state = get_option( CODELA_DEMO_STATE, [] );
 preset_test_check( ! empty( $state['done'] ) && ! empty( $commerce_state['done'] ),
