@@ -43,10 +43,12 @@ function codela_theme_settings(): array {
  */
 function codela_theme_migrate_shared_settings(): void {
     if ( ! current_user_can( 'manage_options' ) || 'codela-storefront' !== get_template() ) { return; }
-    $sections = codela_theme_settings_sections();
-    if ( ! isset( $sections['presentation']['fields']['menu_design'],
-        $sections['presentation']['fields']['account_design'],
-        $sections['account']['fields']['account_projects_enabled'] ) ) { return; }
+    // Presentation groups may be reorganized without changing persisted field IDs.
+    $fields = [];
+    foreach ( codela_theme_settings_sections() as $section ) {
+        $fields += $section['fields'];
+    }
+    if ( ! isset( $fields['menu_design'], $fields['account_design'], $fields['account_projects_enabled'] ) ) { return; }
     $settings = codela_theme_settings();
     $mode = 'agency' === ( $settings['site_experience'] ?? 'commerce' ) ? 'agency' : 'commerce';
     $changed = false;
