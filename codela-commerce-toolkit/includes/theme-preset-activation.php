@@ -89,7 +89,7 @@ function codela_preset_protected_pages( string $target, array $locations ): arra
 /** Keep any ancestor of a shared or user-created child reachable. */
 function codela_preset_archive_candidates( array $owned, array $protected ): array {
     $candidates = array_filter( $owned, static fn( $post ) => 'publish' === $post->post_status
-        && ! post_password_required( $post ) && ! in_array( (int) $post->ID, $protected, true ) );
+        && '' === (string) $post->post_password && ! in_array( (int) $post->ID, $protected, true ) );
     do {
         $count = count( $candidates );
         foreach ( $candidates as $id => $post ) {
@@ -139,9 +139,9 @@ function codela_theme_preset_activate( string $preset ): array {
         $incoming = codela_preset_owned_pages( $preset );
         $other = 'agency' === $preset ? 'commerce' : 'agency';
         $restore = array_filter( $incoming, static fn( $p ) => 'draft' === $p->post_status
-            && $preset === get_post_meta( $p->ID, '_codela_preset_suspended', true ) );
+            && '' === (string) $p->post_password && $preset === get_post_meta( $p->ID, '_codela_preset_suspended', true ) );
         if ( ! $page || 'page' !== $page->post_type || ( 'publish' !== $page->post_status && ! isset( $restore[$state['page']] ) )
-            || post_password_required( $page ) || ! $menu ) {
+            || '' !== (string) $page->post_password || ! $menu ) {
             throw new RuntimeException( 'Şablonun ana sayfası veya menüsü eksik. İçerikleri kontrol edin.' );
         }
         $previous_front = get_option( 'page_on_front' );
