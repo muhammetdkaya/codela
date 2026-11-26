@@ -406,6 +406,13 @@ if ( ! function_exists( 'codela_cleanup_current_site_data' ) ) {
         $wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE 'codela\\_%' ESCAPE '\\\\'" );
         $wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE '\\_codela\\_%' ESCAPE '\\\\'" );
 
+        // Delete only public quote records from the shared request type, not unrelated customer briefs or projects.
+        $quote_ids = $wpdb->get_col( $wpdb->prepare(
+            "SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON p.ID = m.post_id WHERE p.post_type = %s AND m.meta_key = %s AND m.meta_value = %s",
+            'cdl_client_request', '_cdl_portal_kind', 'quote'
+        ) );
+        foreach ( (array) $quote_ids as $quote_id ) { wp_delete_post( (int) $quote_id, true ); }
+
         $cpts = [ 'codela_abcart', 'codela_ticket', 'codela_ticket_msg' ];
         foreach ( $cpts as $cpt ) {
             $ids = $wpdb->get_col(
