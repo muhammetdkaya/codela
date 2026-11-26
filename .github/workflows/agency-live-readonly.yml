@@ -1,0 +1,40 @@
+name: Storefront 0.1.430 live read-only acceptance
+on:
+  push:
+    branches: ['qa/storefront-0430']
+    paths: ['.github/workflows/agency-live-readonly.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Verify current public package and four live quote disclosures
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.parse, re, html, uuid, json
+          base = 'https://codela.dev'
+          def fetch(url):
+              full = urllib.parse.urljoin(base, url)
+              sep = '&' if '?' in full else '?'
+              req = urllib.request.Request(full + sep + 'codela_qa=' + uuid.uuid4().hex, headers={'Cache-Control':'no-cache','Pragma':'no-cache','User-Agent':'CodelaAgencySiteCheck/1.0'})
+              with urllib.request.urlopen(req, timeout=25) as res:
+                  assert res.status == 200
+                  return res.read().decode('utf-8','replace')
+          style = fetch('/wp-content/themes/codela-storefront/style.css')
+          assert re.search(r'(?m)^Version:\s*0\.1\.430\s*$', style), 'Wrong live theme version'
+          home = fetch('/')
+          hrefs = re.findall(r'<a\b[^>]*class="cdl-bento__card[^"]*"[^>]*href="([^"]+)"', home, flags=re.S)
+          assert len(hrefs) == 4, 'Four native service links required'
+          seen=set()
+          for raw in hrefs:
+              url=urllib.parse.urljoin(base, html.unescape(raw))
+              assert urllib.parse.urlparse(url).netloc=='codela.dev' and url not in seen
+              seen.add(url)
+              page=fetch(url)
+              assert all(marker in page for marker in ['class="cdl-quote"', 'Ücretsiz Teklif Al', 'name="quote_nonce"', 'name="agency_source_page"', 'name="agency_source_nonce"', 'name="quote_package"', 'name="quote_consent"']), 'Missing live quote form: '+url
+              print('OK live quote form:', urllib.parse.urlparse(url).path, flush=True)
+          print('Live Storefront 0.1.430 and all four native quote forms verified. No data written.', flush=True)
+          PY
