@@ -1,8 +1,8 @@
 {
-  "version": "1.2.33",
-  "source_sha": "f4d4197b4ee9a880d38baafe533eda03e369ebe7",
+  "version": "1.2.34",
+  "source_sha": "273d595f592df3659dcc0fec9caa874f3872ee81",
   "notes": [
-    "Ortak hesap altyapısı ve isteğe bağlı WooCommerce entegrasyonu.",
-    "Şablona ait sayfaların geri döndürülebilir geçişi ve ortak ayarlar."
+    "Teklif talepleri mevcut müşteri panelinde kalıcı olarak saklanır.",
+    "E-posta bildirimi korunur; WooCommerce bağımlılığı eklenmez."
   ]
 }
