@@ -25,15 +25,23 @@ function progress( int $pct, bool $done = false ): void {
     echo '<div class="cdl-cp-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . $pct . '" aria-label="Proje ilerlemesi">';
     echo '<span class="' . ( $done ? 'is-done' : '' ) . '" style="width:' . $pct . '%"></span></div>';
 }
+function project_start_url(): string {
+    return function_exists( 'codela_sf_agency_project_url' ) ? (string) \codela_sf_agency_project_url() : '';
+}
+function project_start_action( string $label, string $class, string $target ): string {
+    if ( $target ) { return '<a class="' . esc_attr( $class ) . '" href="' . esc_url( $target ) . '">' . esc_html( $label ) . '</a>'; }
+    return '<button type="button" class="' . esc_attr( $class ) . '" data-cdl-drawer-open="brief">' . esc_html( $label ) . '</button>';
+}
 function render_list(): void {
+    $start = project_start_url();
     portal_notice();
     echo '<div class="cdl-cp-heading"><div>';
     kicker( 'HESABIM' );
-    echo '<h1>Projelerim</h1></div><button type="button" class="cdl-cp-glass cdl-cp-action" data-cdl-drawer-open="brief">+ Yeni Proje</button></div>';
+    echo '<h1>Projelerim</h1></div>' . project_start_action( '+ Yeni Proje', 'cdl-cp-glass cdl-cp-action', $start ) . '</div>';
     $projects = project_list();
     echo '<div class="cdl-cp-project-list">';
     if ( ! $projects ) {
-        echo '<section class="cdl-cp-surface cdl-cp-empty"><h2>Henüz aktif projen yok.</h2><p>Yeni proje talebi oluşturabilir veya ekibimizin seni bir projeye atamasını bekleyebilirsin.</p><button type="button" class="cdl-cp-primary" data-cdl-drawer-open="brief">Yeni Proje Başlat</button></section>';
+        echo '<section class="cdl-cp-surface cdl-cp-empty"><h2>Henüz aktif projen yok.</h2><p>Yeni proje talebi oluşturabilir veya ekibimizin seni bir projeye atamasını bekleyebilirsin.</p>' . project_start_action( 'Yeni Proje Başlat', 'cdl-cp-primary', $start ) . '</section>';
     }
     foreach ( $projects as $p ) {
         $id = (int) $p->ID;
@@ -64,9 +72,9 @@ function render_list(): void {
         echo '</section>';
     }
     if ( function_exists( 'wc_get_account_endpoint_url' ) ) {
-        echo '<div class="cdl-cp-bottom"><span>Hesap bilgilerin ve mevcut siparişlerin aynı hesapta korunur.</span><a href="' . esc_url( wc_get_account_endpoint_url( 'edit-account' ) ) . '">Hesap ayarları &rarr;</a></div>';
+        echo '<div class="cdl-cp-bottom"><span>Hesap bilgilerini ve tercihlerini yönet.</span><a href="' . esc_url( wc_get_account_endpoint_url( 'edit-account' ) ) . '">Hesap ayarları &rarr;</a></div>';
     }
-    render_brief_drawer();
+    if ( ! $start ) { render_brief_drawer(); }
 }
 
 function render_detail( int $id ): void {

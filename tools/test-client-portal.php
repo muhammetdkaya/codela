@@ -105,4 +105,16 @@ expect(get_post($quote)->post_type==='cdl_client_request','Existing request stor
 expect(get_post_meta($quote,'_cdl_portal_kind',true)==='quote','Quote not confused with customer brief');
 expect(get_post_meta($quote,'_cdl_portal_customer',true)===0,'No automatic account assignment');
 expect(\Codela\ClientPortal\store_public_quote('Guest Studio','invalid','scope')===0,'Invalid contact rejected');
+$GLOBALS['options']['codela_theme_settings']['account_projects_enabled'] = true;
+$GLOBALS['user'] = 11; $GLOBALS['role'] = 'customer';
+$brief=\Codela\ClientPortal\store_project_quote('Customer Studio','contact@example.com','Web Tasarım: 12.000 TL');
+expect($brief>0 && get_post_meta($brief,'_cdl_portal_kind',true)==='brief','Signed-in project uses customer brief lifecycle');
+expect(get_post_meta($brief,'_cdl_portal_customer',true)===11,'Server session owns the brief');
+expect(count(\Codela\ClientPortal\customer_briefs())===1,'New request appears in own portal');
+$GLOBALS['user']=22;
+expect(count(\Codela\ClientPortal\customer_briefs())===0,'Other customers cannot see the brief');
+$GLOBALS['user']=0;
+$guest=\Codela\ClientPortal\store_project_quote('Guest','guest@example.com','Web Tasarım');
+expect($guest>0 && get_post_meta($guest,'_cdl_portal_customer',true)===0,'Guest stays unassigned');
+expect(\Codela\ClientPortal\customer_briefs()===[],'Guests cannot list unassigned records');
 echo "Codela Client Portal permission contracts: passed\n";

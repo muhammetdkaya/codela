@@ -16,7 +16,7 @@
     if (delivery) delivery.value = deliveryId || '0';
     if (titleInput) {
       titleInput.value = title ? 'Revizyon: ' + title : '';
-      titleInput.focus({preventScroll:true});
+      // Do not summon the mobile keyboard before explicit input.
     }
     form.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
@@ -44,8 +44,8 @@
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     drawer.hidden = false;
-    const input = drawer.querySelector('input:not([type=hidden])');
-    if (input) input.focus({preventScroll:true});
+    const close = drawer.querySelector('[data-cdl-drawer-close]');
+    if (close) close.focus({preventScroll:true});
   }
 
   document.addEventListener('click', event => {
