@@ -10,6 +10,15 @@ on:
       - 'tools/test-master-switch-loader.php'
       - 'tools/fixtures/master-switch/**'
       - '.github/workflows/validate-free-edition.yml'
+  pull_request:
+    paths:
+      - 'codela-commerce-toolkit/**'
+      - 'tools/check-free-edition.py'
+      - 'tools/test-free-edition.php'
+      - 'tools/test-module-toggles.cjs'
+      - 'tools/test-master-switch-loader.php'
+      - 'tools/fixtures/master-switch/**'
+      - '.github/workflows/validate-free-edition.yml'
   workflow_dispatch:
 
 permissions:

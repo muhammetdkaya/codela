@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths: ['tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/theme-google-check.yml']
+  pull_request:
+    paths: ['tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/theme-google-check.yml']
 permissions:
   contents: read
 jobs:

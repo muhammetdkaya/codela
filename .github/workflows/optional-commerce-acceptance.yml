@@ -6,6 +6,11 @@ on:
       - 'codela-commerce-toolkit/**'
       - 'tools/test-optional-commerce-wordpress.php'
       - '.github/workflows/optional-commerce-acceptance.yml'
+  pull_request:
+    paths:
+      - 'codela-commerce-toolkit/**'
+      - 'tools/test-optional-commerce-wordpress.php'
+      - '.github/workflows/optional-commerce-acceptance.yml'
   workflow_dispatch:
 permissions:
   contents: read

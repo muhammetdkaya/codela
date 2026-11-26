@@ -12,6 +12,18 @@ on:
       - 'tools/test-module-previews.php'
       - 'tools/test-module-previews-ui.cjs'
       - '.github/workflows/test-module-previews.yml'
+  pull_request:
+    paths:
+      - 'codela-commerce-toolkit/includes/module-preview*.php'
+      - 'codela-commerce-toolkit/admin/views/partials/module-detail-popup.php'
+      - 'codela-commerce-toolkit/admin/assets/admin.js'
+      - 'tools/test-module-popup.*'
+      - 'codela-commerce-toolkit/includes/order-panel.php'
+      - 'codela-commerce-toolkit/includes/my-account-layout.php'
+      - 'codela-commerce-toolkit/modules/**/class-module.php'
+      - 'tools/test-module-previews.php'
+      - 'tools/test-module-previews-ui.cjs'
+      - '.github/workflows/test-module-previews.yml'
   workflow_dispatch:
 permissions:
   contents: read
