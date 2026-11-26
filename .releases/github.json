@@ -1,8 +1,7 @@
 {
-  "version": "1.2.34",
-  "source_sha": "273d595f592df3659dcc0fec9caa874f3872ee81",
+  "version": "1.2.35",
+  "source_sha": "ac67fc3b56a95120696573351dfb36e909139345",
   "notes": [
-    "Teklif talepleri mevcut müşteri panelinde kalıcı olarak saklanır.",
-    "E-posta bildirimi korunur; WooCommerce bağımlılığı eklenmez."
+    "Verified automatic release 1.2.35"
   ]
 }
