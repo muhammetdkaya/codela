@@ -35,6 +35,19 @@ function get_posts(array $args): array {
         return true;
     }));
 }
+function sanitize_text_field($v): string { return trim(strip_tags($v)); }
+function sanitize_textarea_field($v): string { return trim(strip_tags($v)); }
+function sanitize_email($v): string { return filter_var($v,FILTER_SANITIZE_EMAIL); }
+function is_email($v): bool { return (bool)filter_var($v,FILTER_VALIDATE_EMAIL); }
+function wp_slash($v) { return $v; }
+function is_wp_error($v): bool { return false; }
+function wp_insert_post($args,$error=false): int {
+    $id=500+count($GLOBALS['project_rows']);
+    $GLOBALS['project_rows'][$id]=(object)(['ID'=>$id]+$args);
+    $GLOBALS['meta'][$id]=$args['meta_input']??[];
+    return $id;
+}
+function wp_delete_post($id,$force=false) { unset($GLOBALS['project_rows'][$id],$GLOBALS['meta'][$id]); return true; }
 require __DIR__ . '/../codela-commerce-toolkit/includes/client-portal/bootstrap.php';
 
 function expect(bool $condition, string $message): void {
@@ -86,4 +99,10 @@ expect(enabled(), 'Switching back must not reset the shared projects setting.');
 $GLOBALS['options']['codela_theme_settings']['account_projects_enabled'] = false;
 expect(!enabled(), 'Shared off also hides Projects in Agency.');
 
+$quote=\Codela\ClientPortal\store_public_quote('Guest Studio','test@example.com','Web Tasarım: 12.000 TL');
+expect($quote>0,'Validated guest request must persist with portal disabled');
+expect(get_post($quote)->post_type==='cdl_client_request','Existing request storage reused');
+expect(get_post_meta($quote,'_cdl_portal_kind',true)==='quote','Quote not confused with customer brief');
+expect(get_post_meta($quote,'_cdl_portal_customer',true)===0,'No automatic account assignment');
+expect(\Codela\ClientPortal\store_public_quote('Guest Studio','invalid','scope')===0,'Invalid contact rejected');
 echo "Codela Client Portal permission contracts: passed\n";

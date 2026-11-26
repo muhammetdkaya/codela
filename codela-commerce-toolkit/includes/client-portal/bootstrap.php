@@ -149,6 +149,76 @@ function url( int $project = 0 ): string {
     if ( ! $base ) { return ''; }
     return $project ? add_query_arg( 'project', $project, $base ) : $base;
 }
+/**
+ * Internal server-to-server contract for a validated public project request.
+ * No account is created or inferred from a visitor's email address.
+ * The existing admin-only request post type owns the record and its lifecycle.
+ */
+function store_public_quote( string $name, string $contact, string $body ): int {
+    $name = sanitize_text_field( $name );
+    $contact = sanitize_text_field( $contact );
+    $body = sanitize_textarea_field( $body );
+    $digits = preg_replace( '/\D+/', '', $contact );
+    $email = is_email( $contact ) ? strtolower( sanitize_email( $contact ) ) : '';
+    $phone = preg_match( '/^\+?[0-9 ()-]{10,30}$/D', $contact ) && strlen( $digits ) >= 10 && strlen( $digits ) <= 15;
+    if ( strlen( $name ) < 2 || strlen( $name ) > 480 || ( ! $email && ! $phone ) || ! $body || strlen( $body ) > 40000 ) { return 0; }
+    $id = wp_insert_post( wp_slash( [
+        'post_type' => REQUEST, 'post_status' => 'publish', 'post_parent' => 0,
+        'post_title' => 'Yeni teklif talebi',
+        'post_content' => "Ad / Marka: " . $name . "\nİletişim: " . $contact . "\n\n" . $body,
+        'comment_status' => 'closed', 'ping_status' => 'closed',
+        'meta_input' => [
+            '_cdl_portal_kind' => 'quote', '_cdl_portal_customer' => 0,
+            '_cdl_portal_request_status' => 'open', '_cdl_portal_quote_email' => $email,
+        ],
+    ] ), true );
+    if ( is_wp_error( $id ) || ! $id ) { return 0; }
+    if ( 'quote' !== get_post_meta( $id, '_cdl_portal_kind', true ) || $email !== (string) get_post_meta( $id, '_cdl_portal_quote_email', true ) ) {
+        wp_delete_post( $id, true ); return 0;
+    }
+    return (int) $id;
+}
+function quote_privacy_records( string $email, int $page ): array {
+    if ( ! is_email( $email ) ) { return []; }
+    return get_posts( [
+        'post_type' => REQUEST, 'post_status' => [ 'publish', 'private', 'draft', 'pending', 'trash' ],
+        'numberposts' => 50, 'offset' => max( 0, $page - 1 ) * 50, 'orderby' => 'ID', 'order' => 'ASC',
+        'meta_query' => [
+            [ 'key' => '_cdl_portal_kind', 'value' => 'quote' ],
+            [ 'key' => '_cdl_portal_quote_email', 'value' => strtolower( sanitize_email( $email ) ) ],
+        ],
+    ] );
+}
+add_filter( 'wp_privacy_personal_data_exporters', static function( array $exporters ): array {
+    $exporters['codela-public-quotes'] = [
+        'exporter_friendly_name' => 'Codela teklif talepleri',
+        'callback' => static function( string $email, int $page = 1 ): array {
+            $posts = quote_privacy_records( $email, $page ); $data = [];
+            foreach ( $posts as $post ) {
+                $data[] = [ 'group_id' => 'codela-public-quotes', 'group_label' => 'Codela teklif talepleri', 'item_id' => 'quote-' . $post->ID,
+                    'data' => [ [ 'name' => 'Talep', 'value' => $post->post_content ], [ 'name' => 'Tarih', 'value' => $post->post_date ] ] ];
+            }
+            return [ 'data' => $data, 'done' => count( $posts ) < 50 ];
+        },
+    ];
+    return $exporters;
+} );
+add_filter( 'wp_privacy_personal_data_erasers', static function( array $erasers ): array {
+    $erasers['codela-public-quotes'] = [
+        'eraser_friendly_name' => 'Codela teklif talepleri',
+        'callback' => static function( string $email, int $page = 1 ): array {
+            // Always fetch the first remaining page after deletion.
+            $posts = quote_privacy_records( $email, 1 ); $removed = false; $retained = false;
+            foreach ( $posts as $post ) {
+                if ( wp_delete_post( $post->ID, true ) ) { $removed = true; } else { $retained = true; }
+            }
+            return [ 'items_removed' => $removed, 'items_retained' => $retained,
+                'messages' => $retained ? [ 'Bazı teklif talepleri silinemedi; yönetici kontrolü gerekiyor.' ] : [],
+                'done' => $retained || count( $posts ) < 50 ];
+        },
+    ];
+    return $erasers;
+} );
 function customer_briefs(): array {
     return get_posts( [ 'post_type' => REQUEST, 'post_status' => 'publish',
         'numberposts' => 20, 'post_parent' => 0,
