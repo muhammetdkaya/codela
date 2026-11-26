@@ -136,14 +136,15 @@ body.woocommerce-account:has(.cdl-client-portal) .woocommerce-MyAccount-content{
 body.woocommerce-account:has(.cdl-client-portal) .woocommerce-MyAccount-content .cdl-client-portal{
   margin-inline:auto;
 }
-/* Match the approved subdued graphite material when the page is a portal. */
-body.sf-glass-v2:has(.cdl-client-portal){
-  --sf-glass-v2-fill:rgba(34,34,36,.72);
-  --sf-glass-v2-ink:#f8f7fa;
-  --sf-glass-v2-border:rgba(255,255,255,.16);
-  --sf-glass-v2-rim:rgba(255,255,255,.19);
-}
 
 /* Shared form entry is an anchor; maintain the same visual CTA. */
 .cdl-client-portal a.cdl-cp-primary{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .cdl-client-portal :is(input:not([type=hidden]),select,textarea){font-size:16px}
+
+/* One border per request card, no redundant divider below the list. */
+.cdl-cp-briefs{display:grid;gap:10px}.cdl-cp-briefs h2{margin:0 0 4px}
+.cdl-client-portal a.cdl-cp-brief{padding:16px 18px;border:1px solid var(--cp-line);border-radius:16px;text-decoration:none;color:var(--cp-ink);gap:12px}
+.cdl-cp-brief strong,.cdl-cp-brief small{display:block}.cdl-cp-brief strong{font-weight:500;overflow-wrap:anywhere}.cdl-cp-brief small{font-size:12px;color:var(--cp-muted);margin-top:4px}
+.cdl-cp-brief-status{display:flex;gap:8px;align-items:center}.cdl-client-portal .cdl-cp-bottom{border:0;padding-top:0;justify-content:flex-end}
+.cdl-cp-brief-detail h1{margin:12px 0}.cdl-cp-brief-body{border-top:1px solid var(--cp-line);margin-top:16px;padding-top:16px;line-height:1.7;overflow-wrap:anywhere;color:var(--cp-ink);font-size:14px}
+.cdl-client-portal a:focus-visible{outline:2px solid var(--cp-accent);outline-offset:3px}

@@ -225,6 +225,13 @@ add_filter( 'wp_privacy_personal_data_erasers', static function( array $erasers 
     ];
     return $erasers;
 } );
+function can_view_brief( int $id ): bool {
+    $p = get_post( $id );
+    $customer = get_current_user_id();
+    return enabled() && $customer > 0 && $p && REQUEST === $p->post_type && 'publish' === $p->post_status
+        && 0 === (int) $p->post_parent && 'brief' === get_post_meta( $id, '_cdl_portal_kind', true )
+        && $customer === (int) get_post_meta( $id, '_cdl_portal_customer', true );
+}
 function customer_briefs(): array {
     if ( ! get_current_user_id() ) { return []; }
     return get_posts( [ 'post_type' => REQUEST, 'post_status' => 'publish',
@@ -335,7 +342,12 @@ function render_endpoint(): void {
     if ( ! portal_context() ) { return; }
     $id = isset( $_GET['project'] ) ? absint( wp_unslash( $_GET['project'] ) ) : 0;
     echo '<div class="cdl-client-portal" data-cdl-client-portal>';
-    if ( $id && ! can_view( $id ) ) {
+    $brief = isset( $_GET['brief'] ) && is_scalar( $_GET['brief'] ) ? absint( wp_unslash( $_GET['brief'] ) ) : 0;
+    if ( $brief ) {
+        require_once __DIR__ . '/front.php';
+        if ( can_view_brief( $brief ) ) { render_brief_detail( $brief ); }
+        else { echo '<section class="cdl-cp-surface cdl-cp-empty"><h1>Başvuru bulunamadı.</h1><a href="' . esc_url( url() ) . '">Projelerim</a></section>'; }
+    } elseif ( $id && ! can_view( $id ) ) {
         echo '<section class="cdl-cp-surface"><h1>Proje bulunamadı.</h1><p>Bu projeye erişim izniniz bulunmuyor.</p><a href="' . esc_url( url() ) . '">Projelerim</a></section>';
     } elseif ( $id ) {
         require_once __DIR__ . '/front.php';

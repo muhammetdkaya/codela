@@ -111,8 +111,10 @@ $brief=\Codela\ClientPortal\store_project_quote('Customer Studio','contact@examp
 expect($brief>0 && get_post_meta($brief,'_cdl_portal_kind',true)==='brief','Signed-in project uses customer brief lifecycle');
 expect(get_post_meta($brief,'_cdl_portal_customer',true)===11,'Server session owns the brief');
 expect(count(\Codela\ClientPortal\customer_briefs())===1,'New request appears in own portal');
+expect(\Codela\ClientPortal\can_view_brief($brief),'Owner can open own brief');
 $GLOBALS['user']=22;
 expect(count(\Codela\ClientPortal\customer_briefs())===0,'Other customers cannot see the brief');
+expect(!\Codela\ClientPortal\can_view_brief($brief),'Other customers cannot open brief by ID');
 $GLOBALS['user']=0;
 $guest=\Codela\ClientPortal\store_project_quote('Guest','guest@example.com','Web Tasarım');
 expect($guest>0 && get_post_meta($guest,'_cdl_portal_customer',true)===0,'Guest stays unassigned');

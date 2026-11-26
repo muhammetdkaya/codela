@@ -39,9 +39,10 @@ function render_list(): void {
     kicker( 'HESABIM' );
     echo '<h1>Projelerim</h1></div>' . project_start_action( '+ Yeni Proje', 'cdl-cp-glass cdl-cp-action', $start ) . '</div>';
     $projects = project_list();
+    $briefs = customer_briefs();
     echo '<div class="cdl-cp-project-list">';
     if ( ! $projects ) {
-        echo '<section class="cdl-cp-surface cdl-cp-empty"><h2>Henüz aktif projen yok.</h2><p>Yeni proje talebi oluşturabilir veya ekibimizin seni bir projeye atamasını bekleyebilirsin.</p>' . project_start_action( 'Yeni Proje Başlat', 'cdl-cp-primary', $start ) . '</section>';
+        echo '<section class="cdl-cp-surface cdl-cp-empty"><h2>Henüz aktif projen yok.</h2><p>' . ( $briefs ? 'Başvurularını aşağıdan takip edebilirsin.' : 'İlk proje başvurunu oluşturabilirsin.' ) . '</p>' . ( $briefs ? '' : project_start_action( 'Yeni Proje Başlat', 'cdl-cp-primary', $start ) ) . '</section>';
     }
     foreach ( $projects as $p ) {
         $id = (int) $p->ID;
@@ -63,18 +64,34 @@ function render_list(): void {
         echo '</a>';
     }
     echo '</div>';
-    $briefs = customer_briefs();
     if ( $briefs ) {
         echo '<section class="cdl-cp-briefs"><h2>Proje başvurularım</h2>';
         foreach ( $briefs as $brief ) {
-            echo '<div class="cdl-cp-brief"><span>' . esc_html( $brief->post_title ) . '</span><span>' . esc_html( [ 'open' => 'Alındı', 'review' => 'İnceleniyor', 'done' => 'Sonuçlandı' ][ request_status( (int) $brief->ID ) ] ?? 'Alındı' ) . '</span></div>';
+            echo '<a class="cdl-cp-surface cdl-cp-brief" href="' . esc_url( add_query_arg( 'brief', (int) $brief->ID, url() ) ) . '"><div><strong>' . esc_html( brief_title( $brief ) ) . '</strong><small>' . esc_html( get_the_date( 'd.m.Y', $brief ) ) . ' · #' . (int) $brief->ID . '</small></div><span class="cdl-cp-brief-status">' . esc_html( brief_status( (int) $brief->ID ) ) . ' <span aria-hidden="true">›</span></span></a>';
         }
         echo '</section>';
     }
     if ( function_exists( 'wc_get_account_endpoint_url' ) ) {
-        echo '<div class="cdl-cp-bottom"><span>Hesap bilgilerini ve tercihlerini yönet.</span><a href="' . esc_url( wc_get_account_endpoint_url( 'edit-account' ) ) . '">Hesap ayarları &rarr;</a></div>';
+        echo '<div class="cdl-cp-bottom"><a href="' . esc_url( wc_get_account_endpoint_url( 'edit-account' ) ) . '">Hesap ayarları &rarr;</a></div>';
     }
     if ( ! $start ) { render_brief_drawer(); }
+}
+
+function brief_status( int $id ): string {
+    return [ 'open' => 'Alındı', 'review' => 'İnceleniyor', 'done' => 'Sonuçlandı' ][ request_status( $id ) ] ?? 'Alındı';
+}
+function brief_title( $brief ): string {
+    if ( preg_match( '/^Hizmet: (.+)$/m', $brief->post_content, $matches ) ) { return $matches[1]; }
+    return $brief->post_title;
+}
+function render_brief_detail( int $id ): void {
+    if ( ! can_view_brief( $id ) ) { return; }
+    $brief = get_post( $id );
+    echo '<a class="cdl-cp-back" href="' . esc_url( url() ) . '">&larr; Projelerim</a><section class="cdl-cp-surface cdl-cp-module cdl-cp-brief-detail">';
+    kicker( brief_status( $id ) );
+    echo '<h1>' . esc_html( brief_title( $brief ) ) . '</h1><p class="cdl-cp-muted">Başvuru #' . $id . ' · ' . esc_html( get_the_date( 'd.m.Y', $brief ) ) . '</p><div class="cdl-cp-brief-body">' . nl2br( esc_html( $brief->post_content ) ) . '</div></section>';
+    $project = (int) get_post_meta( $id, '_cdl_portal_created_project', true );
+    if ( $project && can_view( $project ) ) { echo '<a class="cdl-cp-primary" href="' . esc_url( url( $project ) ) . '">Projeyi aç &rarr;</a>'; }
 }
 
 function render_detail( int $id ): void {
