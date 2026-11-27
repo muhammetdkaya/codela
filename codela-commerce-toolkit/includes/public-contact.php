@@ -11,7 +11,7 @@ function codela_public_contact_defaults(): array {
     return [ 'phone' => '+905324026953', 'whatsapp' => '+905324026953',
         'email' => 'info@codela.dev', 'street' => '',
         'district' => 'Başakşehir', 'region' => 'İstanbul', 'country' => 'TR',
-        'area_lat' => '41.098034', 'area_lon' => '28.812259' ];
+        'area_lat' => '41.08489433856382', 'area_lon' => '28.81107501137467' ];
 }
 function codela_public_contact_clean( $value ): array {
     $value = is_array( $value ) ? $value : [];
@@ -30,7 +30,16 @@ function codela_public_contact_clean( $value ): array {
 }
 function codela_public_contact(): array {
     $saved = get_option( 'codela_public_contact', null );
-    return codela_public_contact_clean( is_array( $saved ) ? $saved : codela_public_contact_defaults() );
+    $contact = codela_public_contact_clean( is_array( $saved ) ? $saved : codela_public_contact_defaults() );
+    // Replace only Codela's previously supplied street-center pair, not a
+    // custom office coordinate or another installation's business identity.
+    if ( 'codela.dev' === strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) )
+        && $contact['area_lat'] === '41.098034' && $contact['area_lon'] === '28.812259' ) {
+        $defaults = codela_public_contact_defaults();
+        $contact['area_lat'] = $defaults['area_lat'];
+        $contact['area_lon'] = $defaults['area_lon'];
+    }
+    return $contact;
 }
 add_action( 'admin_init', static function() {
     register_setting( 'general', 'codela_public_contact', [ 'type' => 'array', 'sanitize_callback' => 'codela_public_contact_clean' ] );
