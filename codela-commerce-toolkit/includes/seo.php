@@ -139,10 +139,7 @@ function schema( int $id, string $url, string $desc ): array {
             $contact = \codela_public_contact();
             if ( $contact['phone'] ) { $organization['telephone'] = $contact['phone']; }
             if ( $contact['email'] ) { $organization['email'] = $contact['email']; }
-            if ( $contact['street'] ) {
-                $organization['address'] = array_filter( [ '@type' => 'PostalAddress', 'streetAddress' => $contact['street'],
-                    'addressLocality' => $contact['district'], 'addressRegion' => $contact['region'], 'addressCountry' => $contact['country'] ] );
-            }
+
         }
         $graph[] = $organization;
         if ( is_front_page() ) { $graph[] = [ '@type' => 'WebSite', '@id' => $home . '#website', 'url' => $home, 'name' => $name, 'publisher' => [ '@id' => $org ] ]; }

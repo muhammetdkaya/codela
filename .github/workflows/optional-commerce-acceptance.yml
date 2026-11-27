@@ -5,11 +5,13 @@ on:
     paths:
       - 'codela-commerce-toolkit/**'
       - 'tools/test-optional-commerce-wordpress.php'
+      - 'tools/test-production-checkout.php'
       - '.github/workflows/optional-commerce-acceptance.yml'
   pull_request:
     paths:
       - 'codela-commerce-toolkit/**'
       - 'tools/test-optional-commerce-wordpress.php'
+      - 'tools/test-production-checkout.php'
       - '.github/workflows/optional-commerce-acceptance.yml'
   workflow_dispatch:
 permissions:
@@ -73,6 +75,16 @@ jobs:
           fi
           wp theme activate codela-storefront --path=/tmp/optional-wp
           wp eval-file tools/test-optional-commerce-wordpress.php --path=/tmp/optional-wp
+          if [ "$MODE" = woocommerce ]; then
+            wp eval-file tools/test-production-checkout.php --path=/tmp/optional-wp
+          fi
+          # Synthetic database-only recovery drill: restore a fixture marker.
+          wp option update codela_ci_restore_marker readiness-fixture --path=/tmp/optional-wp
+          wp db export /tmp/codela-ci-restore.sql --path=/tmp/optional-wp
+          wp option delete codela_ci_restore_marker --path=/tmp/optional-wp
+          wp db import /tmp/codela-ci-restore.sql --path=/tmp/optional-wp
+          test "$(wp option get codela_ci_restore_marker --path=/tmp/optional-wp)" = readiness-fixture
+          rm -f /tmp/codela-ci-restore.sql
           echo "ACCOUNT_ID=$ID" >> "$GITHUB_ENV"
           wp user create optional-customer optional@example.test --role=subscriber --user_pass='LocalAcceptancePass-4321' --display_name='PrivateAcceptanceIdentity' --path=/tmp/optional-wp
           php -S 127.0.0.1:8896 -t /tmp/optional-wp > /tmp/optional-server.log 2>&1 &
