@@ -32,6 +32,7 @@ jobs:
           test "$EXPECTED_MANIFEST" = "$GITHUB_SHA"
       - name: Validate and package the authorized source
         run: |
+          python3 tools/production-secret-scan.py
           php -l codela-commerce-toolkit/codela-commerce-toolkit.php
           php tools/test-theme-support.php
           php tools/test-theme-download-fallback.php

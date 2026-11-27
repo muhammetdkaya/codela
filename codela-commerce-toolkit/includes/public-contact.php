@@ -9,7 +9,7 @@ function codela_public_contact_phone( $value ): string {
 function codela_public_contact_defaults(): array {
     if ( 'codela.dev' !== strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ) ) { return []; }
     return [ 'phone' => '+905324026953', 'whatsapp' => '+905324026953',
-        'email' => 'info@codela.dev', 'street' => 'Başak Mahallesi, Reşat Nuri Güntekin Caddesi No: 1/3',
+        'email' => 'info@codela.dev', 'street' => '',
         'district' => 'Başakşehir', 'region' => 'İstanbul', 'country' => 'TR',
         'area_lat' => '41.098034', 'area_lon' => '28.812259' ];
 }
@@ -35,7 +35,7 @@ function codela_public_contact(): array {
 add_action( 'admin_init', static function() {
     register_setting( 'general', 'codela_public_contact', [ 'type' => 'array', 'sanitize_callback' => 'codela_public_contact_clean' ] );
     add_settings_section( 'codela_public_contact', 'Codela — İletişim', static function() {
-        echo '<p>Yalnızca herkese açık işletme bilgileri. Harita koordinatları adres çevresini gösterir; kesin bina işareti için iletişim sayfasındaki konum alanını kullanın.</p>';
+        echo '<p>Yalnızca herkese açık işletme bilgileri. Konum haritada gösterilir; sokak ve kapı numarası ziyaretçilere veya arama motorlarına aktarılmaz.</p>';
     }, 'general' );
     foreach ( [ 'phone' => 'Telefon (+ülke kodu)', 'whatsapp' => 'WhatsApp (+ülke kodu)', 'email' => 'E-posta',
         'street' => 'Mahalle, cadde ve kapı numarası', 'district' => 'İlçe', 'region' => 'İl', 'country' => 'Ülke kodu',

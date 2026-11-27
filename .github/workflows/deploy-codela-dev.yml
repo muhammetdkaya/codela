@@ -44,6 +44,8 @@ jobs:
         run: |
           python3 tests/codela-release-chain.py
           python3 tests/codela-ci-feedback.py
+          python3 tools/production-secret-scan.py --self-test
+          python3 tools/production-secret-scan.py
       - name: Classify small presentation-only changes
         id: tier
         shell: bash
