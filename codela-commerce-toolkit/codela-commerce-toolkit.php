@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Codela – Checkout, Shipping & Notifications for WooCommerce
  * Description:       Manage checkout, shipping, notifications, invoices, customer accounts and conversion tools for WooCommerce in one modular toolkit.
- * Version:           1.2.37
+ * Version:           1.2.38
  * Author:            Codela
  * Author URI:        https://codela.dev
  * License:           GPLv2 or later
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Constants
 if ( ! defined( 'CODELA_VERSION' ) ) {
-    define( 'CODELA_VERSION', '1.2.37' );
+    define( 'CODELA_VERSION', '1.2.38' );
 }
 // Build marker to make it obvious which zip is deployed.
 if ( ! defined( 'CODELA_BUILD' ) ) {
@@ -147,6 +147,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/theme-support.php';
 require_once CODELA_PLUGIN_DIR . 'includes/page-sections.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-agency-demo.php';
 require_once CODELA_PLUGIN_DIR . 'includes/agency-about-migration.php';
+require_once CODELA_PLUGIN_DIR . 'includes/public-contact.php';
 require_once CODELA_PLUGIN_DIR . 'includes/seo.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-activation.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-preview.php';

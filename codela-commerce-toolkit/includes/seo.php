@@ -37,13 +37,16 @@ function key_for( int $id ): string {
     }
     return 'codela-agency-project:1' === get_post_meta( $id, '_codela_agency_project_key', true ) ? 'project' : '';
 }
+function effective_title( int $id, string $fallback = '' ): string {
+    $custom = (string) get_post_meta( $id, '_codela_seo_title', true );
+    if ( '' !== $custom ) { return $custom; }
+    [ $name ] = defaults( key_for( $id ) );
+    return $name ? $name . ' – ' . get_bloginfo( 'name' ) : $fallback;
+}
 function title( string $value ): string {
     if ( ! enabled() || ! is_singular() || is_preview() || is_feed() ) { return $value; }
     $id = get_queried_object_id();
-    $custom = (string) get_post_meta( $id, '_codela_seo_title', true );
-    if ( $custom !== '' ) { return $custom; }
-    [ $name ] = defaults( key_for( $id ) );
-    return $name ? $name . ' – ' . get_bloginfo( 'name' ) : $value;
+    return effective_title( $id, $value );
 }
 function description( int $id ): string {
     $custom = (string) get_post_meta( $id, '_codela_seo_description', true );
@@ -82,6 +85,11 @@ function hidden_document(): bool {
 }
 function robots( array $robots ): array {
     if ( enabled() && hidden_document() ) { $robots['noindex'] = true; unset( $robots['index'] ); }
+    // Do not override an explicit administrator or third-party snippet restriction.
+    if ( enabled() && is_singular() && ! hidden_document() && ! isset( $robots['noindex'], $robots['nosnippet'] )
+        && empty( $robots['noindex'] ) && empty( $robots['nosnippet'] ) && get_option( 'blog_public' ) ) {
+        $robots += [ 'max-snippet' => '-1', 'max-video-preview' => '-1', 'max-image-preview' => 'large' ];
+    }
     return $robots;
 }
 function sitemap_args( array $args, string $type ): array {
@@ -105,7 +113,16 @@ function canonical( $url, $post ) {
 }
 function image( int $id ): string {
     $custom = (string) get_post_meta( $id, '_codela_seo_image', true );
-    return $custom ?: ( (string) get_the_post_thumbnail_url( $id, 'large' ) ?: (string) get_site_icon_url( 512 ) );
+    if ( $custom ) { return $custom; }
+    $featured = (string) get_the_post_thumbnail_url( $id, 'large' );
+    if ( $featured ) { return $featured; }
+    if ( key_for( $id ) && function_exists( 'codela_sf_agency_media_url' ) ) {
+        $files = [ 'web-tasarimi' => 'agency-light-web.jpg', 'e-ticaret' => 'agency-light-commerce.jpg', 'ozel-yazilim' => 'agency-light-software.jpg' ];
+        $asset = $files[ key_for( $id ) ] ?? 'agency-reference-hero.jpg';
+        $url = (string) \codela_sf_agency_media_url( $asset );
+        if ( $url ) { return $url; }
+    }
+    return (string) get_site_icon_url( 512 );
 }
 function schema( int $id, string $url, string $desc ): array {
     $home = home_url( '/' ); $name = get_bloginfo( 'name' ); $org = $home . '#organization';
@@ -115,10 +132,28 @@ function schema( int $id, string $url, string $desc ): array {
         $logo_id = (int) get_theme_mod( 'custom_logo' );
         $logo = $logo_id ? wp_get_attachment_image_url( $logo_id, 'full' ) : '';
         if ( $logo ) { $organization['logo'] = $logo; }
+        if ( demo_site() ) {
+            $organization['description'] = defaults( 'home' )[1];
+        }
+        if ( function_exists( 'codela_public_contact' ) ) {
+            $contact = \codela_public_contact();
+            if ( $contact['phone'] ) { $organization['telephone'] = $contact['phone']; }
+            if ( $contact['email'] ) { $organization['email'] = $contact['email']; }
+            if ( $contact['street'] ) {
+                $organization['address'] = array_filter( [ '@type' => 'PostalAddress', 'streetAddress' => $contact['street'],
+                    'addressLocality' => $contact['district'], 'addressRegion' => $contact['region'], 'addressCountry' => $contact['country'] ] );
+            }
+        }
         $graph[] = $organization;
         if ( is_front_page() ) { $graph[] = [ '@type' => 'WebSite', '@id' => $home . '#website', 'url' => $home, 'name' => $name, 'publisher' => [ '@id' => $org ] ]; }
     }
     $key = key_for( $id );
+    $page = [ '@type' => 'WebPage', '@id' => $url . '#webpage', 'url' => $url,
+        'name' => effective_title( $id, get_the_title( $id ) ), 'inLanguage' => str_replace( '_', '-', get_locale() ) ];
+    if ( $desc ) { $page['description'] = $desc; }
+    if ( $key || is_front_page() ) { $page['about'] = [ '@id' => $org ]; }
+    if ( ! is_front_page() && 'page' === get_post_type( $id ) ) { $page['breadcrumb'] = [ '@id' => $url . '#breadcrumb' ]; }
+    $graph[] = $page;
     if ( in_array( $key, [ 'web-tasarimi', 'e-ticaret', 'ozel-yazilim', 'gelistirme-destek' ], true ) ) {
         [ $service ] = defaults( $key );
         $graph[] = [ '@type' => 'Service', '@id' => $url . '#service', 'name' => $service, 'serviceType' => $service, 'description' => $desc, 'url' => $url, 'provider' => [ '@id' => $org ] ];
@@ -131,7 +166,7 @@ function schema( int $id, string $url, string $desc ): array {
             $items[] = [ '@type' => 'ListItem', 'position' => count( $items ) + 1, 'name' => get_the_title( $parent ), 'item' => get_permalink( $parent ) ];
         }
         $items[] = [ '@type' => 'ListItem', 'position' => count( $items ) + 1, 'name' => get_the_title( $id ), 'item' => $url ];
-        $graph[] = [ '@type' => 'BreadcrumbList', 'itemListElement' => $items ];
+        $graph[] = [ '@type' => 'BreadcrumbList', '@id' => $url . '#breadcrumb', 'itemListElement' => $items ];
     }
     return $graph;
 }
@@ -173,6 +208,9 @@ function fields(): array {
 function box( $post ): void {
     wp_nonce_field( 'codela_seo_save', 'codela_seo_nonce' );
     if ( conflict() ) { echo '<p>' . esc_html__( 'Another SEO plugin is active. Codela SEO output is paused.', 'codela-commerce-toolkit' ) . '</p>'; }
+    echo '<p>' . esc_html__( 'Empty fields use automatic values. The preview below is already applied to public pages; manual entries are optional.', 'codela-commerce-toolkit' ) . '</p>';
+    $automatic = [ 'title' => effective_title( $post->ID, get_the_title( $post->ID ) . ' – ' . get_bloginfo( 'name' ) ),
+        'description' => description( $post->ID ), 'canonical' => (string) get_permalink( $post->ID ), 'image' => image( $post->ID ) ];
     foreach ( fields() as $key => $label ) {
         $value = (string) get_post_meta( $post->ID, '_codela_seo_' . $key, true );
         echo '<p><label for="codela-seo-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label><br>';
@@ -180,6 +218,9 @@ function box( $post ): void {
         if ( 'noindex' === $key ) { echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="0"><input type="checkbox" id="codela-seo-noindex" name="' . esc_attr( $name ) . '" value="1" ' . checked( $value, '1', false ) . '>'; }
         elseif ( 'description' === $key ) { echo '<textarea class="widefat" rows="3" id="codela-seo-description" name="' . esc_attr( $name ) . '">' . esc_textarea( $value ) . '</textarea>'; }
         else { echo '<input class="widefat" type="' . ( in_array( $key, [ 'canonical', 'image' ], true ) ? 'url' : 'text' ) . '" id="codela-seo-' . esc_attr( $key ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '">'; }
+        if ( '' === $value && ! empty( $automatic[ $key ] ) ) {
+            echo '<span class="description" style="display:block;overflow-wrap:anywhere">' . esc_html__( 'Automatic:', 'codela-commerce-toolkit' ) . ' ' . esc_html( $automatic[ $key ] ) . '</span>';
+        }
         echo '</p>';
     }
 }
@@ -209,3 +250,103 @@ add_filter( 'get_canonical_url', __NAMESPACE__ . '\\canonical', 20, 2 );
 add_filter( 'wp_sitemaps_posts_query_args', __NAMESPACE__ . '\\sitemap_args', 20, 2 );
 add_action( 'wp_head', __NAMESPACE__ . '\\head', 20 );
 add_action( 'template_redirect', __NAMESPACE__ . '\\old_language', 1 );
+
+
+/** IndexNow: disclose only canonical public URLs, never form or account data. */
+function indexnow_enabled(): bool {
+    return enabled() && (bool) get_option( 'blog_public' ) && (bool) get_option( 'codela_seo_indexnow', demo_site() );
+}
+function indexnow_key(): string {
+    $key = (string) get_option( 'codela_seo_indexnow_key', '' );
+    if ( preg_match( '/^[a-f0-9]{32}$/D', $key ) ) { return $key; }
+    $key = str_replace( '-', '', wp_generate_uuid4() );
+    if ( ! preg_match( '/^[a-f0-9]{32}$/D', $key ) ) { return ''; }
+    if ( add_option( 'codela_seo_indexnow_key', $key, '', false ) ) { return $key; }
+    $saved = (string) get_option( 'codela_seo_indexnow_key', '' );
+    return preg_match( '/^[a-f0-9]{32}$/D', $saved ) ? $saved : '';
+}
+function indexnow_url( string $url, string $host ): bool {
+    $parts = wp_parse_url( $url );
+    return is_array( $parts ) && in_array( $parts['scheme'] ?? '', [ 'http', 'https' ], true )
+        && strtolower( $parts['host'] ?? '' ) === strtolower( $host )
+        && ! isset( $parts['user'], $parts['pass'] ) && ! isset( $parts['user'] ) && ! isset( $parts['pass'] )
+        && ! isset( $parts['query'] ) && ! isset( $parts['fragment'] );
+}
+function indexnow_public_url( int $id ): string {
+    $p = get_post( $id );
+    if ( ! $p || ! in_array( $p->post_type, [ 'page', 'post' ], true ) || 'publish' !== $p->post_status
+        || '' !== $p->post_password || in_array( $id, private_ids(), true )
+        || '1' === get_post_meta( $id, '_codela_seo_noindex', true )
+        || ( demo_site() && get_post_meta( $id, '_codela_demo_key', true ) ) ) { return ''; }
+    $url = (string) get_permalink( $id );
+    $custom = (string) get_post_meta( $id, '_codela_seo_canonical', true );
+    if ( $custom && $url !== $custom ) { return ''; }
+    return indexnow_url( $url, (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ) ? $url : '';
+}
+function indexnow_key_route( $wp ): void {
+    if ( ! indexnow_enabled() || ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', [ 'GET', 'HEAD' ], true ) ) { return; }
+    $key = (string) get_option( 'codela_seo_indexnow_key', '' );
+    if ( ! preg_match( '/^[a-f0-9]{32}$/D', $key ) || $wp->request !== $key . '.txt' ) { return; }
+    status_header( 200 ); nocache_headers();
+    header( 'Content-Type: text/plain; charset=utf-8' );
+    if ( 'HEAD' !== $_SERVER['REQUEST_METHOD'] ) { echo esc_html( $key ); }
+    exit;
+}
+function indexnow_queue( int $id ): bool {
+    if ( ! indexnow_enabled() || ! indexnow_public_url( $id ) ) { return false; }
+    if ( wp_next_scheduled( 'codela_seo_indexnow_submit', [ $id, 0 ] ) ) { return true; }
+    return (bool) wp_schedule_single_event( time() + 60, 'codela_seo_indexnow_submit', [ $id, 0 ] );
+}
+function indexnow_submit( int $id, int $attempt = 0 ): void {
+    if ( ! indexnow_enabled() ) { return; }
+    $url = indexnow_public_url( $id );
+    $key = indexnow_key();
+    if ( ! $url || ! $key ) { return; }
+    $host = (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST );
+    $location = home_url( '/' . $key . '.txt' );
+    // Only send after confirming the public key endpoint is reachable.
+    $probe = wp_safe_remote_get( $location, [ 'timeout' => 5, 'redirection' => 0, 'limit_response_size' => 128 ] );
+    $code = 0;
+    if ( ! is_wp_error( $probe ) && 200 === wp_remote_retrieve_response_code( $probe ) && trim( wp_remote_retrieve_body( $probe ) ) === $key ) {
+        $response = wp_safe_remote_post( 'https://api.indexnow.org/indexnow', [ 'timeout' => 8, 'redirection' => 0,
+            'headers' => [ 'Content-Type' => 'application/json; charset=utf-8' ],
+            'body' => wp_json_encode( [ 'host' => $host, 'key' => $key, 'keyLocation' => $location, 'urlList' => [ $url ] ] ) ] );
+        $code = is_wp_error( $response ) ? 0 : wp_remote_retrieve_response_code( $response );
+    }
+    update_option( 'codela_seo_indexnow_status', [ 'code' => $code, 'time' => time() ], false );
+    if ( $attempt < 2 && ( 0 === $code || 429 === $code || $code >= 500 ) ) {
+        wp_schedule_single_event( time() + ( $attempt + 1 ) * HOUR_IN_SECONDS, 'codela_seo_indexnow_submit', [ $id, $attempt + 1 ] );
+    }
+}
+function indexnow_initial(): void {
+    if ( ! indexnow_enabled() || ! demo_site() || '1' === get_option( 'codela_seo_indexnow_initial', '' ) ) { return; }
+    if ( ! indexnow_key() ) { return; }
+    $ids = get_posts( [ 'post_type' => 'page', 'post_status' => 'publish', 'fields' => 'ids', 'numberposts' => 40,
+        'meta_query' => [ 'relation' => 'OR', [ 'key' => '_codela_agency_demo_key', 'compare' => 'EXISTS' ],
+            [ 'key' => '_codela_agency_service_detail_key', 'compare' => 'EXISTS' ], [ 'key' => '_codela_agency_project_key', 'compare' => 'EXISTS' ] ] ] );
+    if ( ! $ids ) { return; }
+    $queued = false;
+    foreach ( $ids as $id ) {
+        if ( key_for( (int) $id ) && indexnow_public_url( (int) $id ) ) {
+            if ( ! indexnow_queue( (int) $id ) ) { return; }
+            $queued = true;
+        }
+    }
+    if ( $queued ) { update_option( 'codela_seo_indexnow_initial', '1', false ); }
+}
+add_action( 'parse_request', __NAMESPACE__ . '\\indexnow_key_route', 1 );
+add_action( 'codela_seo_indexnow_submit', __NAMESPACE__ . '\\indexnow_submit', 10, 2 );
+add_action( 'init', __NAMESPACE__ . '\\indexnow_initial', 30 );
+add_action( 'save_post_page', __NAMESPACE__ . '\\indexnow_queue', 99 );
+add_action( 'save_post_post', __NAMESPACE__ . '\\indexnow_queue', 99 );
+add_action( 'updated_post_meta', static function( $meta_id, $id, $key ) {
+    if ( in_array( $key, [ '_codela_page_layout', '_codela_seo_title', '_codela_seo_description', '_codela_seo_canonical', '_codela_seo_image' ], true ) ) { indexnow_queue( (int) $id ); }
+}, 99, 3 );
+add_action( 'admin_init', static function() {
+    register_setting( 'reading', 'codela_seo_indexnow', [ 'type' => 'boolean', 'sanitize_callback' => 'rest_sanitize_boolean' ] );
+    add_settings_field( 'codela_seo_indexnow', 'IndexNow', static function() {
+        echo '<input type="hidden" name="codela_seo_indexnow" value="0"><label><input type="checkbox" name="codela_seo_indexnow" value="1" ' . checked( (bool) get_option( 'codela_seo_indexnow', demo_site() ), true, false ) . '> ' . esc_html__( 'Notify participating search engines about public page updates', 'codela-commerce-toolkit' ) . '</label>';
+        $status = get_option( 'codela_seo_indexnow_status', [] );
+        if ( is_array( $status ) && isset( $status['code'] ) ) { echo '<p class="description">HTTP: ' . esc_html( (string) $status['code'] ) . '</p>'; }
+    }, 'reading' );
+} );

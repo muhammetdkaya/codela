@@ -267,8 +267,16 @@ Codela\Includes\MyAccountLayout::register_hooks();
 Codela\Includes\ProductLayout::register_hooks();
 check(count($GLOBALS['commerce_hooks']) === $hookCount, 'Commerce hooks are idempotent.');
 check($standaloneContext !== $healthContext->invoke(null), 'Health snapshot context changes when WooCommerce returns.');
+if (!function_exists('wp_parse_url')) { function wp_parse_url($url, $component = -1) { return parse_url($url, $component); } }
 require $root . 'includes/seo.php';
 check(\Codela\SEO\defaults('web-tasarimi')[0] === 'Kurumsal Web Sitesi ve Web Tasarım', 'Managed service SEO defaults.');
 check(\Codela\SEO\defaults('unrelated') === ['', ''], 'No agency copy for unrelated pages.');
 check(!\Codela\SEO\conflict(), 'No SEO provider in fixture.');
+check(\Codela\SEO\indexnow_url('https://example.test/services/', 'example.test'), 'Public URL accepted');
+check(!\Codela\SEO\indexnow_url('https://other.test/services/', 'example.test'), 'Cross-domain URL rejected');
+check(!\Codela\SEO\indexnow_url('https://example.test/project/?receipt=123', 'example.test'), 'Receipt URLs rejected');
+check(!\Codela\SEO\indexnow_url('https://example.test/path/#private', 'example.test'), 'Fragments rejected');
+require $root . 'includes/public-contact.php';
+check(codela_public_contact_phone('+90 532 402 69 53') === '+905324026953', 'International contact normalization');
+check(codela_public_contact_phone('javascript:bad') === '', 'Invalid contact rejected');
 echo "Free edition regression checks passed.\n";
