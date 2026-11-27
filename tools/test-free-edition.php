@@ -267,4 +267,8 @@ Codela\Includes\MyAccountLayout::register_hooks();
 Codela\Includes\ProductLayout::register_hooks();
 check(count($GLOBALS['commerce_hooks']) === $hookCount, 'Commerce hooks are idempotent.');
 check($standaloneContext !== $healthContext->invoke(null), 'Health snapshot context changes when WooCommerce returns.');
+require $root . 'includes/seo.php';
+check(\Codela\SEO\defaults('web-tasarimi')[0] === 'Kurumsal Web Sitesi ve Web Tasarım', 'Managed service SEO defaults.');
+check(\Codela\SEO\defaults('unrelated') === ['', ''], 'No agency copy for unrelated pages.');
+check(!\Codela\SEO\conflict(), 'No SEO provider in fixture.');
 echo "Free edition regression checks passed.\n";
