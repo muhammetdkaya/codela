@@ -4,6 +4,8 @@ use Codela\Modules\Growth\Module;
 use Codela\Modules\Growth\Store;
 if ( ! Module::available() ) { return; }
 $identity = Module::identity();
+$discovery = \Codela\Modules\Growth\Automation::config();
+$last_discovery = get_option( 'codela_growth_last_discovery', [] );
 $notice = get_transient( 'codela_growth_notice_' . get_current_user_id() );
 if ( is_array( $notice ) ) {
     delete_transient( 'codela_growth_notice_' . get_current_user_id() );
@@ -22,6 +24,7 @@ $labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor / kontrol ge
             <?php wp_nonce_field( 'codela_growth_settings' ); ?>
             <input type="hidden" name="action" value="codela_growth_settings">
             <p><label>Yasal işletme unvanı<br><input class="regular-text" name="sender_name" required value="<?php echo esc_attr( $identity['name'] ); ?>"></label></p>
+            <p><label>Yasal kayıt numarası (uygulanabilir MERSİS / esnaf bilgisi)<br><input class="regular-text" name="sender_registration" required value="<?php echo esc_attr( $identity['registration'] ); ?>"></label></p>
             <p><label>İşletme iletişim adresi<br><textarea class="large-text" name="sender_address" required rows="2"><?php echo esc_textarea( $identity['address'] ); ?></textarea></label></p>
             <p><label>Yanıt e-postası<br><input type="email" class="regular-text" name="sender_email" required value="<?php echo esc_attr( $identity['email'] ); ?>"></label></p>
             <p><label>Web sitesi<br><input type="url" class="regular-text" name="sender_website" required value="<?php echo esc_attr( $identity['website'] ); ?>"></label></p>
@@ -31,8 +34,31 @@ $labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor / kontrol ge
     </details>
 </div>
 <div class="codela-card">
+    <h3>Otomatik firma keşfi</h3>
+    <p>İzinli kaynaktan firmalar saatlik olarak incelenir; hiçbir e-posta otomatik gönderilmez.</p>
+    <?php if ( ! empty( $last_discovery['message'] ) ) : ?><p><?php echo esc_html( $last_discovery['message'] ); ?></p><?php endif; ?>
+    <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+        <?php wp_nonce_field( 'codela_growth_discovery' ); ?>
+        <input type="hidden" name="action" value="codela_growth_discovery">
+        <p><label>Veri kaynağı<br><select name="discovery_provider"><option value="feed" <?php selected( $discovery['provider'], 'feed' ); ?>>İzinli firma veri akışı (JSON)</option><option value="places" <?php selected( $discovery['provider'], 'places' ); ?>>Google Places (özel kullanım lisansı gerekli)</option></select></label></p>
+        <p><label>İzinli HTTPS JSON veri akışı<br><input type="url" class="regular-text" name="feed_url" value="<?php echo esc_attr( $discovery['feed_url'] ); ?>"></label></p>
+        <p><label>Kullanım hakkı / izin kaydı<br><textarea class="large-text" name="rights" rows="2"><?php echo esc_textarea( $discovery['rights'] ); ?></textarea></label></p>
+        <p><label>Şehir ve sektör aramaları (satır başına bir arama)<br><textarea class="large-text" name="queries" rows="4"><?php echo esc_textarea( $discovery['queries'] ); ?></textarea></label></p>
+        <p><label>Hizmetler<br><textarea class="large-text" name="services" rows="2"><?php echo esc_textarea( $discovery['services'] ); ?></textarea></label></p>
+        <p><label>Çalışma başına azami firma<br><input type="number" name="batch" min="1" max="3" value="<?php echo esc_attr( $discovery['batch'] ); ?>"></label></p>
+        <p><label><input type="checkbox" name="discovery_enabled" value="1" <?php checked( $discovery['enabled'], 1 ); ?>> Otomatik keşif ve analiz</label></p>
+        <p>API anahtarları sunucu yapılandırmasından okunur. PageSpeed: <?php echo \Codela\Modules\Growth\Automation::secret( 'CODELA_GROWTH_PAGESPEED_KEY' ) ? 'bağlı' : 'bağlı değil'; ?> · OpenAI: <?php echo \Codela\Modules\Growth\Automation::secret( 'CODELA_GROWTH_OPENAI_KEY' ) ? 'bağlı' : 'bağlı değil'; ?></p>
+        <button class="button button-primary" type="submit">Keşif ayarlarını kaydet</button>
+    </form>
+    <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+        <?php wp_nonce_field( 'codela_growth_run' ); ?>
+        <input type="hidden" name="action" value="codela_growth_run">
+        <p><button class="button" type="submit">Şimdi keşfet</button></p>
+    </form>
+</div>
+<div class="codela-card">
     <h3>Firma ekle ve analiz et</h3>
-    <p>Bu ilk sürümde kaynağı bilinen firmayı elle girin. Site analizi ve mesaj taslağı otomatik hazırlanır. Otomatik firma keşfi henüz etkin değil.</p>
+    <p>İsterseniz otomatik keşfin dışında bir firmayı elle ekleyebilirsiniz.</p>
     <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
         <?php wp_nonce_field( 'codela_growth_prepare' ); ?>
         <input type="hidden" name="action" value="codela_growth_prepare">

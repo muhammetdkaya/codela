@@ -34,6 +34,34 @@ final class SiteReview {
         return wp_remote_retrieve_body( $response );
     }
 
+    public static function find_contact( string $website ) {
+        $html = self::fetch( $website );
+        if ( is_wp_error( $html ) ) { return $html; }
+        $name = self::host( $website );
+        if ( preg_match( '~<title\b[^>]*>([^<]+)</title\s*>~i', $html, $m ) ) {
+            $name = sanitize_text_field( html_entity_decode( $m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) ?: $name;
+        }
+        $pages = [ $website => $html ];
+        foreach ( [ '/iletisim', '/contact', '/bize-ulasin' ] as $path ) {
+            $parts = wp_parse_url( $website );
+            $url = 'https://' . $parts['host'] . $path;
+            $pages[$url] = null;
+        }
+        foreach ( $pages as $url => $content ) {
+            if ( null === $content ) { $content = self::fetch( $url ); }
+            if ( is_wp_error( $content ) ) { continue; }
+            // Restrict to independently published visible role addresses,
+            // not guessed addresses or personal mailboxes.
+            $content = preg_replace( '~<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>~is', '', $content );
+            preg_match_all( '~[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,15}~', html_entity_decode( $content, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), $matches );
+            foreach ( array_unique( $matches[0] ?? [] ) as $email ) {
+                $email = strtolower( $email );
+                if ( self::corporate_email( $email, $website ) ) { return [ 'email' => $email, 'source' => $url, 'name' => substr( $name, 0, 180 ) ]; }
+            }
+        }
+        return new \WP_Error( 'growth_contact', 'Doğrulanabilir kurumsal adres bulunamadı.' );
+    }
+
     public static function inspect( string $website, string $source, string $email ) {
         if ( ! self::corporate_email( $email, $website ) || self::host( $source ) !== self::host( $website ) ) { return new \WP_Error( 'growth_contact', 'Kurumsal e-posta kaynağı doğrulanamadı.' ); }
         $html = self::fetch( $website );

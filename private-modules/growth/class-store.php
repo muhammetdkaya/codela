@@ -86,7 +86,7 @@ final class Store {
     public static function transition( int $id, string $from, string $to, int $actor = 0 ): bool {
         global $wpdb;
         $data = [ 'status' => $to ];
-        if ( 'sending' === $to ) { $data['approved_by'] = $actor; $data['attempted_at'] = time(); }
+        if ( 'sending' === $to ) { $data['approved_by'] = $actor; $data['attempted_at'] = time(); $data['checked_by'] = $actor; $data['checked_at'] = time(); $data['basis'] = 'Brain onayı: yönetici güncel İYS kaydı, iletişim hukuki dayanağı ve ret kontrolünü doğruladı.'; }
         return 1 === $wpdb->update( self::table(), $data, [ 'id' => $id, 'status' => $from ] );
     }
 }

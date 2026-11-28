@@ -5,15 +5,21 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/class-store.php';
 require_once __DIR__ . '/class-site-review.php';
+require_once __DIR__ . '/class-automation.php';
 
 final class Module extends \Codela\Core\ModuleBase {
     protected $slug = 'growth';
 
     public function init() {
+        add_action( Automation::HOOK, [ Automation::class, 'tick' ] );
+        add_action( 'codela_growth_discover_now', [ Automation::class, 'tick' ] );
+        add_action( 'admin_init', [ Automation::class, 'schedule' ] );
         if ( ! is_admin() || wp_doing_cron() ) { return; }
         add_action( 'admin_init', [ Store::class, 'install' ] );
         add_action( 'admin_post_codela_growth_prepare', [ $this, 'prepare' ] );
         add_action( 'admin_post_codela_growth_settings', [ $this, 'save_identity' ] );
+        add_action( 'admin_post_codela_growth_discovery', [ $this, 'save_discovery' ] );
+        add_action( 'admin_post_codela_growth_run', [ $this, 'run_discovery' ] );
         add_filter( 'codela_brain_manual_module_tasks', [ $this, 'tasks' ], 10, 2 );
         add_filter( 'codela_brain_manual_module_action', [ $this, 'action' ], 10, 3 );
     }
@@ -24,7 +30,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public static function identity(): array {
         $saved = get_option( 'codela_growth_identity', [] );
-        return wp_parse_args( is_array( $saved ) ? $saved : [], [ 'name' => '', 'address' => '', 'email' => '', 'website' => home_url( '/' ) ] );
+        return wp_parse_args( is_array( $saved ) ? $saved : [], [ 'name' => '', 'registration' => '', 'address' => '', 'email' => '', 'website' => home_url( '/' ) ] );
     }
 
     private static function field( string $key ): string {
@@ -46,22 +52,49 @@ final class Module extends \Codela\Core\ModuleBase {
         $this->authorize( 'codela_growth_settings' );
         $identity = [
             'name' => sanitize_text_field( self::field( 'sender_name' ) ),
+            'registration' => sanitize_text_field( self::field( 'sender_registration' ) ),
             'address' => sanitize_textarea_field( self::field( 'sender_address' ) ),
             'email' => sanitize_email( self::field( 'sender_email' ) ),
             'website' => esc_url_raw( self::field( 'sender_website' ), [ 'https' ] ),
         ];
-        if ( ! $identity['name'] || ! $identity['address'] || ! is_email( $identity['email'] ) || ! SiteReview::url( $identity['website'] ) ) {
+        if ( ! $identity['name'] || ! $identity['registration'] || ! $identity['address'] || ! is_email( $identity['email'] ) || ! SiteReview::url( $identity['website'] ) ) {
             $this->finish( new \WP_Error( 'growth_identity', 'Gönderenin yasal unvanını, iletişim adresini, e-posta adresini ve HTTPS web sitesini eksiksiz girin.' ) );
         }
         update_option( 'codela_growth_identity', $identity, false );
         $this->finish( 'Gönderen bilgileri kaydedildi. Önceden hazırlanan taslaklar değiştirilmedi.' );
     }
 
+    public function save_discovery(): void {
+        $this->authorize( 'codela_growth_discovery' );
+        $s = [
+            'enabled' => '1' === self::field( 'discovery_enabled' ) ? 1 : 0,
+            'provider' => 'places' === self::field( 'discovery_provider' ) ? 'places' : 'feed',
+            'feed_url' => esc_url_raw( self::field( 'feed_url' ), [ 'https' ] ),
+            'queries' => sanitize_textarea_field( self::field( 'queries' ) ),
+            'rights' => sanitize_textarea_field( self::field( 'rights' ) ),
+            'services' => sanitize_textarea_field( self::field( 'services' ) ),
+            'batch' => max( 1, min( 3, absint( self::field( 'batch' ) ) ) ),
+        ];
+        if ( $s['enabled'] && ( ! $s['rights'] || ( 'feed' === $s['provider'] && ! SiteReview::url( $s['feed_url'] ) ) || ( 'places' === $s['provider'] && ( ! Automation::secret( 'CODELA_GROWTH_PLACES_KEY' ) || ! Automation::secret( 'CODELA_GROWTH_PLACES_LICENSE' ) || ! trim( $s['queries'] ) ) ) ) ) {
+            $this->finish( new \WP_Error( 'growth_source', 'Yetkili veri kaynağı ve kullanım hakkı kaydı gerekli.' ) );
+        }
+        update_option( 'codela_growth_discovery', $s, false );
+        Automation::schedule();
+        $this->finish( 'Keşif ayarları kaydedildi.' );
+    }
+
+    public function run_discovery(): void {
+        $this->authorize( 'codela_growth_run' );
+        if ( empty( Automation::config()['enabled'] ) ) { $this->finish( new \WP_Error( 'growth_disabled', 'Önce izinli keşif kaynağını etkinleştirin.' ) ); }
+        wp_schedule_single_event( time() + 1, 'codela_growth_discover_now' );
+        $this->finish( 'Keşif görevi sıraya alındı; gönderim yapılmayacak.' );
+    }
+
     public function prepare(): void {
         $this->authorize( 'codela_growth_prepare' );
         if ( ! Store::ready() ) { $this->finish( new \WP_Error( 'growth_db', 'Kayıt tablosu hazır değil.' ) ); }
         $identity = self::identity();
-        if ( ! $identity['name'] || ! $identity['address'] || ! is_email( $identity['email'] ) || ! SiteReview::url( $identity['website'] ) ) {
+        if ( ! $identity['name'] || ! $identity['registration'] || ! $identity['address'] || ! is_email( $identity['email'] ) || ! SiteReview::url( $identity['website'] ) ) {
             $this->finish( new \WP_Error( 'growth_identity', 'Önce gönderen bilgilerini tamamlayın.' ) );
         }
         $name = sanitize_text_field( self::field( 'company' ) );
@@ -78,8 +111,9 @@ final class Module extends \Codela\Core\ModuleBase {
         }
         $review = SiteReview::inspect( $website, $source, $email );
         if ( is_wp_error( $review ) ) { $this->finish( $review ); }
-        $subject = 'Web siteniz hakkında kısa bir gözlem';
-        $body = "Merhaba,\n\n" . implode( "\n", $review ) . "\n\nCodela olarak web siteleri ve dijital çözümler geliştiriyoruz. İlgilenirseniz bulguyu ve çözüm önerimizi paylaşabiliriz.\n\nİyi çalışmalar,\n" . $identity['name'] . "\n" . $identity['website'] . "\n" . $identity['address'] . "\n" . $identity['email'] . "\n\nBu ileti Codela'nın hizmet tanıtımı amacıyla hazırlanmıştır. Tekrar ileti almak istemiyorsanız bu e-postaya ret bildirimiyle yanıt verebilirsiniz.";
+        $draft = Automation::draft( $review, Automation::config(), $identity );
+        $subject = $draft['subject'];
+        $body = $draft['body'];
         $result = Store::insert( [
             'company' => substr( $name, 0, 180 ), 'domain' => SiteReview::host( $website ), 'email' => $email,
             'website' => $website, 'source_url' => $source, 'sector' => substr( $sector, 0, 100 ),
@@ -109,7 +143,7 @@ final class Module extends \Codela\Core\ModuleBase {
                 'suggestion' => $row->body, 'last_seen_ts' => (int) $row->checked_at,
                 'actions' => [
                     [ 'type' => 'primary', 'action' => 'growth_send', 'label' => 'Onayla ve gönder', 'payload' => $payload,
-                      'confirm' => "Alıcı: " . $row->email . "\nKonu: " . $row->subject . "\n\n" . $row->body . "\n\nBu tek ileti için ticari ileti uygunluğunu, güncel ret/İYS durumunu ve metni doğruladığınızı onaylıyor musunuz?" ],
+                      'confirm' => "İYS kaydı, tacir/esnaf statüsü veya gerekli izin, güncel ret kontrolü ve tam mesaj aşağıdaki onayla doğrulanır.\n\nAlıcı: " . $row->email . "\nKonu: " . $row->subject . "\n\n" . $row->body . "\n\nBu tek ileti için ticari ileti uygunluğunu, güncel ret/İYS durumunu ve metni doğruladığınızı onaylıyor musunuz?" ],
                     [ 'type' => 'secondary', 'action' => 'growth_skip', 'label' => 'Atla', 'payload' => $payload, 'confirm' => 'Bu işletmeye ileti gönderilmeyecek. Onaylıyor musunuz?' ],
                 ],
             ];
@@ -132,7 +166,7 @@ final class Module extends \Codela\Core\ModuleBase {
         if ( 'growth_skip' === $action ) {
             return Store::transition( $id, 'pending', 'skipped' ) ? [ 'message' => 'İşletme atlandı; ileti gönderilmedi.' ] : new \WP_Error( 'growth_locked', 'Kayıt başka bir işlemde.' );
         }
-        if ( ! SiteReview::corporate_email( $row->email, $row->website ) || ! $row->basis || time() - (int) $row->checked_at > 7 * DAY_IN_SECONDS || ! is_email( $row->reply_to ) ) {
+        if ( ! SiteReview::corporate_email( $row->email, $row->website ) || time() - (int) $row->checked_at > 7 * DAY_IN_SECONDS || ! is_email( $row->reply_to ) ) {
             return new \WP_Error( 'growth_eligibility', 'İletişim uygunluğu geçersiz veya 7 günü aşmış. Gönderim durduruldu.' );
         }
         // Atomic state claim BEFORE the irreversible SMTP call. A failed or
