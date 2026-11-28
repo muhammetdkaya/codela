@@ -4,13 +4,14 @@ on:
     branches: [main]
     paths:
       - 'codela-commerce-toolkit/**'
+      - 'private-modules/**'
       - 'tools/deploy-codela-dev.py'
       - 'tools/test-deploy-codela-dev.py'
       - 'tools/deploy-codela-materialize.php'
       - 'tools/test-deploy-materialize.py'
       - '.github/workflows/deploy-codela-dev.yml'
   pull_request:
-    paths: ['tools/deploy-codela-dev.py', 'tools/test-deploy-codela-dev.py', 'tools/deploy-codela-materialize.php', 'tools/test-deploy-materialize.py', 'codela-commerce-toolkit/**', 'tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/deploy-codela-dev.yml']
+    paths: ['tools/deploy-codela-dev.py', 'tools/test-deploy-codela-dev.py', 'tools/deploy-codela-materialize.php', 'tools/test-deploy-materialize.py', 'codela-commerce-toolkit/**', 'private-modules/**', 'tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/deploy-codela-dev.yml']
   workflow_dispatch:
     inputs:
       source_sha:
@@ -97,7 +98,7 @@ jobs:
         if: steps.tier.outputs.quick != 'true'
         run: |
           python3 tools/check-free-edition.py
-          find codela-commerce-toolkit -name '*.php' -type f -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
+          find codela-commerce-toolkit private-modules -name '*.php' -type f -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
           php tools/test-theme-support.php
           php tools/test-page-sections.php
           php tools/test-client-portal.php
@@ -113,6 +114,7 @@ jobs:
           node --check codela-commerce-toolkit/admin/assets/mobile/mobile.js
           python3 -m py_compile tools/deploy-codela-dev.py
           python3 tools/test-deploy-codela-dev.py
+          php tools/test-growth.php
           php -l tools/deploy-codela-materialize.php
           python3 tools/test-deploy-materialize.py
       - name: Theme settings browser acceptance
@@ -148,7 +150,7 @@ jobs:
             echo 'current=true' >> "$GITHUB_OUTPUT"
           else
             git fetch --no-tags --depth=1 origin "$LATEST"
-            if git diff --quiet "$GITHUB_SHA" "$LATEST" -- codela-commerce-toolkit tools .github/workflows/deploy-codela-dev.yml; then
+            if git diff --quiet "$GITHUB_SHA" "$LATEST" -- codela-commerce-toolkit private-modules tools .github/workflows/deploy-codela-dev.yml; then
               echo 'current=true' >> "$GITHUB_OUTPUT"
             else
               echo 'current=false' >> "$GITHUB_OUTPUT"

@@ -105,9 +105,29 @@ class ActionRouter {
                 break;
 
             default:
+                // Companion handlers run only from the authenticated admin AJAX
+                // request. Their error must not be converted to a success.
+                $module = sanitize_key( (string) ( $payload['module'] ?? '' ) );
+                if ( ! empty( $payload['codela_manual_module'] ) ) {
+                    if ( '' === $module || 0 !== strpos( $task, $module . '_' ) || ! wp_doing_ajax() || ! current_user_can( 'manage_options' ) || ! function_exists( 'codela_is_module_active' ) || ! codela_is_module_active( $module ) ) {
+                        return new \WP_Error( 'codela_brain_approval_required', __( 'An active module and administrator approval are required.', 'codela-commerce-toolkit' ) );
+                    }
+                    $result = apply_filters( 'codela_brain_manual_module_action', null, $task, $payload );
+                    if ( is_wp_error( $result ) ) {
+                        return $result;
+                    }
+                    if ( is_array( $result ) && ! empty( $result['message'] ) ) {
+                        break;
+                    }
+                    return new \WP_Error( 'codela_brain_invalid_action', __( 'Invalid quick action.', 'codela-commerce-toolkit' ) );
+                }
+
                 $result = apply_filters( 'codela_handle_task_action', false, $task, $payload );
+                if ( is_wp_error( $result ) ) {
+                    return $result;
+                }
                 if ( $result ) {
-                    $result = [
+                    $result = is_array( $result ) ? $result : [
                         'message' => __( 'Action completed successfully.', 'codela-commerce-toolkit' ),
                     ];
                     break;

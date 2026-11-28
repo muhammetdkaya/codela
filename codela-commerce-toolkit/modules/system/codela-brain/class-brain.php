@@ -30,7 +30,7 @@ class Brain {
         $cached    = get_transient( $cache_key );
 
         if ( is_array( $cached ) ) {
-            return $cached;
+            return self::with_manual_module_tasks( $cached, $limit );
         }
 
         $tasks = self::enrich_tasks( self::noise_gate_tasks( self::dedupe_tasks( self::apply_notification_infrastructure_gate( self::get_provider_tasks( $limit ) ) ) ) );
@@ -42,14 +42,75 @@ class Brain {
         $tasks = array_slice( $tasks, 0, $limit );
         set_transient( $cache_key, $tasks, 30 );
 
-        return $tasks;
+        return self::with_manual_module_tasks( $tasks, $limit );
+    }
+
+    /**
+     * Add trusted, active module approval tasks to the admin inbox.
+     * Never feed these into the native task cache or background automation.
+     * Providers must return their current pending state, not cached approvals.
+     *
+     * @param array $tasks Existing native tasks.
+     * @param int   $limit Maximum inbox entries.
+     * @return array
+     */
+    private static function with_manual_module_tasks( array $tasks, int $limit ): array {
+        if ( ! function_exists( 'has_filter' ) || ! has_filter( 'codela_brain_manual_module_tasks' ) || ! is_admin() || ! current_user_can( 'manage_options' ) || wp_doing_cron() || ! function_exists( 'codela_is_module_active' ) ) {
+            return $tasks;
+        }
+
+        $provided = apply_filters( 'codela_brain_manual_module_tasks', [], $limit );
+        if ( ! is_array( $provided ) || empty( $provided ) ) {
+            return $tasks;
+        }
+
+        $manual = [];
+        foreach ( $provided as $task ) {
+            if ( ! is_array( $task ) ) {
+                continue;
+            }
+            $module = sanitize_key( (string) ( $task['module'] ?? '' ) );
+            $id = sanitize_key( (string) ( $task['id'] ?? '' ) );
+            if ( '' === $module || '' === $id || 0 !== strpos( $id, $module . '_' ) || ! codela_is_module_active( $module ) ) {
+                continue;
+            }
+
+            $actions = [];
+            foreach ( (array) ( $task['actions'] ?? [] ) as $action ) {
+                if ( ! is_array( $action ) ) {
+                    continue;
+                }
+                $name = sanitize_key( (string) ( $action['action'] ?? '' ) );
+                if ( 0 !== strpos( $name, $module . '_' ) ) {
+                    continue;
+                }
+                $payload = is_array( $action['payload'] ?? null ) ? $action['payload'] : [];
+                $payload['codela_manual_module'] = 1;
+                $payload['module'] = $module;
+                $payload['task_key'] = $id;
+                $action['payload'] = $payload;
+                $action['action'] = $name;
+                $actions[] = $action;
+            }
+            if ( empty( $actions ) ) {
+                continue;
+            }
+            $task['id'] = $id;
+            $task['module'] = $module;
+            $task['actions'] = $actions;
+            $manual[] = $task;
+        }
+
+        $combined = self::dedupe_tasks( array_merge( $tasks, self::enrich_tasks( $manual ) ) );
+        return array_slice( TaskPrioritizer::sort( $combined ), 0, $limit );
     }
 
     public static function get_counts(): array {
         $cache_key = self::cache_key( 'counts_v3' );
         $cached    = get_transient( $cache_key );
+        $manual_context = function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron();
 
-        if ( is_array( $cached ) ) {
+        if ( ! $manual_context && is_array( $cached ) ) {
             return $cached;
         }
 
@@ -73,7 +134,9 @@ class Brain {
             $counts[ $slug ] += self::count_task_items( $task );
         }
 
-        set_transient( $cache_key, $counts, 30 );
+        if ( ! $manual_context ) {
+            set_transient( $cache_key, $counts, 30 );
+        }
 
         return $counts;
     }
@@ -85,8 +148,9 @@ class Brain {
     public static function get_summary(): array {
         $cache_key = self::cache_key( 'summary_v3' );
         $cached    = get_transient( $cache_key );
+        $manual_context = function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron();
 
-        if ( is_array( $cached ) ) {
+        if ( ! $manual_context && is_array( $cached ) ) {
             return $cached;
         }
 
@@ -261,7 +325,9 @@ class Brain {
             'autopilot'=> $autopilot,
         ];
 
-        set_transient( $cache_key, $summary, 30 );
+        if ( ! $manual_context ) {
+            set_transient( $cache_key, $summary, 30 );
+        }
 
         return $summary;
     }
