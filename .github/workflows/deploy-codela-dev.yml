@@ -114,6 +114,7 @@ jobs:
           node --check codela-commerce-toolkit/admin/assets/mobile/mobile.js
           python3 -m py_compile tools/deploy-codela-dev.py
           python3 tools/test-deploy-codela-dev.py
+          php tools/test-growth.php
           php -l tools/deploy-codela-materialize.php
           python3 tools/test-deploy-materialize.py
       - name: Theme settings browser acceptance
