@@ -28,6 +28,7 @@ final class Module extends \Codela\Core\ModuleBase {
         add_action( 'admin_post_codela_growth_archive', [ $this, 'archive' ] );
         add_action( 'admin_post_codela_growth_sending', [ $this, 'save_sending' ] );
         add_action( 'admin_post_codela_growth_edit_draft', [ $this, 'edit_draft' ] );
+        add_action( 'admin_post_codela_growth_defaults', [ $this, 'restore_defaults' ] );
         add_filter( 'codela_brain_manual_module_tasks', [ $this, 'tasks' ], 10, 2 );
         add_filter( 'codela_brain_manual_module_action', [ $this, 'action' ], 10, 3 );
     }
@@ -47,8 +48,25 @@ final class Module extends \Codela\Core\ModuleBase {
 
     private function finish( $result ): void {
         set_transient( 'codela_growth_notice_' . get_current_user_id(), [ 'error' => is_wp_error( $result ), 'text' => is_wp_error( $result ) ? $result->get_error_message() : (string) $result ], 60 );
-        wp_safe_redirect( admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=customer-acquisition' ) );
+        $sections = [ 'codela_growth_prepare' => 'companies', 'codela_growth_edit_draft' => 'companies', 'codela_growth_edit_reply' => 'companies', 'codela_growth_archive' => 'companies', 'codela_growth_settings' => 'mail', 'codela_growth_inbox' => 'mail', 'codela_growth_sending' => 'mail', 'codela_growth_discovery' => 'discovery', 'codela_growth_run' => 'discovery', 'codela_growth_defaults' => 'discovery' ];
+        wp_safe_redirect( self::settings_url( $sections[ self::field( 'action' ) ] ?? 'discovery' ) );
         exit;
+    }
+
+    public static function settings_url( string $section = 'discovery' ): string {
+        $section = in_array( $section, [ 'discovery', 'mail', 'connections', 'companies' ], true ) ? $section : 'discovery';
+        return add_query_arg( [ 'page' => 'codela-commerce-toolkit', 'view' => 'settings', 'tab' => 'customer-acquisition', 'growth_section' => $section ], admin_url( 'admin.php' ) );
+    }
+
+    public function restore_defaults(): void {
+        $this->authorize( 'codela_growth_defaults' );
+        $current = Automation::config();
+        $defaults = Automation::defaults();
+        // Only target queries, services and batch are reset. Preserve credentials,
+        // data source, legal rights, enable switches and all correspondence.
+        foreach ( [ 'queries', 'services', 'batch' ] as $key ) { $current[$key] = $defaults[$key]; }
+        update_option( 'codela_growth_discovery', $current, false );
+        $this->finish( 'Hedef sektörler, hizmetler ve çalışma limiti varsayılan değerlere döndürüldü.' );
     }
 
     private function authorize( string $nonce ): void {

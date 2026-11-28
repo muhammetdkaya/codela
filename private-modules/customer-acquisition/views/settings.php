@@ -1,143 +1,198 @@
 <?php
 defined( 'ABSPATH' ) || exit;
+
 use Codela\Modules\CustomerAcquisition\Module;
 use Codela\Modules\CustomerAcquisition\Store;
+use Codela\Modules\CustomerAcquisition\Automation;
+use Codela\Modules\CustomerAcquisition\Inbox;
+
 if ( ! Module::available() ) { return; }
+$section = isset( $_GET['growth_section'] ) && is_string( $_GET['growth_section'] ) ? sanitize_key( wp_unslash( $_GET['growth_section'] ) ) : 'discovery';
+$sections = [ 'discovery' => 'Keşif', 'mail' => 'E-posta', 'connections' => 'Bağlantılar', 'companies' => 'Firmalar' ];
+if ( ! isset( $sections[$section] ) ) { $section = 'discovery'; }
 $identity = Module::identity();
-$discovery = \Codela\Modules\CustomerAcquisition\Automation::config();
+$discovery = Automation::config();
 $last_discovery = get_option( 'codela_growth_last_discovery', [] );
+$last_inbox = get_option( 'codela_growth_last_inbox', [] );
+$sending = (bool) get_option( 'codela_growth_sending_enabled', 0 );
+$polling = (bool) get_option( 'codela_growth_inbox_enabled', 0 );
+$sender_ready = ! empty( $identity['name'] ) && ! empty( $identity['registration'] ) && ! empty( $identity['address'] ) && is_email( $identity['email'] );
+$places_ready = Automation::secret( 'CODELA_GROWTH_PLACES_KEY' ) && Automation::secret( 'CODELA_GROWTH_PLACES_LICENSE' );
 $notice = get_transient( 'codela_growth_notice_' . get_current_user_id() );
-if ( is_array( $notice ) ) {
-    delete_transient( 'codela_growth_notice_' . get_current_user_id() );
-    echo '<div class="notice ' . ( $notice['error'] ? 'notice-error' : 'notice-success' ) . '"><p>' . esc_html( $notice['text'] ) . '</p></div>';
-}
-$rows = Store::recent();
-$labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor / kontrol gerekli', 'accepted' => 'Posta sistemine iletildi', 'uncertain' => 'Sonuç belirsiz — kilitli', 'skipped' => 'Atlandı', 'suppressed' => 'İletişim reddedildi', 'reply_pending' => 'Yanıt onay bekliyor', 'reply_accepted' => 'Yanıt posta sistemine iletildi', 'reply_sending' => 'Yanıt işleniyor', 'reply_uncertain' => 'Yanıt belirsiz — kilitli', 'reply_skipped' => 'Yanıt atlandı', 'archived' => 'Verileri temizlendi' ];
+if ( is_array( $notice ) ) { delete_transient( 'codela_growth_notice_' . get_current_user_id() ); }
+$post_url = admin_url( 'admin-post.php' );
+$brain_url = admin_url( 'admin.php?page=codela-commerce-toolkit&view=brain' );
+$card_head = static function ( string $title, string $description, string $icon = 'settings' ): void { ?>
+    <div class="codela-card-head"><div class="cdl-card-head-row">
+        <span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( $icon ) ); ?></span>
+        <div class="cdl-card-head-text"><h3><?php echo esc_html( $title ); ?></h3><span class="cdl-sub"><?php echo esc_html( $description ); ?></span></div>
+    </div></div>
+<?php };
+$save = static function ( string $label = 'Değişiklikleri kaydet' ): void { ?>
+    <div class="codela-save-bar"><button type="submit" class="codela-btn codela-btn--save"><?php echo esc_html( $label ); ?></button></div>
+<?php };
+$badge = static function ( bool $ready, string $yes = 'Hazır', string $no = 'Eksik' ): void { ?>
+    <span class="cdl-badge <?php echo $ready ? 'cdl-badge-success' : 'cdl-badge-neutral'; ?>"><?php echo esc_html( $ready ? $yes : $no ); ?></span>
+<?php };
+$toggle = static function ( string $name, bool $enabled, string $title, string $description ): void { ?>
+    <div class="cdl-list-item"><div class="cdl-list-info"><strong><?php echo esc_html( $title ); ?></strong><span><?php echo esc_html( $description ); ?></span></div>
+        <label class="codela-switch"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" aria-label="<?php echo esc_attr( $title ); ?>" <?php checked( $enabled ); ?>><span class="codela-slider"></span></label>
+    </div>
+<?php };
+$input = static function ( string $name, string $label, string $value = '', string $type = 'text', bool $required = false, string $placeholder = '' ): void { ?>
+    <div class="cdl-field"><label class="cdl-label" for="cdl-growth-<?php echo esc_attr( $name ); ?>"><?php echo esc_html( $label ); ?></label>
+        <input class="cdl-input" id="cdl-growth-<?php echo esc_attr( $name ); ?>" type="<?php echo esc_attr( $type ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>" placeholder="<?php echo esc_attr( $placeholder ); ?>" <?php if ( $required ) { echo 'required'; } ?>>
+    </div>
+<?php };
+$textarea = static function ( string $name, string $label, string $value = '', int $rows = 3, bool $required = false ): void { ?>
+    <div class="cdl-field"><label class="cdl-label" for="cdl-growth-<?php echo esc_attr( $name ); ?>"><?php echo esc_html( $label ); ?></label>
+        <textarea class="cdl-textarea" id="cdl-growth-<?php echo esc_attr( $name ); ?>" name="<?php echo esc_attr( $name ); ?>" rows="<?php echo esc_attr( $rows ); ?>" <?php if ( $required ) { echo 'required'; } ?>><?php echo esc_textarea( $value ); ?></textarea>
+    </div>
+<?php };
+codela_enqueue_inline_style( 'codela-acquisition-settings', '
+.cdl-acquisition{min-width:0;display:grid;gap:16px}
+.cdl-acquisition-nav{display:flex;gap:4px;padding:5px;border:1px solid var(--glass-border);border-radius:var(--r-lg,12px);background:var(--glass);overflow-x:auto;scrollbar-width:none}
+.cdl-acquisition-nav a{flex:1 0 auto;min-width:0;padding:10px 12px;text-align:center;font-weight:600;font-size:13px;color:var(--text-muted);text-decoration:none;border-radius:var(--r-md,9px)}
+.cdl-acquisition-nav a[aria-current=page]{background:var(--glass-hi);color:var(--text);box-shadow:var(--glass-shadow)}
+.cdl-acquisition-nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cdl-acquisition .cdl-acq-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cdl-acquisition .cdl-acq-actions form{margin:0}
+.cdl-acquisition .cdl-acq-pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.cdl-acquisition .cdl-acq-detail>summary{cursor:pointer;list-style:none;padding:16px 20px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.cdl-acquisition .cdl-acq-detail>summary::-webkit-details-marker{display:none}
+.cdl-acquisition .cdl-acq-detail>summary>span:first-child{min-width:0;overflow-wrap:anywhere}
+.cdl-acquisition .cdl-acq-detail[open]>summary{border-bottom:1px solid var(--glass-border)}
+.cdl-acquisition .cdl-acq-detail+.cdl-acq-detail{border-top:1px solid var(--glass-border)}
+.cdl-acquisition .cdl-acq-detail .cdl-badge{white-space:normal;text-align:right}
+.cdl-acquisition .cdl-acq-status{overflow-wrap:anywhere}
+.cdl-acquisition .cdl-acq-form{display:grid;gap:16px;min-width:0}
+.cdl-acquisition .cdl-acq-form p{margin:0}
+.cdl-acquisition [hidden]{display:none!important}
+@media(max-width:640px){.cdl-acquisition .cdl-grid-2{grid-template-columns:minmax(0,1fr)}.cdl-acquisition-nav a{padding:10px 9px}.cdl-acquisition .cdl-acq-detail>summary{padding:14px 12px}}
+' );
 ?>
-<div class="codela-card">
-    <h2>Müşteri Kazanımı</h2>
-    <p>Özel deneysel modül. Tüm gönderimler Brain üzerinden tekil yönetici onayı gerektirir.</p>
-    <p><a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=codela-commerce-toolkit&view=brain' ) ); ?>">Brain onayları</a></p>
-    <details <?php echo empty( $identity['name'] ) ? 'open' : ''; ?>>
-        <summary>Gönderen bilgileri</summary>
-        <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-            <?php wp_nonce_field( 'codela_growth_settings' ); ?>
-            <input type="hidden" name="action" value="codela_growth_settings">
-            <p><label>Yasal işletme unvanı<br><input class="regular-text" name="sender_name" required value="<?php echo esc_attr( $identity['name'] ); ?>"></label></p>
-            <p><label>Yasal kayıt numarası (uygulanabilir MERSİS / esnaf bilgisi)<br><input class="regular-text" name="sender_registration" required value="<?php echo esc_attr( $identity['registration'] ); ?>"></label></p>
-            <p><label>İşletme iletişim adresi<br><textarea class="large-text" name="sender_address" required rows="2"><?php echo esc_textarea( $identity['address'] ); ?></textarea></label></p>
-            <p><label>Yanıt e-postası<br><input type="email" class="regular-text" name="sender_email" required value="<?php echo esc_attr( $identity['email'] ); ?>"></label></p>
-            <p><label>Web sitesi<br><input type="url" class="regular-text" name="sender_website" required value="<?php echo esc_attr( $identity['website'] ); ?>"></label></p>
-            <p>Mevcut WordPress SMTP ayarları kullanılır. Gönderen ve yanıt adresi posta sağlayıcınızla uyumlu olmalıdır.</p>
-            <button class="button button-primary" type="submit">Kaydet</button>
+<div class="cdl-acquisition">
+    <nav class="cdl-acquisition-nav" aria-label="Müşteri kazanımı bölümleri">
+        <?php foreach ( $sections as $key => $label ) : ?><a href="<?php echo esc_url( Module::settings_url( $key ) ); ?>" <?php if ( $section === $key ) { echo 'aria-current="page"'; } ?>><?php echo esc_html( $label ); ?></a><?php endforeach; ?>
+    </nav>
+    <?php if ( is_array( $notice ) ) : ?><div class="codela-card"><div class="codela-card-body" role="status"><span class="cdl-badge <?php echo ! empty( $notice['error'] ) ? 'cdl-badge-error' : 'cdl-badge-success'; ?>"><?php echo ! empty( $notice['error'] ) ? 'Kontrol gerekli' : 'Tamamlandı'; ?></span><p class="cdl-acq-status"><?php echo esc_html( $notice['text'] ?? '' ); ?></p></div></div><?php endif; ?>
+
+    <?php if ( 'discovery' === $section ) : ?>
+        <div class="codela-card">
+            <div class="cdl-list-group">
+                <div class="cdl-list-item"><div class="cdl-list-info"><strong>Otomatik keşif</strong><span><?php echo esc_html( $last_discovery['message'] ?? 'Henüz keşif çalıştırılmadı.' ); ?></span></div><?php $badge( (bool) $discovery['enabled'], 'Etkin', 'Kapalı' ); ?></div>
+                <a class="cdl-list-item" href="<?php echo esc_url( $brain_url ); ?>" style="text-decoration:none"><div class="cdl-list-info"><strong>Brain onayları</strong><span>Hazırlanan iletileri incele ve onayla.</span></div><span class="cdl-current-region-display"><?php echo wp_kses_post( codela_render_icon( 'chevron-right' ) ); ?></span></a>
+            </div>
+        </div>
+        <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form">
+            <?php wp_nonce_field( 'codela_growth_discovery' ); ?><input type="hidden" name="action" value="codela_growth_discovery">
+            <div class="codela-card">
+                <?php $card_head( 'Keşif kaynağı', 'Yalnızca kullanım hakkı doğrulanmış firma kaynakları.', 'search' ); ?>
+                <div class="codela-card-body cdl-acq-form">
+                    <div class="cdl-field"><label class="cdl-label" for="cdl-growth-provider">Firma kaynağı</label><select class="cdl-select" id="cdl-growth-provider" name="discovery_provider"><option value="places" <?php selected( $discovery['provider'], 'places' ); ?>>Google Places — özel lisans gerekli</option><option value="feed" <?php selected( $discovery['provider'], 'feed' ); ?>>İzinli firma veri akışı (JSON)</option></select></div>
+                    <?php $input( 'feed_url', 'JSON veri akışı adresi', (string) $discovery['feed_url'], 'url', false, 'https://' ); ?>
+                    <?php $textarea( 'rights', 'Kullanım hakkı / izin kaydı', (string) $discovery['rights'], 2 ); ?>
+                    <a href="<?php echo esc_url( Module::settings_url( 'connections' ) ); ?>">Bağlantı durumlarını gör</a>
+                </div>
+                <div class="cdl-list-group"><?php $toggle( 'discovery_enabled', (bool) $discovery['enabled'], 'Otomatik keşif ve analiz', 'Saatlik çalışır; e-posta göndermez.' ); ?></div>
+            </div>
+            <div class="codela-card">
+                <?php $card_head( 'Hedefler', 'Aranacak sektörler ve ajansın hizmet kapsamı.', 'map-pin' ); ?>
+                <div class="codela-card-body cdl-acq-form">
+                    <?php $textarea( 'queries', 'Şehir ve sektör · her satıra bir arama', (string) $discovery['queries'], 8 ); ?>
+                    <?php $textarea( 'services', 'Codela hizmetleri', (string) $discovery['services'], 4 ); ?>
+                    <div class="cdl-field"><label class="cdl-label" for="cdl-growth-batch">Çalışma başına firma</label><select class="cdl-select" name="batch" id="cdl-growth-batch"><?php foreach ( [1,2,3] as $n ) : ?><option value="<?php echo esc_attr( $n ); ?>" <?php selected( (int) $discovery['batch'], $n ); ?>><?php echo esc_html( $n ); ?></option><?php endforeach; ?></select></div>
+                </div>
+            </div>
+            <?php $save(); ?>
         </form>
-    </details>
-</div>
-<div class="codela-card">
-    <h3>Gönderim izni</h3>
-    <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-        <?php wp_nonce_field( 'codela_growth_sending' ); ?>
-        <input type="hidden" name="action" value="codela_growth_sending">
-        <p><label><input type="checkbox" name="sending_enabled" value="1" <?php checked( get_option( 'codela_growth_sending_enabled', 0 ), 1 ); ?>> Brain onayıyla gerçek gönderime izin ver</label></p>
-        <p>SMTP ve hukuki uygunluk kontrolü tamamlanmadan açmayın. Bu ayar tek başına e-posta göndermez.</p>
-        <button type="submit" class="button button-primary">Kaydet</button>
-    </form>
-</div>
-<div class="codela-card">
-    <h3>Otomatik firma keşfi</h3>
-    <p>İzinli kaynaktan firmalar saatlik olarak incelenir; hiçbir e-posta otomatik gönderilmez.</p>
-    <?php if ( ! empty( $last_discovery['message'] ) ) : ?><p><?php echo esc_html( $last_discovery['message'] ); ?></p><?php endif; ?>
-    <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-        <?php wp_nonce_field( 'codela_growth_discovery' ); ?>
-        <input type="hidden" name="action" value="codela_growth_discovery">
-        <p><label>Veri kaynağı<br><select name="discovery_provider"><option value="feed" <?php selected( $discovery['provider'], 'feed' ); ?>>İzinli firma veri akışı (JSON)</option><option value="places" <?php selected( $discovery['provider'], 'places' ); ?>>Google Places (özel kullanım lisansı gerekli)</option></select></label></p>
-        <p><label>İzinli HTTPS JSON veri akışı<br><input type="url" class="regular-text" name="feed_url" value="<?php echo esc_attr( $discovery['feed_url'] ); ?>"></label></p>
-        <p><label>Kullanım hakkı / izin kaydı<br><textarea class="large-text" name="rights" rows="2"><?php echo esc_textarea( $discovery['rights'] ); ?></textarea></label></p>
-        <p><label>Şehir ve sektör aramaları (satır başına bir arama)<br><textarea class="large-text" name="queries" rows="4"><?php echo esc_textarea( $discovery['queries'] ); ?></textarea></label></p>
-        <p><label>Hizmetler<br><textarea class="large-text" name="services" rows="2"><?php echo esc_textarea( $discovery['services'] ); ?></textarea></label></p>
-        <p><label>Çalışma başına azami firma<br><input type="number" name="batch" min="1" max="3" value="<?php echo esc_attr( $discovery['batch'] ); ?>"></label></p>
-        <p><label><input type="checkbox" name="discovery_enabled" value="1" <?php checked( $discovery['enabled'], 1 ); ?>> Otomatik keşif ve analiz</label></p>
-        <p>API anahtarları sunucu yapılandırmasından okunur. PageSpeed: <?php echo \Codela\Modules\CustomerAcquisition\Automation::secret( 'CODELA_GROWTH_PAGESPEED_KEY' ) ? 'bağlı' : 'bağlı değil'; ?> · OpenAI: <?php echo \Codela\Modules\CustomerAcquisition\Automation::secret( 'CODELA_GROWTH_OPENAI_KEY' ) ? 'bağlı' : 'bağlı değil'; ?></p>
-        <button class="button button-primary" type="submit">Keşif ayarlarını kaydet</button>
-    </form>
-    <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-        <?php wp_nonce_field( 'codela_growth_run' ); ?>
-        <input type="hidden" name="action" value="codela_growth_run">
-        <p><button class="button" type="submit">Şimdi keşfet</button></p>
-    </form>
-</div>
-<div class="codela-card">
-    <h3>Firma ekle ve analiz et</h3>
-    <p>İsterseniz otomatik keşfin dışında bir firmayı elle ekleyebilirsiniz.</p>
-    <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-        <?php wp_nonce_field( 'codela_growth_prepare' ); ?>
-        <input type="hidden" name="action" value="codela_growth_prepare">
-        <p><label>Firma adı<br><input class="regular-text" name="company" required maxlength="180"></label></p>
-        <p><label>Sektör<br><input class="regular-text" name="sector" maxlength="100"></label></p>
-        <p><label>Web sitesi (son HTTPS adresi)<br><input type="url" class="regular-text" name="website" required></label></p>
-        <p><label>Kurumsal e-posta<br><input type="email" class="regular-text" name="recipient" required></label></p>
-        <p><label>E-postanın yayınlandığı kaynak sayfa<br><input type="url" class="regular-text" name="source" required></label></p>
-        <p><label>Ticari ileti uygunluğu ve ret kontrolü kaydı<br><textarea class="large-text" rows="3" name="basis" required></textarea></label></p>
-        <p><label><input type="checkbox" name="eligibility" value="1" required> İşletmenin statüsünü, uygulanabilir ticari ileti/İYS yükümlülüklerini ve ret durumunu doğruladım.</label></p>
-        <button type="submit" class="button button-primary">İncele ve taslak hazırla</button>
-    </form>
-</div>
-<div class="codela-card">
-    <h3>Gelen kutusu ve yanıtlar</h3>
-    <p>Yalnızca bu modüle ayrılmış, sertifikası doğrulanan IMAP posta kutusu kullanılır. Yeni yanıtlar okunur, retler bloke edilir. Yanıtlar OpenAI'ye aktarılmaz ve kendiliğinden gönderilmez.</p>
-    <?php $last_inbox = get_option( 'codela_growth_last_inbox', [] ); if ( ! empty( $last_inbox['message'] ) ) : ?><p><?php echo esc_html( $last_inbox['message'] ); ?></p><?php endif; ?>
-    <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-        <?php wp_nonce_field( 'codela_growth_inbox' ); ?>
-        <input type="hidden" name="action" value="codela_growth_inbox">
-        <p><label><input type="checkbox" name="inbox_enabled" value="1" <?php checked( get_option( 'codela_growth_inbox_enabled', 0 ), 1 ); ?>> Otomatik gelen kutusu takibi</label></p>
-        <p>IMAP yapılandırması: <?php echo \Codela\Modules\CustomerAcquisition\Inbox::credentials_available() ? 'Hazır' : 'Eksik'; ?></p>
-        <button type="submit" class="button button-primary">Kaydet</button>
-    </form>
-</div>
-<div class="codela-card">
-    <h3>Firma kayıtları</h3>
-    <?php if ( ! $rows ) : ?><p>Henüz firma kaydı yok.</p><?php endif; ?>
-    <?php foreach ( $rows as $row ) : ?>
-        <?php if ( 'archived' === $row->status ) { continue; } ?>
-        <details>
-            <summary><?php echo esc_html( $row->company . ' · ' . ( 'pending' === $row->status && (int) $row->checked_at < time() - 7 * DAY_IN_SECONDS ? 'Uygunluk kontrolü süresi doldu' : ( $labels[$row->status] ?? $row->status ) ) ); ?></summary>
-            <p><?php echo esc_html( $row->email ); ?> · <a href="<?php echo esc_url( $row->source_url ); ?>" target="_blank" rel="noopener noreferrer">Kaynak</a></p>
-            <p><?php echo esc_html( 'Teknik fırsat puanı: ' . (int) $row->score . '/100' ); ?></p>
-            <p><?php echo esc_html( $row->subject ); ?></p>
-            <p style="white-space:pre-wrap"><?php echo esc_html( $row->body ); ?></p>
-            <?php if ( 'pending' === $row->status ) : ?>
-                <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-                    <?php wp_nonce_field( 'codela_growth_edit_draft' ); ?>
-                    <input type="hidden" name="action" value="codela_growth_edit_draft">
-                    <input type="hidden" name="lead_id" value="<?php echo esc_attr( $row->id ); ?>">
-                    <input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>">
-                    <p><label>Konu<br><input name="draft_subject" class="regular-text" required value="<?php echo esc_attr( $row->subject ); ?>"></label></p>
-                    <p><label>İleti<br><textarea name="draft_body" class="large-text" rows="8" required><?php echo esc_textarea( $row->body ); ?></textarea></label></p>
-                    <button type="submit" class="button">Taslağı güncelle</button>
-                </form>
-            <?php endif; ?>
-            <?php if ( ! empty( $row->reply_body ) ) : ?>
-                <h4>Gelen yanıt</h4><p style="white-space:pre-wrap"><?php echo esc_html( $row->reply_body ); ?></p>
-            <?php endif; ?>
-            <?php if ( 'reply_pending' === $row->status ) : ?>
-                <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-                    <?php wp_nonce_field( 'codela_growth_edit_reply' ); ?>
-                    <input type="hidden" name="action" value="codela_growth_edit_reply">
-                    <input type="hidden" name="lead_id" value="<?php echo esc_attr( $row->id ); ?>">
-                    <input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>">
-                    <label>Cevap taslağı<br><textarea name="reply_draft" class="large-text" rows="5" required><?php echo esc_textarea( $row->reply_draft ); ?></textarea></label>
-                    <p><button type="submit" class="button">Taslağı güncelle</button></p>
-                </form>
-            <?php endif; ?>
-            <?php if ( ! in_array( $row->status, [ 'sending', 'reply_sending' ], true ) ) : ?>
-                <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-                    <?php wp_nonce_field( 'codela_growth_archive' ); ?>
-                    <input type="hidden" name="action" value="codela_growth_archive">
-                    <input type="hidden" name="lead_id" value="<?php echo esc_attr( $row->id ); ?>">
-                    <input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>">
-                    <p><button type="submit" class="button">Verileri temizle ve tekrar iletişimi engelle</button></p>
-                </form>
-            <?php endif; ?>
-        </details>
-    <?php endforeach; ?>
+        <div class="cdl-acq-actions">
+            <form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_run' ); ?><input type="hidden" name="action" value="codela_growth_run"><button class="codela-btn cdl-btn-secondary" type="submit" <?php disabled( empty( $discovery['enabled'] ) ); ?>>Şimdi keşfet</button></form>
+            <form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_defaults' ); ?><input type="hidden" name="action" value="codela_growth_defaults"><button class="codela-btn cdl-btn-secondary" type="submit" onclick="return window.confirm('Hedef sektörler, hizmetler ve çalışma limiti varsayılanlara dönsün mü?');">Varsayılanları yükle</button></form>
+        </div>
+    <?php elseif ( 'mail' === $section ) : ?>
+        <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form">
+            <?php wp_nonce_field( 'codela_growth_settings' ); ?><input type="hidden" name="action" value="codela_growth_settings">
+            <div class="codela-card">
+                <?php $card_head( 'Gönderen bilgileri', 'Codela adına gönderilen iletilerde kullanılacak doğrulanmış bilgiler.', 'mail' ); ?>
+                <div class="codela-card-body cdl-acq-form">
+                    <div class="cdl-grid-2"><?php $input( 'sender_name', 'Yasal işletme unvanı', (string) $identity['name'], 'text', true, 'Codela — resmi unvanı girin' ); $input( 'sender_registration', 'MERSİS / esnaf kayıt bilgisi', (string) $identity['registration'], 'text', true ); ?></div>
+                    <?php $textarea( 'sender_address', 'Yasal iletişim adresi', (string) $identity['address'], 2, true ); ?>
+                    <div class="cdl-grid-2"><?php $input( 'sender_email', 'Yanıt e-postası', (string) $identity['email'], 'email', true ); $input( 'sender_website', 'Web sitesi', (string) $identity['website'], 'url', true ); ?></div>
+                </div>
+            </div>
+            <?php $save( 'Göndereni kaydet' ); ?>
+        </form>
+        <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form">
+            <?php wp_nonce_field( 'codela_growth_sending' ); ?><input type="hidden" name="action" value="codela_growth_sending">
+            <div class="codela-card"><?php $card_head( 'Gönderim', 'Mevcut WordPress SMTP bağlantısı kullanılır.', 'shield' ); ?><div class="cdl-list-group"><?php $toggle( 'sending_enabled', $sending, 'Gerçek gönderime izin ver', 'Her mesaj yalnızca Brain onayıyla gönderilir. İYS ve SMTP uygunluğu gerekli.' ); ?><div class="cdl-list-item"><div class="cdl-list-info"><strong>Gönderen bilgileri</strong></div><?php $badge( $sender_ready ); ?></div></div></div>
+            <?php $save( 'Gönderim ayarını kaydet' ); ?>
+        </form>
+        <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form">
+            <?php wp_nonce_field( 'codela_growth_inbox' ); ?><input type="hidden" name="action" value="codela_growth_inbox">
+            <div class="codela-card"><?php $card_head( 'Gelen kutusu', 'Yanıtlar okunur, retler engellenir; cevaplar onay bekler.', 'inbox' ); ?><div class="cdl-list-group"><?php $toggle( 'inbox_enabled', $polling, 'Yanıtları otomatik kontrol et', 'Ayrı IMAP posta kutusu kullanılır.' ); ?><div class="cdl-list-item"><div class="cdl-list-info"><strong>IMAP</strong><span><?php echo esc_html( $last_inbox['message'] ?? 'Henüz kontrol yapılmadı.' ); ?></span></div><?php $badge( Inbox::credentials_available() ); ?></div></div></div>
+            <?php $save( 'Gelen kutusunu kaydet' ); ?>
+        </form>
+    <?php elseif ( 'connections' === $section ) : ?>
+        <div class="codela-card">
+            <?php $card_head( 'API ve posta bağlantıları', 'Anahtarlar sunucu yapılandırmasından okunur; burada değerleri gösterilmez.', 'settings' ); ?>
+            <div class="cdl-list-group">
+                <?php foreach ( [
+                    [ 'Google Places', 'CODELA_GROWTH_PLACES_KEY + CODELA_GROWTH_PLACES_LICENSE', (bool) $places_ready ],
+                    [ 'PageSpeed Insights', 'CODELA_GROWTH_PAGESPEED_KEY', (bool) Automation::secret( 'CODELA_GROWTH_PAGESPEED_KEY' ) ],
+                    [ 'OpenAI', 'CODELA_GROWTH_OPENAI_KEY', (bool) Automation::secret( 'CODELA_GROWTH_OPENAI_KEY' ) ],
+                    [ 'İzinli JSON kaynağı', 'Keşif sekmesinde kaynak adresi ve izin kaydı', ! empty( $discovery['feed_url'] ) && ! empty( $discovery['rights'] ) ],
+                    [ 'IMAP', 'CODELA_GROWTH_IMAP_HOST / USER / PASS', Inbox::credentials_available() ],
+                ] as [ $title, $description, $ready ] ) : ?>
+                    <div class="cdl-list-item"><div class="cdl-list-info"><strong><?php echo esc_html( $title ); ?></strong><span class="cdl-acq-status"><?php echo esc_html( $description ); ?></span></div><?php $badge( $ready, 'Yapılandırılmış', 'Eksik' ); ?></div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <div class="codela-card"><div class="codela-card-body"><p class="cdl-sub">Yapılandırılmış durumu bağlantı testinin başarılı olduğunu göstermez. Google Places kullanım hakkı, SMTP ve posta erişimi doğrulanmalıdır.</p></div></div>
+    <?php else : ?>
+        <?php
+        $rows = array_values( array_filter( Store::recent(), static function( $row ) { return 'archived' !== $row->status; } ) );
+        $labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor', 'accepted' => 'Posta sistemine iletildi', 'uncertain' => 'Sonuç belirsiz', 'skipped' => 'Atlandı', 'suppressed' => 'İletişim reddedildi', 'reply_pending' => 'Yanıt onay bekliyor', 'reply_accepted' => 'Yanıt iletildi', 'reply_sending' => 'Yanıt işleniyor', 'reply_uncertain' => 'Yanıt belirsiz', 'reply_skipped' => 'Yanıt atlandı' ];
+        ?>
+        <div class="codela-card">
+            <?php $card_head( 'Firma kayıtları', 'İnceleme sonuçları ve ileti taslakları · son 100 kayıt.', 'users' ); ?>
+            <?php if ( ! $rows ) : ?><div class="codela-card-body"><p class="cdl-sub">Henüz firma kaydı yok. Otomatik keşif etkinleştirildiğinde burada görüntülenir.</p><a class="codela-btn cdl-btn-secondary" href="<?php echo esc_url( Module::settings_url( 'discovery' ) ); ?>">Keşif ayarları</a></div><?php endif; ?>
+            <?php foreach ( $rows as $row ) :
+                $label = 'pending' === $row->status && (int) $row->checked_at < time() - 7 * DAY_IN_SECONDS ? 'Kontrol süresi doldu' : ( $labels[$row->status] ?? $row->status );
+                ?>
+                <details class="cdl-acq-detail">
+                    <summary><span><strong><?php echo esc_html( $row->company ); ?></strong><br><span class="cdl-sub"><?php echo esc_html( $row->email ); ?></span></span><span class="cdl-badge cdl-badge-neutral"><?php echo esc_html( $label ); ?></span></summary>
+                    <div class="codela-card-body cdl-acq-form">
+                        <div class="cdl-acq-actions"><span class="cdl-badge cdl-badge-neutral"><?php echo esc_html( 'Fırsat puanı: ' . (int) $row->score . '/100' ); ?></span><a href="<?php echo esc_url( $row->source_url ); ?>" target="_blank" rel="noopener noreferrer">Kaynak sayfa</a></div>
+                        <div class="cdl-field"><strong>Teknik bulgular</strong><div class="cdl-acq-pre"><?php echo esc_html( $row->findings ); ?></div></div>
+                        <?php if ( 'pending' === $row->status ) : ?>
+                            <form action="<?php echo esc_url( $post_url ); ?>" method="post" class="cdl-acq-form"><?php wp_nonce_field( 'codela_growth_edit_draft' ); ?><input type="hidden" name="action" value="codela_growth_edit_draft"><input type="hidden" name="lead_id" value="<?php echo esc_attr( $row->id ); ?>"><input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>">
+                                <label class="cdl-field"><span class="cdl-label">Konu</span><input class="cdl-input" name="draft_subject" required value="<?php echo esc_attr( $row->subject ); ?>"></label><label class="cdl-field"><span class="cdl-label">İleti taslağı</span><textarea class="cdl-textarea" name="draft_body" rows="8" required><?php echo esc_textarea( $row->body ); ?></textarea></label>
+                                <div class="cdl-acq-actions"><button type="submit" class="codela-btn cdl-btn-secondary">Taslağı güncelle</button><a href="<?php echo esc_url( $brain_url ); ?>">Brain onayları</a></div>
+                            </form>
+                        <?php else : ?><div class="cdl-field"><strong><?php echo esc_html( $row->subject ); ?></strong><div class="cdl-acq-pre"><?php echo esc_html( $row->body ); ?></div></div><?php endif; ?>
+                        <?php if ( ! empty( $row->reply_body ) ) : ?><div class="cdl-field"><strong>Gelen yanıt</strong><div class="cdl-acq-pre"><?php echo esc_html( $row->reply_body ); ?></div></div><?php endif; ?>
+                        <?php if ( 'reply_pending' === $row->status ) : ?>
+                            <form action="<?php echo esc_url( $post_url ); ?>" method="post" class="cdl-acq-form"><?php wp_nonce_field( 'codela_growth_edit_reply' ); ?><input type="hidden" name="action" value="codela_growth_edit_reply"><input type="hidden" name="lead_id" value="<?php echo esc_attr( $row->id ); ?>"><input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>"><label class="cdl-field"><span class="cdl-label">Cevap taslağı</span><textarea class="cdl-textarea" name="reply_draft" rows="5" required><?php echo esc_textarea( $row->reply_draft ); ?></textarea></label><div class="cdl-acq-actions"><button type="submit" class="codela-btn cdl-btn-secondary">Taslağı güncelle</button><a href="<?php echo esc_url( $brain_url ); ?>">Brain onayları</a></div></form>
+                        <?php endif; ?>
+                        <?php if ( ! in_array( $row->status, [ 'sending', 'reply_sending' ], true ) ) : ?>
+                            <form action="<?php echo esc_url( $post_url ); ?>" method="post"><?php wp_nonce_field( 'codela_growth_archive' ); ?><input type="hidden" name="action" value="codela_growth_archive"><input type="hidden" name="lead_id" value="<?php echo esc_attr( $row->id ); ?>"><input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>"><button type="submit" class="cdl-btn-danger-light" onclick="return window.confirm('Firma verileri temizlensin ve tekrar iletişim engellensin mi?');">Verileri temizle</button></form>
+                        <?php endif; ?>
+                    </div>
+                </details>
+            <?php endforeach; ?>
+        </div>
+        <div class="codela-card">
+            <details class="cdl-acq-detail"><summary><strong>Manuel firma ekle</strong><span class="cdl-sub">İsteğe bağlı</span></summary>
+                <div class="codela-card-body">
+                    <form action="<?php echo esc_url( $post_url ); ?>" method="post" class="cdl-acq-form"><?php wp_nonce_field( 'codela_growth_prepare' ); ?><input type="hidden" name="action" value="codela_growth_prepare">
+                        <div class="cdl-grid-2"><?php $input( 'company', 'Firma adı', '', 'text', true ); $input( 'sector', 'Sektör' ); ?></div>
+                        <?php $input( 'website', 'Web sitesi (HTTPS)', '', 'url', true ); $input( 'recipient', 'Kurumsal e-posta', '', 'email', true ); $input( 'source', 'E-posta kaynak sayfası', '', 'url', true ); $textarea( 'basis', 'Ticari ileti uygunluğu ve ret kontrolü', '', 3, true ); ?>
+                        <label><input type="checkbox" name="eligibility" value="1" required> İşletmenin statüsünü, İYS yükümlülüklerini ve ret durumunu doğruladım.</label>
+                        <div class="cdl-acq-actions"><button class="codela-btn" type="submit">İncele ve taslak hazırla</button></div>
+                    </form>
+                </div>
+            </details>
+        </div>
+    <?php endif; ?>
 </div>
