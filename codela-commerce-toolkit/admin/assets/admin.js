@@ -1723,10 +1723,8 @@ jQuery(function($){
               '<div class="cdl-task-confirm">' +
                   '<span class="cdl-task-confirm__text">' + $('<span>').text(confirmText).html() + '</span>' +
                   '<div class="cdl-task-confirm__btns">' +
-                      '<button type="button" class="cdl-task-btn cdl-action-primary cdl-task-confirm__ok"' +
-                          ' data-action="' + $btn.attr('data-action') + '"' +
-                          ' data-payload=\'' + ($btn.attr('data-payload') || '{}') + '\'>' +
-                          (i18n.confirm || 'Onayla') +
+                      '<button type="button" class="cdl-task-btn cdl-action-primary cdl-task-confirm__ok">' +
+                          $('<span>').text(i18n.confirm || 'Onayla').html() +
                       '</button>' +
                       '<button type="button" class="cdl-task-btn cdl-action-secondary cdl-task-confirm__cancel">' +
                           (i18n.cancel || 'Cancel') +
@@ -1734,6 +1732,8 @@ jQuery(function($){
                   '</div>' +
               '</div>'
           );
+          $a.find('.cdl-task-confirm__ok').attr('data-action', $btn.attr('data-action')).attr('data-payload', $btn.attr('data-payload') || '{}');
+          $a.find('.cdl-task-confirm__text').css('white-space', 'pre-wrap');
           return;
       }
 
