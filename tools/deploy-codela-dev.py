@@ -191,12 +191,12 @@ def main():
         path = Path(name)
         if path.is_relative_to(PRIVATE_MODULES):
             private = path.relative_to(PRIVATE_MODULES)
-            if len(private.parts) < 2 or private.parts[0] not in {'growth'}:
+            if len(private.parts) < 2 or private.parts[0] not in {'customer-acquisition'}:
                 raise RuntimeError('Unrecognized private module directory')
             relative = (Path('modules') / private).as_posix()
         else:
             relative = path.relative_to(SOURCE).as_posix()
-            if relative.startswith('modules/growth/'):
+            if relative.startswith('modules/customer-acquisition/'):
                 raise RuntimeError('Private module must not be stored in the public source')
         if path.is_symlink() or '..' in path.parts or '\n' in relative or '\r' in relative or relative in package:
             raise RuntimeError('Unsafe or duplicate package entry')

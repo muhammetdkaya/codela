@@ -1,5 +1,5 @@
 <?php
-namespace Codela\Modules\Growth;
+namespace Codela\Modules\CustomerAcquisition;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -7,7 +7,7 @@ final class Inbox {
     public const HOOK = 'codela_growth_poll_inbox';
 
     public static function schedule(): void {
-        if ( self::configured() && codela_is_module_active( 'growth' ) ) {
+        if ( self::configured() && codela_is_module_active( 'customer-acquisition' ) ) {
             if ( ! wp_next_scheduled( self::HOOK ) ) { wp_schedule_event( time() + 180, 'hourly', self::HOOK ); }
         } elseif ( wp_next_scheduled( self::HOOK ) ) {
             wp_clear_scheduled_hook( self::HOOK );
@@ -26,7 +26,7 @@ final class Inbox {
     }
 
     public static function tick(): void {
-        if ( ! self::configured() || ! Store::ready() || ! codela_is_module_active( 'growth' ) ) { return; }
+        if ( ! self::configured() || ! Store::ready() || ! codela_is_module_active( 'customer-acquisition' ) ) { return; }
         if ( ! add_option( 'codela_growth_inbox_lock', time(), '', false ) ) { return; }
         $inbox = null;
         try {

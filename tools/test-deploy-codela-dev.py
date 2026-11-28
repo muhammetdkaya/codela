@@ -83,7 +83,8 @@ class DeploymentTests(unittest.TestCase):
         if css:
             tracked += ('codela-commerce-toolkit/' + CSS + '\0').encode()
         if private:
-            tracked += b'private-modules/growth/module.php\0'
+            tracked += b'private-modules/customer-acquisition/module.php\0'
+            tracked += b'codela-commerce-toolkit/modules/growth/module.php\0'
         def git_output(command):
             if command[1] == 'ls-files': return tracked
             if command[1] == 'rev-parse': return PARENT.encode()
@@ -106,8 +107,9 @@ class DeploymentTests(unittest.TestCase):
     def test_private_module_is_mapped_only_into_live_plugin(self):
         ftp = FTP()
         self.assertEqual(self.execute(ftp, private=True), 0)
+        self.assertIn('/releases/' + SHA + '/modules/customer-acquisition/module.php', ftp.files)
         self.assertIn('/releases/' + SHA + '/modules/growth/module.php', ftp.files)
-        self.assertNotIn('/releases/' + SHA + '/private-modules/growth/module.php', ftp.files)
+        self.assertNotIn('/releases/' + SHA + '/private-modules/customer-acquisition/module.php', ftp.files)
 
     def test_renamed_plugin_deploys_with_matching_text_domain(self):
         renamed = """<?php

@@ -22,7 +22,7 @@ namespace {
     function wp_remote_retrieve_response_code($r) { return $r['code']; }
     function wp_remote_retrieve_body($r) { return $r['body']; }
     function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '3' : ( $k === 'codela_growth_sending_enabled' ? 1 : $default ); }
-    function codela_is_module_active($s) { return $GLOBALS['active'] && $s === 'growth'; }
+    function codela_is_module_active($s) { return $GLOBALS['active'] && $s === 'customer-acquisition'; }
     function current_user_can($s) { return $GLOBALS['allowed']; }
     function wp_doing_ajax() { return $GLOBALS['ajax']; }
     function wp_unslash($v) { return $v; }
@@ -45,11 +45,11 @@ namespace {
         }
     }
     function check($v,$message) { if (!$v) throw new \RuntimeException($message); }
-    require __DIR__ . '/../private-modules/growth/class-module.php';
+    require __DIR__ . '/../private-modules/customer-acquisition/class-module.php';
     $website='https://firm.test/';
     $source='https://firm.test/iletisim';
     $GLOBALS['html'] = [$website=>'<html><head><title>Firma</title></head><body></body></html>', $source=>'<a href="mailto:info@firm.test">info@firm.test</a>'];
-    $review=\Codela\Modules\Growth\SiteReview::class;
+    $review=\Codela\Modules\CustomerAcquisition\SiteReview::class;
     check(count($review::inspect($website,$source,'info@firm.test'))===2,'Expected observed metadata only');
     check(is_wp_error($review::inspect($website,$source,'sales@firm.test')),'Unapproved role');
     check(is_wp_error($review::inspect($website,$source,'contact@firm.test')),'Absent source email');
@@ -61,27 +61,27 @@ namespace {
     $wpdb->row=(object)['id'=>1,'company'=>'Firma','domain'=>'firm.test','email'=>'info@firm.test','website'=>$website,'source_url'=>$source,'basis'=>'Verified eligibility','checked_at'=>time(),'findings'=>'Observed','subject'=>'Subject','body'=>'Body','reply_to'=>'reply@sender.test','status'=>'pending'];
     $GLOBALS['active']=true; $GLOBALS['allowed']=true; $GLOBALS['ajax']=true; $GLOBALS['mail_result']=true; $GLOBALS['sent']=[];
     $_SERVER['REQUEST_METHOD']='POST'; $_POST['action']='codela_brain_inline_action';
-    $module=new \Codela\Modules\Growth\Module();
+    $module=new \Codela\Modules\CustomerAcquisition\Module();
     $task=$module->tasks([],10)[0]; $payload=$task['actions'][0]['payload'];
     check(count($GLOBALS['sent'])===0,'Preparation does not send');
     $GLOBALS['allowed']=false;
-    check(is_wp_error($module->action(null,'growth_send',$payload)),'Administrator required');
+    check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)),'Administrator required');
     $GLOBALS['allowed']=true; $GLOBALS['ajax']=false;
-    check(is_wp_error($module->action(null,'growth_send',$payload)),'AJAX required');
+    check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)),'AJAX required');
     $GLOBALS['ajax']=true; $GLOBALS['active']=false;
-    check(is_wp_error($module->action(null,'growth_send',$payload)),'Active module required');
+    check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)),'Active module required');
     $GLOBALS['active']=true;
     $bad=$payload; $bad['revision']='tampered';
-    check(is_wp_error($module->action(null,'growth_send',$bad)),'Stale revision blocked');
+    check(is_wp_error($module->action(null,'customer-acquisition_send',$bad)),'Stale revision blocked');
     check(count($GLOBALS['sent'])===0,'Invalid calls must not send');
-    check(is_array($module->action(null,'growth_send',$payload)),'Approved submission accepted');
+    check(is_array($module->action(null,'customer-acquisition_send',$payload)),'Approved submission accepted');
     check($wpdb->row->status==='accepted' && count($GLOBALS['sent'])===1,'One atomic send');
-    check(is_wp_error($module->action(null,'growth_send',$payload)) && count($GLOBALS['sent'])===1,'Replay blocked');
+    check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)) && count($GLOBALS['sent'])===1,'Replay blocked');
     $wpdb->row->status='pending'; $GLOBALS['mail_result']=false;
     $payload=$module->tasks([],10)[0]['actions'][0]['payload'];
-    check(is_wp_error($module->action(null,'growth_send',$payload)) && $wpdb->row->status==='uncertain','Uncertain result locked');
-    check(is_wp_error($module->action(null,'growth_send',$payload)) && count($GLOBALS['sent'])===2,'No retry after uncertainty');
-    check(\Codela\Modules\Growth\Inbox::opted_out('Lütfen mail atmayın.'),'Opt-out detected');
-    check(!\Codela\Modules\Growth\Inbox::opted_out('Teklif iletebilir misiniz?'),'Positive inquiry not suppressed');
+    check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)) && $wpdb->row->status==='uncertain','Uncertain result locked');
+    check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)) && count($GLOBALS['sent'])===2,'No retry after uncertainty');
+    check(\Codela\Modules\CustomerAcquisition\Inbox::opted_out('Lütfen mail atmayın.'),'Opt-out detected');
+    check(!\Codela\Modules\CustomerAcquisition\Inbox::opted_out('Teklif iletebilir misiniz?'),'Positive inquiry not suppressed');
     echo "Growth approval and evidence tests passed.\n";
 }

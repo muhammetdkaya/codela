@@ -1,10 +1,10 @@
 <?php
 defined( 'ABSPATH' ) || exit;
-use Codela\Modules\Growth\Module;
-use Codela\Modules\Growth\Store;
+use Codela\Modules\CustomerAcquisition\Module;
+use Codela\Modules\CustomerAcquisition\Store;
 if ( ! Module::available() ) { return; }
 $identity = Module::identity();
-$discovery = \Codela\Modules\Growth\Automation::config();
+$discovery = \Codela\Modules\CustomerAcquisition\Automation::config();
 $last_discovery = get_option( 'codela_growth_last_discovery', [] );
 $notice = get_transient( 'codela_growth_notice_' . get_current_user_id() );
 if ( is_array( $notice ) ) {
@@ -57,7 +57,7 @@ $labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor / kontrol ge
         <p><label>Hizmetler<br><textarea class="large-text" name="services" rows="2"><?php echo esc_textarea( $discovery['services'] ); ?></textarea></label></p>
         <p><label>Çalışma başına azami firma<br><input type="number" name="batch" min="1" max="3" value="<?php echo esc_attr( $discovery['batch'] ); ?>"></label></p>
         <p><label><input type="checkbox" name="discovery_enabled" value="1" <?php checked( $discovery['enabled'], 1 ); ?>> Otomatik keşif ve analiz</label></p>
-        <p>API anahtarları sunucu yapılandırmasından okunur. PageSpeed: <?php echo \Codela\Modules\Growth\Automation::secret( 'CODELA_GROWTH_PAGESPEED_KEY' ) ? 'bağlı' : 'bağlı değil'; ?> · OpenAI: <?php echo \Codela\Modules\Growth\Automation::secret( 'CODELA_GROWTH_OPENAI_KEY' ) ? 'bağlı' : 'bağlı değil'; ?></p>
+        <p>API anahtarları sunucu yapılandırmasından okunur. PageSpeed: <?php echo \Codela\Modules\CustomerAcquisition\Automation::secret( 'CODELA_GROWTH_PAGESPEED_KEY' ) ? 'bağlı' : 'bağlı değil'; ?> · OpenAI: <?php echo \Codela\Modules\CustomerAcquisition\Automation::secret( 'CODELA_GROWTH_OPENAI_KEY' ) ? 'bağlı' : 'bağlı değil'; ?></p>
         <button class="button button-primary" type="submit">Keşif ayarlarını kaydet</button>
     </form>
     <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
@@ -90,7 +90,7 @@ $labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor / kontrol ge
         <?php wp_nonce_field( 'codela_growth_inbox' ); ?>
         <input type="hidden" name="action" value="codela_growth_inbox">
         <p><label><input type="checkbox" name="inbox_enabled" value="1" <?php checked( get_option( 'codela_growth_inbox_enabled', 0 ), 1 ); ?>> Otomatik gelen kutusu takibi</label></p>
-        <p>IMAP yapılandırması: <?php echo \Codela\Modules\Growth\Inbox::credentials_available() ? 'Hazır' : 'Eksik'; ?></p>
+        <p>IMAP yapılandırması: <?php echo \Codela\Modules\CustomerAcquisition\Inbox::credentials_available() ? 'Hazır' : 'Eksik'; ?></p>
         <button type="submit" class="button button-primary">Kaydet</button>
     </form>
 </div>

@@ -1,5 +1,5 @@
 <?php
-namespace Codela\Modules\Growth;
+namespace Codela\Modules\CustomerAcquisition;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -22,7 +22,7 @@ final class Automation {
 
     public static function schedule(): void {
         $s = self::config();
-        if ( ! empty( $s['enabled'] ) && ! empty( $s['rights'] ) && codela_is_module_active( 'growth' ) ) {
+        if ( ! empty( $s['enabled'] ) && ! empty( $s['rights'] ) && codela_is_module_active( 'customer-acquisition' ) ) {
             if ( ! wp_next_scheduled( self::HOOK ) ) { wp_schedule_event( time() + 120, 'hourly', self::HOOK ); }
         } elseif ( wp_next_scheduled( self::HOOK ) ) {
             wp_clear_scheduled_hook( self::HOOK );
@@ -30,7 +30,7 @@ final class Automation {
     }
 
     public static function tick(): void {
-        if ( ! codela_is_module_active( 'growth' ) ) { return; }
+        if ( ! codela_is_module_active( 'customer-acquisition' ) ) { return; }
         $s = self::config();
         if ( empty( $s['enabled'] ) || ! $s['rights'] || ! Store::ready() ) { return; }
         // Database option provides atomic exclusion; a stale lock requires
@@ -65,10 +65,10 @@ final class Automation {
             // storage. This adapter is ONLY for a separately licensed use.
             $key = self::secret( 'CODELA_GROWTH_PLACES_KEY' );
             if ( ! $key || ! self::secret( 'CODELA_GROWTH_PLACES_LICENSE' ) ) {
-                return new \WP_Error( 'growth_places_license', 'Google Places için bu kullanım biçimini kapsayan özel lisans ve API anahtarı gerekli.' );
+                return new \WP_Error( 'customer-acquisition_places_license', 'Google Places için bu kullanım biçimini kapsayan özel lisans ve API anahtarı gerekli.' );
             }
             $queries = array_values( array_filter( array_map( 'trim', preg_split( '/\R/u', $s['queries'] ) ?: [] ) ) );
-            if ( ! $queries ) { return new \WP_Error( 'growth_queries', 'Hedef sektör ve şehir tanımlayın.' ); }
+            if ( ! $queries ) { return new \WP_Error( 'customer-acquisition_queries', 'Hedef sektör ve şehir tanımlayın.' ); }
             $cursor = (int) get_option( 'codela_growth_query_cursor', 0 ) % count( $queries );
             $response = wp_remote_post( 'https://places.googleapis.com/v1/places:searchText', [
                 'timeout' => 12, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 262144,
@@ -87,7 +87,7 @@ final class Automation {
             return self::new_candidates( $results );
         }
         if ( ! SiteReview::url( (string) $s['feed_url'] ) ) {
-            return new \WP_Error( 'growth_feed', 'İzinli HTTPS firma veri kaynağı gerekli.' );
+            return new \WP_Error( 'customer-acquisition_feed', 'İzinli HTTPS firma veri kaynağı gerekli.' );
         }
         $headers = [ 'Accept' => 'application/json' ];
         $token = self::secret( 'CODELA_GROWTH_FEED_TOKEN' );
@@ -119,9 +119,9 @@ final class Automation {
     }
 
     private static function decode( $response ) {
-        if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) { return new \WP_Error( 'growth_provider', 'Veri kaynağı veya API yanıt vermedi.' ); }
+        if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) { return new \WP_Error( 'customer-acquisition_provider', 'Veri kaynağı veya API yanıt vermedi.' ); }
         $data = json_decode( wp_remote_retrieve_body( $response ), true );
-        return is_array( $data ) ? $data : new \WP_Error( 'growth_provider', 'Veri kaynağı geçerli JSON döndürmedi.' );
+        return is_array( $data ) ? $data : new \WP_Error( 'customer-acquisition_provider', 'Veri kaynağı geçerli JSON döndürmedi.' );
     }
 
     private static function prepare_candidate( array $row, array $s ) {
@@ -133,7 +133,7 @@ final class Automation {
         $email = $contact['email'];
         if ( Store::exists( SiteReview::host( $site ), $email ) ) { return false; }
         $findings = SiteReview::inspect( $site, $contact['source'], $email );
-        if ( is_wp_error( $findings ) && 'growth_no_findings' !== $findings->get_error_code() ) { return false; }
+        if ( is_wp_error( $findings ) && 'customer-acquisition_no_findings' !== $findings->get_error_code() ) { return false; }
         if ( is_wp_error( $findings ) ) { $findings = []; }
         $performance = self::performance( $site );
         if ( $performance ) { $findings[] = $performance; }
