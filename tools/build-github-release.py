@@ -36,6 +36,8 @@ def build():
             path = PurePosixPath(member.name)
             if not member.isfile() or path.is_absolute() or ".." in path.parts or path.parts[0] != root:
                 raise ValueError("Unsafe package member: " + member.name)
+            if len(path.parts) >= 3 and path.parts[1:3] == ('modules', 'growth'):
+                raise ValueError("Private module found in public source; release blocked")
             files[member.name] = archive.extractfile(member).read()
     header = files[root + "/" + root + ".php"].decode()
     readme = files[root + "/readme.txt"].decode()

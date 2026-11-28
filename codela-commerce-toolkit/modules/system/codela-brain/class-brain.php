@@ -55,7 +55,7 @@ class Brain {
      * @return array
      */
     private static function with_manual_module_tasks( array $tasks, int $limit ): array {
-        if ( ! is_admin() || ! current_user_can( 'manage_options' ) || wp_doing_cron() || ! function_exists( 'codela_is_module_active' ) ) {
+        if ( ! function_exists( 'has_filter' ) || ! has_filter( 'codela_brain_manual_module_tasks' ) || ! is_admin() || ! current_user_can( 'manage_options' ) || wp_doing_cron() || ! function_exists( 'codela_is_module_active' ) ) {
             return $tasks;
         }
 
@@ -108,7 +108,7 @@ class Brain {
     public static function get_counts(): array {
         $cache_key = self::cache_key( 'counts_v3' );
         $cached    = get_transient( $cache_key );
-        $manual_context = is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron() && has_filter( 'codela_brain_manual_module_tasks' );
+        $manual_context = function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron();
 
         if ( ! $manual_context && is_array( $cached ) ) {
             return $cached;
@@ -148,7 +148,7 @@ class Brain {
     public static function get_summary(): array {
         $cache_key = self::cache_key( 'summary_v3' );
         $cached    = get_transient( $cache_key );
-        $manual_context = is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron() && has_filter( 'codela_brain_manual_module_tasks' );
+        $manual_context = function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron();
 
         if ( ! $manual_context && is_array( $cached ) ) {
             return $cached;

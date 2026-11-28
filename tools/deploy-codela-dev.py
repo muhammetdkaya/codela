@@ -27,6 +27,7 @@ PUBLIC = SITE + '/wp-content/plugins/codela-commerce-toolkit/'
 HOST = 'server38.shared.spaceship.host'
 MAIN = 'codela-commerce-toolkit.php'
 SOURCE = Path('codela-commerce-toolkit')
+PRIVATE_MODULES = Path('private-modules')
 
 
 def read_url(url):
@@ -184,13 +185,21 @@ def main():
     user, password = (os.environ.get(k, '') for k in ('FTP_USERNAME', 'FTP_PASSWORD'))
     if not user or not password:
         raise RuntimeError('Missing FTPS credentials')
-    tracked = subprocess.check_output(['git', 'ls-files', '-z', '--', str(SOURCE)]).decode().split('\0')
+    tracked = subprocess.check_output(['git', 'ls-files', '-z', '--', str(SOURCE), str(PRIVATE_MODULES)]).decode().split('\0')
     package = {}
     for name in filter(None, tracked):
         path = Path(name)
-        relative = path.relative_to(SOURCE).as_posix()
-        if path.is_symlink() or '..' in path.parts or '\n' in relative or '\r' in relative:
-            raise RuntimeError('Unsafe package entry')
+        if path.is_relative_to(PRIVATE_MODULES):
+            private = path.relative_to(PRIVATE_MODULES)
+            if len(private.parts) < 2 or private.parts[0] not in {'growth'}:
+                raise RuntimeError('Unrecognized private module directory')
+            relative = (Path('modules') / private).as_posix()
+        else:
+            relative = path.relative_to(SOURCE).as_posix()
+            if relative.startswith('modules/growth/'):
+                raise RuntimeError('Private module must not be stored in the public source')
+        if path.is_symlink() or '..' in path.parts or '\n' in relative or '\r' in relative or relative in package:
+            raise RuntimeError('Unsafe or duplicate package entry')
         package[relative] = path.read_bytes()
     if MAIN not in package or 'core/class-codela.php' not in package:
         raise RuntimeError('Invalid plugin package')
