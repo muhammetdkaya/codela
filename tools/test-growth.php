@@ -21,7 +21,7 @@ namespace {
     function wp_remote_retrieve_header($r, $h) { return $r['type']; }
     function wp_remote_retrieve_response_code($r) { return $r['code']; }
     function wp_remote_retrieve_body($r) { return $r['body']; }
-    function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '2' : $default; }
+    function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '3' : ( $k === 'codela_growth_sending_enabled' ? 1 : $default ); }
     function codela_is_module_active($s) { return $GLOBALS['active'] && $s === 'growth'; }
     function current_user_can($s) { return $GLOBALS['allowed']; }
     function wp_doing_ajax() { return $GLOBALS['ajax']; }

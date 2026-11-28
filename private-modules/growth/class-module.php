@@ -25,6 +25,9 @@ final class Module extends \Codela\Core\ModuleBase {
         add_action( 'admin_post_codela_growth_run', [ $this, 'run_discovery' ] );
         add_action( 'admin_post_codela_growth_inbox', [ $this, 'save_inbox' ] );
         add_action( 'admin_post_codela_growth_edit_reply', [ $this, 'edit_reply' ] );
+        add_action( 'admin_post_codela_growth_archive', [ $this, 'archive' ] );
+        add_action( 'admin_post_codela_growth_sending', [ $this, 'save_sending' ] );
+        add_action( 'admin_post_codela_growth_edit_draft', [ $this, 'edit_draft' ] );
         add_filter( 'codela_brain_manual_module_tasks', [ $this, 'tasks' ], 10, 2 );
         add_filter( 'codela_brain_manual_module_action', [ $this, 'action' ], 10, 3 );
     }
@@ -104,6 +107,37 @@ final class Module extends \Codela\Core\ModuleBase {
         $this->finish( 'Gelen kutusu ayarı kaydedildi.' );
     }
 
+    public function save_sending(): void {
+        $this->authorize( 'codela_growth_sending' );
+        $enabled = '1' === self::field( 'sending_enabled' );
+        $identity = self::identity();
+        if ( $enabled && ( ! $identity['name'] || ! $identity['registration'] || ! $identity['address'] || ! is_email( $identity['email'] ) ) ) {
+            $this->finish( new \WP_Error( 'growth_sender', 'Önce yasal gönderen bilgilerini tamamlayın.' ) );
+        }
+        update_option( 'codela_growth_sending_enabled', $enabled ? 1 : 0, false );
+        $this->finish( 'Gönderim izni kaydedildi. Her ileti ayrıca Brain onayı gerektirir.' );
+    }
+
+    public function archive(): void {
+        $this->authorize( 'codela_growth_archive' );
+        $row = Store::get( absint( self::field( 'lead_id' ) ) );
+        if ( ! $row || ! hash_equals( self::revision( $row ), self::field( 'revision' ) ) || ! Store::archive( $row ) ) {
+            $this->finish( new \WP_Error( 'growth_archive', 'Kayıt arşivlenemedi; güncel durumu kontrol edin.' ) );
+        }
+        $this->finish( 'İletişim ve firma verileri temizlendi. Tekrar iletişimi engelleyen özet kimlik saklandı.' );
+    }
+
+    public function edit_draft(): void {
+        $this->authorize( 'codela_growth_edit_draft' );
+        $row = Store::get( absint( self::field( 'lead_id' ) ) );
+        $subject = sanitize_text_field( self::field( 'draft_subject' ) );
+        $body = sanitize_textarea_field( self::field( 'draft_body' ) );
+        if ( ! $row || 'pending' !== $row->status || ! $subject || strlen( $subject ) > 190 || ! $body || strlen( $body ) > 8000 || ! hash_equals( self::revision( $row ), self::field( 'revision' ) ) || ! Store::edit_draft( $row, $subject, $body ) ) {
+            $this->finish( new \WP_Error( 'growth_draft', 'Taslak güncellenemedi.' ) );
+        }
+        $this->finish( 'Taslak güncellendi. Brain onayı yeniden gerekli.' );
+    }
+
     public function edit_reply(): void {
         $this->authorize( 'codela_growth_edit_reply' );
         $id = absint( self::field( 'lead_id' ) );
@@ -147,7 +181,7 @@ final class Module extends \Codela\Core\ModuleBase {
             'company' => substr( $name, 0, 180 ), 'domain' => SiteReview::host( $website ), 'email' => $email,
             'website' => $website, 'source_url' => $source, 'sector' => substr( $sector, 0, 100 ),
             'basis' => $basis, 'checked_by' => get_current_user_id(), 'checked_at' => time(),
-            'findings' => implode( "\n", $review ), 'subject' => $subject, 'body' => $body,
+            'findings' => implode( "\n", $review ), 'score' => min( 100, 25 + 20 * count( $review ) ), 'subject' => $subject, 'body' => $body,
             'reply_to' => $identity['email'], 'status' => 'pending',
         ] );
         $this->finish( $result );
@@ -197,14 +231,17 @@ final class Module extends \Codela\Core\ModuleBase {
         }
         $reply = 'reply_pending' === $row->status;
         if ( 'growth_skip' === $action ) {
-            return Store::transition( $id, $row->status, $reply ? 'reply_skipped' : 'skipped' ) ? [ 'message' => 'İşletme atlandı; ileti gönderilmedi.' ] : new \WP_Error( 'growth_locked', 'Kayıt başka bir işlemde.' );
+            return Store::transition( $id, $row->status, $reply ? 'reply_skipped' : 'skipped', 0, $row ) ? [ 'message' => 'İşletme atlandı; ileti gönderilmedi.' ] : new \WP_Error( 'growth_locked', 'Kayıt başka bir işlemde.' );
+        }
+        if ( ! get_option( 'codela_growth_sending_enabled', 0 ) ) {
+            return new \WP_Error( 'growth_paused', 'Gönderim kapalı. Modül ayarlarını kontrol edin.' );
         }
         if ( ! SiteReview::corporate_email( $row->email, $row->website ) || ( ! $reply && time() - (int) $row->checked_at > 7 * DAY_IN_SECONDS ) || ! is_email( $row->reply_to ) ) {
             return new \WP_Error( 'growth_eligibility', 'İletişim uygunluğu geçersiz veya 7 günü aşmış. Gönderim durduruldu.' );
         }
         // Atomic state claim BEFORE the irreversible SMTP call. A failed or
         // uncertain attempt is never automatically retried.
-        if ( ! Store::transition( $id, $row->status, $reply ? 'reply_sending' : 'sending', get_current_user_id() ) ) {
+        if ( ! Store::transition( $id, $row->status, $reply ? 'reply_sending' : 'sending', get_current_user_id(), $row ) ) {
             return new \WP_Error( 'growth_locked', 'Bu ileti zaten işlenmiş veya başka bir işlemde.' );
         }
         try {

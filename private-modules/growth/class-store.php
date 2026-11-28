@@ -4,7 +4,7 @@ namespace Codela\Modules\Growth;
 defined( 'ABSPATH' ) || exit;
 
 final class Store {
-    private const SCHEMA = '2';
+    private const SCHEMA = '3';
 
     private static function table(): string {
         global $wpdb;
@@ -33,6 +33,7 @@ final class Store {
             checked_by bigint(20) unsigned NOT NULL,
             checked_at bigint(20) unsigned NOT NULL,
             findings text NOT NULL,
+            score smallint(3) unsigned NOT NULL DEFAULT 0,
             subject varchar(190) NOT NULL,
             body longtext NOT NULL,
             reply_to varchar(190) NOT NULL,
@@ -55,7 +56,7 @@ final class Store {
     public static function exists( string $domain, string $email ): bool {
         global $wpdb;
         $table = self::table();
-        return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE domain = %s OR email = %s LIMIT 1", $domain, $email ) );
+        return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE domain IN (%s, %s) OR email IN (%s, %s) LIMIT 1", $domain, 'hash:' . hash( 'sha256', $domain ), $email, 'hash:' . hash( 'sha256', $email ) ) );
     }
 
     public static function insert( array $row ) {
@@ -76,7 +77,7 @@ final class Store {
     public static function pending( int $limit ): array {
         global $wpdb;
         $table = self::table();
-        return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE (status = %s AND checked_at >= %d) OR status = 'reply_pending' ORDER BY id ASC LIMIT %d", 'pending', time() - 7 * DAY_IN_SECONDS, max( 1, min( 100, $limit ) ) ) );
+        return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE (status = %s AND checked_at >= %d) OR status = 'reply_pending' ORDER BY (status = 'reply_pending') DESC, score DESC, id ASC LIMIT %d", 'pending', time() - 7 * DAY_IN_SECONDS, max( 1, min( 100, $limit ) ) ) );
     }
 
     public static function by_email( string $email ): ?object {
@@ -97,6 +98,21 @@ final class Store {
         return false !== $wpdb->update( self::table(), [ 'reply_draft' => $body ], [ 'id' => (int) $row->id, 'status' => 'reply_pending', 'reply_fingerprint' => $row->reply_fingerprint, 'reply_draft' => $row->reply_draft ] );
     }
 
+    public static function edit_draft( object $row, string $subject, string $body ): bool {
+        global $wpdb;
+        return 1 === $wpdb->update( self::table(), [ 'subject' => $subject, 'body' => $body ], [ 'id' => (int) $row->id, 'status' => 'pending', 'subject' => $row->subject, 'body' => $row->body ] );
+    }
+
+    public static function archive( object $row ): bool {
+        if ( in_array( $row->status, [ 'sending', 'reply_sending', 'archived' ], true ) ) { return false; }
+        global $wpdb;
+        return 1 === $wpdb->update( self::table(), [
+            'company' => 'Arşivlenmiş kayıt', 'domain' => 'hash:' . hash( 'sha256', $row->domain ), 'email' => 'hash:' . hash( 'sha256', $row->email ),
+            'website' => '', 'source_url' => '', 'sector' => '', 'basis' => '', 'findings' => '', 'subject' => '', 'body' => '', 'reply_to' => '',
+            'reply_fingerprint' => '', 'reply_body' => '', 'reply_draft' => '', 'status' => 'archived', 'score' => 0,
+        ], [ 'id' => (int) $row->id, 'status' => $row->status, 'subject' => $row->subject, 'body' => $row->body, 'reply_fingerprint' => $row->reply_fingerprint, 'reply_draft' => $row->reply_draft ] );
+    }
+
     public static function recent(): array {
         if ( ! self::ready() ) { return []; }
         global $wpdb;
@@ -104,10 +120,17 @@ final class Store {
         return (array) $wpdb->get_results( "SELECT * FROM {$table} ORDER BY id DESC LIMIT 100" );
     }
 
-    public static function transition( int $id, string $from, string $to, int $actor = 0 ): bool {
+    public static function transition( int $id, string $from, string $to, int $actor = 0, ?object $expected = null ): bool {
         global $wpdb;
         $data = [ 'status' => $to ];
         if ( in_array( $to, [ 'sending', 'reply_sending' ], true ) ) { $data['approved_by'] = $actor; $data['attempted_at'] = time(); $data['checked_by'] = $actor; $data['checked_at'] = time(); $data['basis'] = 'Brain onayı: yönetici güncel İYS kaydı, iletişim hukuki dayanağı ve ret kontrolünü doğruladı.'; }
-        return 1 === $wpdb->update( self::table(), $data, [ 'id' => $id, 'status' => $from ] );
+        $where = [ 'id' => $id, 'status' => $from ];
+        if ( $expected ) {
+            $where['subject'] = $expected->subject;
+            $where['body'] = $expected->body;
+            $where['reply_fingerprint'] = $expected->reply_fingerprint ?? '';
+            $where['reply_draft'] = $expected->reply_draft ?? null;
+        }
+        return 1 === $wpdb->update( self::table(), $data, $where );
     }
 }

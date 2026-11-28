@@ -12,7 +12,7 @@ if ( is_array( $notice ) ) {
     echo '<div class="notice ' . ( $notice['error'] ? 'notice-error' : 'notice-success' ) . '"><p>' . esc_html( $notice['text'] ) . '</p></div>';
 }
 $rows = Store::recent();
-$labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor / kontrol gerekli', 'accepted' => 'Posta sistemine iletildi', 'uncertain' => 'Sonuç belirsiz — kilitli', 'skipped' => 'Atlandı', 'suppressed' => 'İletişim reddedildi', 'reply_pending' => 'Yanıt onay bekliyor', 'reply_accepted' => 'Yanıt posta sistemine iletildi', 'reply_sending' => 'Yanıt işleniyor', 'reply_uncertain' => 'Yanıt belirsiz — kilitli', 'reply_skipped' => 'Yanıt atlandı' ];
+$labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor / kontrol gerekli', 'accepted' => 'Posta sistemine iletildi', 'uncertain' => 'Sonuç belirsiz — kilitli', 'skipped' => 'Atlandı', 'suppressed' => 'İletişim reddedildi', 'reply_pending' => 'Yanıt onay bekliyor', 'reply_accepted' => 'Yanıt posta sistemine iletildi', 'reply_sending' => 'Yanıt işleniyor', 'reply_uncertain' => 'Yanıt belirsiz — kilitli', 'reply_skipped' => 'Yanıt atlandı', 'archived' => 'Verileri temizlendi' ];
 ?>
 <div class="codela-card">
     <h2>Müşteri Kazanımı</h2>
@@ -32,6 +32,16 @@ $labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor / kontrol ge
             <button class="button button-primary" type="submit">Kaydet</button>
         </form>
     </details>
+</div>
+<div class="codela-card">
+    <h3>Gönderim izni</h3>
+    <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+        <?php wp_nonce_field( 'codela_growth_sending' ); ?>
+        <input type="hidden" name="action" value="codela_growth_sending">
+        <p><label><input type="checkbox" name="sending_enabled" value="1" <?php checked( get_option( 'codela_growth_sending_enabled', 0 ), 1 ); ?>> Brain onayıyla gerçek gönderime izin ver</label></p>
+        <p>SMTP ve hukuki uygunluk kontrolü tamamlanmadan açmayın. Bu ayar tek başına e-posta göndermez.</p>
+        <button type="submit" class="button button-primary">Kaydet</button>
+    </form>
 </div>
 <div class="codela-card">
     <h3>Otomatik firma keşfi</h3>
@@ -88,11 +98,24 @@ $labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor / kontrol ge
     <h3>Firma kayıtları</h3>
     <?php if ( ! $rows ) : ?><p>Henüz firma kaydı yok.</p><?php endif; ?>
     <?php foreach ( $rows as $row ) : ?>
+        <?php if ( 'archived' === $row->status ) { continue; } ?>
         <details>
             <summary><?php echo esc_html( $row->company . ' · ' . ( 'pending' === $row->status && (int) $row->checked_at < time() - 7 * DAY_IN_SECONDS ? 'Uygunluk kontrolü süresi doldu' : ( $labels[$row->status] ?? $row->status ) ) ); ?></summary>
             <p><?php echo esc_html( $row->email ); ?> · <a href="<?php echo esc_url( $row->source_url ); ?>" target="_blank" rel="noopener noreferrer">Kaynak</a></p>
+            <p><?php echo esc_html( 'Teknik fırsat puanı: ' . (int) $row->score . '/100' ); ?></p>
             <p><?php echo esc_html( $row->subject ); ?></p>
             <p style="white-space:pre-wrap"><?php echo esc_html( $row->body ); ?></p>
+            <?php if ( 'pending' === $row->status ) : ?>
+                <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+                    <?php wp_nonce_field( 'codela_growth_edit_draft' ); ?>
+                    <input type="hidden" name="action" value="codela_growth_edit_draft">
+                    <input type="hidden" name="lead_id" value="<?php echo esc_attr( $row->id ); ?>">
+                    <input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>">
+                    <p><label>Konu<br><input name="draft_subject" class="regular-text" required value="<?php echo esc_attr( $row->subject ); ?>"></label></p>
+                    <p><label>İleti<br><textarea name="draft_body" class="large-text" rows="8" required><?php echo esc_textarea( $row->body ); ?></textarea></label></p>
+                    <button type="submit" class="button">Taslağı güncelle</button>
+                </form>
+            <?php endif; ?>
             <?php if ( ! empty( $row->reply_body ) ) : ?>
                 <h4>Gelen yanıt</h4><p style="white-space:pre-wrap"><?php echo esc_html( $row->reply_body ); ?></p>
             <?php endif; ?>
@@ -104,6 +127,15 @@ $labels = [ 'pending' => 'Onay bekliyor', 'sending' => 'İşleniyor / kontrol ge
                     <input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>">
                     <label>Cevap taslağı<br><textarea name="reply_draft" class="large-text" rows="5" required><?php echo esc_textarea( $row->reply_draft ); ?></textarea></label>
                     <p><button type="submit" class="button">Taslağı güncelle</button></p>
+                </form>
+            <?php endif; ?>
+            <?php if ( ! in_array( $row->status, [ 'sending', 'reply_sending' ], true ) ) : ?>
+                <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+                    <?php wp_nonce_field( 'codela_growth_archive' ); ?>
+                    <input type="hidden" name="action" value="codela_growth_archive">
+                    <input type="hidden" name="lead_id" value="<?php echo esc_attr( $row->id ); ?>">
+                    <input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>">
+                    <p><button type="submit" class="button">Verileri temizle ve tekrar iletişimi engelle</button></p>
                 </form>
             <?php endif; ?>
         </details>

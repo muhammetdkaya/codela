@@ -142,7 +142,7 @@ final class Automation {
         $result = Store::insert( [
             'company' => $contact['name'], 'domain' => SiteReview::host( $site ), 'email' => $email, 'website' => $site,
             'source_url' => $contact['source'], 'sector' => substr( $row['sector'], 0, 100 ),
-            'basis' => '', 'checked_by' => 0, 'checked_at' => time(), 'findings' => implode( "\n", $findings ),
+            'basis' => '', 'checked_by' => 0, 'checked_at' => time(), 'findings' => implode( "\n", $findings ), 'score' => min( 100, 25 + 20 * count( $findings ) + ( $performance ? 15 : 0 ) ),
             'subject' => $draft['subject'], 'body' => $draft['body'], 'reply_to' => $identity['email'], 'status' => 'pending',
         ] );
         return ! is_wp_error( $result );
