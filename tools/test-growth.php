@@ -21,7 +21,7 @@ namespace {
     function wp_remote_retrieve_header($r, $h) { return $r['type']; }
     function wp_remote_retrieve_response_code($r) { return $r['code']; }
     function wp_remote_retrieve_body($r) { return $r['body']; }
-    function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '1' : $default; }
+    function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '2' : $default; }
     function codela_is_module_active($s) { return $GLOBALS['active'] && $s === 'growth'; }
     function current_user_can($s) { return $GLOBALS['allowed']; }
     function wp_doing_ajax() { return $GLOBALS['ajax']; }
@@ -81,5 +81,7 @@ namespace {
     $payload=$module->tasks([],10)[0]['actions'][0]['payload'];
     check(is_wp_error($module->action(null,'growth_send',$payload)) && $wpdb->row->status==='uncertain','Uncertain result locked');
     check(is_wp_error($module->action(null,'growth_send',$payload)) && count($GLOBALS['sent'])===2,'No retry after uncertainty');
+    check(\Codela\Modules\Growth\Inbox::opted_out('Lütfen mail atmayın.'),'Opt-out detected');
+    check(!\Codela\Modules\Growth\Inbox::opted_out('Teklif iletebilir misiniz?'),'Positive inquiry not suppressed');
     echo "Growth approval and evidence tests passed.\n";
 }

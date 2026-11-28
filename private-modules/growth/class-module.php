@@ -6,6 +6,7 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/class-store.php';
 require_once __DIR__ . '/class-site-review.php';
 require_once __DIR__ . '/class-automation.php';
+require_once __DIR__ . '/class-inbox.php';
 
 final class Module extends \Codela\Core\ModuleBase {
     protected $slug = 'growth';
@@ -14,12 +15,16 @@ final class Module extends \Codela\Core\ModuleBase {
         add_action( Automation::HOOK, [ Automation::class, 'tick' ] );
         add_action( 'codela_growth_discover_now', [ Automation::class, 'tick' ] );
         add_action( 'admin_init', [ Automation::class, 'schedule' ] );
+        add_action( Inbox::HOOK, [ Inbox::class, 'tick' ] );
+        add_action( 'admin_init', [ Inbox::class, 'schedule' ] );
         if ( ! is_admin() || wp_doing_cron() ) { return; }
         add_action( 'admin_init', [ Store::class, 'install' ] );
         add_action( 'admin_post_codela_growth_prepare', [ $this, 'prepare' ] );
         add_action( 'admin_post_codela_growth_settings', [ $this, 'save_identity' ] );
         add_action( 'admin_post_codela_growth_discovery', [ $this, 'save_discovery' ] );
         add_action( 'admin_post_codela_growth_run', [ $this, 'run_discovery' ] );
+        add_action( 'admin_post_codela_growth_inbox', [ $this, 'save_inbox' ] );
+        add_action( 'admin_post_codela_growth_edit_reply', [ $this, 'edit_reply' ] );
         add_filter( 'codela_brain_manual_module_tasks', [ $this, 'tasks' ], 10, 2 );
         add_filter( 'codela_brain_manual_module_action', [ $this, 'action' ], 10, 3 );
     }
@@ -90,6 +95,30 @@ final class Module extends \Codela\Core\ModuleBase {
         $this->finish( 'Keşif görevi sıraya alındı; gönderim yapılmayacak.' );
     }
 
+    public function save_inbox(): void {
+        $this->authorize( 'codela_growth_inbox' );
+        $enabled = '1' === self::field( 'inbox_enabled' );
+        if ( $enabled && ! Inbox::credentials_available() ) { $this->finish( new \WP_Error( 'growth_inbox', 'Ayrı ve doğrulanmış IMAP posta kutusu ile PHP IMAP desteği gerekli.' ) ); }
+        update_option( 'codela_growth_inbox_enabled', $enabled ? 1 : 0, false );
+        Inbox::schedule();
+        $this->finish( 'Gelen kutusu ayarı kaydedildi.' );
+    }
+
+    public function edit_reply(): void {
+        $this->authorize( 'codela_growth_edit_reply' );
+        $id = absint( self::field( 'lead_id' ) );
+        $row = Store::get( $id );
+        $body = sanitize_textarea_field( self::field( 'reply_draft' ) );
+        if ( ! $row || 'reply_pending' !== $row->status || ! $body || strlen( $body ) > 8000 || ! hash_equals( self::revision( $row ), self::field( 'revision' ) ) || ! Store::edit_reply( $row, $body ) ) {
+            $this->finish( new \WP_Error( 'growth_reply', 'Cevap taslağı değiştirilemedi; kaydı yenileyin.' ) );
+        }
+        $this->finish( 'Cevap güncellendi. Yeni onay Brain ekranında gerekli.' );
+    }
+
+    public static function current_revision( object $row ): string {
+        return self::revision( $row );
+    }
+
     public function prepare(): void {
         $this->authorize( 'codela_growth_prepare' );
         if ( ! Store::ready() ) { $this->finish( new \WP_Error( 'growth_db', 'Kayıt tablosu hazır değil.' ) ); }
@@ -125,7 +154,7 @@ final class Module extends \Codela\Core\ModuleBase {
     }
 
     private static function revision( object $row ): string {
-        return hash( 'sha256', wp_json_encode( [ (int) $row->id, $row->email, $row->subject, $row->body, $row->reply_to, $row->basis, (int) $row->checked_at, $row->status ] ) );
+        return hash( 'sha256', wp_json_encode( [ (int) $row->id, $row->email, $row->subject, $row->body, $row->reply_to, $row->basis, (int) $row->checked_at, $row->status, $row->reply_fingerprint ?? '', $row->reply_draft ?? '' ] ) );
     }
 
     public function tasks( $tasks, $limit ): array {
@@ -134,16 +163,19 @@ final class Module extends \Codela\Core\ModuleBase {
         foreach ( Store::pending( min( 20, max( 1, (int) $limit ) ) ) as $row ) {
             $id = (int) $row->id;
             $rev = self::revision( $row );
+            $reply = 'reply_pending' === $row->status;
+            $subject = $reply ? 'Re: ' . $row->subject : $row->subject;
+            $body = $reply ? $row->reply_draft : $row->body;
             $payload = [ 'id' => $id, 'revision' => $rev, 'approval_nonce' => wp_create_nonce( 'codela_growth_' . $id . '_' . $rev ) ];
             $tasks[] = [
                 'id' => 'growth_' . $id . '_' . substr( $rev, 0, 12 ), 'module' => 'growth',
-                'title' => $row->company . ' · İleti onayı', 'desc' => $row->email . ' · ' . $row->subject,
+                'title' => $row->company . ( $reply ? ' · Yanıt onayı' : ' · İleti onayı' ), 'desc' => $row->email . ' · ' . $subject,
                 'icon' => 'mail', 'color' => 'var(--cdl-orange)', 'severity' => 'warning', 'category' => 'operations',
-                'source' => 'Müşteri Kazanımı', 'reason' => $row->findings, 'impact' => 'Gönderim yalnızca açık yönetici onayıyla yapılır.',
-                'suggestion' => $row->body, 'last_seen_ts' => (int) $row->checked_at,
+                'source' => 'Müşteri Kazanımı', 'reason' => $reply ? $row->reply_body : $row->findings, 'impact' => 'Gönderim yalnızca açık yönetici onayıyla yapılır.',
+                'suggestion' => $body, 'last_seen_ts' => (int) $row->checked_at,
                 'actions' => [
                     [ 'type' => 'primary', 'action' => 'growth_send', 'label' => 'Onayla ve gönder', 'payload' => $payload,
-                      'confirm' => "İYS kaydı, tacir/esnaf statüsü veya gerekli izin, güncel ret kontrolü ve tam mesaj aşağıdaki onayla doğrulanır.\n\nAlıcı: " . $row->email . "\nKonu: " . $row->subject . "\n\n" . $row->body . "\n\nBu tek ileti için ticari ileti uygunluğunu, güncel ret/İYS durumunu ve metni doğruladığınızı onaylıyor musunuz?" ],
+                      'confirm' => "İYS kaydı, tacir/esnaf statüsü veya gerekli izin, güncel ret kontrolü ve tam mesaj aşağıdaki onayla doğrulanır.\n\nAlıcı: " . $row->email . "\nKonu: " . $subject . "\n\n" . $body . "\n\nBu tek ileti için ticari ileti uygunluğunu, güncel ret/İYS durumunu ve metni doğruladığınızı onaylıyor musunuz?" ],
                     [ 'type' => 'secondary', 'action' => 'growth_skip', 'label' => 'Atla', 'payload' => $payload, 'confirm' => 'Bu işletmeye ileti gönderilmeyecek. Onaylıyor musunuz?' ],
                 ],
             ];
@@ -159,27 +191,28 @@ final class Module extends \Codela\Core\ModuleBase {
         $id = absint( $payload['id'] ?? 0 );
         $row = Store::get( $id );
         $rev = $row ? self::revision( $row ) : '';
-        if ( ! $row || 'pending' !== $row->status || ! hash_equals( $rev, (string) ( $payload['revision'] ?? '' ) ) ||
+        if ( ! $row || ! in_array( $row->status, [ 'pending', 'reply_pending' ], true ) || ! hash_equals( $rev, (string) ( $payload['revision'] ?? '' ) ) ||
             ! wp_verify_nonce( (string) ( $payload['approval_nonce'] ?? '' ), 'codela_growth_' . $id . '_' . $rev ) ) {
             return new \WP_Error( 'growth_stale', 'Onay güncel değil. Brain ekranını yenileyin.' );
         }
+        $reply = 'reply_pending' === $row->status;
         if ( 'growth_skip' === $action ) {
-            return Store::transition( $id, 'pending', 'skipped' ) ? [ 'message' => 'İşletme atlandı; ileti gönderilmedi.' ] : new \WP_Error( 'growth_locked', 'Kayıt başka bir işlemde.' );
+            return Store::transition( $id, $row->status, $reply ? 'reply_skipped' : 'skipped' ) ? [ 'message' => 'İşletme atlandı; ileti gönderilmedi.' ] : new \WP_Error( 'growth_locked', 'Kayıt başka bir işlemde.' );
         }
-        if ( ! SiteReview::corporate_email( $row->email, $row->website ) || time() - (int) $row->checked_at > 7 * DAY_IN_SECONDS || ! is_email( $row->reply_to ) ) {
+        if ( ! SiteReview::corporate_email( $row->email, $row->website ) || ( ! $reply && time() - (int) $row->checked_at > 7 * DAY_IN_SECONDS ) || ! is_email( $row->reply_to ) ) {
             return new \WP_Error( 'growth_eligibility', 'İletişim uygunluğu geçersiz veya 7 günü aşmış. Gönderim durduruldu.' );
         }
         // Atomic state claim BEFORE the irreversible SMTP call. A failed or
         // uncertain attempt is never automatically retried.
-        if ( ! Store::transition( $id, 'pending', 'sending', get_current_user_id() ) ) {
+        if ( ! Store::transition( $id, $row->status, $reply ? 'reply_sending' : 'sending', get_current_user_id() ) ) {
             return new \WP_Error( 'growth_locked', 'Bu ileti zaten işlenmiş veya başka bir işlemde.' );
         }
         try {
-            $accepted = wp_mail( $row->email, $row->subject, $row->body, [ 'Content-Type: text/plain; charset=UTF-8', 'Reply-To: ' . $row->reply_to ] );
+            $accepted = wp_mail( $row->email, $reply ? 'Re: ' . $row->subject : $row->subject, $reply ? $row->reply_draft : $row->body, [ 'Content-Type: text/plain; charset=UTF-8', 'Reply-To: ' . $row->reply_to ] );
         } catch ( \Throwable $e ) {
             $accepted = false;
         }
-        if ( ! Store::transition( $id, 'sending', $accepted ? 'accepted' : 'uncertain' ) ) {
+        if ( ! Store::transition( $id, $reply ? 'reply_sending' : 'sending', $reply ? ( $accepted ? 'reply_accepted' : 'reply_uncertain' ) : ( $accepted ? 'accepted' : 'uncertain' ) ) ) {
             return new \WP_Error( 'growth_uncertain', 'Gönderim sonucu kaydedilemedi. Tekrar göndermeyin; posta kutusunu kontrol edin.' );
         }
         return $accepted ? [ 'message' => 'İleti WordPress posta sistemine teslim edildi. Alıcıya ulaşma durumu henüz doğrulanmadı.' ] : new \WP_Error( 'growth_uncertain', 'Posta gönderimi doğrulanamadı. Tekrar gönderim kilitlendi; SMTP kayıtlarını inceleyin.' );

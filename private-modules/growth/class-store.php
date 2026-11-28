@@ -4,7 +4,7 @@ namespace Codela\Modules\Growth;
 defined( 'ABSPATH' ) || exit;
 
 final class Store {
-    private const SCHEMA = '1';
+    private const SCHEMA = '2';
 
     private static function table(): string {
         global $wpdb;
@@ -39,6 +39,9 @@ final class Store {
             status varchar(20) NOT NULL,
             approved_by bigint(20) unsigned NOT NULL DEFAULT 0,
             attempted_at bigint(20) unsigned NOT NULL DEFAULT 0,
+            reply_fingerprint varchar(64) NOT NULL DEFAULT '',
+            reply_body longtext,
+            reply_draft longtext,
             PRIMARY KEY  (id),
             UNIQUE KEY domain (domain),
             UNIQUE KEY email (email),
@@ -73,7 +76,25 @@ final class Store {
     public static function pending( int $limit ): array {
         global $wpdb;
         $table = self::table();
-        return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE status = %s AND checked_at >= %d ORDER BY id ASC LIMIT %d", 'pending', time() - 7 * DAY_IN_SECONDS, max( 1, min( 100, $limit ) ) ) );
+        return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE (status = %s AND checked_at >= %d) OR status = 'reply_pending' ORDER BY id ASC LIMIT %d", 'pending', time() - 7 * DAY_IN_SECONDS, max( 1, min( 100, $limit ) ) ) );
+    }
+
+    public static function by_email( string $email ): ?object {
+        global $wpdb;
+        $table = self::table();
+        return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE email = %s LIMIT 1", $email ) ) ?: null;
+    }
+
+    public static function record_reply( object $row, string $text, string $fingerprint, string $status, string $draft ): bool {
+        global $wpdb;
+        $data = [ 'reply_body' => $text, 'reply_fingerprint' => $fingerprint, 'reply_draft' => $draft, 'status' => $status ];
+        $changed = $wpdb->update( self::table(), $data, [ 'id' => (int) $row->id, 'status' => $row->status, 'reply_fingerprint' => $row->reply_fingerprint ] );
+        return 1 === $changed;
+    }
+
+    public static function edit_reply( object $row, string $body ): bool {
+        global $wpdb;
+        return false !== $wpdb->update( self::table(), [ 'reply_draft' => $body ], [ 'id' => (int) $row->id, 'status' => 'reply_pending', 'reply_fingerprint' => $row->reply_fingerprint, 'reply_draft' => $row->reply_draft ] );
     }
 
     public static function recent(): array {
@@ -86,7 +107,7 @@ final class Store {
     public static function transition( int $id, string $from, string $to, int $actor = 0 ): bool {
         global $wpdb;
         $data = [ 'status' => $to ];
-        if ( 'sending' === $to ) { $data['approved_by'] = $actor; $data['attempted_at'] = time(); $data['checked_by'] = $actor; $data['checked_at'] = time(); $data['basis'] = 'Brain onayı: yönetici güncel İYS kaydı, iletişim hukuki dayanağı ve ret kontrolünü doğruladı.'; }
+        if ( in_array( $to, [ 'sending', 'reply_sending' ], true ) ) { $data['approved_by'] = $actor; $data['attempted_at'] = time(); $data['checked_by'] = $actor; $data['checked_at'] = time(); $data['basis'] = 'Brain onayı: yönetici güncel İYS kaydı, iletişim hukuki dayanağı ve ret kontrolünü doğruladı.'; }
         return 1 === $wpdb->update( self::table(), $data, [ 'id' => $id, 'status' => $from ] );
     }
 }
