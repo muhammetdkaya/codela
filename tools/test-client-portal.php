@@ -31,7 +31,9 @@ function get_posts(array $args): array {
     return array_values(array_filter($GLOBALS['project_rows'], static function($p) use ($args) {
         if ($p->post_type !== $args['post_type'] || $p->post_status !== $args['post_status']) return false;
         $wanted = $args['meta_query'][0]['value'] ?? null;
-        if ($wanted !== null && (int) get_post_meta($p->ID,'_cdl_portal_customer') !== (int) $wanted) return false;
+        if (is_array($wanted)) {
+            if (!in_array(get_post_meta($p->ID,$args['meta_query'][0]['key']),$wanted,true)) return false;
+        } elseif ($wanted !== null && (int) get_post_meta($p->ID,'_cdl_portal_customer') !== (int) $wanted) return false;
         return true;
     }));
 }
@@ -138,4 +140,13 @@ ob_start();
 \Codela\ClientPortal\render_account_actions();
 $actions = ob_get_clean();
 expect(strpos($actions, '/account/guvenlik') === false, 'Unavailable security endpoint is not invented.');
+function __($value,$domain=''): string { return $value; }
+function get_edit_post_link($id,$context=''): string { return '/wp-admin/post.php?post='.$id.'&action=edit'; }
+expect(\Codela\ClientPortal\brain_tasks(100)===[],'Guests cannot access administrative Brain requests');
+$GLOBALS['role']='admin'; $GLOBALS['user']=1;
+$pending=\Codela\ClientPortal\brain_tasks(100);
+expect(count($pending)===3,'Guest quotes and signed-in brief enter the same Brain inbox');
+$GLOBALS['meta'][$brief]['_cdl_portal_request_status']='done';
+expect(count(\Codela\ClientPortal\brain_tasks(100))===2,'Completed request leaves Brain inbox without deleting its record');
+expect(get_post($brief)!==null,'Completed request remains in the portal database');
 echo "Codela Client Portal permission contracts: passed\n";

@@ -53,6 +53,9 @@ check(!is_wp_error(codela_sections_clean('agency-contact-bento',[
    'whatsapp_phone'=>'+90 555 123 45 67','studio_name'=>'Codela Studio'])),
    'Verified format WhatsApp and public email accepted');
 
+$page_contact = codela_sections_clean('agency-contact-bento',['id'=>'page-contact','title'=>'Test','contact_phone'=>'+90 212 111 22 33','map_coordinates'=>'41.12, 29.34']);
+check(!is_wp_error($page_contact) && $page_contact['contact_phone']==='+90 212 111 22 33' && $page_contact['map_coordinates']==='41.12, 29.34','Page contact phone and map values persist');
+check(is_wp_error(codela_sections_clean('agency-contact-bento',['id'=>'bad-map','title'=>'Test','map_coordinates'=>'91, 29'])),'Out of bounds map coordinates rejected');
 $bento = section('agency-bento','bento-one',['title'=>'Uzmanlık Alanları','items'=>array_map(fn($n)=>['id'=>'b'.$n,'title'=>'Service '.$n,'body'=>'Reference'],range(1,4))]);
 check(true===codela_sections_validate_root(codela_sections_root_block([$bento])),'MONA four-card Bento valid');
 check(is_wp_error(codela_sections_clean('agency-bento',['id'=>'bento-five','items'=>array_map(fn($n)=>['id'=>'b'.$n],range(1,5))])),'MONA Bento rejects fifth card');
