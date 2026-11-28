@@ -71,10 +71,34 @@ function render_list(): void {
         }
         echo '</section>';
     }
-    if ( function_exists( 'wc_get_account_endpoint_url' ) ) {
-        echo '<div class="cdl-cp-bottom"><a href="' . esc_url( wc_get_account_endpoint_url( 'edit-account' ) ) . '">Hesap ayarları &rarr;</a></div>';
-    }
+    render_account_actions();
     if ( ! $start ) { render_brief_drawer(); }
+}
+
+/** Use the existing filtered account destinations, not a second auth provider. */
+function render_account_actions(): void {
+    if ( ! function_exists( 'wc_get_account_menu_items' ) || ! function_exists( 'wc_get_account_endpoint_url' ) ) { return; }
+    $menu = wc_get_account_menu_items();
+    $actions = [
+        'edit-account'    => [ 'Hesap ayarları', 'Kişisel bilgilerin ve şifren' ],
+        'guvenlik'        => [ 'Hızlı giriş', 'Cihaz doğrulaması ve PIN seçenekleri' ],
+        'customer-logout' => [ 'Çıkış yap', '' ],
+    ];
+    $rows = '';
+    foreach ( $actions as $endpoint => $copy ) {
+        if ( ! isset( $menu[ $endpoint ] ) ) { continue; }
+        $href = wc_get_account_endpoint_url( $endpoint );
+        if ( ! $href ) { continue; }
+        $icon = function_exists( 'codela_sf_account_icon' ) ? \codela_sf_account_icon( $endpoint ) : '';
+        $rows .= '<a class="cdl-cp-account-row' . ( 'customer-logout' === $endpoint ? ' is-logout' : '' ) . '" href="' . esc_url( $href ) . '">';
+        if ( $icon ) { $rows .= '<span class="cdl-cp-account-icon" aria-hidden="true">' . $icon . '</span>'; }
+        $rows .= '<span class="cdl-cp-account-copy"><strong>' . esc_html( $copy[0] ) . '</strong>';
+        if ( $copy[1] ) { $rows .= '<small>' . esc_html( $copy[1] ) . '</small>'; }
+        $rows .= '</span><span class="cdl-cp-account-arrow" aria-hidden="true">›</span></a>';
+    }
+    if ( $rows ) {
+        echo '<nav class="cdl-cp-account-actions" aria-label="Hesap işlemleri"><h2>Hesap işlemleri</h2>' . $rows . '</nav>';
+    }
 }
 
 function brief_status( int $id ): string {
