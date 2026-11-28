@@ -112,7 +112,7 @@
   const typeSuitability=type=>agencyTypes.includes(type)?'Ajans':['categories','products'].includes(type)?'E-ticaret':'Her iki şablon';
   const sectionNames=Object.keys(names).map(type=>'codela/section-'+type);
   const uuid=()=>globalThis.crypto?.randomUUID?.()||'section-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-  const defaults=(type)=>({schemaVersion:1,id:'',enabled:true,variant:Object.keys(variants[type])[0],title:'',description:'',...(type==='agency-contact-bento'?{public_email:'',whatsapp_phone:'',studio_name:'Codela · Dijital stüdyo',studio_hours:''}:type==='contact'?{phone:'',email:'',address:'',hours:'',directions_url:''}:type==='products'?{source:'new',category_id:0,limit:4,show_all:true}:{items:[]})});
+  const defaults=(type)=>({schemaVersion:1,id:'',enabled:true,variant:Object.keys(variants[type])[0],title:'',description:'',...(type==='agency-contact-bento'?{public_email:'',whatsapp_phone:'',contact_phone:'',map_coordinates:'',studio_name:'Codela · Dijital stüdyo',studio_hours:''}:type==='contact'?{phone:'',email:'',address:'',hours:'',directions_url:''}:type==='products'?{source:'new',category_id:0,limit:4,show_all:true}:{items:[]})});
   const fresh=type=>{
     const base={...defaults(type),id:uuid()};
     if(type==='agency-about')return {...base,
@@ -365,12 +365,14 @@
           field('İletişim başlığı',data.title,v=>patch('title',v)),
           h(TextareaControl,{label:'Kısa açıklama',value:data.description||'',maxLength:300,
             onChange:v=>patch('description',v)}),
+          field('Telefon (+ülke kodu) · isteğe bağlı',data.contact_phone||'',v=>patch('contact_phone',v),30),
+          field('Harita konumu (enlem, boylam) · isteğe bağlı',data.map_coordinates||'',v=>patch('map_coordinates',v),80),
           field('Herkese açık e-posta · isteğe bağlı',data.public_email||'',v=>patch('public_email',v),254),
           field('WhatsApp numarası · isteğe bağlı',data.whatsapp_phone||'',v=>patch('whatsapp_phone',v),30),
           field('Stüdyo adı',data.studio_name||'',v=>patch('studio_name',v),100),
           field('Bilgi bandı / çalışma saatleri · isteğe bağlı',data.studio_hours||'',v=>patch('studio_hours',v),120),
           h('p',{className:'cdl-layout-help'},
-            'Sahte telefon, e-posta veya müsaitlik durumu gösterilmez. Boş kanallar güvenli alternatif bağlantılara dönüşür. Proje Başlat mevcut gerçek iletişim formuna gider; form güvenlik kuralları korunur.')):
+            'Boş iletişim alanları Codela genel işletme bilgilerini kullanır. Burada girilen değerler yalnızca bu bölüme uygulanır. Proje Başlat mevcut gerçek iletişim formuna gider; form güvenlik kuralları korunur.')):
         type==='agency-detail'?h(Fragment,null,
           field('Hizmet adı',data.title,v=>patch('title',v)),
           h(TextareaControl,{label:'Kısa açıklama',value:data.description||'',maxLength:300,onChange:v=>patch('description',v)}),

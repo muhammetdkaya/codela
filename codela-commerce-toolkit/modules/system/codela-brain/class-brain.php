@@ -30,7 +30,7 @@ class Brain {
         $cached    = get_transient( $cache_key );
 
         if ( is_array( $cached ) ) {
-            return self::with_manual_module_tasks( $cached, $limit );
+            return self::with_portal_tasks( self::with_manual_module_tasks( $cached, $limit ), $limit );
         }
 
         $tasks = self::enrich_tasks( self::noise_gate_tasks( self::dedupe_tasks( self::apply_notification_infrastructure_gate( self::get_provider_tasks( $limit ) ) ) ) );
@@ -42,7 +42,7 @@ class Brain {
         $tasks = array_slice( $tasks, 0, $limit );
         set_transient( $cache_key, $tasks, 30 );
 
-        return self::with_manual_module_tasks( $tasks, $limit );
+        return self::with_portal_tasks( self::with_manual_module_tasks( $tasks, $limit ), $limit );
     }
 
     /**
@@ -105,10 +105,20 @@ class Brain {
         return array_slice( TaskPrioritizer::sort( $combined ), 0, $limit );
     }
 
+    private static function portal_admin_context(): bool {
+        return function_exists( '\\Codela\\ClientPortal\\brain_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron();
+    }
+
+    private static function with_portal_tasks( array $tasks, int $limit ): array {
+        if ( ! self::portal_admin_context() ) { return $tasks; }
+        $portal_tasks = self::enrich_tasks( \Codela\ClientPortal\brain_tasks( $limit ) );
+        return array_slice( TaskPrioritizer::sort( self::dedupe_tasks( array_merge( $tasks, $portal_tasks ) ) ), 0, $limit );
+    }
+
     public static function get_counts(): array {
         $cache_key = self::cache_key( 'counts_v3' );
         $cached    = get_transient( $cache_key );
-        $manual_context = function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron();
+        $manual_context = self::portal_admin_context() || ( function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron() );
 
         if ( ! $manual_context && is_array( $cached ) ) {
             return $cached;
@@ -148,7 +158,7 @@ class Brain {
     public static function get_summary(): array {
         $cache_key = self::cache_key( 'summary_v3' );
         $cached    = get_transient( $cache_key );
-        $manual_context = function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron();
+        $manual_context = self::portal_admin_context() || ( function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron() );
 
         if ( ! $manual_context && is_array( $cached ) ) {
             return $cached;

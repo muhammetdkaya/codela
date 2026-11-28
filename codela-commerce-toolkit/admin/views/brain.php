@@ -290,12 +290,12 @@ $current_tab    = sanitize_key( (string) ( wp_unslash( $_GET['tab'] ?? '' ) ) );
 if ( '' === $current_tab ) {
     $current_tab = 'inbox';
 }
-$valid_tabs     = array_merge( [ 'inbox', 'debug-log' ], array_keys( $manage_modules ) );
+$valid_tabs     = array_merge( [ 'inbox', 'debug-log', 'client-portal' ], array_keys( $manage_modules ) );
 
 if ( ! in_array( $current_tab, $valid_tabs, true ) ) {
     $current_tab = 'inbox';
 }
-$show_brain_onboarding = 'inbox' === $current_tab && empty( $active_modules ) && ! $onboarding_dismissed;
+$show_brain_onboarding = 'inbox' === $current_tab && empty( $active_modules ) && empty( $tasks ) && ! $onboarding_dismissed;
 $brain_onboarding_enable_payload = wp_json_encode( [ 'modules' => $brain_onboarding_recommended_slugs ] );
 $brain_onboarding_modules = [
     [
@@ -469,6 +469,11 @@ $total_urgent = array_sum( $counts );
                 </a>
             </div>
 
+            <?php if ( function_exists( '\\Codela\\ClientPortal\\admin_home' ) ) : ?>
+            <div class="cdl-settings-sidebar-group">
+                <a href="<?php echo esc_url( codela_get_brain_tab_url( 'client-portal' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( 'client-portal' === $current_tab ? 'is-active' : '' ); ?>"><span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'inbox' ) ); ?></span><span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Client portal', 'codela-commerce-toolkit' ); ?></span><?php if ( ! empty( $counts['client-portal'] ) ) : ?><span class="cdl-sidebar-alert-badge"><?php echo esc_html( $counts['client-portal'] ); ?></span><?php endif; ?></a>
+            </div>
+            <?php endif; ?>
             <?php if ( ! empty( $manage_modules ) ) : ?>
                 <?php foreach ( $brain_grouped_manage_modules as $group ) : ?>
                     <?php if ( empty( $group['modules'] ) ) : continue; endif; ?>
@@ -836,6 +841,8 @@ $total_urgent = array_sum( $counts );
                     </div>
                     </div>
 
+            <?php elseif ( 'client-portal' === $current_tab && function_exists( '\\Codela\\ClientPortal\\admin_home' ) ) : ?>
+                <?php \Codela\ClientPortal\admin_home(); ?>
             <?php elseif ( $current_tab === 'debug-log' ) : ?>
                 <?php require CODELA_PLUGIN_DIR . 'admin/views/debug-log.php'; ?>
             <?php else : ?>

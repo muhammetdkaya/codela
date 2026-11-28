@@ -90,15 +90,28 @@ final class Module extends \Codela\Core\ModuleBase {
         $this->finish( 'Gönderen bilgileri kaydedildi. Önceden hazırlanan taslaklar değiştirilmedi.' );
     }
 
+    private static function line_fields( string $key ): string {
+        // Existing clients may still submit the previous newline-separated field.
+        $raw = $_POST[ $key ] ?? '';
+        if ( ! is_array( $raw ) ) { return sanitize_textarea_field( self::field( $key ) ); }
+        $lines = [];
+        foreach ( array_slice( $raw, 0, 100 ) as $line ) {
+            if ( ! is_string( $line ) ) { continue; }
+            $line = sanitize_text_field( wp_unslash( $line ) );
+            if ( '' !== $line ) { $lines[] = $line; }
+        }
+        return implode( "\n", array_unique( $lines ) );
+    }
+
     public function save_discovery(): void {
         $this->authorize( 'codela_growth_discovery' );
         $s = [
             'enabled' => '1' === self::field( 'discovery_enabled' ) ? 1 : 0,
             'provider' => 'places' === self::field( 'discovery_provider' ) ? 'places' : 'feed',
             'feed_url' => esc_url_raw( self::field( 'feed_url' ), [ 'https' ] ),
-            'queries' => sanitize_textarea_field( self::field( 'queries' ) ),
+            'queries' => self::line_fields( 'queries' ),
             'rights' => sanitize_textarea_field( self::field( 'rights' ) ),
-            'services' => sanitize_textarea_field( self::field( 'services' ) ),
+            'services' => self::line_fields( 'services' ),
             'batch' => max( 1, min( 3, absint( self::field( 'batch' ) ) ) ),
         ];
         if ( $s['enabled'] && ( ! $s['rights'] || ( 'feed' === $s['provider'] && ! SiteReview::url( $s['feed_url'] ) ) || ( 'places' === $s['provider'] && ( ! Automation::secret( 'CODELA_GROWTH_PLACES_KEY' ) || ! Automation::secret( 'CODELA_GROWTH_PLACES_LICENSE' ) || ! trim( $s['queries'] ) ) ) ) ) {
