@@ -148,3 +148,17 @@ body.woocommerce-account:has(.cdl-client-portal) .woocommerce-MyAccount-content 
 .cdl-cp-brief-status{display:flex;gap:8px;align-items:center}.cdl-client-portal .cdl-cp-bottom{border:0;padding-top:0;justify-content:flex-end}
 .cdl-cp-brief-detail h1{margin:12px 0}.cdl-cp-brief-body{border-top:1px solid var(--cp-line);margin-top:16px;padding-top:16px;line-height:1.7;overflow-wrap:anywhere;color:var(--cp-ink);font-size:14px}
 .cdl-client-portal a:focus-visible{outline:2px solid var(--cp-accent);outline-offset:3px}
+
+/* Account summary: quiet, full-width rows using existing portal tokens. */
+.cdl-cp-account-actions{margin-top:30px}
+.cdl-cp-account-actions h2{margin:0 0 8px;color:var(--cp-muted);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.cdl-client-portal .cdl-cp-account-row{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 4px;color:var(--cp-ink);border-bottom:1px solid var(--cp-line)}
+.cdl-client-portal .cdl-cp-account-row:last-child{border-bottom:0}
+.cdl-cp-account-icon{display:grid;place-items:center;width:26px;height:26px;flex:none;color:var(--cp-accent)}
+.cdl-cp-account-icon svg{width:22px;height:22px;display:block}
+.cdl-cp-account-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.cdl-cp-account-copy strong{font-size:15px;font-weight:500;line-height:1.35}
+.cdl-cp-account-copy small{color:var(--cp-muted);font-size:12px;line-height:1.45}
+.cdl-cp-account-arrow{flex:none;color:var(--cp-muted);font-size:24px;line-height:1}
+.cdl-client-portal .cdl-cp-account-row.is-logout,.cdl-cp-account-row.is-logout :is(.cdl-cp-account-icon,.cdl-cp-account-arrow){color:#df8585}
+@media(hover:hover){.cdl-client-portal .cdl-cp-account-row:hover{background:rgba(255,255,255,.025)}}

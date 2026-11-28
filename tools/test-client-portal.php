@@ -119,4 +119,23 @@ $GLOBALS['user']=0;
 $guest=\Codela\ClientPortal\store_project_quote('Guest','guest@example.com','Web Tasarım');
 expect($guest>0 && get_post_meta($guest,'_cdl_portal_customer',true)===0,'Guest stays unassigned');
 expect(\Codela\ClientPortal\customer_briefs()===[],'Guests cannot list unassigned records');
+// The overview uses Woo's filtered routes, including its nonce-bearing logout.
+function wc_get_account_menu_items(): array { return $GLOBALS['portal_test_menu']; }
+function wc_get_account_endpoint_url( $endpoint ): string { return '/account/' . $endpoint . ( 'customer-logout' === $endpoint ? '?_wpnonce=test' : '' ); }
+function esc_url( $value ): string { return htmlspecialchars( $value, ENT_QUOTES, 'UTF-8' ); }
+function esc_html( $value ): string { return htmlspecialchars( $value, ENT_QUOTES, 'UTF-8' ); }
+require_once __DIR__ . '/../codela-commerce-toolkit/includes/client-portal/front.php';
+$GLOBALS['portal_test_menu'] = [ 'dashboard' => 'Overview', 'edit-account' => 'Account', 'guvenlik' => 'Security', 'customer-logout' => 'Logout' ];
+ob_start();
+\Codela\ClientPortal\render_account_actions();
+$actions = ob_get_clean();
+expect(strpos($actions, 'Hesap ayarları') < strpos($actions, 'Hızlı giriş'), 'Profile precedes sign-in settings.');
+expect(strpos($actions, 'Hızlı giriş') < strpos($actions, 'Çıkış yap'), 'Logout is last.');
+expect(strpos($actions, '/account/guvenlik') !== false, 'Native security endpoint is reused.');
+expect(strpos($actions, '/account/customer-logout?_wpnonce=test') !== false, 'Native logout URL is preserved.');
+unset($GLOBALS['portal_test_menu']['guvenlik']);
+ob_start();
+\Codela\ClientPortal\render_account_actions();
+$actions = ob_get_clean();
+expect(strpos($actions, '/account/guvenlik') === false, 'Unavailable security endpoint is not invented.');
 echo "Codela Client Portal permission contracts: passed\n";
