@@ -11,7 +11,7 @@ on:
       - 'tools/test-deploy-materialize.py'
       - '.github/workflows/deploy-codela-dev.yml'
   pull_request:
-    paths: ['tools/deploy-codela-dev.py', 'tools/test-deploy-codela-dev.py', 'tools/deploy-codela-materialize.php', 'tools/test-deploy-materialize.py', 'codela-commerce-toolkit/**', 'private-modules/**', 'tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/deploy-codela-dev.yml']
+    paths: ['tools/deploy-codela-dev.py', 'tools/test-deploy-codela-dev.py', 'tools/deploy-codela-materialize.php', 'tools/test-deploy-materialize.py', 'codela-commerce-toolkit/**', 'private-modules/**', 'tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', 'tools/test-growth.php', '.github/workflows/deploy-codela-dev.yml']
   workflow_dispatch:
     inputs:
       source_sha:
@@ -47,17 +47,177 @@ jobs:
           python3 tests/codela-ci-feedback.py
           python3 tools/production-secret-scan.py --self-test
           python3 tools/production-secret-scan.py
-      - name: Classify small presentation-only changes
+      - name: Classify scoped private-module or presentation changes
         id: tier
         shell: bash
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           echo 'quick=false' >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" != 'push' ] || [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = '0000000000000000000000000000000000000000' ]; then exit 0; fi
+          echo 'private_only=false' >> "$GITHUB_OUTPUT"
+          case "$GITHUB_EVENT_NAME" in push|pull_request) ;; *) exit 0;; esac
+          [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 0
+          [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ] || exit 0
           git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth=1 origin "$BEFORE_SHA" || exit 0
           git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" > /tmp/codela-changes
           test -s /tmp/codela-changes || exit 0
+          # Only the isolated module and its dedicated test/docs qualify.
+          # Any public runtime, shared infrastructure, CI or packaging change
+          # falls back to the full suite; the module's own security tests stay mandatory.
+          if ! grep -Ev '^(private-modules/customer-acquisition/.+|tools/test-growth\.php|docs/growth-experimental\.md)
+          if git diff --name-only --diff-filter=D "$BEFORE_SHA" "$GITHUB_SHA" | grep -q .; then exit 0; fi
+          # Only the main plugin version header and the two matching constants
+          # may change on the fast version-only path.
+          if [ "$(cat /tmp/codela-changes)" = "codela-commerce-toolkit/codela-commerce-toolkit.php" ]; then
+            FILE=codela-commerce-toolkit/codela-commerce-toolkit.php
+            BEFORE_VERSION=$(git show "$BEFORE_SHA:$FILE" | sed -n "s/^ \* Version: *//p")
+            AFTER_VERSION=$(sed -n "s/^ \* Version: *//p" "$FILE")
+            if [[ "$BEFORE_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              EXPECTED_VERSION="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((10#${BASH_REMATCH[3]} + 1))"
+              if [ "$AFTER_VERSION" = "$EXPECTED_VERSION" ] && diff -q <(git show "$BEFORE_SHA:$FILE" | sed "s/$BEFORE_VERSION/$AFTER_VERSION/g") "$FILE" >/dev/null; then
+                echo "quick=true" >> "$GITHUB_OUTPUT"
+              fi
+            fi
+            exit 0
+          fi
+          while IFS= read -r FILE; do
+            case "$FILE" in
+              codela-commerce-toolkit/admin/assets/*.css|codela-commerce-toolkit/admin/assets/*.svg|codela-commerce-toolkit/admin/assets/*.js|codela-commerce-toolkit/admin/assets/js/*.js|codela-commerce-toolkit/admin/assets/mobile/*.css|codela-commerce-toolkit/admin/assets/mobile/*.js)
+                case "$FILE" in *checkout*|*payment*|*auth*|*token*|*security*) exit 0;; esac
+                ;;
+              *) exit 0;;
+            esac
+          done < /tmp/codela-changes
+          echo 'quick=true' >> "$GITHUB_OUTPUT"
+      - name: Scoped private acquisition checks (no unrelated browser suites)
+        if: steps.tier.outputs.private_only == 'true'
+        run: |
+          test -f private-modules/customer-acquisition/module.php
+          test -f private-modules/customer-acquisition/class-module.php
+          test ! -e codela-commerce-toolkit/modules/customer-acquisition
+          find private-modules/customer-acquisition -type f -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
+          php tools/test-growth.php
+          python3 tools/test-deploy-codela-dev.py
+          python3 tools/test-deploy-materialize.py
+      - name: Quick admin presentation checks (no Playwright install)
+        if: steps.tier.outputs.quick == 'true' && steps.tier.outputs.private_only != 'true'
+        run: |
+          python3 tools/check-free-edition.py
+          php tools/test-theme-support.php
+          php tools/test-page-sections.php
+          php -l codela-commerce-toolkit/codela-commerce-toolkit.php
+          node --check codela-commerce-toolkit/admin/assets/admin.js
+          node --check codela-commerce-toolkit/admin/assets/mobile/mobile.js
+          node --check codela-commerce-toolkit/admin/assets/js/theme-settings.js
+          node tools/test-module-toggles.cjs
+      - name: Validate exact source revision
+        if: steps.tier.outputs.quick != 'true'
+        run: |
+          python3 tools/check-free-edition.py
+          find codela-commerce-toolkit private-modules -name '*.php' -type f -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
+          php tools/test-theme-support.php
+          php tools/test-page-sections.php
+          php tools/test-client-portal.php
+          node --check codela-commerce-toolkit/assets/js/codela-client-portal.js
+          node --check codela-commerce-toolkit/admin/assets/js/page-sections-editor.js
+          node --check codela-commerce-toolkit/admin/assets/js/theme-settings.js
+          node --input-type=module --check < codela-commerce-toolkit/theme-package/codela-storefront/assets/storefront.js
+          php tools/test-free-edition.php
+          php tools/test-master-switch-loader.php off
+          php tools/test-master-switch-loader.php on
+          node tools/test-module-toggles.cjs
+          node --check codela-commerce-toolkit/admin/assets/admin.js
+          node --check codela-commerce-toolkit/admin/assets/mobile/mobile.js
+          python3 -m py_compile tools/deploy-codela-dev.py
+          python3 tools/test-deploy-codela-dev.py
+          php tools/test-growth.php
+          php -l tools/deploy-codela-materialize.php
+          python3 tools/test-deploy-materialize.py
+      - name: Theme settings browser acceptance
+        if: steps.tier.outputs.quick != 'true'
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1 jquery@3.7.1
+          npx playwright install --with-deps chromium
+          node tools/test-theme-settings-browser.cjs
+          node tools/test-mobile-menu-browser.cjs
+          node tools/test-header-notifications-browser.cjs
+          php tools/test-header-notifications.php
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-24.04
+    # Normal releases transfer only changed files; unchanged files are copied
+    # and checksum-verified on the server. Keep first-install full upload room.
+    # Old-release cleanup has a 15-second default budget.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Skip a superseded source revision
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          # A release manifest or documentation-only commit must not cancel
+          # deployment of the exact already validated plugin payload.
+          if [ "$LATEST" = "$GITHUB_SHA" ]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            git fetch --no-tags --depth=1 origin "$LATEST"
+            if git diff --quiet "$GITHUB_SHA" "$LATEST" -- codela-commerce-toolkit private-modules tools .github/workflows/deploy-codela-dev.yml; then
+              echo 'current=true' >> "$GITHUB_OUTPUT"
+            else
+              echo 'current=false' >> "$GITHUB_OUTPUT"
+              echo "::error::Deployment stopped: a newer plugin or deployment source requires validation."
+              exit 1
+            fi
+          fi
+      - name: Verify public mapping, then deploy only the authorized Codela directory
+        if: steps.head.outputs.current == 'true'
+        env:
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: python3 tools/deploy-codela-dev.py
+      - name: Keep private rollback entry point
+        if: always() && steps.head.outputs.current == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: codela-dev-rollback-${{ github.sha }}
+          path: ${{ runner.temp }}/codela-rollback/
+          if-no-files-found: ignore
+          retention-days: 14
+
+
+
+
+
+  layout-performance:
+    if: github.event_name != 'pull_request' && needs.validate.outputs.quick != 'true'
+    needs: [validate, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SF_REPORT_DIR: ${{ github.workspace }}/qa/layouts-live
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure public filled homepage without changing production
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+          node tools/test-page-sections-performance.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layout-live-performance-${{ github.sha }}
+          path: qa/layouts-live/
+          if-no-files-found: error
+ /tmp/codela-changes | grep -q .; then
+            echo 'quick=true' >> "$GITHUB_OUTPUT"
+            echo 'private_only=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           test "$(wc -l < /tmp/codela-changes)" -le 5 || exit 0
           if git diff --name-only --diff-filter=D "$BEFORE_SHA" "$GITHUB_SHA" | grep -q .; then exit 0; fi
           # Only the main plugin version header and the two matching constants
