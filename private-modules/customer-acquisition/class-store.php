@@ -1,5 +1,5 @@
 <?php
-namespace Codela\Modules\Growth;
+namespace Codela\Modules\CustomerAcquisition;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -62,7 +62,7 @@ final class Store {
     public static function insert( array $row ) {
         global $wpdb;
         if ( 1 !== $wpdb->insert( self::table(), $row ) ) {
-            return new \WP_Error( 'growth_db', 'Firma kaydedilemedi veya mevcut kayıt ile çakıştı.' );
+            return new \WP_Error( 'customer-acquisition_db', 'Firma kaydedilemedi veya mevcut kayıt ile çakıştı.' );
         }
         return 'Site incelendi ve taslak Brain onay listesine eklendi.';
     }

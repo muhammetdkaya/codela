@@ -1,5 +1,5 @@
 <?php
-namespace Codela\Modules\Growth;
+namespace Codela\Modules\CustomerAcquisition;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,12 +24,12 @@ final class SiteReview {
     }
 
     private static function fetch( string $url ) {
-        if ( ! self::url( $url ) ) { return new \WP_Error( 'growth_url', 'Güvenli HTTPS adresi gerekli.' ); }
+        if ( ! self::url( $url ) ) { return new \WP_Error( 'customer-acquisition_url', 'Güvenli HTTPS adresi gerekli.' ); }
         $response = wp_safe_remote_get( $url, [ 'timeout' => 8, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 524288, 'headers' => [ 'Accept' => 'text/html,application/xhtml+xml' ], 'user-agent' => 'CodelaGrowth/0.1 (site review)' ] );
         if ( is_wp_error( $response ) ) { return $response; }
         $type = strtolower( (string) wp_remote_retrieve_header( $response, 'content-type' ) );
         if ( 200 !== wp_remote_retrieve_response_code( $response ) || ( false === strpos( $type, 'text/html' ) && false === strpos( $type, 'application/xhtml+xml' ) ) ) {
-            return new \WP_Error( 'growth_fetch', 'Sayfa doğrulanabilir HTML yanıtı vermedi. Yönlendirme varsa son HTTPS adresini girin.' );
+            return new \WP_Error( 'customer-acquisition_fetch', 'Sayfa doğrulanabilir HTML yanıtı vermedi. Yönlendirme varsa son HTTPS adresini girin.' );
         }
         return wp_remote_retrieve_body( $response );
     }
@@ -59,22 +59,22 @@ final class SiteReview {
                 if ( self::corporate_email( $email, $website ) ) { return [ 'email' => $email, 'source' => $url, 'name' => substr( $name, 0, 180 ) ]; }
             }
         }
-        return new \WP_Error( 'growth_contact', 'Doğrulanabilir kurumsal adres bulunamadı.' );
+        return new \WP_Error( 'customer-acquisition_contact', 'Doğrulanabilir kurumsal adres bulunamadı.' );
     }
 
     public static function inspect( string $website, string $source, string $email ) {
-        if ( ! self::corporate_email( $email, $website ) || self::host( $source ) !== self::host( $website ) ) { return new \WP_Error( 'growth_contact', 'Kurumsal e-posta kaynağı doğrulanamadı.' ); }
+        if ( ! self::corporate_email( $email, $website ) || self::host( $source ) !== self::host( $website ) ) { return new \WP_Error( 'customer-acquisition_contact', 'Kurumsal e-posta kaynağı doğrulanamadı.' ); }
         $html = self::fetch( $website );
         if ( is_wp_error( $html ) ) { return $html; }
         $contact = $source === $website ? $html : self::fetch( $source );
         if ( is_wp_error( $contact ) ) { return $contact; }
         $contact = html_entity_decode( $contact, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
         if ( ! preg_match( '~(?<![a-z0-9._%+\-])' . preg_quote( $email, '~' ) . '(?![a-z0-9._%+\-])~i', $contact ) ) {
-            return new \WP_Error( 'growth_contact', 'Belirtilen kurumsal adres kaynak sayfasında bulunamadı.' );
+            return new \WP_Error( 'customer-acquisition_contact', 'Belirtilen kurumsal adres kaynak sayfasında bulunamadı.' );
         }
         // Do not infer rendering, performance, security or technology stack
         // from a single HTML request. Only report directly observed metadata.
-        if ( ! preg_match( '~</head\s*>~i', $html ) ) { return new \WP_Error( 'growth_html', 'HTML başlık bölümü eksik; güvenilir analiz yapılamadı.' ); }
+        if ( ! preg_match( '~</head\s*>~i', $html ) ) { return new \WP_Error( 'customer-acquisition_html', 'HTML başlık bölümü eksik; güvenilir analiz yapılamadı.' ); }
         $head = preg_split( '~</head\s*>~i', $html, 2 )[0];
         $head = preg_replace( '~<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>~is', '', $head );
         $findings = [];
@@ -87,6 +87,6 @@ final class SiteReview {
         if ( ! preg_match( '~<title\b[^>]*>\s*[^<\s][^<]*</title\s*>~i', $head ) ) {
             $findings[] = 'Ana sayfanızın HTML başlığında dolu bir title etiketi göremedik.';
         }
-        return $findings ?: new \WP_Error( 'growth_no_findings', 'Bu temel kontrolde doğrulanabilir bir eksiklik bulunmadı. Mesaj oluşturulmadı.' );
+        return $findings ?: new \WP_Error( 'customer-acquisition_no_findings', 'Bu temel kontrolde doğrulanabilir bir eksiklik bulunmadı. Mesaj oluşturulmadı.' );
     }
 }

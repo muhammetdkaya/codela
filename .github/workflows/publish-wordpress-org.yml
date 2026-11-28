@@ -71,7 +71,7 @@ jobs:
             exit 1
           fi
 
-          test ! -e "$PLUGIN_DIR/modules/growth" || { echo "Private module found in public source; release blocked."; exit 1; }
+          test ! -e "$PLUGIN_DIR/modules/customer-acquisition" || { echo "Private module found in public source; release blocked."; exit 1; }
           python3 tools/check-free-edition.py
           php tools/test-free-edition.php
 
@@ -148,9 +148,9 @@ jobs:
             esac
           done < <(svn status trunk)
 
-          test ! -e trunk/modules/growth || { echo "Private module in SVN staging; release blocked."; exit 1; }
+          test ! -e trunk/modules/customer-acquisition || { echo "Private module in SVN staging; release blocked."; exit 1; }
           svn copy trunk "tags/$VERSION"
-          test ! -e "tags/$VERSION/modules/growth"
+          test ! -e "tags/$VERSION/modules/customer-acquisition"
 
           echo "SVN changes to be published:"
           svn status trunk "tags/$VERSION"
