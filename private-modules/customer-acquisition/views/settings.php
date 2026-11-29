@@ -19,7 +19,8 @@ $last_discovery = get_option( 'codela_growth_last_discovery', [] );
 $last_inbox = get_option( 'codela_growth_last_inbox', [] );
 $sending = (bool) get_option( 'codela_growth_sending_enabled', 0 );
 $polling = (bool) get_option( 'codela_growth_inbox_enabled', 0 );
-$sender_ready = ! empty( $identity['name'] ) && ! empty( $identity['registration'] ) && ! empty( $identity['address'] ) && is_email( $identity['email'] );
+$sender_ready = is_email( $identity['email'] );
+$sender_overrides = Module::identity_overrides();
 $notice = get_transient( 'codela_growth_notice_' . get_current_user_id() );
 if ( is_array( $notice ) ) { delete_transient( 'codela_growth_notice_' . get_current_user_id() ); }
 $post_url = admin_url( 'admin-post.php' );
@@ -148,18 +149,22 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
         <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form">
             <?php wp_nonce_field( 'codela_growth_settings' ); ?><input type="hidden" name="action" value="codela_growth_settings">
             <div class="codela-card">
-                <?php $card_head( 'Gönderen bilgileri', 'Codela adına gönderilen iletilerde kullanılacak doğrulanmış bilgiler.', 'mail' ); ?>
-                <div class="codela-card-body cdl-acq-form">
-                    <div class="cdl-grid-2"><?php $input( 'sender_name', 'Yasal işletme unvanı', (string) $identity['name'], 'text', true, 'Codela — resmi unvanı girin' ); $input( 'sender_registration', 'MERSİS / esnaf kayıt bilgisi', (string) $identity['registration'], 'text', true ); ?></div>
-                    <?php $textarea( 'sender_address', 'Yasal iletişim adresi', (string) $identity['address'], 2, true ); ?>
-                    <div class="cdl-grid-2"><?php $input( 'sender_email', 'Yanıt e-postası', (string) $identity['email'], 'email', true ); $input( 'sender_website', 'Web sitesi', (string) $identity['website'], 'url', true ); ?></div>
-                </div>
+                <div class="cdl-list-group"><div class="cdl-list-item"><div class="cdl-list-info"><strong>Gönderen</strong><span><?php echo esc_html( $identity['name'] . ( $identity['email'] ? ' · ' . $identity['email'] : ' · E-posta eksik' ) ); ?></span></div><?php $badge( $sender_ready, 'E-posta hazır', 'E-posta gerekli' ); ?></div></div>
+                <details class="cdl-acq-detail">
+                    <summary><span class="cdl-acq-summary"><strong>İsteğe bağlı gönderen bilgileri</strong><span class="cdl-sub">Boş alanlar mevcut iletişim ve site ayarlarından alınır.</span></span></summary>
+                    <div class="codela-card-body cdl-acq-form">
+                        <div class="cdl-grid-2"><?php $input( 'sender_name', 'İşletme adı / unvanı', $sender_overrides['name'], 'text', false, $identity['name'] ); $input( 'sender_registration', 'MERSİS / ilgili kayıt numarası', $sender_overrides['registration'] ); ?></div>
+                        <?php $textarea( 'sender_address', 'İletişim adresi', $sender_overrides['address'], 2 ); ?>
+                        <div class="cdl-grid-2"><?php $input( 'sender_email', 'Yanıt e-postası', $sender_overrides['email'], 'email', false, $identity['email'] ); $input( 'sender_website', 'Web sitesi', $sender_overrides['website'], 'url', false, $identity['website'] ); ?></div>
+                        <p class="cdl-sub">Taslaklar için bu alanlar zorunlu değildir. Ticari iletiyi onaylamadan önce mesajdaki gerekli yasal tanıtıcı bilgileri kontrol edin.</p>
+                        <button class="codela-btn" type="submit">Kaydet</button>
+                    </div>
+                </details>
             </div>
-            <?php $save( 'Göndereni kaydet' ); ?>
         </form>
         <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form">
             <?php wp_nonce_field( 'codela_growth_sending' ); ?><input type="hidden" name="action" value="codela_growth_sending">
-            <div class="codela-card"><?php $card_head( 'Gönderim', 'Mevcut WordPress posta altyapısı kullanılır. Tekrar SMTP kurulumu gerekmez.', 'shield' ); ?><div class="cdl-list-group"><?php $toggle( 'smtp_included', CostGuard::smtp_included(), 'Mevcut posta hizmeti ek ücret almıyor', 'Hizmet veya ücretlendirme değişirse bu onayı kaldırın.' ); ?><?php $toggle( 'sending_enabled', $sending && CostGuard::smtp_included(), 'Gönderime izin ver', 'Her ileti için Brain onayı ve İYS uygunluğu gerekir.' ); ?><div class="cdl-list-item"><div class="cdl-list-info"><strong>Gönderen bilgileri</strong></div><?php $badge( $sender_ready ); ?></div><?php if ( CostGuard::status( 'smtp' )['reason'] ) : ?><div class="cdl-list-item"><div class="cdl-list-info"><strong>Gönderim kilitli</strong><span><?php echo esc_html( CostGuard::status( 'smtp' )['reason'] ); ?></span></div></div><?php endif; ?></div></div>
+            <div class="codela-card"><?php $card_head( 'Gönderim', 'Mevcut WordPress posta altyapısı kullanılır. Tekrar SMTP kurulumu gerekmez.', 'shield' ); ?><div class="cdl-list-group"><?php $toggle( 'smtp_included', CostGuard::smtp_included(), 'Mevcut posta hizmeti ek ücret almıyor', 'Hizmet veya ücretlendirme değişirse bu onayı kaldırın.' ); ?><?php $toggle( 'sending_enabled', $sending && CostGuard::smtp_included(), 'Gönderime izin ver', 'Her ileti için Brain onayı ve İYS uygunluğu gerekir.' ); ?><div class="cdl-list-item"><div class="cdl-list-info"><strong>Yanıt e-postası</strong></div><?php $badge( $sender_ready ); ?></div><?php if ( CostGuard::status( 'smtp' )['reason'] ) : ?><div class="cdl-list-item"><div class="cdl-list-info"><strong>Gönderim kilitli</strong><span><?php echo esc_html( CostGuard::status( 'smtp' )['reason'] ); ?></span></div></div><?php endif; ?></div></div>
             <?php $save( 'Gönderim ayarını kaydet' ); ?>
         </form>
         <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form">

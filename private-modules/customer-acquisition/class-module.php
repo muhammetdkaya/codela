@@ -42,9 +42,26 @@ final class Module extends \Codela\Core\ModuleBase {
         return function_exists( 'codela_is_module_active' ) && codela_is_module_active( 'customer-acquisition' ) && current_user_can( 'manage_options' );
     }
 
-    public static function identity(): array {
+    public static function identity_overrides(): array {
         $saved = get_option( 'codela_growth_identity', [] );
-        return wp_parse_args( is_array( $saved ) ? $saved : [], [ 'name' => '', 'registration' => '', 'address' => '', 'email' => '', 'website' => home_url( '/' ) ] );
+        $result = array_fill_keys( [ 'name', 'registration', 'address', 'email', 'website' ], '' );
+        foreach ( $result as $key => $unused ) {
+            if ( is_array( $saved ) && is_string( $saved[$key] ?? null ) ) { $result[$key] = trim( $saved[$key] ); }
+        }
+        return $result;
+    }
+
+    public static function identity(): array {
+        $contact = function_exists( 'codela_public_contact' ) ? codela_public_contact() : [];
+        $contact = is_array( $contact ) ? $contact : [];
+        $address = [];
+        foreach ( [ 'street', 'district', 'region', 'country' ] as $key ) {
+            if ( is_string( $contact[$key] ?? null ) && trim( $contact[$key] ) !== '' ) { $address[] = trim( $contact[$key] ); }
+        }
+        $email = is_string( $contact['email'] ?? null ) && is_email( $contact['email'] ) ? $contact['email'] : '';
+        $identity = [ 'name' => (string) get_option( 'blogname', '' ), 'registration' => '', 'address' => implode( ', ', array_unique( $address ) ), 'email' => $email, 'website' => function_exists( 'home_url' ) ? home_url( '/' ) : '' ];
+        foreach ( self::identity_overrides() as $key => $value ) { if ( '' !== $value ) { $identity[$key] = $value; } }
+        return $identity;
     }
 
     private static function field( string $key ): string {
@@ -108,8 +125,8 @@ final class Module extends \Codela\Core\ModuleBase {
             'email' => sanitize_email( self::field( 'sender_email' ) ),
             'website' => esc_url_raw( self::field( 'sender_website' ), [ 'https' ] ),
         ];
-        if ( ! $identity['name'] || ! $identity['registration'] || ! $identity['address'] || ! is_email( $identity['email'] ) || ! SiteReview::url( $identity['website'] ) ) {
-            $this->finish( new \WP_Error( 'customer-acquisition_identity', 'Gönderenin yasal unvanını, iletişim adresini, e-posta adresini ve HTTPS web sitesini eksiksiz girin.' ) );
+        if ( ( '' !== self::field( 'sender_email' ) && ! is_email( $identity['email'] ) ) || ( '' !== self::field( 'sender_website' ) && ! SiteReview::url( $identity['website'] ) ) ) {
+            $this->finish( new \WP_Error( 'customer-acquisition_identity', 'Girilen e-posta veya HTTPS web sitesi geçersiz. Alanları boş da bırakabilirsiniz.' ) );
         }
         update_option( 'codela_growth_identity', $identity, false );
         $this->finish( 'Gönderen bilgileri kaydedildi. Önceden hazırlanan taslaklar değiştirilmedi.' );
@@ -192,8 +209,8 @@ final class Module extends \Codela\Core\ModuleBase {
         }
         if ( ! CostGuard::smtp_included() ) { update_option( 'codela_growth_sending_enabled', 0, false ); }
         if ( $enabled && CostGuard::status( 'smtp' )['reason'] ) { $this->finish( new \WP_Error( 'growth_cost_policy', CostGuard::status( 'smtp' )['reason'] ) ); }
-        if ( $enabled && ( ! $identity['name'] || ! $identity['registration'] || ! $identity['address'] || ! is_email( $identity['email'] ) ) ) {
-            $this->finish( new \WP_Error( 'customer-acquisition_sender', 'Önce yasal gönderen bilgilerini tamamlayın.' ) );
+        if ( $enabled && ! is_email( $identity['email'] ) ) {
+            $this->finish( new \WP_Error( 'customer-acquisition_sender', 'Gönderim için iletişim ayarlarında veya isteğe bağlı gönderen ayarında geçerli bir e-posta gerekli.' ) );
         }
         update_option( 'codela_growth_sending_enabled', $enabled ? 1 : 0, false );
         $this->finish( 'Gönderim izni kaydedildi. Her ileti ayrıca Brain onayı gerektirir.' );
@@ -238,9 +255,6 @@ final class Module extends \Codela\Core\ModuleBase {
         $this->authorize( 'codela_growth_prepare' );
         if ( ! Store::ready() ) { $this->finish( new \WP_Error( 'customer-acquisition_db', 'Kayıt tablosu hazır değil.' ) ); }
         $identity = self::identity();
-        if ( ! $identity['name'] || ! $identity['registration'] || ! $identity['address'] || ! is_email( $identity['email'] ) || ! SiteReview::url( $identity['website'] ) ) {
-            $this->finish( new \WP_Error( 'customer-acquisition_identity', 'Önce gönderen bilgilerini tamamlayın.' ) );
-        }
         $name = sanitize_text_field( self::field( 'company' ) );
         $website = SiteReview::url( self::field( 'website' ) );
         $source = SiteReview::url( self::field( 'source' ) );
@@ -293,7 +307,7 @@ final class Module extends \Codela\Core\ModuleBase {
                 'suggestion' => $body, 'last_seen_ts' => (int) $row->checked_at,
                 'actions' => [
                     [ 'type' => 'primary', 'action' => 'customer-acquisition_send', 'label' => 'Onayla ve gönder', 'payload' => $payload,
-                      'confirm' => "İYS kaydı, tacir/esnaf statüsü veya gerekli izin, güncel ret kontrolü ve tam mesaj aşağıdaki onayla doğrulanır.\n\nAlıcı: " . $row->email . "\nKonu: " . $subject . "\n\n" . $body . "\n\nBu tek ileti için ticari ileti uygunluğunu, güncel ret/İYS durumunu ve metni doğruladığınızı onaylıyor musunuz?" ],
+                      'confirm' => "İYS kaydı, alıcı statüsü veya gerekli izin, ret kontrolü ve gönderenin hukuken gerekli tanıtıcı bilgileri mesajda doğrulanmalıdır (tacir için unvan ve MERSİS; esnaf için ad soyad ve ilgili kimlik/vergi numarası).\n\nAlıcı: " . $row->email . "\nKonu: " . $subject . "\n\n" . $body . "\n\nBu tek ileti için gönderen bilgilerini, ticari ileti uygunluğunu, güncel ret/İYS durumunu ve metni doğruladığınızı onaylıyor musunuz?" ],
                     [ 'type' => 'secondary', 'action' => 'customer-acquisition_skip', 'label' => 'Atla', 'payload' => $payload, 'confirm' => 'Bu işletmeye ileti gönderilmeyecek. Onaylıyor musunuz?' ],
                 ],
             ];
@@ -320,7 +334,11 @@ final class Module extends \Codela\Core\ModuleBase {
         if ( ! get_option( 'codela_growth_sending_enabled', 0 ) ) {
             return new \WP_Error( 'customer-acquisition_paused', 'Gönderim kapalı. Modül ayarlarını kontrol edin.' );
         }
-        if ( ! SiteReview::corporate_email( $row->email, $row->website ) || ( ! $reply && time() - (int) $row->checked_at > 7 * DAY_IN_SECONDS ) || ! is_email( $row->reply_to ) ) {
+        $current_email = self::identity()['email'];
+        if ( ! is_email( $current_email ) || ! is_email( $row->reply_to ) || strtolower( $current_email ) !== strtolower( $row->reply_to ) ) {
+            return new \WP_Error( 'customer-acquisition_sender', 'Yanıt e-postası eksik veya değişmiş. Gönderen ayarını kontrol edip taslağı yeniden kaydedin.' );
+        }
+        if ( ! SiteReview::corporate_email( $row->email, $row->website ) || ( ! $reply && time() - (int) $row->checked_at > 7 * DAY_IN_SECONDS ) ) {
             return new \WP_Error( 'customer-acquisition_eligibility', 'İletişim uygunluğu geçersiz veya 7 günü aşmış. Gönderim durduruldu.' );
         }
         if ( CostGuard::status( 'smtp' )['reason'] ) { return new \WP_Error( 'growth_cost_policy', CostGuard::status( 'smtp' )['reason'] ); }

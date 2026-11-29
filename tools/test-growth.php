@@ -21,6 +21,8 @@ namespace {
     function wp_remote_retrieve_header($r, $h) { return $r['type']; }
     function wp_remote_retrieve_response_code($r) { return $r['code']; }
     function wp_remote_retrieve_body($r) { return $r['body']; }
+    function codela_public_contact() { return $GLOBALS['public_contact'] ?? []; }
+    function home_url($path) { return 'https://site.test'.$path; }
     function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '4' : ( $k === 'codela_growth_sending_enabled' ? 1 : ($GLOBALS['options'][$k] ?? $default) ); }
     function add_option($k,$v,$deprecated='',$autoload=null) { if (isset($GLOBALS['options'][$k])) return false; $GLOBALS['options'][$k]=$v; return true; }
     function update_option($k,$v,$autoload=null) { $GLOBALS['options'][$k]=$v; return true; }
@@ -65,6 +67,14 @@ namespace {
     parse_str(parse_url(\Codela\Modules\CustomerAcquisition\Module::settings_url('invalid'), PHP_URL_QUERY),$route);
     check($route['subtab']==='discovery','Unknown section falls back to discovery');
     define('CODELA_GROWTH_VAULT_KEY',str_repeat('test-vault-key-',5));
+    $mod=\Codela\Modules\CustomerAcquisition\Module::class;
+    $GLOBALS['public_contact']=['email'=>'hello@site.test','street'=>'Public street','district'=>'Public district'];
+    update_option('blogname','Codela',false);
+    check($mod::identity()['email']==='hello@site.test' && $mod::identity()['name']==='Codela' && $mod::identity()['registration']==='','Use shared public contact, registration optional');
+    update_option('codela_growth_identity',['email'=>'override@site.test','name'=>''],false);
+    check($mod::identity()['email']==='override@site.test' && $mod::identity()['name']==='Codela','Nonempty overrides only');
+    delete_option('codela_growth_identity');
+    unset($GLOBALS['public_contact']);
     $connections=\Codela\Modules\CustomerAcquisition\Connections::class;
     check($connections::writable(),'Authenticated encryption available');
     $fake='AIza-test_only_123456789';
@@ -158,6 +168,8 @@ namespace {
 
     $GLOBALS['html'][$website]='<head><title>Firma</title><meta name="viewport" content="width=device-width"><meta name="description" content="Firma"></head>';
     check(is_wp_error($review::inspect($website,$source,'info@firm.test')),'No unsupported finding');
+    $draft=$automation::draft(['Observed'],[],['name'=>'Codela','registration'=>'','address'=>'','email'=>'','website'=>'']);
+    check(strpos($draft['body'],'Codela')!==false,'Draft allowed with optional sender data');
     $wpdb = new FakeDb();
     $wpdb->row=(object)['id'=>1,'company'=>'Firma','domain'=>'firm.test','email'=>'info@firm.test','website'=>$website,'source_url'=>$source,'basis'=>'Verified eligibility','checked_at'=>time(),'findings'=>'Observed','subject'=>'Subject','body'=>'Body','reply_to'=>'reply@sender.test','status'=>'pending'];
     $GLOBALS['active']=true; $GLOBALS['allowed']=true; $GLOBALS['ajax']=true; $GLOBALS['mail_result']=true; $GLOBALS['sent']=[];
@@ -175,6 +187,7 @@ namespace {
     $bad=$payload; $bad['revision']='tampered';
     check(is_wp_error($module->action(null,'customer-acquisition_send',$bad)),'Stale revision blocked');
     check(count($GLOBALS['sent'])===0,'Invalid calls must not send');
+    update_option('codela_growth_identity',['email'=>'reply@sender.test'],false);
     check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)) && !$GLOBALS['sent'],'Unverified SMTP blocked before send');
     update_option('codela_growth_identity',['email'=>'reply@sender.test'],false);
     $GLOBALS['allowed']=false;
