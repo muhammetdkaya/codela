@@ -37,6 +37,7 @@ namespace {
     function current_user_can($s) { return $GLOBALS['allowed']; }
     function wp_doing_ajax() { return $GLOBALS['ajax']; }
     function wp_unslash($v) { return $v; }
+    function wp_parse_args($args, $defaults = []) { return array_merge($defaults, $args); }
     function absint($v) { return abs((int)$v); }
     function wp_json_encode($v) { return json_encode($v); }
     function wp_create_nonce($v) { return hash('sha256', $v); }
