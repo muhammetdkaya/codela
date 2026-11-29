@@ -1,3 +1,9 @@
+## Son doğrulanmış devam noktası — 29 Kasım 2026: Projeler 1.2.45 adayı
+
+Codela 1.2.44 → 1.2.45. AJAX geçişinde portal parametreleri korunur; ortak kayıt sayfası/paneli kullanılır, sekmeler dikey büyümez. Türkçe katalog, Brain müşteri/proje bağlamı ve proje içindeki talep/teslimat bağlantıları tamamlandı. Projeden yeni teslimat bağlı proje ile açılır. Ortak filtre bağlantıları aramadan sonra güncellenir.
+
+PHP sözdizimi, mevcut portal yetki/yaşam döngüsü ve yeni liste/detay/teslimat render kontrolleri geçti. JS syntax ve mevcut MO çevirilerinin korunması doğrulandı. Yerel tarayıcı işletim sistemi socket kısıtı nedeniyle açılamadı; fiziksel iPhone veya canlı oturum görsel kabulü yapılmış değildir. Yayın/CI henüz doğrulanmadı; yetkili olay zinciri sonucu izlenecek. Tema ve WordPress.org değişmedi.
+
 ## 1 Kasım 2026 — Codela 1.2.5 GitHub’da yayımlandı
 
 Eklenti **1.2.4 → 1.2.5**, tema **0.1.192 değişmedi**. [PR #24](https://github.com/muhammetdkaya/codela/pull/24) birleştirildi; kaynak ve v1.2.5 etiketi `ef89feaecb3c016a41042d8039967f80dffa5397`. Tema ayarları ortak Codela kart/başlık/liste/switch/düğme tasarımını kullanır; native kayıt, yetki/nonce ve demo/güncelleme motorları korunur. Ürün sürümü, CODELA_VERSION, build işareti ve readme 1.2.5 ile eşleşir.

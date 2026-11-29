@@ -8279,3 +8279,33 @@ body.codela-theme-dark .cdl-security-config-block {
 }
 
 
+
+/* Project workspace composes the shared record page; tabs never stretch vertically. */
+.cdl-portal-admin { gap: 16px; }
+.cdl-portal-admin > .cdl-portal-tabs { flex: 0 0 auto; margin: 0; min-height: 44px; }
+.cdl-portal-admin .cdl-record-panel { flex: 0 0 auto; min-height:0; width:100%; box-sizing:border-box; }
+.cdl-portal-admin .cdl-record-filters h3 { margin: 0; flex: 1; }
+.cdl-portal-admin .cdl-portal-related { display:flex; justify-content:space-between; width:100%; gap:16px; }
+.cdl-portal-related > span:first-child { min-width:0; overflow-wrap:anywhere; }
+.cdl-portal-admin .codela-card-head { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.cdl-portal-admin .codela-card-head h3 { margin:0; overflow-wrap:anywhere; }
+.cdl-portal-admin .cdl-settings-form { min-width:0; }
+.cdl-portal-admin .cdl-field { margin:0; }
+.cdl-portal-admin .cdl-record-main:focus-visible { outline:2px solid var(--accent) !important; outline-offset:-3px; }
+@media(max-width:782px) {
+ .cdl-portal-admin .cdl-record-filters { flex-wrap:wrap; }
+ .cdl-portal-admin .cdl-record-filters > .cdl-record-filter-tabs { flex-basis:100%; }
+ .cdl-portal-admin .cdl-record-filter-tools { width:100%; }
+ .cdl-portal-admin .cdl-record-search { flex:1; width:auto; }
+ .cdl-portal-admin .cdl-record-search input { width:100%; font-size:16px; }
+ .cdl-portal-admin .cdl-input { font-size:16px; }
+}
+
+@media(max-width:782px) {
+ .cdl-record-panel--portal .cdl-record-main { grid-template-columns:36px minmax(0,1fr) 64px; grid-template-areas:"avatar name meta" "avatar subject meta"; row-gap:4px; }
+ .cdl-record-panel--portal .cdl-record-avatar { grid-area:avatar; }
+ .cdl-record-panel--portal .cdl-record-name { grid-area:name; width:auto; }
+ .cdl-record-panel--portal .cdl-record-subject { grid-area:subject; }
+ .cdl-record-panel--portal .cdl-record-separator { display:none; }
+ .cdl-record-panel--portal .cdl-record-meta { grid-area:meta; }
+}

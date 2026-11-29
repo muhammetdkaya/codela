@@ -2935,6 +2935,7 @@ function codela_get_manage_modules() : array {
 }
 
 function codela_get_module_manage_label( $slug, array $module = [] ) : string {
+    if ( 'client-portal' === $slug ) { return __( 'Projects', 'codela-commerce-toolkit' ); }
     if ( empty( $module ) ) {
         $module = function_exists( 'codela_get_module_meta' ) ? codela_get_module_meta( $slug ) : [];
     }

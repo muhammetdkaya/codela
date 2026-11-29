@@ -1,3 +1,9 @@
+## 29 Kasım 2026 — Projeler yönetimi (eklenti 1.2.45 adayı)
+
+Proje listesi destek modülüyle aynı record-page/panel ve AJAX yönlendiricisini kullanır. Eksik portal parametreleri allowlist'e eklendi; liste detayı, tür sekmeleri, arama ve yeni teslimat artık bağlamı kaybetmez. Mobilde müşteri/konu iki satır, filtre/arama iki sıra; dikey sekme büyümesi kaldırıldı. Brain Projeler kategorisini ve müşteri/proje/durum açıklamasını gösterir. Türkçe PO/MO etiketleri tamamlandı; eski MO kayıtları korundu. Proje detayına ilişkili talepler/teslimatlar ve proje seçili yeni teslimat eklendi.
+
+Yerel PHP 8.5 sözdizimi, portal yetki/yaşam döngüsü, liste/detay/yeni teslimat render kontrolleri, JS syntax ve katalog korunması başarılı. Yerel Chromium socket kısıtı nedeniyle başlatılamadı; canlı/mobile görsel kabulü bekliyor. CI ve dağıtım henüz doğrulanmadı. Storefront kaynak/sürüm değişmedi.
+
 ## 1 Kasım 2026 — Codela 1.2.5 GitHub’da yayımlandı
 
 Eklenti **1.2.4 → 1.2.5**, tema **0.1.192 değişmedi**. [PR #24](https://github.com/muhammetdkaya/codela/pull/24) birleştirildi; kaynak ve v1.2.5 etiketi `ef89feaecb3c016a41042d8039967f80dffa5397`. Tema ayarları ortak Codela kart/başlık/liste/switch/düğme tasarımını kullanır; native kayıt, yetki/nonce ve demo/güncelleme motorları korunur. Ürün sürümü, CODELA_VERSION, build işareti ve readme 1.2.5 ile eşleşir.

@@ -471,7 +471,7 @@ $total_urgent = array_sum( $counts );
 
             <?php if ( function_exists( '\\Codela\\ClientPortal\\admin_home' ) ) : ?>
             <div class="cdl-settings-sidebar-group">
-                <a href="<?php echo esc_url( codela_get_brain_tab_url( 'client-portal' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( 'client-portal' === $current_tab ? 'is-active' : '' ); ?>"><span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'inbox' ) ); ?></span><span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Client portal', 'codela-commerce-toolkit' ); ?></span><?php if ( ! empty( $counts['client-portal'] ) ) : ?><span class="cdl-sidebar-alert-badge"><?php echo esc_html( $counts['client-portal'] ); ?></span><?php endif; ?></a>
+                <a href="<?php echo esc_url( codela_get_brain_tab_url( 'client-portal' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( 'client-portal' === $current_tab ? 'is-active' : '' ); ?>"><span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'inbox' ) ); ?></span><span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Projects', 'codela-commerce-toolkit' ); ?></span><?php if ( ! empty( $counts['client-portal'] ) ) : ?><span class="cdl-sidebar-alert-badge"><?php echo esc_html( $counts['client-portal'] ); ?></span><?php endif; ?></a>
             </div>
             <?php endif; ?>
             <?php if ( ! empty( $manage_modules ) ) : ?>
@@ -842,7 +842,7 @@ $total_urgent = array_sum( $counts );
                     </div>
 
             <?php elseif ( 'client-portal' === $current_tab && function_exists( '\\Codela\\ClientPortal\\admin_home' ) ) : ?>
-                <?php \Codela\ClientPortal\admin_home(); ?>
+                <div class="cdl-record-page cdl-portal-admin"><?php \Codela\ClientPortal\admin_home(); ?></div>
             <?php elseif ( $current_tab === 'debug-log' ) : ?>
                 <?php require CODELA_PLUGIN_DIR . 'admin/views/debug-log.php'; ?>
             <?php else : ?>
