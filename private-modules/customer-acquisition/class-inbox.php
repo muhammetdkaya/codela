@@ -15,7 +15,7 @@ final class Inbox {
     }
 
     public static function configured(): bool {
-        return ! empty( get_option( 'codela_growth_inbox_enabled', 0 ) ) && self::credentials_available();
+        return ! empty( get_option( 'codela_growth_inbox_enabled', 0 ) ) && ! CostGuard::status( 'imap' )['reason'] && self::credentials_available();
     }
 
     public static function credentials_available(): bool {
@@ -37,7 +37,8 @@ final class Inbox {
             // or messages are modified. Do not transmit inbox text to AI.
             imap_timeout( IMAP_OPENTIMEOUT, 10 );
             imap_timeout( IMAP_READTIMEOUT, 10 );
-            $inbox = @imap_open( '{' . $host . ':993/imap/ssl/validate-cert}INBOX', $user, $pass, OP_READONLY, 1 );
+            $inbox = CostGuard::run( 'imap', static function () use ( $host, $user, $pass ) { return @imap_open( '{' . $host . ':993/imap/ssl/validate-cert}INBOX', $user, $pass, OP_READONLY, 1 ); } );
+            if ( is_wp_error( $inbox ) ) { self::record( $inbox->get_error_message() ); $inbox = null; return; }
             if ( ! $inbox ) { self::record( 'Gelen kutusu bağlantısı kurulamadı.' ); return; }
             $status = imap_status( $inbox, '{' . $host . ':993/imap/ssl/validate-cert}INBOX', SA_UIDVALIDITY );
             if ( ! $status || empty( $status->uidvalidity ) ) { self::record( 'Posta kutusu kimliği doğrulanamadı.' ); return; }

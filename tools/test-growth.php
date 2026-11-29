@@ -22,12 +22,13 @@ namespace {
     function wp_remote_retrieve_response_code($r) { return $r['code']; }
     function wp_remote_retrieve_body($r) { return $r['body']; }
     function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '4' : ( $k === 'codela_growth_sending_enabled' ? 1 : ($GLOBALS['options'][$k] ?? $default) ); }
+    function add_option($k,$v,$deprecated='',$autoload=null) { if (isset($GLOBALS['options'][$k])) return false; $GLOBALS['options'][$k]=$v; return true; }
     function update_option($k,$v,$autoload=null) { $GLOBALS['options'][$k]=$v; return true; }
     function delete_option($k) { unset($GLOBALS['options'][$k]); return true; }
     function wp_remote_post($url,$args) {
         check($args['sslverify'] && $args['redirection']===0,'TLS and redirect safety');
         $GLOBALS['api_calls'][]=[$url,$args];
-        return $GLOBALS['api_response'];
+        return $GLOBALS['api_routes'][$url] ?? $GLOBALS['api_response'];
     }
     function wp_remote_get($url,$args) { return wp_remote_post($url,$args); }
     function codela_is_module_active($s) { return $GLOBALS['active'] && $s === 'customer-acquisition'; }
@@ -86,26 +87,48 @@ namespace {
     check(!is_wp_error($connections::remove('places')) && $connections::credential('CODELA_GROWTH_PLACES_KEY')==='','Key removal');
     define('CODELA_GROWTH_PAGESPEED_KEY','server-only-test-key');
     check($connections::source('pagespeed')==='server' && is_wp_error($connections::save('pagespeed',$fake)),'Server override protected');
+    $guard=\Codela\Modules\CustomerAcquisition\CostGuard::class;
+    check(is_wp_error($guard::run('places',static function(){throw new \RuntimeException('Must not call');})),'Paid Places discovery blocked');
+    check(is_wp_error($guard::run('openai',static function(){throw new \RuntimeException('Must not call');})),'Paid OpenAI blocked');
+    check(is_wp_error($guard::run('feed',static function(){throw new \RuntimeException('Must not call');})),'Unknown feed blocked');
+    check($guard::status('smtp')['reason']!=='' && $guard::status('imap')['reason']!=='','Unverified mail charges blocked');
     check($connections::ai_provider()==='gemini','Gemini default, no paid fallback');
     check(!is_wp_error($connections::save('gemini',$fake)),'Gemini encrypted key');
     check(!is_wp_error($connections::save('openai','sk-test-not-a-real-key')),'Existing paid key can remain configured');
+    $GLOBALS['api_calls']=[];
+    check(is_wp_error($connections::test('gemini')) && !$GLOBALS['api_calls'],'No Gemini call without billing proof');
+    $private=openssl_pkey_new(['private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA]); openssl_pkey_export($private,$pem);
+    define('CODELA_GROWTH_GOOGLE_MONITOR_JSON',json_encode(['type'=>'service_account','client_email'=>'test@example.test','private_key'=>$pem]));
+    define('CODELA_GROWTH_GEMINI_KEY_RESOURCE','projects/123456/locations/global/keys/test-key');
+    $GLOBALS['api_routes']=[
+        'https://oauth2.googleapis.com/token'=>['code'=>200,'body'=>json_encode(['access_token'=>'test-oauth'])],
+        'https://apikeys.googleapis.com/v2/projects/123456/locations/global/keys/test-key/keyString'=>['code'=>200,'body'=>json_encode(['keyString'=>$fake])],
+        'https://cloudresourcemanager.googleapis.com/v3/projects/123456'=>['code'=>200,'body'=>json_encode(['name'=>'projects/123456','projectId'=>'test-project'])],
+        'https://cloudbilling.googleapis.com/v1/projects/test-project/billingInfo'=>['code'=>200,'body'=>json_encode(['projectId'=>'test-project','billingEnabled'=>false])],
+    ];
     $GLOBALS['api_response']=['code'=>200,'body'=>json_encode(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>'{"finding":0,"closing":0}']]]]]])];
-    check(!is_wp_error($connections::test('gemini')) && $connections::last_test('gemini')['ok'],'Gemini generation test');
+    check(!is_wp_error($connections::test('gemini')) && $connections::last_test('gemini')['ok'],'Gemini generation after live billing/key proof');
     $automation=\Codela\Modules\CustomerAcquisition\Automation::class;
     $identity=['name'=>'PRIVATE COMPANY','registration'=>'PRIVATE ID','website'=>'https://private.test','address'=>'PRIVATE ADDRESS','email'=>'private@private.test'];
     $GLOBALS['api_response']=['code'=>200,'body'=>json_encode(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>'{"finding":1,"closing":1}']]]]]])];
     $GLOBALS['api_calls']=[];
     $draft=$automation::draft(['meta description missing','PRIVATE FINDING private@private.test'],['services'=>'PRIVATE SETTINGS'],$identity,'web');
     check(strpos($draft['body'],'PRIVATE FINDING')!==false,'Gemini selects only indexed existing evidence');
-    $body=$GLOBALS['api_calls'][0][1]['body'];
-    check(count($GLOBALS['api_calls'])===1 && strpos($GLOBALS['api_calls'][0][0],'generativelanguage.googleapis.com')!==false && strpos($body,'PRIVATE')===false && strpos($body,'private.test')===false,'Only anonymous signals to Gemini');
+    $last=end($GLOBALS['api_calls']); $body=$last[1]['body'];
+    check(count($GLOBALS['api_calls'])===5 && strpos($last[0],'generativelanguage.googleapis.com')!==false && strpos($body,'PRIVATE')===false && strpos($body,'private.test')===false,'Only anonymous signals to Gemini');
     $GLOBALS['api_response']=['code'=>429,'body'=>'quota'];
     $GLOBALS['api_calls']=[];
     $draft=$automation::draft(['first evidence','second evidence'],[],$identity);
-    check(count($GLOBALS['api_calls'])===1 && strpos($draft['body'],'first evidence')!==false,'Quota falls back locally, never OpenAI');
+    check(count($GLOBALS['api_calls'])===5 && strpos($draft['body'],'first evidence')!==false && $guard::status('gemini')['reason']!=='','Quota falls back locally and locks API');
+    $GLOBALS['api_calls']=[]; $automation::draft(['first evidence'],[],$identity); check(!$GLOBALS['api_calls'],'Halted API makes no calls');
+    check(!is_wp_error($guard::resume('gemini')),'Manual reset preserves counters');
     $GLOBALS['api_response']=['code'=>200,'body'=>json_encode(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>'{"finding":999,"closing":0}']]]]]])];
     $draft=$automation::draft(['first evidence','second evidence'],[],$identity);
     check(strpos($draft['body'],'first evidence')!==false,'Invalid index falls back locally');
+    $GLOBALS['api_routes']['https://cloudbilling.googleapis.com/v1/projects/test-project/billingInfo']=['code'=>200,'body'=>json_encode(['projectId'=>'test-project','billingEnabled'=>true,'billingAccountName'=>'billingAccounts/test'])];
+    $GLOBALS['api_calls']=[];
+    $automation::draft(['first evidence'],[],$identity);
+    check(count($GLOBALS['api_calls'])===4 && $guard::status('gemini')['reason']!=='','Paid conversion blocks generation before request');
     update_option('codela_growth_ai_provider','local',false);
     $GLOBALS['api_calls']=[];
     $automation::draft(['first evidence'],[],$identity);
@@ -152,6 +175,8 @@ namespace {
     $bad=$payload; $bad['revision']='tampered';
     check(is_wp_error($module->action(null,'customer-acquisition_send',$bad)),'Stale revision blocked');
     check(count($GLOBALS['sent'])===0,'Invalid calls must not send');
+    check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)) && !$GLOBALS['sent'],'Unverified SMTP blocked before send');
+    define('CODELA_GROWTH_SMTP_COST_POLICY','included-no-extra-charge');
     check(is_array($module->action(null,'customer-acquisition_send',$payload)),'Approved submission accepted');
     check($wpdb->row->status==='accepted' && count($GLOBALS['sent'])===1,'One atomic send');
     check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)) && count($GLOBALS['sent'])===1,'Replay blocked');

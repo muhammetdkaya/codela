@@ -132,11 +132,11 @@ final class Connections {
 
     public static function ai_provider(): string {
         $value = get_option( 'codela_growth_ai_provider', 'gemini' );
-        return in_array( $value, [ 'gemini', 'openai', 'local' ], true ) ? $value : 'local';
+        return in_array( $value, [ 'gemini', 'local' ], true ) ? $value : 'local';
     }
 
     public static function gemini_request( string $key, string $prompt ) {
-        return wp_remote_post( 'https://generativelanguage.googleapis.com/v1beta/models/' . self::GEMINI_MODEL . ':generateContent', [
+        return CostGuard::run( 'gemini', static function () use ( $key, $prompt ) { return wp_remote_post( 'https://generativelanguage.googleapis.com/v1beta/models/' . self::GEMINI_MODEL . ':generateContent', [
             'timeout' => 20, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 65536,
             'headers' => [ 'Content-Type' => 'application/json', 'x-goog-api-key' => $key ],
             'body' => wp_json_encode( [
@@ -148,7 +148,7 @@ final class Connections {
                     'responseSchema' => [ 'type' => 'OBJECT', 'properties' => [ 'finding' => [ 'type' => 'INTEGER' ], 'closing' => [ 'type' => 'INTEGER' ] ], 'required' => [ 'finding', 'closing' ] ],
                 ],
             ] ),
-        ] );
+        ] ); }, $key );
     }
 
     public static function gemini_selection( array $data ): array {
@@ -172,20 +172,18 @@ final class Connections {
         try {
             if ( 'places' === $provider ) {
                 // Fixed, single known-place technical check; no prospect lookup, no persistence.
-                $response = wp_remote_post( 'https://places.googleapis.com/v1/places:searchText', $args + [
+                $response = CostGuard::run( 'places_test', static function () use ( $args, $key ) { return wp_remote_post( 'https://places.googleapis.com/v1/places:searchText', $args + [
                     'headers' => [ 'Content-Type' => 'application/json', 'X-Goog-Api-Key' => $key, 'X-Goog-FieldMask' => 'places.id' ],
                     'body' => wp_json_encode( [ 'textQuery' => 'Googleplex Mountain View California', 'pageSize' => 1 ] ),
-                ] );
+                ] ); } );
             } elseif ( 'pagespeed' === $provider ) {
-                $response = wp_remote_get( 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance', $args + [ 'headers' => [ 'X-Goog-Api-Key' => $key ] ] );
+                $response = CostGuard::run( 'pagespeed', static function () use ( $args, $key ) { return wp_remote_get( 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance', $args + [ 'headers' => [ 'X-Goog-Api-Key' => $key ] ] ); }, $key );
             } elseif ( 'gemini' === $provider ) {
                 $response = self::gemini_request( $key, 'Return only a JSON object with finding: 0 and closing: 0.' );
             } else {
-                $response = wp_remote_post( 'https://api.openai.com/v1/chat/completions', $args + [
-                    'headers' => [ 'Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json' ],
-                    'body' => wp_json_encode( [ 'model' => 'gpt-4o-mini', 'store' => false, 'max_tokens' => 16, 'messages' => [ [ 'role' => 'user', 'content' => 'Reply only OK.' ] ] ] ),
-                ] );
+                return new \WP_Error( 'growth_cost_policy', CostGuard::policy( 'openai' ) );
             }
+            if ( is_wp_error( $response ) ) { return $response; }
             if ( ! is_wp_error( $response ) ) {
                 $code = (int) wp_remote_retrieve_response_code( $response );
                 $data = json_decode( wp_remote_retrieve_body( $response ), true );

@@ -30,7 +30,7 @@ final class Automation {
 
     public static function schedule(): void {
         $s = self::config();
-        if ( ! empty( $s['enabled'] ) && ! empty( $s['rights'] ) && codela_is_module_active( 'customer-acquisition' ) ) {
+        if ( ! empty( $s['enabled'] ) && ! empty( $s['rights'] ) && ! CostGuard::status( $s['provider'] )['reason'] && codela_is_module_active( 'customer-acquisition' ) ) {
             if ( ! wp_next_scheduled( self::HOOK ) ) { wp_schedule_event( time() + 120, 'hourly', self::HOOK ); }
         } elseif ( wp_next_scheduled( self::HOOK ) ) {
             wp_clear_scheduled_hook( self::HOOK );
@@ -41,6 +41,7 @@ final class Automation {
         if ( ! codela_is_module_active( 'customer-acquisition' ) ) { return; }
         $s = self::config();
         if ( empty( $s['enabled'] ) || ! $s['rights'] || ! Store::ready() ) { return; }
+        if ( CostGuard::status( $s['provider'] )['reason'] ) { self::record( CostGuard::status( $s['provider'] )['reason'] ); return; }
         // Database option provides atomic exclusion; a stale lock requires
         // administrator review rather than silently overlapping external work.
         if ( ! add_option( 'codela_growth_discovery_lock', time(), '', false ) ) { return; }
@@ -83,11 +84,11 @@ final class Automation {
             $service = $plan[$position];
             $queries = Targets::lines( $s['targets'][$service]['queries'] );
             $cursor = max( 0, (int) get_option( 'codela_growth_query_cursor_' . $service, 0 ) ) % count( $queries );
-            $response = wp_remote_post( 'https://places.googleapis.com/v1/places:searchText', [
+            $response = CostGuard::run( 'places', static function () use ( $key, $queries, $cursor ) { return wp_remote_post( 'https://places.googleapis.com/v1/places:searchText', [
                 'timeout' => 12, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 262144,
                 'headers' => [ 'Content-Type' => 'application/json', 'X-Goog-Api-Key' => $key, 'X-Goog-FieldMask' => 'places.id,places.websiteUri' ],
                 'body' => wp_json_encode( [ 'textQuery' => $queries[$cursor], 'languageCode' => 'tr', 'pageSize' => 10 ] ),
-            ] );
+            ] ); }, $key );
             $data = self::decode( $response );
             if ( is_wp_error( $data ) ) { return $data; }
             update_option( 'codela_growth_service_cursor', $position + 1, false );
@@ -106,7 +107,7 @@ final class Automation {
         $headers = [ 'Accept' => 'application/json' ];
         $token = self::secret( 'CODELA_GROWTH_FEED_TOKEN' );
         if ( $token ) { $headers['Authorization'] = 'Bearer ' . $token; }
-        $response = wp_safe_remote_get( $s['feed_url'], [ 'timeout' => 12, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 262144, 'headers' => $headers ] );
+        $response = CostGuard::run( 'feed', static function () use ( $s, $headers ) { return wp_safe_remote_get( $s['feed_url'], [ 'timeout' => 12, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 262144, 'headers' => $headers ] ); }, '', $s['feed_url'] );
         $data = self::decode( $response );
         if ( is_wp_error( $data ) ) { return $data; }
         return self::new_candidates( (array) ( $data['companies'] ?? [] ), $s, true );
@@ -145,7 +146,8 @@ final class Automation {
     }
 
     private static function decode( $response ) {
-        if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) { return new \WP_Error( 'customer-acquisition_provider', 'Veri kaynağı veya API yanıt vermedi.' ); }
+        if ( is_wp_error( $response ) ) { return $response; }
+        if ( 200 !== wp_remote_retrieve_response_code( $response ) ) { return new \WP_Error( 'customer-acquisition_provider', 'Veri kaynağı veya API yanıt vermedi.' ); }
         $data = json_decode( wp_remote_retrieve_body( $response ), true );
         return is_array( $data ) ? $data : new \WP_Error( 'customer-acquisition_provider', 'Veri kaynağı geçerli JSON döndürmedi.' );
     }
@@ -191,7 +193,7 @@ final class Automation {
         $key = self::secret( 'CODELA_GROWTH_PAGESPEED_KEY' );
         if ( ! $key ) { return ''; }
         $url = add_query_arg( [ 'url' => $site, 'strategy' => 'mobile', 'category' => 'performance' ], 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed' );
-        $data = self::decode( wp_remote_get( $url, [ 'timeout' => 25, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 4194304, 'headers' => [ 'X-Goog-Api-Key' => $key ] ] ) );
+        $data = self::decode( CostGuard::run( 'pagespeed', static function () use ( $url, $key ) { return wp_remote_get( $url, [ 'timeout' => 25, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 4194304, 'headers' => [ 'X-Goog-Api-Key' => $key ] ] ); }, $key ) );
         if ( is_wp_error( $data ) ) { return ''; }
         $lighthouse = $data['lighthouseResult'] ?? [];
         $score = $lighthouse['categories']['performance']['score'] ?? null;
@@ -230,14 +232,7 @@ final class Automation {
             if ( $findings && 'gemini' === $provider && ( $key = self::secret( 'CODELA_GROWTH_GEMINI_KEY' ) ) ) {
                 $data = self::decode( Connections::gemini_request( $key, $prompt ) );
                 if ( ! is_wp_error( $data ) ) { $selection = Connections::gemini_selection( $data ); }
-            } elseif ( $findings && 'openai' === $provider && ( $key = self::secret( 'CODELA_GROWTH_OPENAI_KEY' ) ) ) {
-                // Paid provider only when explicitly selected. Never a fallback.
-                $data = self::decode( wp_remote_post( 'https://api.openai.com/v1/chat/completions', [
-                    'timeout' => 15, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 65536,
-                    'headers' => [ 'Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json' ],
-                    'body' => wp_json_encode( [ 'model' => 'gpt-4o-mini', 'store' => false, 'response_format' => [ 'type' => 'json_object' ], 'messages' => [ [ 'role' => 'user', 'content' => $prompt ] ] ] ),
-                ] ) );
-                if ( ! is_wp_error( $data ) ) { $selection = json_decode( (string) ( $data['choices'][0]['message']['content'] ?? '' ), true ); }
+
             }
         } catch ( \Throwable $e ) { $selection = []; }
         if ( is_array( $selection ) && is_int( $selection['finding'] ?? null ) && is_int( $selection['closing'] ?? null ) && isset( $findings[$selection['finding']], $choices[$selection['closing']] ) ) {

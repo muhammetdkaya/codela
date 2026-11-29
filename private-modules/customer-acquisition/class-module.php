@@ -7,6 +7,7 @@ require_once __DIR__ . '/class-store.php';
 require_once __DIR__ . '/class-site-review.php';
 require_once __DIR__ . '/class-targets.php';
 require_once __DIR__ . '/class-connections.php';
+require_once __DIR__ . '/class-cost-guard.php';
 require_once __DIR__ . '/class-automation.php';
 require_once __DIR__ . '/class-inbox.php';
 
@@ -83,8 +84,9 @@ final class Module extends \Codela\Core\ModuleBase {
         if ( ! is_ssl() ) { $this->finish( new \WP_Error( 'growth_api_https', 'API anahtarları yalnızca HTTPS yönetim panelinden yönetilebilir.' ) ); }
         $provider = self::field( 'provider' );
         $operation = self::field( 'operation' );
+        if ( 'resume_cost' === $operation ) { $this->finish( CostGuard::resume( $provider ) ); }
         if ( 'select_ai' === $operation ) {
-            if ( ! in_array( $provider, [ 'gemini', 'openai', 'local' ], true ) ) { $this->finish( new \WP_Error( 'growth_ai_provider', 'Geçersiz yapay zekâ sağlayıcısı.' ) ); }
+            if ( ! in_array( $provider, [ 'gemini', 'local' ], true ) ) { $this->finish( new \WP_Error( 'growth_ai_provider', 'Geçersiz yapay zekâ sağlayıcısı.' ) ); }
             update_option( 'codela_growth_ai_provider', $provider, false );
             $this->finish( 'Yapay zekâ sağlayıcısı kaydedildi. Otomatik ücretli geçiş yok.' );
         }
@@ -141,6 +143,7 @@ final class Module extends \Codela\Core\ModuleBase {
         foreach ( Targets::catalog() as $key => $item ) {
             $s['targets'][$key] = [ 'enabled' => '1' === self::field( 'target_enabled_' . $key ) ? 1 : 0, 'weight' => max( 1, min( 10, absint( self::field( 'target_weight_' . $key ) ) ) ), 'queries' => self::line_fields( 'target_queries_' . $key ) ];
         }
+        if ( $s['enabled'] && CostGuard::status( $s['provider'] )['reason'] ) { $this->finish( new \WP_Error( 'growth_cost_policy', CostGuard::status( $s['provider'] )['reason'] ) ); }
         if ( $s['enabled'] && ( ! Targets::plan( $s['targets'] ) || ! $s['rights'] || ( 'feed' === $s['provider'] && ! SiteReview::url( $s['feed_url'] ) ) || ( 'places' === $s['provider'] && ( ! Automation::secret( 'CODELA_GROWTH_PLACES_KEY' ) || ! Automation::secret( 'CODELA_GROWTH_PLACES_LICENSE' ) ) ) ) ) {
             $this->finish( new \WP_Error( 'customer-acquisition_source', 'Yetkili veri kaynağı ve kullanım hakkı kaydı gerekli.' ) );
         }
@@ -164,6 +167,7 @@ final class Module extends \Codela\Core\ModuleBase {
     public function run_discovery(): void {
         $this->authorize( 'codela_growth_run' );
         if ( empty( Automation::config()['enabled'] ) ) { $this->finish( new \WP_Error( 'customer-acquisition_disabled', 'Önce izinli keşif kaynağını etkinleştirin.' ) ); }
+        if ( CostGuard::status( Automation::config()['provider'] )['reason'] ) { $this->finish( new \WP_Error( 'growth_cost_policy', CostGuard::status( Automation::config()['provider'] )['reason'] ) ); }
         wp_schedule_single_event( time() + 1, 'codela_growth_discover_now' );
         $this->finish( 'Keşif görevi sıraya alındı; gönderim yapılmayacak.' );
     }
@@ -171,6 +175,7 @@ final class Module extends \Codela\Core\ModuleBase {
     public function save_inbox(): void {
         $this->authorize( 'codela_growth_inbox' );
         $enabled = '1' === self::field( 'inbox_enabled' );
+        if ( $enabled && CostGuard::status( 'imap' )['reason'] ) { $this->finish( new \WP_Error( 'growth_cost_policy', CostGuard::status( 'imap' )['reason'] ) ); }
         if ( $enabled && ! Inbox::credentials_available() ) { $this->finish( new \WP_Error( 'customer-acquisition_inbox', 'Ayrı ve doğrulanmış IMAP posta kutusu ile PHP IMAP desteği gerekli.' ) ); }
         update_option( 'codela_growth_inbox_enabled', $enabled ? 1 : 0, false );
         Inbox::schedule();
@@ -181,6 +186,7 @@ final class Module extends \Codela\Core\ModuleBase {
         $this->authorize( 'codela_growth_sending' );
         $enabled = '1' === self::field( 'sending_enabled' );
         $identity = self::identity();
+        if ( $enabled && CostGuard::status( 'smtp' )['reason'] ) { $this->finish( new \WP_Error( 'growth_cost_policy', CostGuard::status( 'smtp' )['reason'] ) ); }
         if ( $enabled && ( ! $identity['name'] || ! $identity['registration'] || ! $identity['address'] || ! is_email( $identity['email'] ) ) ) {
             $this->finish( new \WP_Error( 'customer-acquisition_sender', 'Önce yasal gönderen bilgilerini tamamlayın.' ) );
         }
@@ -312,13 +318,17 @@ final class Module extends \Codela\Core\ModuleBase {
         if ( ! SiteReview::corporate_email( $row->email, $row->website ) || ( ! $reply && time() - (int) $row->checked_at > 7 * DAY_IN_SECONDS ) || ! is_email( $row->reply_to ) ) {
             return new \WP_Error( 'customer-acquisition_eligibility', 'İletişim uygunluğu geçersiz veya 7 günü aşmış. Gönderim durduruldu.' );
         }
+        if ( CostGuard::status( 'smtp' )['reason'] ) { return new \WP_Error( 'growth_cost_policy', CostGuard::status( 'smtp' )['reason'] ); }
         // Atomic state claim BEFORE the irreversible SMTP call. A failed or
         // uncertain attempt is never automatically retried.
         if ( ! Store::transition( $id, $row->status, $reply ? 'reply_sending' : 'sending', get_current_user_id(), $row ) ) {
             return new \WP_Error( 'customer-acquisition_locked', 'Bu ileti zaten işlenmiş veya başka bir işlemde.' );
         }
         try {
-            $accepted = wp_mail( $row->email, $reply ? 'Re: ' . $row->subject : $row->subject, $reply ? $row->reply_draft : $row->body, [ 'Content-Type: text/plain; charset=UTF-8', 'Reply-To: ' . $row->reply_to ] );
+            $accepted = CostGuard::run( 'smtp', static function () use ( $row, $reply ) {
+                return wp_mail( $row->email, $reply ? 'Re: ' . $row->subject : $row->subject, $reply ? $row->reply_draft : $row->body, [ 'Content-Type: text/plain; charset=UTF-8', 'Reply-To: ' . $row->reply_to ] );
+            } );
+            $accepted = true === $accepted;
         } catch ( \Throwable $e ) {
             $accepted = false;
         }
