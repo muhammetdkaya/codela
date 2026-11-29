@@ -201,3 +201,24 @@ echo "Codela Client Portal permission contracts: passed\n";
 $router=file_get_contents(CODELA_PLUGIN_DIR.'admin/class-admin.php');
 foreach(['portal_type','portal_id','portal_new','portal_status','portal_search','portal_project'] as $key) { expect(strpos($router,"'".$key."'")!==false,'AJAX router preserves '.$key); }
 echo "Portal list/detail/new delivery render and routing contracts: passed\n";
+
+// Optional observers may fail after the authoritative request has been saved.
+function codela_log(...$args) {
+    if (!empty($GLOBALS['portal_fail_log'])) { throw new RuntimeException('Synthetic log failure'); }
+}
+function get_post_field($field,$id) { return get_post($id)->$field ?? 0; }
+function codela_webhooks_dispatch(...$args) {
+    $GLOBALS['portal_dispatch_count'] = ($GLOBALS['portal_dispatch_count'] ?? 0) + 1;
+    if (!empty($GLOBALS['portal_fail_dispatch'])) { throw new RuntimeException('Synthetic Canvas failure'); }
+}
+$GLOBALS['role']='customer'; $GLOBALS['user']=11;
+$GLOBALS['portal_fail_log']=true;
+$GLOBALS['portal_fail_dispatch']=true;
+$before=count($GLOBALS['project_rows']);
+$accepted=\Codela\ClientPortal\store_project_quote('Failure fixture','fixture@example.com','Web Tasarım');
+expect($accepted>0 && count($GLOBALS['project_rows'])===$before+1,'Observer failure cannot lose or duplicate a persisted project');
+expect(get_post_meta($accepted,'_cdl_portal_customer',true)===11,'Observer failure preserves authenticated ownership');
+expect(\Codela\ClientPortal\can_view_brief($accepted),'Persisted request remains visible');
+expect($GLOBALS['portal_dispatch_count']>0,'Logging failure does not prevent Canvas dispatch attempt');
+echo "Project observer failure contract: passed\n";
+
