@@ -14,7 +14,7 @@ final class CostGuard {
     private static function state_key( string $provider ): string { return 'codela_growth_cost_' . $provider; }
 
     private static function smtp_identity(): string {
-        $identity = get_option( 'codela_growth_identity', [] );
+        $identity = Module::identity();
         $email = is_array( $identity ) ? (string) ( $identity['email'] ?? '' ) : '';
         return is_email( $email ) ? strtolower( $email ) : '';
     }

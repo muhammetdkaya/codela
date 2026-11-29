@@ -157,7 +157,6 @@ final class Automation {
             return 'feed' === $s['provider'] && Store::research_add( $row['name'], $row['sector'], $row['service'] ) ? 'research' : false;
         }
         $identity = Module::identity();
-        if ( ! $identity['name'] || ! $identity['address'] || ! is_email( $identity['email'] ) || ! SiteReview::url( $identity['website'] ) || empty( $identity['registration'] ) ) { return false; }
         $site = $row['website'];
         $contact = SiteReview::find_contact( $site );
         if ( is_wp_error( $contact ) ) { return false; }
@@ -238,9 +237,13 @@ final class Automation {
         if ( is_array( $selection ) && is_int( $selection['finding'] ?? null ) && is_int( $selection['closing'] ?? null ) && isset( $findings[$selection['finding']], $choices[$selection['closing']] ) ) {
             $index = $selection['finding']; $closing = $selection['closing'];
         }
+        $signature = [];
+        foreach ( [ 'name', 'registration', 'website', 'address', 'email' ] as $key ) {
+            if ( is_string( $identity[$key] ?? null ) && '' !== trim( $identity[$key] ) ) { $signature[] = trim( $identity[$key] ); }
+        }
         return [
             'subject' => 'Web siteniz hakkında kısa bir gözlem' . ( $service ? ' — ' . Targets::label( $service ) : '' ),
-            'body' => "Merhaba,\n\n" . ( $findings[$index] ?? '' ) . "\n\nCodela olarak " . $offer . " alanında hizmet sunuyoruz. " . $choices[$closing] . "\n\nİyi çalışmalar,\n" . $identity['name'] . "\n" . $identity['registration'] . "\n" . $identity['website'] . "\n" . $identity['address'] . "\n" . $identity['email'] . "\n\nBu ileti hizmet tanıtımı amacıyla hazırlanmıştır. Bir daha ileti almak istemiyorsanız bu e-postaya ret bildirimiyle ücretsiz yanıt verebilirsiniz.",
+            'body' => "Merhaba,\n\n" . ( $findings[$index] ?? '' ) . "\n\nCodela olarak " . $offer . " alanında hizmet sunuyoruz. " . $choices[$closing] . "\n\nİyi çalışmalar,\n" . implode( "\n", $signature ) . "\n\nBu ileti hizmet tanıtımı amacıyla hazırlanmıştır. Bir daha ileti almak istemiyorsanız bu e-postaya ret bildirimiyle ücretsiz yanıt verebilirsiniz.",
         ];
     }
 }

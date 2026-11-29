@@ -96,12 +96,12 @@ final class Store {
 
     public static function edit_reply( object $row, string $body ): bool {
         global $wpdb;
-        return false !== $wpdb->update( self::table(), [ 'reply_draft' => $body ], [ 'id' => (int) $row->id, 'status' => 'reply_pending', 'reply_fingerprint' => $row->reply_fingerprint, 'reply_draft' => $row->reply_draft ] );
+        return false !== $wpdb->update( self::table(), [ 'reply_draft' => $body, 'reply_to' => Module::identity()['email'] ], [ 'id' => (int) $row->id, 'status' => 'reply_pending', 'reply_fingerprint' => $row->reply_fingerprint, 'reply_draft' => $row->reply_draft, 'reply_to' => $row->reply_to ] );
     }
 
     public static function edit_draft( object $row, string $subject, string $body ): bool {
         global $wpdb;
-        return 1 === $wpdb->update( self::table(), [ 'subject' => $subject, 'body' => $body ], [ 'id' => (int) $row->id, 'status' => 'pending', 'subject' => $row->subject, 'body' => $row->body ] );
+        return 1 === $wpdb->update( self::table(), [ 'subject' => $subject, 'body' => $body, 'reply_to' => Module::identity()['email'] ], [ 'id' => (int) $row->id, 'status' => 'pending', 'subject' => $row->subject, 'body' => $row->body, 'reply_to' => $row->reply_to ] );
     }
 
     public static function archive( object $row ): bool {
