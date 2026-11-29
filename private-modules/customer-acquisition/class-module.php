@@ -186,6 +186,11 @@ final class Module extends \Codela\Core\ModuleBase {
         $this->authorize( 'codela_growth_sending' );
         $enabled = '1' === self::field( 'sending_enabled' );
         $identity = self::identity();
+        if ( ! CostGuard::confirm_smtp( '1' === self::field( 'smtp_included' ) ) ) {
+            update_option( 'codela_growth_sending_enabled', 0, false );
+            $this->finish( new \WP_Error( 'growth_cost_policy', 'Önce gönderen e-postasını kaydedin. Gönderim kapalı.' ) );
+        }
+        if ( ! CostGuard::smtp_included() ) { update_option( 'codela_growth_sending_enabled', 0, false ); }
         if ( $enabled && CostGuard::status( 'smtp' )['reason'] ) { $this->finish( new \WP_Error( 'growth_cost_policy', CostGuard::status( 'smtp' )['reason'] ) ); }
         if ( $enabled && ( ! $identity['name'] || ! $identity['registration'] || ! $identity['address'] || ! is_email( $identity['email'] ) ) ) {
             $this->finish( new \WP_Error( 'customer-acquisition_sender', 'Önce yasal gönderen bilgilerini tamamlayın.' ) );

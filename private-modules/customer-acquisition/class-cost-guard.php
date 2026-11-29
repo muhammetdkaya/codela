@@ -13,12 +13,42 @@ final class CostGuard {
 
     private static function state_key( string $provider ): string { return 'codela_growth_cost_' . $provider; }
 
+    private static function smtp_identity(): string {
+        $identity = get_option( 'codela_growth_identity', [] );
+        $email = is_array( $identity ) ? (string) ( $identity['email'] ?? '' ) : '';
+        return is_email( $email ) ? strtolower( $email ) : '';
+    }
+
+    public static function smtp_included(): bool {
+        $server = Connections::server( 'CODELA_GROWTH_SMTP_COST_POLICY' );
+        if ( '' !== $server ) { return 'included-no-extra-charge' === $server; }
+        $row = get_option( 'codela_growth_smtp_included', [] );
+        $email = self::smtp_identity();
+        return $email && is_array( $row ) && ! empty( $row['confirmed_at'] ) && hash_equals( $email, (string) ( $row['email'] ?? '' ) );
+    }
+
+    // Explicit administrator attestation, not an automatic price or delivery test.
+    public static function confirm_smtp( bool $included ): bool {
+        if ( ! Module::available() ) { return false; }
+        if ( ! $included ) {
+            delete_option( 'codela_growth_smtp_included' );
+            return ! get_option( 'codela_growth_smtp_included', [] );
+        }
+        $email = self::smtp_identity();
+        if ( ! $email ) { return false; }
+        $row = [ 'email' => $email, 'confirmed_at' => time(), 'user' => get_current_user_id() ];
+        update_option( 'codela_growth_smtp_included', $row, false );
+        return get_option( 'codela_growth_smtp_included', [] ) === $row;
+    }
+
     public static function policy( string $provider ): string {
         if ( 'places' === $provider ) { return 'Web sitesi alanı ücretli SKU kullanabilir; sıfır harcama modunda firma keşfi kapalı.'; }
         if ( 'openai' === $provider ) { return 'Ücretli OpenAI çağrıları sıfır harcama modunda kapalı.'; }
         if ( in_array( $provider, [ 'gemini', 'pagespeed' ], true ) ) {
             if ( ! self::google_config( $provider ) ) { return 'Faturalandırmasız Google projesi ve salt-okunur doğrulama hesabı yapılandırılmadı.'; }
-        } elseif ( in_array( $provider, [ 'smtp', 'imap', 'feed' ], true ) ) {
+        } elseif ( 'smtp' === $provider ) {
+            if ( ! self::smtp_included() ) { return 'Mevcut posta hizmetinin ek ücret içermediğini E-posta sekmesinde doğrulayın.'; }
+        } elseif ( in_array( $provider, [ 'imap', 'feed' ], true ) ) {
             // Server operator must confirm an included, non-metered service.
             if ( 'included-no-extra-charge' !== Connections::server( 'CODELA_GROWTH_' . strtoupper( $provider ) . '_COST_POLICY' ) ) { return 'Mevcut hizmetin ek ücret içermediği sunucu yapılandırmasında doğrulanmadı.'; }
         } elseif ( 'places_test' !== $provider ) { return 'Bilinmeyen API; ücretsiz kullanım doğrulanamadı.'; }
