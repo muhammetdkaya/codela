@@ -11,12 +11,15 @@ final class Automation {
         $saved = is_array( $saved ) ? $saved : [];
         $config = wp_parse_args( $saved, self::defaults() );
         $config['targets'] = Targets::migrate( $saved );
+        // Places is permanently unavailable under the no-new-spend policy.
+        if ( 'places' === $config['provider'] ) { $config['provider'] = 'openmap'; $config['enabled'] = 0; }
+        if ( ! in_array( $config['provider'], [ 'openmap', 'feed' ], true ) ) { $config['provider'] = 'openmap'; $config['enabled'] = 0; }
         return $config;
     }
 
     public static function defaults(): array {
         return [
-            'enabled' => 0, 'provider' => 'places', 'feed_url' => '', 'targets' => Targets::defaults(),
+            'enabled' => 0, 'provider' => 'openmap', 'feed_url' => '', 'targets' => Targets::defaults(),
             'queries' => '',
             'rights' => '', 'services' => "Kurumsal web sitesi ve özel web tasarımı\nWooCommerce e-ticaret ve online mağaza\nÖzel WordPress eklentisi ve yazılım entegrasyonu\nTeknik bakım, destek ve sürekli geliştirme",
             'batch' => 2,
@@ -30,7 +33,7 @@ final class Automation {
 
     public static function schedule(): void {
         $s = self::config();
-        if ( ! empty( $s['enabled'] ) && ! empty( $s['rights'] ) && ! CostGuard::status( $s['provider'] )['reason'] && codela_is_module_active( 'customer-acquisition' ) ) {
+        if ( ! empty( $s['enabled'] ) && self::source_ready( $s ) && ! CostGuard::status( $s['provider'] )['reason'] && codela_is_module_active( 'customer-acquisition' ) ) {
             if ( ! wp_next_scheduled( self::HOOK ) ) { wp_schedule_event( time() + 120, 'hourly', self::HOOK ); }
         } elseif ( wp_next_scheduled( self::HOOK ) ) {
             wp_clear_scheduled_hook( self::HOOK );
@@ -40,7 +43,7 @@ final class Automation {
     public static function tick(): void {
         if ( ! codela_is_module_active( 'customer-acquisition' ) ) { return; }
         $s = self::config();
-        if ( empty( $s['enabled'] ) || ! $s['rights'] || ! Store::ready() ) { return; }
+        if ( empty( $s['enabled'] ) || ! self::source_ready( $s ) || ! Store::ready() ) { return; }
         if ( CostGuard::status( $s['provider'] )['reason'] ) { self::record( CostGuard::status( $s['provider'] )['reason'] ); return; }
         // Database option provides atomic exclusion; a stale lock requires
         // administrator review rather than silently overlapping external work.
@@ -60,7 +63,7 @@ final class Automation {
             }
             self::record( sprintf( '%d yeni taslak, %d inceleme fırsatı; hiçbir ileti gönderilmedi.', $added, $research ) );
         } catch ( \Throwable $e ) {
-            self::record( 'Keşif işlemi tamamlanamadı. Sunucu ve API yapılandırmasını kontrol edin.' );
+            self::record( 'Keşif tamamlanamadı. Bağlantılar bölümünü kontrol edin.' );
         } finally {
             delete_option( 'codela_growth_discovery_lock' );
         }
@@ -70,37 +73,93 @@ final class Automation {
         update_option( 'codela_growth_last_discovery', [ 'time' => time(), 'message' => $text ], false );
     }
 
-    private static function discover( array $s ) {
-        if ( 'places' === $s['provider'] ) {
-            // Standard Places terms restrict extraction, prefetching and CRM
-            // storage. This adapter is ONLY for a separately licensed use.
-            $key = self::secret( 'CODELA_GROWTH_PLACES_KEY' );
-            if ( ! $key || ! self::secret( 'CODELA_GROWTH_PLACES_LICENSE' ) ) {
-                return new \WP_Error( 'customer-acquisition_places_license', 'Google Places için bu kullanım biçimini kapsayan özel lisans ve API anahtarı gerekli.' );
-            }
-            $plan = Targets::plan( $s['targets'] );
-            if ( ! $plan ) { return new \WP_Error( 'customer-acquisition_queries', 'En az bir hizmet ve hedef sektör etkin olmalıdır.' ); }
-            $position = max( 0, (int) get_option( 'codela_growth_service_cursor', 0 ) ) % count( $plan );
-            $service = $plan[$position];
-            $queries = Targets::lines( $s['targets'][$service]['queries'] );
-            $cursor = max( 0, (int) get_option( 'codela_growth_query_cursor_' . $service, 0 ) ) % count( $queries );
-            $response = CostGuard::run( 'places', static function () use ( $key, $queries, $cursor ) { return wp_remote_post( 'https://places.googleapis.com/v1/places:searchText', [
-                'timeout' => 12, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 262144,
-                'headers' => [ 'Content-Type' => 'application/json', 'X-Goog-Api-Key' => $key, 'X-Goog-FieldMask' => 'places.id,places.websiteUri' ],
-                'body' => wp_json_encode( [ 'textQuery' => $queries[$cursor], 'languageCode' => 'tr', 'pageSize' => 10 ] ),
-            ] ); }, $key );
-            $data = self::decode( $response );
-            if ( is_wp_error( $data ) ) { return $data; }
-            update_option( 'codela_growth_service_cursor', $position + 1, false );
-            update_option( 'codela_growth_query_cursor_' . $service, $cursor + 1, false );
-            $results = [];
-            foreach ( (array) ( $data['places'] ?? [] ) as $place ) {
-                if ( is_array( $place ) && ! empty( $place['websiteUri'] ) ) {
-                    $results[] = [ 'website' => (string) $place['websiteUri'], 'sector' => $queries[$cursor], 'service' => $service ];
+    public static function source_ready( array $s ): bool {
+        if ( 'openmap' === $s['provider'] ) { return (bool) self::openmap_plan( $s['targets'] ); }
+        return 'feed' === $s['provider'] && ! empty( $s['rights'] ) && (bool) SiteReview::url( (string) $s['feed_url'] ) && (bool) Targets::plan( $s['targets'] );
+    }
+
+    // Fixed, bounded Istanbul discovery; no arbitrary query text, credentials,
+    // personal contact fields or coordinates are retained from the open map.
+    public static function openmap_plan( array $groups ): array {
+        $selectors = [
+            'commerce' => [ [ 'shop', 'clothes|fashion|shoes|bag|jewelry|boutique|cosmetics' ], [ 'shop', 'furniture|interior_decoration|fabric|houseware|tiles|doityourself|hardware|car_parts' ], [ 'shop', 'deli|farm|health_food|gift|beauty|electronics' ] ],
+            'web' => [ [ 'office', 'architect|engineer|construction_company|estate_agent|consulting|logistics|company' ], [ 'tourism', 'hotel|guest_house' ], [ 'craft', 'carpenter|metal_construction|painter|tiler|manufacturer' ] ],
+            'support' => [ [ 'shop', 'clothes|furniture|cosmetics|electronics|sports|shoes|jewelry' ], [ 'office', 'company|consulting|it|advertising_agency' ] ],
+            'software' => [ [ 'office', 'logistics|construction_company|company|engineer' ], [ 'shop', 'wholesale|car_parts|trade|hardware' ], [ 'industrial', 'factory|warehouse|manufacturing' ] ],
+        ];
+        $plan = [];
+        for ( $round = 0; $round < 10; $round++ ) {
+            foreach ( $selectors as $service => $filters ) {
+                if ( Targets::enabled( $groups, $service ) && $round < (int) $groups[$service]['weight'] ) {
+                    $plan[] = [ 'service' => $service, 'filters' => $filters ];
                 }
             }
-            return self::new_candidates( $results, $s, false );
         }
+        return $plan;
+    }
+
+    public static function openmap_query( array $filter, int $tile ): string {
+        $allowed = [ 'shop', 'office', 'tourism', 'craft', 'industrial' ];
+        if ( ! in_array( $filter[0] ?? '', $allowed, true ) || ! preg_match( '/^[a-z_]+(?:\|[a-z_]+)*$/D', $filter[1] ?? '' ) ) { return ''; }
+        // Divide Istanbul into compact cells rather than a broad area scan.
+        $tile = max( 0, $tile ) % 16;
+        $south = 40.80 + intdiv( $tile, 4 ) * 0.14;
+        $west = 28.35 + ( $tile % 4 ) * 0.31;
+        $bbox = implode( ',', array_map( static function ( $n ) { return number_format( $n, 3, '.', '' ); }, [ $south, $west, $south + 0.14, $west + 0.31 ] ) );
+        $tag = '["' . $filter[0] . '"~"^(' . $filter[1] . ')$"]';
+        return '[out:json][timeout:12][maxsize:16777216];(nwr' . $tag . '["website"](' . $bbox . ');nwr' . $tag . '["contact:website"](' . $bbox . '););out tags 40;';
+    }
+
+    public static function openmap_candidates( array $data, string $service ): array {
+        $out = [];
+        if ( ! isset( Targets::catalog()[$service] ) || ! empty( $data['remark'] ) || ! is_array( $data['elements'] ?? null ) ) { return []; }
+        foreach ( array_slice( $data['elements'], 0, 40 ) as $item ) {
+            if ( ! is_array( $item ) || ! is_array( $item['tags'] ?? null ) ) { continue; }
+            // Only take the published website pointer. Do not copy OSM names,
+            // emails, telephone numbers, addresses or location coordinates.
+            foreach ( [ 'website', 'contact:website' ] as $key ) {
+                $raw = $item['tags'][$key] ?? '';
+                if ( ! is_string( $raw ) || strlen( $raw ) > 500 ) { continue; }
+                $url = SiteReview::url( preg_replace( '~^http://~i', 'https://', trim( $raw ) ) );
+                if ( ! $url ) { continue; }
+                $host = SiteReview::host( $url );
+                if ( ! $host || in_array( $host, [ 'facebook.com', 'instagram.com', 'linkedin.com', 'youtube.com', 'tiktok.com', 'maps.google.com', 'google.com', 'linktr.ee' ], true ) || ( function_exists( 'home_url' ) && $host === SiteReview::host( home_url( '/' ) ) ) ) { continue; }
+                $out[$host] = [ 'website' => $url, 'sector' => 'İstanbul · ' . Targets::label( $service ), 'service' => $service ];
+                break;
+            }
+        }
+        return array_values( $out );
+    }
+
+    private static function discover_openmap( array $s ) {
+        $plan = self::openmap_plan( $s['targets'] );
+        if ( ! $plan ) { return new \WP_Error( 'growth_openmap_targets', 'En az bir hizmet seçin.' ); }
+        $position = max( 0, (int) get_option( 'codela_growth_openmap_cursor', 0 ) );
+        $entry = $plan[$position % count( $plan )];
+        $service = $entry['service'];
+        $cursor_key = 'codela_growth_openmap_cursor_' . $service;
+        $cursor = max( 0, (int) get_option( $cursor_key, 0 ) );
+        $filters = $entry['filters'];
+        $query = self::openmap_query( $filters[$cursor % count( $filters )], intdiv( $cursor, count( $filters ) ) );
+        if ( ! $query ) { return new \WP_Error( 'growth_openmap_query', 'Keşif sorgusu oluşturulamadı.' ); }
+        $result = CostGuard::run( 'openmap', static function () use ( $query ) {
+            return wp_remote_post( 'https://overpass-api.de/api/interpreter', [
+                'timeout' => 18, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 524288,
+                'user-agent' => 'CodelaGrowth/1.0 (https://codela.dev; bounded business website discovery)',
+                'headers' => [ 'Accept' => 'application/json' ], 'body' => [ 'data' => $query ],
+            ] );
+        } );
+        $data = self::decode( $result );
+        if ( is_wp_error( $data ) ) { return $data; }
+        if ( ! empty( $data['remark'] ) || ! is_array( $data['elements'] ?? null ) ) { return new \WP_Error( 'growth_openmap_response', 'Açık harita eksik yanıt verdi. Sonraki keşifte yeniden kontrol edilir.' ); }
+        update_option( 'codela_growth_openmap_cursor', $position + 1, false );
+        update_option( $cursor_key, $cursor + 1, false );
+        return self::new_candidates( self::openmap_candidates( $data, $service ), $s, false );
+    }
+
+    private static function discover( array $s ) {
+        if ( 'openmap' === $s['provider'] ) { return self::discover_openmap( $s ); }
+        if ( 'feed' !== $s['provider'] ) { return new \WP_Error( 'growth_source', 'Keşif kaynağı kapalı.' ); }
         if ( ! SiteReview::url( (string) $s['feed_url'] ) ) {
             return new \WP_Error( 'customer-acquisition_feed', 'İzinli HTTPS firma veri kaynağı gerekli.' );
         }
