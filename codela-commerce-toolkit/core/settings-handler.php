@@ -48,12 +48,6 @@ add_action('admin_post_codela_save_global_settings', function () {
         wp_die( esc_html__( 'Unauthorized access', 'codela-commerce-toolkit' ) );
     }
 
-    if ( isset( $_POST['codela_public_contact'] ) && is_array( $_POST['codela_public_contact'] ) && function_exists( 'codela_public_contact_clean' ) ) {
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Every field is validated by the contact sanitizer.
-        $contact = codela_public_contact_clean( array_merge( codela_public_contact(), wp_unslash( $_POST['codela_public_contact'] ) ) );
-        update_option( 'codela_public_contact', $contact );
-    }
-
     $posted_region          = sanitize_key( wp_unslash( $_POST['region'] ?? 'global' ) );
     $posted_appearance_mode = sanitize_key( wp_unslash( $_POST['appearance_mode'] ?? 'light' ) );
 

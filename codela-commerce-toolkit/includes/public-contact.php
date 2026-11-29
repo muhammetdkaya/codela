@@ -17,7 +17,7 @@ function codela_public_contact_clean( $value ): array {
     $value = is_array( $value ) ? $value : [];
     $out = [];
     foreach ( [ 'phone', 'whatsapp' ] as $key ) { $out[ $key ] = codela_public_contact_phone( $value[ $key ] ?? '' ); }
-    $out['email'] = sanitize_email( $value['email'] ?? '' );
+    $out['email'] = sanitize_email( is_string( $value['email'] ?? null ) ? $value['email'] : '' );
     foreach ( [ 'street', 'district', 'region', 'country' ] as $key ) {
         $out[ $key ] = sanitize_text_field( is_string( $value[ $key ] ?? null ) ? $value[ $key ] : '' );
     }

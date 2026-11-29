@@ -65,13 +65,17 @@ $can_update = $newer && ! $requirements;
             return ( false === $l ? PHP_INT_MAX : $l ) <=> ( false === $r ? PHP_INT_MAX : $r );
         } );
     ?>
-      <?php if ( $appearance_fields ) : ?>
+      <?php $contact_fields = 'general' === $scope && function_exists( 'codela_public_contact' ) ? codela_theme_contact_fields() : []; ?>
+      <?php if ( $appearance_fields || $contact_fields ) : ?>
         <form class="cdl-theme-appearance" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
           <input type="hidden" name="action" value="codela_theme"><input type="hidden" name="operation" value="save">
           <input type="hidden" name="settings_scope" value="<?php echo esc_attr( $scope ); ?>">
           <?php wp_nonce_field( 'codela_theme_save' ); ?>
           <section class="cdl-theme-appearance-panel" aria-label="<?php echo esc_attr( $headings[ $theme_page ] ); ?>">
-            <div class="cdl-theme-sections"><div class="cdl-theme-fields"><?php codela_theme_render_fields( $appearance_fields, codela_theme_settings() ); ?></div></div>
+            <?php if ( $appearance_fields ) : ?><div class="cdl-theme-sections"><div class="cdl-theme-fields"><?php codela_theme_render_fields( $appearance_fields, codela_theme_settings() ); ?></div></div><?php endif; ?>
+            <?php if ( $contact_fields ) : ?>
+              <div class="cdl-theme-sections"><h4><?php esc_html_e( 'İletişim bilgileri', 'codela-commerce-toolkit' ); ?></h4><div class="cdl-theme-fields"><?php codela_theme_render_fields( $contact_fields, codela_public_contact(), 'codela_public_contact' ); ?></div></div>
+            <?php endif; ?>
             <div class="cdl-theme-save-row"><button type="submit" class="codela-btn codela-btn--save">Kaydet</button></div>
           </section>
         </form>

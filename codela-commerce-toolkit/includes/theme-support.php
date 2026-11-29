@@ -350,7 +350,7 @@ add_action( 'admin_post_codela_theme', function() {
     }
     if ( 'save' === $operation ) {
         $scope = sanitize_key( wp_unslash( $_POST['settings_scope'] ?? '' ) );
-        if ( ! codela_theme_save_appearance( $_POST['theme_values'] ?? [], $scope ) ) {
+        if ( ! codela_theme_save_appearance( $_POST['theme_values'] ?? [], $scope, $_POST['codela_public_contact'] ?? null ) ) {
             wp_die( esc_html__( 'Invalid theme settings section or values.', 'codela-commerce-toolkit' ), '', [ 'response' => 400 ] );
         }
         wp_safe_redirect( codela_theme_admin_url( 'general' === $scope ? 'general' : 'appearance' ) ); exit;
@@ -434,9 +434,39 @@ function codela_theme_search( WP_REST_Request $request ): WP_REST_Response {
 
 
 
-/** Validate every declared appearance group before the single write. */
-function codela_theme_save_appearance( $submitted, string $scope = '' ): bool {
+/** Public contact defaults use the existing theme-field renderer and retain their own option. */
+function codela_theme_contact_fields(): array {
+    $fields = [];
+    foreach ( [ 'phone' => 'Telefon (ülke koduyla)', 'whatsapp' => 'WhatsApp', 'email' => 'E-posta', 'district' => 'İlçe', 'region' => 'Şehir', 'country' => 'Ülke kodu', 'area_lat' => 'Harita enlemi', 'area_lon' => 'Harita boylamı' ] as $id => $label ) {
+        $fields[] = [ 'id' => $id, 'label' => $label, 'type' => 'text', 'default' => '', 'description' => '', 'maxlength' => 254, 'placeholder' => '' ];
+    }
+    return $fields;
+}
+function codela_theme_prepare_contact( $submitted ): ?array {
+    if ( ! is_array( $submitted ) || ! function_exists( 'codela_public_contact' ) ) { return null; }
+    $current = codela_public_contact();
+    foreach ( codela_theme_contact_fields() as $field ) {
+        $key = $field['id'];
+        if ( ! array_key_exists( $key, $submitted ) ) { continue; }
+        if ( ! is_string( $submitted[ $key ] ) ) { return null; }
+        $current[ $key ] = wp_unslash( $submitted[ $key ] );
+    }
+    $clean = codela_public_contact_clean( $current );
+    foreach ( [ 'phone', 'whatsapp', 'email', 'country', 'area_lat', 'area_lon' ] as $key ) {
+        if ( '' !== trim( $current[ $key ] ) && '' === $clean[ $key ] ) { return null; }
+    }
+    return $clean;
+}
+
+/** Validate every declared appearance group and public contact fields before writing. */
+function codela_theme_save_appearance( $submitted, string $scope = '', $contact_submitted = null ): bool {
     if ( ! is_array( $submitted ) || ! in_array( $scope, [ '', 'general', 'appearance' ], true ) ) { return false; }
+    $contact = null;
+    if ( null !== $contact_submitted ) {
+        if ( 'general' !== $scope ) { return false; }
+        $contact = codela_theme_prepare_contact( $contact_submitted );
+        if ( null === $contact ) { return false; }
+    }
     $values = []; $valid = true; $saved = codela_theme_settings(); $fields = 0;
     foreach ( codela_theme_settings_sections() as $section ) {
         foreach ( $section['fields'] as $key => $field ) {
@@ -448,9 +478,10 @@ function codela_theme_save_appearance( $submitted, string $scope = '' ): bool {
             $values[ $key ] = codela_theme_clean_value( $field, $submitted[ $key ] ?? ( 'checkbox' === $field['type'] ? '' : $field['default'] ), $valid );
         }
     }
-    if ( ! $valid || ! $fields || ! $values ) { return false; }
+    if ( ! $valid || ( ( ! $fields || ! $values ) && null === $contact ) ) { return false; }
     // No historical homepage, brand or menu option is retained by a new save.
-    update_option( 'codela_theme_settings', $values, false );
+    if ( $fields && $values ) { update_option( 'codela_theme_settings', $values, false ); }
+    if ( null !== $contact ) { update_option( 'codela_public_contact', $contact ); }
     return true;
 }
 

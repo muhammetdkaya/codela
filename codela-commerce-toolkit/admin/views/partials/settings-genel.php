@@ -285,19 +285,6 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
 
     <?php endif; ?>
 
-    <?php if ( function_exists( 'codela_public_contact' ) ) : $public_contact = codela_public_contact(); ?>
-    <div class="codela-card">
-        <div class="codela-card-head"><div class="cdl-card-head-row"><span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( 'mail' ) ); ?></span><div class="cdl-card-head-text"><h3><?php esc_html_e( 'Public business contact', 'codela-commerce-toolkit' ); ?></h3><span class="cdl-sub"><?php esc_html_e( 'Shared defaults for public contact links. Page-specific values can override these defaults.', 'codela-commerce-toolkit' ); ?></span></div></div></div>
-        <div class="codela-card-body">
-            <div class="cdl-grid-2">
-            <?php foreach ( [ 'phone' => __( 'Phone (country code)', 'codela-commerce-toolkit' ), 'whatsapp' => 'WhatsApp', 'email' => __( 'Email', 'codela-commerce-toolkit' ), 'district' => __( 'District', 'codela-commerce-toolkit' ), 'region' => __( 'City', 'codela-commerce-toolkit' ), 'country' => __( 'Country code', 'codela-commerce-toolkit' ), 'area_lat' => __( 'Map latitude', 'codela-commerce-toolkit' ), 'area_lon' => __( 'Map longitude', 'codela-commerce-toolkit' ) ] as $contact_key => $contact_label ) : ?>
-                <label class="cdl-field"><span class="cdl-label"><?php echo esc_html( $contact_label ); ?></span><input class="cdl-input" type="<?php echo esc_attr( 'email' === $contact_key ? 'email' : ( in_array( $contact_key, [ 'phone', 'whatsapp' ], true ) ? 'tel' : 'text' ) ); ?>" name="codela_public_contact[<?php echo esc_attr( $contact_key ); ?>]" value="<?php echo esc_attr( $public_contact[ $contact_key ] ); ?>"></label>
-            <?php endforeach; ?>
-            </div>
-            <p class="cdl-hint"><?php esc_html_e( 'Public contact data is separate from customer billing and private legal addresses.', 'codela-commerce-toolkit' ); ?></p>
-        </div>
-    </div>
-    <?php endif; ?>
     <div class="codela-save-bar">
         <button type="submit" class="codela-btn codela-btn--save">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
