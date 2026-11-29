@@ -3,12 +3,14 @@ namespace Codela\Modules\CustomerAcquisition;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Only allow the three fixed API credentials. No arbitrary remote endpoint or secret name. */
+/** Only allow fixed API credentials. No arbitrary remote endpoint or secret name. */
 final class Connections {
+    public const GEMINI_MODEL = 'gemini-3.5-flash-lite';
     public static function catalog(): array {
         return [
             'places' => [ 'name' => 'Google Places (New)', 'constant' => 'CODELA_GROWTH_PLACES_KEY', 'description' => 'Firma keşfi. Otomatik kullanım için ayrı veri kullanım hakkı zorunludur.' ],
             'pagespeed' => [ 'name' => 'Google PageSpeed Insights', 'constant' => 'CODELA_GROWTH_PAGESPEED_KEY', 'description' => 'Mobil web sitesi performans analizi.' ],
+            'gemini' => [ 'name' => 'Google Gemini', 'constant' => 'CODELA_GROWTH_GEMINI_KEY', 'description' => 'Gemini 3.5 Flash-Lite. Ücretsiz katman için faturalandırmasız ayrı AI Studio projesi kullanın.' ],
             'openai' => [ 'name' => 'OpenAI', 'constant' => 'CODELA_GROWTH_OPENAI_KEY', 'description' => 'Doğrulanmış bulgular arasından seçim ve ileti taslağı.' ],
         ];
     }
@@ -128,6 +130,39 @@ final class Connections {
         return $fingerprint && is_array( $row ) && isset( $row['fingerprint'] ) && hash_equals( $fingerprint, $row['fingerprint'] ) ? $row : [];
     }
 
+    public static function ai_provider(): string {
+        $value = get_option( 'codela_growth_ai_provider', 'gemini' );
+        return in_array( $value, [ 'gemini', 'openai', 'local' ], true ) ? $value : 'local';
+    }
+
+    public static function gemini_request( string $key, string $prompt ) {
+        return wp_remote_post( 'https://generativelanguage.googleapis.com/v1beta/models/' . self::GEMINI_MODEL . ':generateContent', [
+            'timeout' => 20, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 65536,
+            'headers' => [ 'Content-Type' => 'application/json', 'x-goog-api-key' => $key ],
+            'body' => wp_json_encode( [
+                'contents' => [ [ 'role' => 'user', 'parts' => [ [ 'text' => $prompt ] ] ] ],
+                'generationConfig' => [
+                    'maxOutputTokens' => 256,
+                    'thinkingConfig' => [ 'thinkingLevel' => 'minimal' ],
+                    'responseMimeType' => 'application/json',
+                    'responseSchema' => [ 'type' => 'OBJECT', 'properties' => [ 'finding' => [ 'type' => 'INTEGER' ], 'closing' => [ 'type' => 'INTEGER' ] ], 'required' => [ 'finding', 'closing' ] ],
+                ],
+            ] ),
+        ] );
+    }
+
+    public static function gemini_selection( array $data ): array {
+        $candidate = $data['candidates'][0] ?? [];
+        if ( ! is_array( $candidate ) || 'STOP' !== ( $candidate['finishReason'] ?? '' ) ) { return []; }
+        $text = '';
+        foreach ( (array) ( $candidate['content']['parts'] ?? [] ) as $part ) {
+            if ( is_array( $part ) && empty( $part['thought'] ) && is_string( $part['text'] ?? null ) ) { $text .= $part['text']; }
+        }
+        $parsed = json_decode( $text, true );
+        if ( ! is_array( $parsed ) || ! is_int( $parsed['finding'] ?? null ) || ! is_int( $parsed['closing'] ?? null ) ) { return []; }
+        return [ 'finding' => $parsed['finding'], 'closing' => $parsed['closing'] ];
+    }
+
     public static function test( string $provider ) {
         $item = self::catalog()[$provider] ?? null;
         $key = $item ? self::credential( $item['constant'] ) : '';
@@ -143,6 +178,8 @@ final class Connections {
                 ] );
             } elseif ( 'pagespeed' === $provider ) {
                 $response = wp_remote_get( 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https%3A%2F%2Fexample.com%2F&strategy=mobile&category=performance', $args + [ 'headers' => [ 'X-Goog-Api-Key' => $key ] ] );
+            } elseif ( 'gemini' === $provider ) {
+                $response = self::gemini_request( $key, 'Return only a JSON object with finding: 0 and closing: 0.' );
             } else {
                 $response = wp_remote_post( 'https://api.openai.com/v1/chat/completions', $args + [
                     'headers' => [ 'Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json' ],
@@ -153,7 +190,7 @@ final class Connections {
                 $code = (int) wp_remote_retrieve_response_code( $response );
                 $data = json_decode( wp_remote_retrieve_body( $response ), true );
                 if ( 200 === $code && is_array( $data ) && empty( $data['error'] ) ) {
-                    $ok = 'places' === $provider ? ! empty( $data['places'][0]['id'] ) : ( 'pagespeed' === $provider ? is_numeric( $data['lighthouseResult']['categories']['performance']['score'] ?? null ) && empty( $data['lighthouseResult']['runtimeError'] ) : ! empty( $data['choices'][0]['message']['content'] ) );
+                    $ok = 'places' === $provider ? ! empty( $data['places'][0]['id'] ) : ( 'pagespeed' === $provider ? is_numeric( $data['lighthouseResult']['categories']['performance']['score'] ?? null ) && empty( $data['lighthouseResult']['runtimeError'] ) : ( 'gemini' === $provider ? self::gemini_selection( $data ) === [ 'finding' => 0, 'closing' => 0 ] : ! empty( $data['choices'][0]['message']['content'] ) ) );
                 }
             }
         } catch ( \Throwable $e ) { $ok = false; }

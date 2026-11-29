@@ -83,6 +83,11 @@ final class Module extends \Codela\Core\ModuleBase {
         if ( ! is_ssl() ) { $this->finish( new \WP_Error( 'growth_api_https', 'API anahtarları yalnızca HTTPS yönetim panelinden yönetilebilir.' ) ); }
         $provider = self::field( 'provider' );
         $operation = self::field( 'operation' );
+        if ( 'select_ai' === $operation ) {
+            if ( ! in_array( $provider, [ 'gemini', 'openai', 'local' ], true ) ) { $this->finish( new \WP_Error( 'growth_ai_provider', 'Geçersiz yapay zekâ sağlayıcısı.' ) ); }
+            update_option( 'codela_growth_ai_provider', $provider, false );
+            $this->finish( 'Yapay zekâ sağlayıcısı kaydedildi. Otomatik ücretli geçiş yok.' );
+        }
         if ( ! isset( Connections::catalog()[$provider] ) ) { $this->finish( new \WP_Error( 'growth_api_provider', 'Geçersiz bağlantı.' ) ); }
         if ( 'save' === $operation || 'save_test' === $operation ) {
             $result = Connections::save( $provider, self::field( 'api_key' ) );
