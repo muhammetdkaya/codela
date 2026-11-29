@@ -4,7 +4,7 @@ namespace Codela\Modules\CustomerAcquisition;
 defined( 'ABSPATH' ) || exit;
 
 final class Store {
-    private const SCHEMA = '3';
+    private const SCHEMA = '4';
 
     private static function table(): string {
         global $wpdb;
@@ -29,6 +29,7 @@ final class Store {
             website text NOT NULL,
             source_url text NOT NULL,
             sector varchar(100) NOT NULL,
+            service varchar(20) NOT NULL DEFAULT '',
             basis text NOT NULL,
             checked_by bigint(20) unsigned NOT NULL,
             checked_at bigint(20) unsigned NOT NULL,
@@ -48,7 +49,7 @@ final class Store {
             UNIQUE KEY email (email),
             KEY status (status)
         ) {$collate};" );
-        if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+        if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) && 'service' === $wpdb->get_var( "SHOW COLUMNS FROM {$table} LIKE 'service'" ) ) {
             update_option( 'codela_growth_schema', self::SCHEMA, false );
         }
     }
@@ -108,9 +109,40 @@ final class Store {
         global $wpdb;
         return 1 === $wpdb->update( self::table(), [
             'company' => 'Arşivlenmiş kayıt', 'domain' => 'hash:' . hash( 'sha256', $row->domain ), 'email' => 'hash:' . hash( 'sha256', $row->email ),
-            'website' => '', 'source_url' => '', 'sector' => '', 'basis' => '', 'findings' => '', 'subject' => '', 'body' => '', 'reply_to' => '',
+            'website' => '', 'source_url' => '', 'sector' => '', 'service' => '', 'basis' => '', 'findings' => '', 'subject' => '', 'body' => '', 'reply_to' => '',
             'reply_fingerprint' => '', 'reply_body' => '', 'reply_draft' => '', 'status' => 'archived', 'score' => 0,
         ], [ 'id' => (int) $row->id, 'status' => $row->status, 'subject' => $row->subject, 'body' => $row->body, 'reply_fingerprint' => $row->reply_fingerprint, 'reply_draft' => $row->reply_draft ] );
+    }
+
+    /** Bounded, expiring research only; no email address, draft or Brain action. */
+    public static function research(): array {
+        $rows = get_option( 'codela_growth_research', [] );
+        if ( ! is_array( $rows ) ) { return []; }
+        return array_filter( $rows, static function ( $row ) { return is_array( $row ) && (int) ( $row['at'] ?? 0 ) >= time() - 30 * DAY_IN_SECONDS; } );
+    }
+
+    public static function research_add( string $name, string $sector, string $service, string $site = '' ): bool {
+        if ( ! isset( Targets::catalog()[$service] ) ) { return false; }
+        $name = substr( sanitize_text_field( $name ), 0, 180 );
+        if ( ! $name ) { return false; }
+        $site = $site ? SiteReview::url( $site ) : '';
+        $sector = substr( sanitize_text_field( $sector ), 0, 100 );
+        $id = hash( 'sha256', $site ? SiteReview::host( $site ) : strtolower( $name . '|' . $sector ) );
+        $rows = self::research();
+        if ( isset( $rows[$id] ) ) { return false; }
+        $rows[$id] = [ 'name' => $name, 'sector' => $sector, 'service' => $service, 'website' => $site, 'at' => time() ];
+        return update_option( 'codela_growth_research', array_slice( $rows, -100, null, true ), false );
+    }
+
+    public static function research_prune(): void {
+        $rows = self::research();
+        if ( get_option( 'codela_growth_research', [] ) !== $rows ) { update_option( 'codela_growth_research', $rows, false ); }
+    }
+
+    public static function research_remove( string $id ): void {
+        $rows = self::research();
+        unset( $rows[$id] );
+        update_option( 'codela_growth_research', $rows, false );
     }
 
     public static function recent(): array {

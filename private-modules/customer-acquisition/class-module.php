@@ -5,6 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/class-store.php';
 require_once __DIR__ . '/class-site-review.php';
+require_once __DIR__ . '/class-targets.php';
 require_once __DIR__ . '/class-automation.php';
 require_once __DIR__ . '/class-inbox.php';
 
@@ -29,6 +30,7 @@ final class Module extends \Codela\Core\ModuleBase {
         add_action( 'admin_post_codela_growth_sending', [ $this, 'save_sending' ] );
         add_action( 'admin_post_codela_growth_edit_draft', [ $this, 'edit_draft' ] );
         add_action( 'admin_post_codela_growth_defaults', [ $this, 'restore_defaults' ] );
+        add_action( 'admin_post_codela_growth_research', [ $this, 'research' ] );
         add_filter( 'codela_brain_manual_module_tasks', [ $this, 'tasks' ], 10, 2 );
         add_filter( 'codela_brain_manual_module_action', [ $this, 'action' ], 10, 3 );
     }
@@ -48,7 +50,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     private function finish( $result ): void {
         set_transient( 'codela_growth_notice_' . get_current_user_id(), [ 'error' => is_wp_error( $result ), 'text' => is_wp_error( $result ) ? $result->get_error_message() : (string) $result ], 60 );
-        $sections = [ 'codela_growth_prepare' => 'companies', 'codela_growth_edit_draft' => 'companies', 'codela_growth_edit_reply' => 'companies', 'codela_growth_archive' => 'companies', 'codela_growth_settings' => 'mail', 'codela_growth_inbox' => 'mail', 'codela_growth_sending' => 'mail', 'codela_growth_discovery' => 'discovery', 'codela_growth_run' => 'discovery', 'codela_growth_defaults' => 'discovery' ];
+        $sections = [ 'codela_growth_prepare' => 'companies', 'codela_growth_edit_draft' => 'companies', 'codela_growth_edit_reply' => 'companies', 'codela_growth_archive' => 'companies', 'codela_growth_settings' => 'mail', 'codela_growth_inbox' => 'mail', 'codela_growth_sending' => 'mail', 'codela_growth_discovery' => 'discovery', 'codela_growth_run' => 'discovery', 'codela_growth_defaults' => 'discovery', 'codela_growth_research' => 'companies' ];
         wp_safe_redirect( self::settings_url( $sections[ self::field( 'action' ) ] ?? 'discovery' ) );
         exit;
     }
@@ -64,7 +66,7 @@ final class Module extends \Codela\Core\ModuleBase {
         $defaults = Automation::defaults();
         // Only target queries, services and batch are reset. Preserve credentials,
         // data source, legal rights, enable switches and all correspondence.
-        foreach ( [ 'queries', 'services', 'batch' ] as $key ) { $current[$key] = $defaults[$key]; }
+        foreach ( [ 'queries', 'targets', 'services', 'batch' ] as $key ) { $current[$key] = $defaults[$key]; }
         update_option( 'codela_growth_discovery', $current, false );
         $this->finish( 'Hedef sektörler, hizmetler ve çalışma limiti varsayılan değerlere döndürüldü.' );
     }
@@ -109,17 +111,33 @@ final class Module extends \Codela\Core\ModuleBase {
             'enabled' => '1' === self::field( 'discovery_enabled' ) ? 1 : 0,
             'provider' => 'places' === self::field( 'discovery_provider' ) ? 'places' : 'feed',
             'feed_url' => esc_url_raw( self::field( 'feed_url' ), [ 'https' ] ),
-            'queries' => self::line_fields( 'queries' ),
+            'queries' => '',
+            'targets' => [],
             'rights' => sanitize_textarea_field( self::field( 'rights' ) ),
             'services' => self::line_fields( 'services' ),
             'batch' => max( 1, min( 3, absint( self::field( 'batch' ) ) ) ),
         ];
-        if ( $s['enabled'] && ( ! $s['rights'] || ( 'feed' === $s['provider'] && ! SiteReview::url( $s['feed_url'] ) ) || ( 'places' === $s['provider'] && ( ! Automation::secret( 'CODELA_GROWTH_PLACES_KEY' ) || ! Automation::secret( 'CODELA_GROWTH_PLACES_LICENSE' ) || ! trim( $s['queries'] ) ) ) ) ) {
+        foreach ( Targets::catalog() as $key => $item ) {
+            $s['targets'][$key] = [ 'enabled' => '1' === self::field( 'target_enabled_' . $key ) ? 1 : 0, 'weight' => max( 1, min( 10, absint( self::field( 'target_weight_' . $key ) ) ) ), 'queries' => self::line_fields( 'target_queries_' . $key ) ];
+        }
+        if ( $s['enabled'] && ( ! Targets::plan( $s['targets'] ) || ! $s['rights'] || ( 'feed' === $s['provider'] && ! SiteReview::url( $s['feed_url'] ) ) || ( 'places' === $s['provider'] && ( ! Automation::secret( 'CODELA_GROWTH_PLACES_KEY' ) || ! Automation::secret( 'CODELA_GROWTH_PLACES_LICENSE' ) ) ) ) ) {
             $this->finish( new \WP_Error( 'customer-acquisition_source', 'Yetkili veri kaynağı ve kullanım hakkı kaydı gerekli.' ) );
         }
         update_option( 'codela_growth_discovery', $s, false );
         Automation::schedule();
         $this->finish( 'Keşif ayarları kaydedildi.' );
+    }
+
+    public function research(): void {
+        $this->authorize( 'codela_growth_research' );
+        if ( ! add_option( 'codela_growth_discovery_lock', time(), '', false ) ) { $this->finish( new \WP_Error( 'customer-acquisition_busy', 'Keşif çalışıyor; işlem tamamlanınca yeniden deneyin.' ) ); }
+        $result = 'İnceleme kaydı güncellendi; ileti oluşturulmadı.';
+        try {
+            $id = self::field( 'research_id' );
+            if ( preg_match( '/^[a-f0-9]{64}$/D', $id ) ) { Store::research_remove( $id ); }
+            elseif ( ! Store::research_add( self::field( 'research_name' ), self::field( 'research_sector' ), self::field( 'research_service' ) ) ) { $result = new \WP_Error( 'customer-acquisition_research', 'Firma adı ve geçerli hizmet gerekli veya kayıt zaten var.' ); }
+        } finally { delete_option( 'codela_growth_discovery_lock' ); }
+        $this->finish( $result );
     }
 
     public function run_discovery(): void {
@@ -203,16 +221,19 @@ final class Module extends \Codela\Core\ModuleBase {
         if ( Store::exists( SiteReview::host( $website ), $email ) ) {
             $this->finish( new \WP_Error( 'customer-acquisition_duplicate', 'Bu alan adı veya adres daha önce kaydedilmiş. Tekrar iletişim oluşturulmadı.' ) );
         }
-        $review = SiteReview::inspect( $website, $source, $email );
+        $service = self::field( 'service' );
+        if ( ! isset( Targets::catalog()[$service] ) ) { $service = ''; }
+        $review = SiteReview::inspect( $website, $source, $email, $service );
         if ( is_wp_error( $review ) ) { $this->finish( $review ); }
-        $draft = Automation::draft( $review, Automation::config(), $identity );
+        if ( 'software' === $service && ! SiteReview::specific( $review ) ) { $this->finish( new \WP_Error( 'customer-acquisition_software_evidence', 'Özel yazılım ihtiyacı doğrulanmadı; önce inceleme listesinde değerlendirin.' ) ); }
+        $draft = Automation::draft( 'software' === $service ? array_values( array_filter( $review, static function ( $finding ) { return SiteReview::specific( [ $finding ] ); } ) ) : $review, Automation::config(), $identity, $service );
         $subject = $draft['subject'];
         $body = $draft['body'];
         $result = Store::insert( [
             'company' => substr( $name, 0, 180 ), 'domain' => SiteReview::host( $website ), 'email' => $email,
-            'website' => $website, 'source_url' => $source, 'sector' => substr( $sector, 0, 100 ),
+            'website' => $website, 'source_url' => $source, 'sector' => substr( $sector, 0, 100 ), 'service' => $service,
             'basis' => $basis, 'checked_by' => get_current_user_id(), 'checked_at' => time(),
-            'findings' => implode( "\n", $review ), 'score' => min( 100, 25 + 20 * count( $review ) ), 'subject' => $subject, 'body' => $body,
+            'findings' => implode( "\n", $review ), 'score' => Targets::score( $service, $review, false, SiteReview::specific( $review ) ), 'subject' => $subject, 'body' => $body,
             'reply_to' => $identity['email'], 'status' => 'pending',
         ] );
         $this->finish( $result );
