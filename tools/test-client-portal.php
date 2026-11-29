@@ -152,5 +152,12 @@ expect(!\Codela\ClientPortal\valid_record('cdl_client_project',$brief),'Cross-ty
 expect(!\Codela\ClientPortal\valid_record('cdl_client_project',300),'Draft project cannot be opened in record route');
 $GLOBALS['meta'][$brief]['_cdl_portal_request_status']='done';
 expect(count(\Codela\ClientPortal\brain_tasks(100))===2,'Completed request leaves Brain inbox without deleting its record');
+expect(\Codela\ClientPortal\can_view_request($brief),'Admin may inspect the request');
+$GLOBALS['role']='customer'; $GLOBALS['user']=22;
+expect(!\Codela\ClientPortal\can_view_request($brief),'Other customer cannot read request conversations');
+expect(\Codela\ClientPortal\request_messages($brief)===[],'No message data crosses customer boundaries');
+$GLOBALS['user']=11;
+expect(\Codela\ClientPortal\can_view_request($brief),'Brief owner can read request conversation');
+expect(\Codela\ClientPortal\add_request_message($brief,'No reply after closure')===0,'Completed request cannot receive a reply');
 expect(get_post($brief)!==null,'Completed request remains in the portal database');
 echo "Codela Client Portal permission contracts: passed\n";

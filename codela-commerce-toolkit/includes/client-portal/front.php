@@ -108,12 +108,26 @@ function brief_title( $brief ): string {
     if ( preg_match( '/^Hizmet: (.+)$/m', $brief->post_content, $matches ) ) { return $matches[1]; }
     return $brief->post_title;
 }
+function render_conversation( int $id ): void {
+    if ( ! can_view_request( $id ) ) { return; }
+    echo '<div class="cdl-cp-request-form">';
+    foreach ( array_reverse( request_messages( $id ) ) as $message ) {
+        echo '<div class="cdl-cp-request"><span><strong>' . esc_html( $message->post_title ) . '</strong><small>' . nl2br( esc_html( $message->post_content ) ) . '</small></span></div>';
+    }
+    if ( 'done' !== request_status( $id ) ) {
+        echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cdl_portal_reply"><input type="hidden" name="request_id" value="' . esc_attr( $id ) . '">';
+        wp_nonce_field( 'cdl_portal_reply_' . $id, '_cdl_portal_nonce' );
+        echo '<label>Yanıt<textarea name="message" maxlength="4000" rows="3" required></textarea></label><button class="cdl-cp-primary" type="submit">Gönder</button></form>';
+    }
+    echo '</div>';
+}
 function render_brief_detail( int $id ): void {
     if ( ! can_view_brief( $id ) ) { return; }
     $brief = get_post( $id );
     echo '<a class="cdl-cp-back" href="' . esc_url( url() ) . '">&larr; Projelerim</a><section class="cdl-cp-surface cdl-cp-module cdl-cp-brief-detail">';
     kicker( brief_status( $id ) );
     echo '<h1>' . esc_html( brief_title( $brief ) ) . '</h1><p class="cdl-cp-muted">Başvuru #' . $id . ' · ' . esc_html( get_the_date( 'd.m.Y', $brief ) ) . '</p><div class="cdl-cp-brief-body">' . nl2br( esc_html( $brief->post_content ) ) . '</div></section>';
+    render_conversation( $id );
     $project = (int) get_post_meta( $id, '_cdl_portal_created_project', true );
     if ( $project && can_view( $project ) ) { echo '<a class="cdl-cp-primary" href="' . esc_url( url( $project ) ) . '">Projeyi aç &rarr;</a>'; }
 }
@@ -183,6 +197,7 @@ function render_detail( int $id ): void {
         $s = request_status( (int) $r->ID );
         $labels = [ 'open' => 'Açık', 'review' => 'İnceleniyor', 'done' => 'Tamamlandı' ];
         echo '<div class="cdl-cp-request"><span><strong>' . esc_html( $r->post_title ) . '</strong><small>' . esc_html( get_the_date( 'd M Y', $r ) ) . '</small></span><em class="' . ( 'done' === $s ? 'is-good' : '' ) . '">' . esc_html( $labels[ $s ] ) . '</em></div>';
+        render_conversation( (int) $r->ID );
     }
     echo '</section></div>';
 
