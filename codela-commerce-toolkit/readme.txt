@@ -302,6 +302,7 @@ Recommended update: fixes false automatic module deactivation when Zend OPcache 
 == Changelog ==
 
 = 1.2.45 =
+* Use shared subtab routing for Customer Acquisition settings and save redirects.
 * Fix project record navigation, shared search/filter layout and Turkish labels.
 * Show customer/project context in Brain and related requests/deliveries in project details.
 

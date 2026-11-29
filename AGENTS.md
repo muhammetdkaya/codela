@@ -1,5 +1,7 @@
 ## Son doğrulanmış devam noktası — 29 Kasım 2026: Projeler 1.2.45 adayı
 
+Aynı 1.2.45 adayına Müşteri Kazanımı alt sekmeleri eklendi: URL üretimi ve ayar görünümü ortak `subtab` kullanır; kayıt sonrası dönüşler aynı URL üreticisiyle ilgili sekmede kalır. Güncel main yayın manifesti korundu. Dört sekme ve geçersiz sekme dönüşü growth testinde doğrulanır.
+
 Codela 1.2.44 → 1.2.45. AJAX geçişinde portal parametreleri korunur; ortak kayıt sayfası/paneli kullanılır, sekmeler dikey büyümez. Türkçe katalog, Brain müşteri/proje bağlamı ve proje içindeki talep/teslimat bağlantıları tamamlandı. Projeden yeni teslimat bağlı proje ile açılır. Ortak filtre bağlantıları aramadan sonra güncellenir.
 
 PHP sözdizimi, mevcut portal yetki/yaşam döngüsü ve yeni liste/detay/teslimat render kontrolleri geçti. JS syntax ve mevcut MO çevirilerinin korunması doğrulandı. Yerel tarayıcı işletim sistemi socket kısıtı nedeniyle açılamadı; fiziksel iPhone veya canlı oturum görsel kabulü yapılmış değildir. Yayın/CI henüz doğrulanmadı; yetkili olay zinciri sonucu izlenecek. Tema ve WordPress.org değişmedi.

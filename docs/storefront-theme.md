@@ -1,5 +1,7 @@
 ## 29 Kasım 2026 — Projeler yönetimi (eklenti 1.2.45 adayı)
 
+Aynı 1.2.45 adayına Müşteri Kazanımı alt sekmeleri eklendi: URL üretimi ve ayar görünümü ortak `subtab` kullanır; kayıt sonrası dönüşler aynı URL üreticisiyle ilgili sekmede kalır. Güncel main yayın manifesti korundu. Dört sekme ve geçersiz sekme dönüşü growth testinde doğrulanır.
+
 Proje listesi destek modülüyle aynı record-page/panel ve AJAX yönlendiricisini kullanır. Eksik portal parametreleri allowlist'e eklendi; liste detayı, tür sekmeleri, arama ve yeni teslimat artık bağlamı kaybetmez. Mobilde müşteri/konu iki satır, filtre/arama iki sıra; dikey sekme büyümesi kaldırıldı. Brain Projeler kategorisini ve müşteri/proje/durum açıklamasını gösterir. Türkçe PO/MO etiketleri tamamlandı; eski MO kayıtları korundu. Proje detayına ilişkili talepler/teslimatlar ve proje seçili yeni teslimat eklendi.
 
 Yerel PHP 8.5 sözdizimi, portal yetki/yaşam döngüsü, liste/detay/yeni teslimat render kontrolleri, JS syntax ve katalog korunması başarılı. Yerel Chromium socket kısıtı nedeniyle başlatılamadı; canlı/mobile görsel kabulü bekliyor. CI ve dağıtım henüz doğrulanmadı. Storefront kaynak/sürüm değişmedi.
