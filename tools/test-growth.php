@@ -176,7 +176,17 @@ namespace {
     check(is_wp_error($module->action(null,'customer-acquisition_send',$bad)),'Stale revision blocked');
     check(count($GLOBALS['sent'])===0,'Invalid calls must not send');
     check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)) && !$GLOBALS['sent'],'Unverified SMTP blocked before send');
-    define('CODELA_GROWTH_SMTP_COST_POLICY','included-no-extra-charge');
+    update_option('codela_growth_identity',['email'=>'reply@sender.test'],false);
+    $GLOBALS['allowed']=false;
+    check(!$guard::confirm_smtp(true),'Only admin may attest SMTP cost');
+    $GLOBALS['allowed']=true;
+    check($guard::confirm_smtp(true) && $guard::smtp_included(),'Admin attests existing included SMTP');
+    update_option('codela_growth_identity',['email'=>'changed@sender.test'],false);
+    check(!$guard::smtp_included(),'Changed sender requires fresh confirmation');
+    update_option('codela_growth_identity',['email'=>'reply@sender.test'],false);
+    check($guard::confirm_smtp(false) && !$guard::smtp_included(),'Revocation stops SMTP');
+    check($guard::confirm_smtp(true),'Reconfirm existing mail service');
+    check(count($GLOBALS['sent'])===0,'Cost confirmation never sends');
     check(is_array($module->action(null,'customer-acquisition_send',$payload)),'Approved submission accepted');
     check($wpdb->row->status==='accepted' && count($GLOBALS['sent'])===1,'One atomic send');
     check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)) && count($GLOBALS['sent'])===1,'Replay blocked');
