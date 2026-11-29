@@ -24,9 +24,8 @@ final class Automation {
     }
 
     public static function secret( string $name ): string {
-        // No credentials in option rows, source files or admin HTML.
-        $value = defined( $name ) ? constant( $name ) : getenv( $name );
-        return is_string( $value ) ? trim( $value ) : '';
+        // Server overrides encrypted panel keys; never return credentials to admin HTML.
+        return Connections::credential( $name );
     }
 
     public static function schedule(): void {
@@ -191,8 +190,8 @@ final class Automation {
     private static function performance( string $site ): string {
         $key = self::secret( 'CODELA_GROWTH_PAGESPEED_KEY' );
         if ( ! $key ) { return ''; }
-        $url = add_query_arg( [ 'url' => $site, 'strategy' => 'mobile', 'category' => 'performance', 'key' => $key ], 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed' );
-        $data = self::decode( wp_remote_get( $url, [ 'timeout' => 25, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 4194304 ] ) );
+        $url = add_query_arg( [ 'url' => $site, 'strategy' => 'mobile', 'category' => 'performance' ], 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed' );
+        $data = self::decode( wp_remote_get( $url, [ 'timeout' => 25, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 4194304, 'headers' => [ 'X-Goog-Api-Key' => $key ] ] ) );
         if ( is_wp_error( $data ) ) { return ''; }
         $lighthouse = $data['lighthouseResult'] ?? [];
         $score = $lighthouse['categories']['performance']['score'] ?? null;

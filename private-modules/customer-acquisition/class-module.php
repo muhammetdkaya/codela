@@ -6,6 +6,7 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/class-store.php';
 require_once __DIR__ . '/class-site-review.php';
 require_once __DIR__ . '/class-targets.php';
+require_once __DIR__ . '/class-connections.php';
 require_once __DIR__ . '/class-automation.php';
 require_once __DIR__ . '/class-inbox.php';
 
@@ -31,6 +32,7 @@ final class Module extends \Codela\Core\ModuleBase {
         add_action( 'admin_post_codela_growth_edit_draft', [ $this, 'edit_draft' ] );
         add_action( 'admin_post_codela_growth_defaults', [ $this, 'restore_defaults' ] );
         add_action( 'admin_post_codela_growth_research', [ $this, 'research' ] );
+        add_action( 'admin_post_codela_growth_connection', [ $this, 'connection' ] );
         add_filter( 'codela_brain_manual_module_tasks', [ $this, 'tasks' ], 10, 2 );
         add_filter( 'codela_brain_manual_module_action', [ $this, 'action' ], 10, 3 );
     }
@@ -50,7 +52,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     private function finish( $result ): void {
         set_transient( 'codela_growth_notice_' . get_current_user_id(), [ 'error' => is_wp_error( $result ), 'text' => is_wp_error( $result ) ? $result->get_error_message() : (string) $result ], 60 );
-        $sections = [ 'codela_growth_prepare' => 'companies', 'codela_growth_edit_draft' => 'companies', 'codela_growth_edit_reply' => 'companies', 'codela_growth_archive' => 'companies', 'codela_growth_settings' => 'mail', 'codela_growth_inbox' => 'mail', 'codela_growth_sending' => 'mail', 'codela_growth_discovery' => 'discovery', 'codela_growth_run' => 'discovery', 'codela_growth_defaults' => 'discovery', 'codela_growth_research' => 'companies' ];
+        $sections = [ 'codela_growth_prepare' => 'companies', 'codela_growth_edit_draft' => 'companies', 'codela_growth_edit_reply' => 'companies', 'codela_growth_archive' => 'companies', 'codela_growth_settings' => 'mail', 'codela_growth_inbox' => 'mail', 'codela_growth_sending' => 'mail', 'codela_growth_discovery' => 'discovery', 'codela_growth_run' => 'discovery', 'codela_growth_defaults' => 'discovery', 'codela_growth_research' => 'companies', 'codela_growth_connection' => 'connections' ];
         wp_safe_redirect( self::settings_url( $sections[ self::field( 'action' ) ] ?? 'discovery' ) );
         exit;
     }
@@ -74,6 +76,20 @@ final class Module extends \Codela\Core\ModuleBase {
     private function authorize( string $nonce ): void {
         if ( ! self::available() || 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) { wp_die( 'Yetkisiz işlem.', '', [ 'response' => 403 ] ); }
         check_admin_referer( $nonce );
+    }
+
+    public function connection(): void {
+        $this->authorize( 'codela_growth_connection' );
+        if ( ! is_ssl() ) { $this->finish( new \WP_Error( 'growth_api_https', 'API anahtarları yalnızca HTTPS yönetim panelinden yönetilebilir.' ) ); }
+        $provider = self::field( 'provider' );
+        $operation = self::field( 'operation' );
+        if ( ! isset( Connections::catalog()[$provider] ) ) { $this->finish( new \WP_Error( 'growth_api_provider', 'Geçersiz bağlantı.' ) ); }
+        if ( 'save' === $operation || 'save_test' === $operation ) {
+            $result = Connections::save( $provider, self::field( 'api_key' ) );
+            if ( is_wp_error( $result ) || 'save' === $operation ) { $this->finish( $result ); }
+        } elseif ( 'remove' === $operation ) { $this->finish( Connections::remove( $provider ) ); }
+        elseif ( 'test' !== $operation ) { $this->finish( new \WP_Error( 'growth_api_operation', 'Geçersiz işlem.' ) ); }
+        $this->finish( Connections::test( $provider ) );
     }
 
     public function save_identity(): void {
