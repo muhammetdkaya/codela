@@ -51,7 +51,7 @@ function register_types(): void {
         register_post_type( $type, [
             'labels' => [ 'name' => $label, 'singular_name' => rtrim( $label, 'lar' ), 'add_new_item' => 'Yeni Kayıt', 'edit_item' => 'Kaydı Düzenle' ],
             'public' => false, 'publicly_queryable' => false, 'show_in_rest' => false,
-            'exclude_from_search' => true, 'show_ui' => EVENT !== $type,
+            'exclude_from_search' => true, 'show_ui' => false,
             'show_in_menu' => false,
             'supports' => [ 'title', 'editor' ], 'capabilities' => $caps,
             'map_meta_cap' => false,

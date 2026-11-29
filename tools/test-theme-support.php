@@ -21,6 +21,8 @@ function sanitize_html_class($value){return preg_replace('/[^a-zA-Z0-9_-]/','',(
 function get_template(){return $GLOBALS['active_template']??'codela-storefront';}function admin_url($p){return '/wp-admin/'.$p;}function home_url($p){return 'https://store.test'.$p;}function wp_nonce_field(...$args){echo '<input name="_wpnonce" value="test" type="hidden">';}function submit_button($label='Save'){echo '<button>'.esc_html($label).'</button>';}function checked($v){if($v)echo 'checked="checked"';}function selected($a,$b){if((string)$a===(string)$b)echo 'selected';}function wp_date($f,$ts){return date($f,$ts);}function wp_get_nav_menus(){return [];}
 function wp_get_theme($slug){return new class{function exists(){return $GLOBALS['theme_installed']??true;}function get($k){return $k==='TextDomain'?'codela-storefront':'0.1.141';}function get_stylesheet_directory(){return $GLOBALS['theme_root'];}};}
 function expect($v,$message){if(!$v)throw new RuntimeException($message);}
+function wp_parse_url($v,$part=-1){return parse_url($v,$part);} function sanitize_email($v){return filter_var($v,FILTER_SANITIZE_EMAIL);}
+require CODELA_PLUGIN_DIR.'includes/public-contact.php';
 require CODELA_PLUGIN_DIR.'includes/theme-support.php';
 // Theme discovery requires a real, local installation (active is not required).
 expect(codela_theme_is_installed(),'Installed Storefront is discoverable');
@@ -63,6 +65,15 @@ expect(substr_count($html,'data-template-preview')===2,'Virtual template preview
  expect(!str_contains($appearance_html,'cdl-theme-template-grid'),'Appearance has no template gallery');
  $current_tab='theme-general';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$general_html=ob_get_clean();
  expect(!str_contains($general_html,'cdl-theme-template-grid')&&!str_contains($general_html,'theme_values[footer_text]'),'General never owns appearance settings');
+ expect(str_contains($general_html,'codela_public_contact[phone]')&&!str_contains($appearance_html,'codela_public_contact[phone]')&&!str_contains($html,'codela_public_contact[phone]'),'Public contact belongs only to Theme General');
+ expect(!str_contains(file_get_contents(CODELA_PLUGIN_DIR.'admin/views/partials/settings-genel.php'),'codela_public_contact['),'Plugin General must not render public contact inputs');
+ $options['codela_public_contact']=['phone'=>'+905551234567','email'=>'old@example.com','street'=>'Stored street'];
+ $before_theme=codela_theme_settings();
+ expect(codela_theme_save_appearance([],'general',['email'=>'new@example.com']),'Contact-only General form saves');
+ expect(codela_public_contact()['email']==='new@example.com'&&codela_public_contact()['phone']==='+905551234567'&&codela_public_contact()['street']==='Stored street','Existing option and hidden fields preserved');
+ expect(codela_theme_settings()===$before_theme,'Contact-only save leaves appearance settings unchanged');
+ $before_contact=codela_public_contact();
+ expect(!codela_theme_save_appearance([],'appearance',['email'=>'other@example.com'])&&!codela_theme_save_appearance([],'general',['phone'=>['bad']])&&codela_public_contact()===$before_contact,'Wrong scope and malformed values cannot change contact');
  $current_tab='theme-integrations';ob_start();include CODELA_PLUGIN_DIR.'admin/views/partials/settings-theme.php';$integrations_html=ob_get_clean();
  expect(!str_contains($integrations_html,'cdl-theme-template-grid')&&!str_contains($integrations_html,'class="cdl-theme-sections"'),'Connections is a separate screen');
  $current_tab='theme';

@@ -141,11 +141,15 @@ ob_start();
 $actions = ob_get_clean();
 expect(strpos($actions, '/account/guvenlik') === false, 'Unavailable security endpoint is not invented.');
 function __($value,$domain=''): string { return $value; }
-function get_edit_post_link($id,$context=''): string { return '/wp-admin/post.php?post='.$id.'&action=edit'; }
+function codela_get_brain_tab_url($tab,$args=[]): string { return '/wp-admin/admin.php?'.http_build_query(['page'=>'codela-commerce-toolkit','view'=>'brain','tab'=>$tab]+$args); }
 expect(\Codela\ClientPortal\brain_tasks(100)===[],'Guests cannot access administrative Brain requests');
 $GLOBALS['role']='admin'; $GLOBALS['user']=1;
 $pending=\Codela\ClientPortal\brain_tasks(100);
 expect(count($pending)===3,'Guest quotes and signed-in brief enter the same Brain inbox');
+foreach ($pending as $task) { expect(strpos($task['actions'][0]['payload']['url'],'tab=client-portal')!==false && strpos($task['actions'][0]['payload']['url'],'portal_id=')!==false,'Brain opens shared portal record rather than WP post editor'); }
+expect(\Codela\ClientPortal\valid_record('cdl_client_request',$brief),'Existing request is editable in its own record route');
+expect(!\Codela\ClientPortal\valid_record('cdl_client_project',$brief),'Cross-type record IDs are rejected');
+expect(!\Codela\ClientPortal\valid_record('cdl_client_project',300),'Draft project cannot be opened in record route');
 $GLOBALS['meta'][$brief]['_cdl_portal_request_status']='done';
 expect(count(\Codela\ClientPortal\brain_tasks(100))===2,'Completed request leaves Brain inbox without deleting its record');
 expect(get_post($brief)!==null,'Completed request remains in the portal database');
