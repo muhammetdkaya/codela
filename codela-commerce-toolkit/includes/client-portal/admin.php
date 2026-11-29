@@ -129,8 +129,28 @@ function render_record( string $type, int $id ): void {
         wp_nonce_field( 'cdl_portal_accept_brief_' . $id );
         echo '</form>';
     }
+    if ( REQUEST === $type ) {
+        echo '<div class="cdl-record-list cdl-record-list--messages">';
+        foreach ( array_reverse( request_messages( $id ) ) as $message ) {
+            echo '<div class="cdl-record-row"><div class="cdl-record-main"><span class="cdl-record-name">' . esc_html( $message->post_title ) . '</span><span class="cdl-record-subject">' . nl2br( esc_html( $message->post_content ) ) . '</span><span class="cdl-record-time">' . esc_html( \codela_record_time_label( (int) get_post_time( 'U', false, $message->ID ) ) ) . '</span></div></div>';
+        }
+        echo '</div>';
+        if ( 'done' !== request_status( $id ) && (int) get_post_meta( $id, '_cdl_portal_customer', true ) ) {
+            echo '<form class="cdl-flex-col cdl-settings-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cdl_portal_admin_reply"><input type="hidden" name="request_id" value="' . esc_attr( $id ) . '">';
+            wp_nonce_field( 'cdl_portal_admin_reply_' . $id );
+            echo '<label class="cdl-field"><span class="cdl-label">Yanıt</span><textarea class="cdl-input" name="message" required maxlength="4000" rows="4"></textarea></label><button class="codela-btn" type="submit">Yanıt gönder</button></form>';
+        }
+    }
     echo '</div></div>';
 }
+function admin_reply(): void {
+    if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Yetkisiz işlem', '', [ 'response' => 403 ] ); }
+    $id = absint( $_POST['request_id'] ?? 0 );
+    check_admin_referer( 'cdl_portal_admin_reply_' . $id );
+    if ( ! add_request_message( $id, wp_unslash( (string) ( $_POST['message'] ?? '' ) ) ) ) { wp_die( 'Yanıt kaydedilemedi.', '', [ 'response' => 400 ] ); }
+    wp_safe_redirect( record_url( REQUEST, $id ) ); exit;
+}
+add_action( 'admin_post_cdl_portal_admin_reply', __NAMESPACE__ . '\\admin_reply' );
 function save_record(): void {
     if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Yetkisiz işlem', '', [ 'response' => 403 ] ); }
     $type = sanitize_key( (string) wp_unslash( $_POST['portal_type'] ?? '' ) );
@@ -294,7 +314,7 @@ function save_meta( int $post_id, $post ): void {
             update_post_meta( $post_id, '_cdl_portal_request_status', $status );
             if ( $before !== $status ) {
                 if ( $post->post_parent ) { event( (int) $post->post_parent, 'Talep güncellendi', $post->post_title . ' · ' . $status ); }
-                if ( function_exists( 'codela_log' ) ) { \codela_log( 'client-portal', 'request_status_changed', $post_id, [ 'title' => __( 'Request status updated', 'codela-commerce-toolkit' ), 'status' => $status, 'object_type' => 'client_request', 'admin_url' => record_url( REQUEST, $post_id ) ] ); }
+                request_event( 'request_status_changed', $post_id );
             }
         }
     }

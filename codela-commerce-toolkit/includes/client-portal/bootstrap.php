@@ -182,8 +182,84 @@ function store_public_quote( string $name, string $contact, string $body, int $c
     if ( $kind !== get_post_meta( $id, '_cdl_portal_kind', true ) || $customer !== (int) get_post_meta( $id, '_cdl_portal_customer', true ) || $email !== (string) get_post_meta( $id, '_cdl_portal_quote_email', true ) ) {
         wp_delete_post( $id, true ); return 0;
     }
+    request_event( 'request_created', (int) $id );
     return (int) $id;
 }
+
+/** Request conversations use the existing private event records; no public comments. */
+function can_view_request( int $id ): bool {
+    $request = get_post( $id );
+    if ( ! $request || REQUEST !== $request->post_type || 'publish' !== $request->post_status ) { return false; }
+    if ( current_user_can( 'manage_options' ) ) { return true; }
+    $user = get_current_user_id();
+    if ( ! enabled() || $user <= 0 || $user !== (int) get_post_meta( $id, '_cdl_portal_customer', true ) ) { return false; }
+    return $request->post_parent ? can_view( (int) $request->post_parent ) : can_view_brief( $id );
+}
+function request_messages( int $id ): array {
+    if ( ! can_view_request( $id ) ) { return []; }
+    return get_posts( [ 'post_type' => EVENT, 'post_status' => 'publish', 'post_parent' => $id,
+        'numberposts' => 100, 'orderby' => 'date', 'order' => 'DESC',
+        'meta_query' => [ [ 'key' => '_cdl_portal_message', 'value' => '1' ] ] ] );
+}
+function request_event( string $event, int $id, array $context = [] ): void {
+    if ( function_exists( 'codela_log' ) ) {
+        \codela_log( 'client-portal', $event, $id, [ 'title' => 'Proje talebi', 'status' => request_status( $id ), 'object_type' => 'client_request' ] + $context );
+    }
+    // Only non-personal identifiers and status are offered to optional Canvas integrations.
+    if ( function_exists( 'codela_webhooks_dispatch' ) ) {
+        \codela_webhooks_dispatch( 'portal.' . $event, [ 'request' => [ 'id' => $id, 'status' => request_status( $id ), 'project_id' => (int) get_post_field( 'post_parent', $id ) ] ] );
+    }
+}
+function add_request_message( int $id, string $body ): int {
+    if ( ! can_view_request( $id ) || 'done' === request_status( $id ) ) { return 0; }
+    $body = sanitize_textarea_field( $body );
+    if ( '' === $body || strlen( $body ) > 12000 ) { return 0; }
+    $admin = current_user_can( 'manage_options' );
+    $request = get_post( $id );
+    $customer = (int) get_post_meta( $id, '_cdl_portal_customer', true );
+    // Guest quotes have no authenticated conversation recipient.
+    if ( ! $customer || ! get_userdata( $customer ) || ( $request->post_parent && $customer !== customer_id( (int) $request->post_parent ) ) ) { return 0; }
+    $message = wp_insert_post( wp_slash( [ 'post_type' => EVENT, 'post_status' => 'publish', 'post_parent' => $id,
+        'post_title' => $admin ? 'Ekip' : 'Müşteri', 'post_content' => $body, 'post_author' => get_current_user_id(),
+        'meta_input' => [ '_cdl_portal_message' => '1', '_cdl_portal_actor' => get_current_user_id(), '_cdl_portal_message_role' => $admin ? 'team' : 'customer' ] ] ), true );
+    if ( is_wp_error( $message ) || ! $message ) { return 0; }
+    update_post_meta( $id, '_cdl_portal_request_status', $admin ? 'review' : 'open' );
+    request_event( 'request_replied', $id );
+    if ( $admin ) {
+        $user = get_userdata( $customer );
+        if ( $user && is_email( $user->user_email ) ) { wp_mail( $user->user_email, 'Codela · Yeni talep yanıtı', 'Proje talebiniz güncellendi. Hesabınıza giriş yaparak yanıtı okuyabilirsiniz.' ); }
+    } else {
+        notify_admin( 'Yeni talep yanıtı', 'Talep #' . $id . ' güncellendi. Codela Brain üzerinden inceleyebilirsiniz.' );
+    }
+    return (int) $message;
+}
+function customer_reply(): void {
+    $id = absint( $_POST['request_id'] ?? 0 );
+    require_customer_nonce( 'cdl_portal_reply_' . $id );
+    if ( ! can_view_request( $id ) ) { wp_die( 'Yetkisiz işlem', '', [ 'response' => 403 ] ); }
+    $record = get_post( $id );
+    $target = $record->post_parent ? url( (int) $record->post_parent ) : add_query_arg( 'brief', $id, url() );
+    $success = throttle( 'reply' ) && add_request_message( $id, wp_unslash( (string) ( $_POST['message'] ?? '' ) ) );
+    wp_safe_redirect( add_query_arg( 'portal_notice', $success ? 'request_saved' : 'invalid', $target ) ); exit;
+}
+add_action( 'admin_post_cdl_portal_reply', __NAMESPACE__ . '\\customer_reply' );
+add_filter( 'codela_canvas_registered_events', static function ( array $groups ): array {
+    $groups[] = [ 'key' => 'portal', 'label' => 'Projeler', 'icon' => 'inbox', 'events' => [
+        [ 'key' => 'portal.request_created', 'label' => 'Yeni proje talebi', 'description' => 'Yeni başvuru veya revizyon kaydı oluşturuldu.' ],
+        [ 'key' => 'portal.request_replied', 'label' => 'Talep yanıtlandı', 'description' => 'Müşteri veya ekip bir yanıt ekledi.' ],
+        [ 'key' => 'portal.request_status_changed', 'label' => 'Talep durumu değişti', 'description' => 'Talep inceleme veya tamamlanma durumuna geçti.' ],
+    ] ];
+    return $groups;
+} );
+
+add_action( 'before_delete_post', static function ( int $id, $post ): void {
+    if ( REQUEST !== $post->post_type ) { return; }
+    do {
+        $rows = get_posts( [ 'post_type' => EVENT, 'post_status' => 'any', 'post_parent' => $id, 'numberposts' => 50, 'fields' => 'ids' ] );
+        foreach ( $rows as $row ) { if ( ! wp_delete_post( (int) $row, true ) ) { return; } }
+    } while ( count( $rows ) === 50 );
+}, 10, 2 );
+
 function quote_privacy_records( string $email, int $page ): array {
     if ( ! is_email( $email ) ) { return []; }
     return get_posts( [
@@ -408,6 +484,7 @@ function submit_request(): void {
         update_post_meta( $delivery, '_cdl_portal_delivery_status', 'revision' );
     }
     event( $project, 'Yeni ' . ( 'revision' === $kind ? 'revizyon' : 'talep' ), $title );
+    request_event( 'request_created', (int) $id );
     notify_admin( 'Yeni müşteri talebi', 'Proje #' . $project . ': ' . $title . "\n" . $note );
     respond( 'request_saved', $project );
 }
@@ -458,6 +535,7 @@ function submit_brief(): void {
     update_post_meta( $id, '_cdl_portal_customer', get_current_user_id() );
     update_post_meta( $id, '_cdl_portal_request_status', 'open' );
     update_post_meta( $id, '_cdl_portal_scope', $scope );
+    request_event( 'request_created', (int) $id );
     notify_admin( 'Yeni proje başvurusu', $title . "\nHizmet: " . $scope . "\n" . $note );
     respond( 'brief_saved' );
 }
