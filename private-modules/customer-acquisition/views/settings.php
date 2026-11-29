@@ -7,6 +7,7 @@ use Codela\Modules\CustomerAcquisition\Automation;
 use Codela\Modules\CustomerAcquisition\Inbox;
 use Codela\Modules\CustomerAcquisition\Targets;
 use Codela\Modules\CustomerAcquisition\Connections;
+use Codela\Modules\CustomerAcquisition\CostGuard;
 
 if ( ! Module::available() ) { return; }
 $section = isset( $_GET['subtab'] ) && is_string( $_GET['subtab'] ) ? sanitize_key( wp_unslash( $_GET['subtab'] ) ) : 'discovery';
@@ -98,6 +99,7 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
     <?php if ( 'discovery' === $section ) : ?>
         <div class="codela-card">
             <div class="cdl-list-group">
+                <?php if ( CostGuard::status( $discovery['provider'] )['reason'] ) : ?><div class="cdl-list-item"><div class="cdl-list-info"><strong>Maliyet güvenliği: keşif kapalı</strong><span><?php echo esc_html( CostGuard::status( $discovery['provider'] )['reason'] ); ?></span></div><a href="<?php echo esc_url( Module::settings_url( 'connections' ) ); ?>">Bağlantılar</a></div><?php endif; ?>
                 <div class="cdl-list-item"><div class="cdl-list-info"><strong>Otomatik keşif</strong><span><?php echo esc_html( $last_discovery['message'] ?? 'Henüz keşif çalıştırılmadı.' ); ?></span></div><?php $badge( (bool) $discovery['enabled'], 'Etkin', 'Kapalı' ); ?></div>
                 <a class="cdl-list-item" href="<?php echo esc_url( $brain_url ); ?>" style="text-decoration:none"><div class="cdl-list-info"><strong>Brain onayları</strong><span>Hazırlanan iletileri incele ve onayla.</span></div><span class="cdl-current-region-display"><?php echo wp_kses_post( codela_render_icon( 'arrow-right' ) ); ?></span></a>
             </div>
@@ -162,18 +164,31 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
         </form>
     <?php elseif ( 'connections' === $section ) : ?>
         <div class="codela-card">
-            <?php $card_head( 'Yapay zekâ sağlayıcısı', 'Gemini varsayılan. Hata veya kota dolduğunda yerleşik taslak motoruna döner; ücretli sağlayıcıya otomatik geçmez.', 'settings' ); ?>
+            <?php $card_head( 'Maliyet güvenliği — 0 TL', 'Zorunlu güvenlik politikası. Ücret riski veya doğrulama hatasında ilgili bağlantı durdurulur. Sayımlar yalnızca bu modülün çağrılarıdır.', 'shield' ); ?>
+            <div class="cdl-list-group">
+                <?php foreach ( CostGuard::catalog() as $id => $name ) : $cost = CostGuard::status( $id ); ?>
+                    <div class="cdl-list-item"><div class="cdl-list-info"><strong><?php echo esc_html( $name ); ?></strong><span><?php echo esc_html( $cost['reason'] ?: 'Her çağrı öncesi güvenlik kontrolü uygulanır.' ); ?></span><?php if ( $cost['limit'] ) : ?><span><?php echo esc_html( $cost['count'] . ' / ' . $cost['limit'] . ' günlük çağrı (UTC)' ); ?></span><?php endif; ?></div>
+                        <div class="cdl-acq-actions"><?php $badge( ! $cost['reason'], 'Kontrol gerekli', 'Kilitli' ); ?>
+                            <?php if ( $cost['reason'] && ! CostGuard::policy( $id ) ) : ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php', 'https' ) ); ?>"><?php wp_nonce_field( 'codela_growth_connection' ); ?><input type="hidden" name="action" value="codela_growth_connection"><input type="hidden" name="provider" value="<?php echo esc_attr( $id ); ?>"><button class="cdl-btn-secondary" name="operation" value="resume_cost" type="submit">Yeniden kontrol et</button></form><?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <div class="codela-card-body"><p class="cdl-sub">Google projesi faturalandırmasız olmalı ve sunucudaki salt-okunur hesapla anahtar eşleşmesi doğrulanmalı. Ücretli Places keşfi ve OpenAI kapalı. Mevcut posta/JSON hizmetleri ancak ek ücret içermediği sunucuda doğrulanırsa çalışır. Bu koruma diğer eklentilerin veya Google hesabının harcamalarını yönetmez.</p></div>
+        </div>
+        <div class="codela-card">
+            <?php $card_head( 'Yapay zekâ sağlayıcısı', 'Gemini varsayılan. Ücretsiz proje doğrulanmazsa veya kota dolarsa yerleşik taslak motoruna döner. OpenAI kapalı.', 'settings' ); ?>
             <div class="codela-card-body cdl-acq-form">
                 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php', 'https' ) ); ?>" class="cdl-acq-form">
                     <?php wp_nonce_field( 'codela_growth_connection' ); ?><input type="hidden" name="action" value="codela_growth_connection"><input type="hidden" name="operation" value="select_ai">
-                    <label class="cdl-field"><span class="cdl-label">Aktif sağlayıcı</span><select class="cdl-select" name="provider"><?php foreach ( [ 'gemini' => 'Google Gemini — ücretsiz katman destekli', 'local' => 'Codela — API yok', 'openai' => 'OpenAI — ücretli kullanım' ] as $id => $label ) : ?><option value="<?php echo esc_attr( $id ); ?>" <?php selected( Connections::ai_provider(), $id ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+                    <label class="cdl-field"><span class="cdl-label">Aktif sağlayıcı</span><select class="cdl-select" name="provider"><?php foreach ( [ 'gemini' => 'Google Gemini — ücretsiz katman destekli', 'local' => 'Codela — API yok' ] as $id => $label ) : ?><option value="<?php echo esc_attr( $id ); ?>" <?php selected( Connections::ai_provider(), $id ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
                     <p class="cdl-sub">Gemini için faturalandırma etkin olmayan ayrı AI Studio projesi kullanın. Codela hesap katmanını doğrulayamaz. Sadece anonim teknik sinyaller iletilir.</p>
                     <button class="cdl-btn-secondary" type="submit">Sağlayıcıyı kaydet</button>
                 </form>
             </div>
         </div>
         <div class="codela-card">
-            <?php $card_head( 'API bağlantıları', 'Anahtarlar şifreli saklanır ve tekrar gösterilmez. Bağlantı testi ücretli API çağrısı oluşturabilir.', 'settings' ); ?>
+            <?php $card_head( 'API bağlantıları', 'Anahtarlar şifreli saklanır. Testler maliyet güvenliği kontrolünden geçer.', 'settings' ); ?>
             <?php if ( ! is_ssl() || ! Connections::writable() ) : ?><div class="codela-card-body"><p class="cdl-sub">Panelden anahtar kaydetmek için HTTPS ve sunucu şifreleme desteği gerekli. Mevcut sunucu anahtarları korunur.</p></div><?php endif; ?>
             <div class="cdl-list-group">
             <?php foreach ( Connections::catalog() as $provider => $item ) : $source = Connections::source( $provider ); $test = Connections::last_test( $provider ); ?>
@@ -181,7 +196,8 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
                     <div class="cdl-list-item"><div class="cdl-list-info"><strong><?php echo esc_html( $item['name'] ); ?></strong><span><?php echo esc_html( $item['description'] ); ?></span></div><?php $badge( in_array( $source, [ 'server', 'panel' ], true ), 'Anahtar hazır', 'Anahtar eksik' ); ?></div>
                     <?php if ( 'server' === $source ) : ?><p class="cdl-sub">Sunucuda tanımlı; panelden değiştirilemez.</p><?php elseif ( 'unreadable' === $source ) : ?><p class="cdl-sub">Kayıtlı anahtar çözülemiyor. Sunucu şifreleme anahtarı değişmiş olabilir; yeniden girin.</p><?php endif; ?>
                     <?php if ( $test ) : ?><div class="cdl-list-item"><div class="cdl-list-info"><strong>Son bağlantı testi</strong><span><?php echo esc_html( wp_date( 'd.m.Y H:i', (int) $test['at'] ) . ( $test['code'] ? ' · HTTP ' . (int) $test['code'] : '' ) ); ?></span></div><?php $badge( (bool) $test['ok'], 'Başarılı', 'Başarısız' ); ?></div><?php endif; ?>
-                    <?php if ( 'server' !== $source && is_ssl() && Connections::writable() ) : ?>
+                    <?php if ( 'openai' === $provider ) : ?><p class="cdl-sub">Sıfır harcama politikası: API çağrısı kapalı; mevcut anahtar korunur.</p><?php endif; ?>
+                    <?php if ( 'openai' !== $provider && 'server' !== $source && is_ssl() && Connections::writable() ) : ?>
                         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php', 'https' ) ); ?>" class="cdl-acq-form" autocomplete="off">
                             <?php wp_nonce_field( 'codela_growth_connection' ); ?><input type="hidden" name="action" value="codela_growth_connection"><input type="hidden" name="provider" value="<?php echo esc_attr( $provider ); ?>">
                             <label class="cdl-field"><span class="cdl-label">API anahtarı</span><input class="cdl-input" type="password" name="api_key" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="512" required placeholder="<?php echo esc_attr( $source ? 'Yeni anahtar girin' : 'API anahtarını girin' ); ?>"></label>
@@ -191,7 +207,7 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
                     <?php if ( $source && is_ssl() ) : ?>
                         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php', 'https' ) ); ?>" class="cdl-acq-actions">
                             <?php wp_nonce_field( 'codela_growth_connection' ); ?><input type="hidden" name="action" value="codela_growth_connection"><input type="hidden" name="provider" value="<?php echo esc_attr( $provider ); ?>">
-                            <?php if ( 'unreadable' !== $source ) : ?><button class="cdl-btn-secondary" name="operation" value="test" type="submit">Bağlantıyı test et</button><?php endif; ?>
+                            <?php if ( 'openai' !== $provider && 'unreadable' !== $source ) : ?><button class="cdl-btn-secondary" name="operation" value="test" type="submit">Bağlantıyı test et</button><?php endif; ?>
                             <?php if ( 'server' !== $source ) : ?><button class="cdl-btn-danger-light" name="operation" value="remove" type="submit" onclick="return window.confirm('Kayıtlı API anahtarı silinsin mi?');">Anahtarı kaldır</button><?php endif; ?>
                         </form>
                     <?php endif; ?>
