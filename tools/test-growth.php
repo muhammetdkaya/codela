@@ -21,7 +21,15 @@ namespace {
     function wp_remote_retrieve_header($r, $h) { return $r['type']; }
     function wp_remote_retrieve_response_code($r) { return $r['code']; }
     function wp_remote_retrieve_body($r) { return $r['body']; }
-    function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '4' : ( $k === 'codela_growth_sending_enabled' ? 1 : $default ); }
+    function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '4' : ( $k === 'codela_growth_sending_enabled' ? 1 : ($GLOBALS['options'][$k] ?? $default) ); }
+    function update_option($k,$v,$autoload=null) { $GLOBALS['options'][$k]=$v; return true; }
+    function delete_option($k) { unset($GLOBALS['options'][$k]); return true; }
+    function wp_remote_post($url,$args) {
+        check($args['sslverify'] && $args['redirection']===0,'TLS and redirect safety');
+        $GLOBALS['api_calls'][]=[$url,$args];
+        return $GLOBALS['api_response'];
+    }
+    function wp_remote_get($url,$args) { return wp_remote_post($url,$args); }
     function codela_is_module_active($s) { return $GLOBALS['active'] && $s === 'customer-acquisition'; }
     function current_user_can($s) { return $GLOBALS['allowed']; }
     function wp_doing_ajax() { return $GLOBALS['ajax']; }
@@ -55,6 +63,29 @@ namespace {
     }
     parse_str(parse_url(\Codela\Modules\CustomerAcquisition\Module::settings_url('invalid'), PHP_URL_QUERY),$route);
     check($route['subtab']==='discovery','Unknown section falls back to discovery');
+    define('CODELA_GROWTH_VAULT_KEY',str_repeat('test-vault-key-',5));
+    $connections=\Codela\Modules\CustomerAcquisition\Connections::class;
+    check($connections::writable(),'Authenticated encryption available');
+    $fake='AIza-test_only_123456789';
+    check(!is_wp_error($connections::save('places',$fake)),'Save encrypted API key');
+    $cipher=get_option('codela_growth_api_places');
+    check(is_string($cipher) && strpos($cipher,$fake)===false,'No plaintext in options');
+    check($connections::credential('CODELA_GROWTH_PLACES_KEY')===$fake,'Runtime reads encrypted key');
+    update_option('codela_growth_api_openai',$cipher,false);
+    check($connections::credential('CODELA_GROWTH_OPENAI_KEY')==='','Ciphertext bound to provider');
+    delete_option('codela_growth_api_openai');
+    check(is_wp_error($connections::save('license',$fake)) && $connections::credential('CODELA_GROWTH_PLACES_LICENSE')==='','License cannot be created from admin API panel');
+    $GLOBALS['api_calls']=[];
+    $GLOBALS['api_response']=['code'=>200,'body'=>json_encode(['places'=>[['id'=>'test']]])];
+    check(!is_wp_error($connections::test('places')) && $connections::last_test('places')['ok'],'Actual fixed Places request');
+    check(count($GLOBALS['api_calls'])===1 && $GLOBALS['api_calls'][0][1]['headers']['X-Goog-Api-Key']===$fake,'API key transmitted only to provider');
+    check(!is_wp_error($connections::save('places','AIza-other_test_12345')) && !$connections::last_test('places'),'Key replacement invalidates test');
+    $GLOBALS['api_response']=['code'=>403,'body'=>'secret diagnostic'];
+    $err=$connections::test('places');
+    check(is_wp_error($err) && strpos($err->get_error_message(),'secret diagnostic')===false,'Provider diagnostics not disclosed');
+    check(!is_wp_error($connections::remove('places')) && $connections::credential('CODELA_GROWTH_PLACES_KEY')==='','Key removal');
+    define('CODELA_GROWTH_PAGESPEED_KEY','server-only-test-key');
+    check($connections::source('pagespeed')==='server' && is_wp_error($connections::save('pagespeed',$fake)),'Server override protected');
     $targets = \Codela\Modules\CustomerAcquisition\Targets::class;
     $groups = $targets::defaults();
     check(count($groups)===4 && count($targets::plan($groups))===10,'Four services, weighted rotation');

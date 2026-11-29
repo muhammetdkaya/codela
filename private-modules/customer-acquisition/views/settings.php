@@ -6,6 +6,7 @@ use Codela\Modules\CustomerAcquisition\Store;
 use Codela\Modules\CustomerAcquisition\Automation;
 use Codela\Modules\CustomerAcquisition\Inbox;
 use Codela\Modules\CustomerAcquisition\Targets;
+use Codela\Modules\CustomerAcquisition\Connections;
 
 if ( ! Module::available() ) { return; }
 $section = isset( $_GET['subtab'] ) && is_string( $_GET['subtab'] ) ? sanitize_key( wp_unslash( $_GET['subtab'] ) ) : 'discovery';
@@ -18,7 +19,6 @@ $last_inbox = get_option( 'codela_growth_last_inbox', [] );
 $sending = (bool) get_option( 'codela_growth_sending_enabled', 0 );
 $polling = (bool) get_option( 'codela_growth_inbox_enabled', 0 );
 $sender_ready = ! empty( $identity['name'] ) && ! empty( $identity['registration'] ) && ! empty( $identity['address'] ) && is_email( $identity['email'] );
-$places_ready = Automation::secret( 'CODELA_GROWTH_PLACES_KEY' ) && Automation::secret( 'CODELA_GROWTH_PLACES_LICENSE' );
 $notice = get_transient( 'codela_growth_notice_' . get_current_user_id() );
 if ( is_array( $notice ) ) { delete_transient( 'codela_growth_notice_' . get_current_user_id() ); }
 $post_url = admin_url( 'admin-post.php' );
@@ -162,20 +162,45 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
         </form>
     <?php elseif ( 'connections' === $section ) : ?>
         <div class="codela-card">
-            <?php $card_head( 'API ve posta bağlantıları', 'Anahtarlar sunucu yapılandırmasından okunur; burada değerleri gösterilmez.', 'settings' ); ?>
+            <?php $card_head( 'API bağlantıları', 'Anahtarlar şifreli saklanır ve tekrar gösterilmez. Bağlantı testi ücretli API çağrısı oluşturabilir.', 'settings' ); ?>
+            <?php if ( ! is_ssl() || ! Connections::writable() ) : ?><div class="codela-card-body"><p class="cdl-sub">Panelden anahtar kaydetmek için HTTPS ve sunucu şifreleme desteği gerekli. Mevcut sunucu anahtarları korunur.</p></div><?php endif; ?>
             <div class="cdl-list-group">
-                <?php foreach ( [
-                    [ 'Google Places', 'CODELA_GROWTH_PLACES_KEY + CODELA_GROWTH_PLACES_LICENSE', (bool) $places_ready ],
-                    [ 'PageSpeed Insights', 'CODELA_GROWTH_PAGESPEED_KEY', (bool) Automation::secret( 'CODELA_GROWTH_PAGESPEED_KEY' ) ],
-                    [ 'OpenAI', 'CODELA_GROWTH_OPENAI_KEY', (bool) Automation::secret( 'CODELA_GROWTH_OPENAI_KEY' ) ],
-                    [ 'İzinli JSON kaynağı', 'Keşif sekmesinde kaynak adresi ve izin kaydı', ! empty( $discovery['feed_url'] ) && ! empty( $discovery['rights'] ) ],
-                    [ 'IMAP', 'CODELA_GROWTH_IMAP_HOST / USER / PASS', Inbox::credentials_available() ],
-                ] as [ $title, $description, $ready ] ) : ?>
-                    <div class="cdl-list-item"><div class="cdl-list-info"><strong><?php echo esc_html( $title ); ?></strong><span class="cdl-acq-status"><?php echo esc_html( $description ); ?></span></div><?php $badge( $ready, 'Yapılandırılmış', 'Eksik' ); ?></div>
-                <?php endforeach; ?>
+            <?php foreach ( Connections::catalog() as $provider => $item ) : $source = Connections::source( $provider ); $test = Connections::last_test( $provider ); ?>
+                <div class="codela-card-body cdl-acq-form">
+                    <div class="cdl-list-item"><div class="cdl-list-info"><strong><?php echo esc_html( $item['name'] ); ?></strong><span><?php echo esc_html( $item['description'] ); ?></span></div><?php $badge( in_array( $source, [ 'server', 'panel' ], true ), 'Anahtar hazır', 'Anahtar eksik' ); ?></div>
+                    <?php if ( 'server' === $source ) : ?><p class="cdl-sub">Sunucuda tanımlı; panelden değiştirilemez.</p><?php elseif ( 'unreadable' === $source ) : ?><p class="cdl-sub">Kayıtlı anahtar çözülemiyor. Sunucu şifreleme anahtarı değişmiş olabilir; yeniden girin.</p><?php endif; ?>
+                    <?php if ( $test ) : ?><div class="cdl-list-item"><div class="cdl-list-info"><strong>Son bağlantı testi</strong><span><?php echo esc_html( wp_date( 'd.m.Y H:i', (int) $test['at'] ) . ( $test['code'] ? ' · HTTP ' . (int) $test['code'] : '' ) ); ?></span></div><?php $badge( (bool) $test['ok'], 'Başarılı', 'Başarısız' ); ?></div><?php endif; ?>
+                    <?php if ( 'server' !== $source && is_ssl() && Connections::writable() ) : ?>
+                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php', 'https' ) ); ?>" class="cdl-acq-form" autocomplete="off">
+                            <?php wp_nonce_field( 'codela_growth_connection' ); ?><input type="hidden" name="action" value="codela_growth_connection"><input type="hidden" name="provider" value="<?php echo esc_attr( $provider ); ?>">
+                            <label class="cdl-field"><span class="cdl-label">API anahtarı</span><input class="cdl-input" type="password" name="api_key" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="512" required placeholder="<?php echo esc_attr( $source ? 'Yeni anahtar girin' : 'API anahtarını girin' ); ?>"></label>
+                            <div class="cdl-acq-actions"><button class="codela-btn" name="operation" value="save_test" type="submit">Kaydet ve test et</button><button class="cdl-btn-secondary" name="operation" value="save" type="submit">Sadece kaydet</button></div>
+                        </form>
+                    <?php endif; ?>
+                    <?php if ( $source && is_ssl() ) : ?>
+                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php', 'https' ) ); ?>" class="cdl-acq-actions">
+                            <?php wp_nonce_field( 'codela_growth_connection' ); ?><input type="hidden" name="action" value="codela_growth_connection"><input type="hidden" name="provider" value="<?php echo esc_attr( $provider ); ?>">
+                            <?php if ( 'unreadable' !== $source ) : ?><button class="cdl-btn-secondary" name="operation" value="test" type="submit">Bağlantıyı test et</button><?php endif; ?>
+                            <?php if ( 'server' !== $source ) : ?><button class="cdl-btn-danger-light" name="operation" value="remove" type="submit" onclick="return window.confirm('Kayıtlı API anahtarı silinsin mi?');">Anahtarı kaldır</button><?php endif; ?>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
             </div>
         </div>
-        <div class="codela-card"><div class="codela-card-body"><p class="cdl-sub">Yapılandırılmış durumu bağlantı testinin başarılı olduğunu göstermez. Google Places kullanım hakkı, SMTP ve posta erişimi doğrulanmalıdır.</p></div></div>
+        <div class="codela-card">
+            <?php $card_head( 'Keşif izni ve posta', 'API bağlantı testi veri kullanım izni veya e-posta teslimat doğrulaması değildir.', 'shield' ); ?>
+            <div class="cdl-list-group">
+                <?php foreach ( [
+                    [ 'Google Places kullanım izni', 'Ayrı lisans sunucuda doğrulanmadan otomatik keşif açılmaz.', (bool) Automation::secret( 'CODELA_GROWTH_PLACES_LICENSE' ) ],
+                    [ 'İzinli JSON kaynağı', 'Keşif sekmesinde kaynak adresi ve izin kaydı', ! empty( $discovery['feed_url'] ) && ! empty( $discovery['rights'] ) ],
+                    [ 'IMAP', 'Ayrı posta kutusu ve sunucu ayarları', Inbox::credentials_available() ],
+                ] as [ $title, $description, $ready ] ) : ?>
+                    <div class="cdl-list-item"><div class="cdl-list-info"><strong><?php echo esc_html( $title ); ?></strong><span><?php echo esc_html( $description ); ?></span></div><?php $badge( $ready, 'Yapılandırılmış', 'Eksik' ); ?></div>
+                <?php endforeach; ?>
+                <a class="cdl-list-item" href="<?php echo esc_url( Module::settings_url( 'mail' ) ); ?>"><div class="cdl-list-info"><strong>SMTP ve gönderen ayarları</strong><span>Mevcut WordPress posta bağlantısı kullanılır.</span></div></a>
+            </div>
+        </div>
     <?php else : ?>
         <?php
         $rows = array_values( array_filter( Store::recent(), static function( $row ) { return 'archived' !== $row->status; } ) );
