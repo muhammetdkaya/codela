@@ -485,6 +485,7 @@
         $liveTabs.find('.cdl-record-filter-tab').each(function(i){
           var $nb = $newButtons.eq(i);
           if (!$nb.length) { return; }
+          $(this).attr('href', $nb.attr('href') || '#');
           $(this).toggleClass('is-active', $nb.hasClass('is-active'));
           if ($nb.attr('aria-current')) { $(this).attr('aria-current', 'page'); }
           else { $(this).removeAttr('aria-current'); }

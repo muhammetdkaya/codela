@@ -140,11 +140,14 @@ ob_start();
 \Codela\ClientPortal\render_account_actions();
 $actions = ob_get_clean();
 expect(strpos($actions, '/account/guvenlik') === false, 'Unavailable security endpoint is not invented.');
+function get_userdata($id) { return $id === 11 ? (object)['display_name'=>'Test customer', 'user_email'=>'test@example.com'] : false; }
 function __($value,$domain=''): string { return $value; }
 function codela_get_brain_tab_url($tab,$args=[]): string { return '/wp-admin/admin.php?'.http_build_query(['page'=>'codela-commerce-toolkit','view'=>'brain','tab'=>$tab]+$args); }
 expect(\Codela\ClientPortal\brain_tasks(100)===[],'Guests cannot access administrative Brain requests');
 $GLOBALS['role']='admin'; $GLOBALS['user']=1;
 $pending=\Codela\ClientPortal\brain_tasks(100);
+expect($pending[0]['category']==='projects','Portal tasks use project category, not generic System');
+expect(\Codela\ClientPortal\record_customer_name('cdl_client_request',$brief)==='Test customer','Customer identity survives Brain and detail routes');
 expect(count($pending)===3,'Guest quotes and signed-in brief enter the same Brain inbox');
 foreach ($pending as $task) { expect(strpos($task['actions'][0]['payload']['url'],'tab=client-portal')!==false && strpos($task['actions'][0]['payload']['url'],'portal_id=')!==false,'Brain opens shared portal record rather than WP post editor'); }
 expect(\Codela\ClientPortal\valid_record('cdl_client_request',$brief),'Existing request is editable in its own record route');
@@ -161,3 +164,40 @@ expect(\Codela\ClientPortal\can_view_request($brief),'Brief owner can read reque
 expect(\Codela\ClientPortal\add_request_message($brief,'No reply after closure')===0,'Completed request cannot receive a reply');
 expect(get_post($brief)!==null,'Completed request remains in the portal database');
 echo "Codela Client Portal permission contracts: passed\n";
+
+// Render the real admin list/detail for focused browser acceptance, when requested.
+{
+    function absint($value): int { return abs((int)$value); }
+    function sanitize_key($value): string { return preg_replace('/[^a-z0-9_\-]/','',strtolower($value)); }
+    function esc_attr($value): string { return esc_html((string)$value); }
+    function esc_attr__($value,$domain=''): string { return esc_attr(__($value,$domain)); }
+    function esc_textarea($value): string { return esc_html((string)$value); }
+    function wp_unslash($value) { return $value; }
+    function admin_url($path): string { return '/wp-admin/'.$path; }
+    function codela_record_avatar_html(...$args): string { return '<span class="cdl-record-avatar">T</span>'; }
+    function codela_record_time_label($time): string { return 'Bugün'; }
+    function get_post_time(...$args): int { return time(); }
+    function wp_kses_post($value): string { return $value; }
+    function wp_nonce_field(...$args): void {}
+    function selected($a,$b,$echo=true): string { return $a===$b?' selected':''; }
+    class WP_Query {
+        public $posts; public $max_num_pages=2;
+        public function __construct($args) { $this->posts=get_posts($args); }
+    }
+    $GLOBALS['role']='admin';
+    foreach($GLOBALS['project_rows'] as $row) { $row->post_parent=$row->post_parent??0; $row->post_content=$row->post_content??''; }
+    $dir=getenv('PORTAL_RENDER_DIR');
+    foreach(['list'=>['portal_type'=>'cdl_client_request'], 'detail'=>['portal_type'=>'cdl_client_request','portal_id'=>$brief], 'project'=>['portal_type'=>'cdl_client_project','portal_id'=>100], 'new'=>['portal_type'=>'cdl_client_delivery','portal_new'=>1,'portal_project'=>100]] as $name=>$query) {
+        $_GET=$query;ob_start();\Codela\ClientPortal\admin_home();$html=ob_get_clean();
+        expect(strpos($html,'cdl-portal-tabs')!==false,'Record tabs render for '.$name);
+        if ($name==='list') { expect(strpos($html,'data-cdl-record-panel="portal-cdl_client_request"')!==false,'List uses shared partial-search panel');expect(strpos($html,'portal_id=')!==false,'Each request has a detail URL'); }
+        if ($name==='detail') { expect(strpos($html,'name="portal_id" value="'.$brief.'"')!==false,'Detail opens exact selected record'); }
+        if ($name==='project') { expect(strpos($html,'portal_project=100')!==false,'New delivery carries project context'); }
+        if ($name==='new') { expect(strpos($html,'value="100" selected')!==false,'New delivery selects the originating project'); }
+        if ($dir) { file_put_contents($dir.'/'.$name.'.html',$html); }
+    }
+}
+
+$router=file_get_contents(CODELA_PLUGIN_DIR.'admin/class-admin.php');
+foreach(['portal_type','portal_id','portal_new','portal_status','portal_search','portal_project'] as $key) { expect(strpos($router,"'".$key."'")!==false,'AJAX router preserves '.$key); }
+echo "Portal list/detail/new delivery render and routing contracts: passed\n";

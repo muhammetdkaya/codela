@@ -435,6 +435,7 @@ class Admin {
             'ticket_search', 'cargo_search', 'eft_search', 'pr_search',
             'status', 'status_filter', 'wpc_filter', 'filter',
             'ticket_id', 'order_id', 'quote_id', 'cart_id', 'customer_id',
+            'portal_type', 'portal_id', 'portal_new', 'portal_status', 'portal_search', 'portal_project',
             'module', 'module_slug', 'codela_module_slug',
             'type', 'channel', 'source', 'event', 'severity',
             'date_from', 'date_to', 'from', 'to',

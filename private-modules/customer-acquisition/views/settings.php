@@ -7,7 +7,7 @@ use Codela\Modules\CustomerAcquisition\Automation;
 use Codela\Modules\CustomerAcquisition\Inbox;
 
 if ( ! Module::available() ) { return; }
-$section = isset( $_GET['growth_section'] ) && is_string( $_GET['growth_section'] ) ? sanitize_key( wp_unslash( $_GET['growth_section'] ) ) : 'discovery';
+$section = isset( $_GET['subtab'] ) && is_string( $_GET['subtab'] ) ? sanitize_key( wp_unslash( $_GET['subtab'] ) ) : 'discovery';
 $sections = [ 'discovery' => 'Keşif', 'mail' => 'E-posta', 'connections' => 'Bağlantılar', 'companies' => 'Firmalar' ];
 if ( ! isset( $sections[$section] ) ) { $section = 'discovery'; }
 $identity = Module::identity();

@@ -22450,3 +22450,24 @@ msgstr "Ücretli kargo uyarısı"
 #, php-format
 msgid "Version %s"
 msgstr "Sürüm %s"
+
+msgid "Projects"
+msgstr "Projeler"
+
+msgid "Requests"
+msgstr "Talepler"
+
+msgid "Deliveries"
+msgstr "Teslimatlar"
+
+msgid "Client portal"
+msgstr "Projeler"
+
+msgid "Review request"
+msgstr "Talebi incele"
+
+msgid "New project application"
+msgstr "Yeni proje başvurusu"
+
+msgid "Unassigned customer"
+msgstr "Müşteri atanmamış"

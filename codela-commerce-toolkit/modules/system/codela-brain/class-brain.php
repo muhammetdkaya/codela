@@ -1087,6 +1087,8 @@ class Brain {
                 return __( 'Cargo', 'codela-commerce-toolkit' );
             case 'finance':
                 return __( 'Finance', 'codela-commerce-toolkit' );
+            case 'projects':
+                return __( 'Projects', 'codela-commerce-toolkit' );
             case 'support':
                 return __( 'Support', 'codela-commerce-toolkit' );
             case 'risk':

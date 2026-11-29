@@ -46,6 +46,15 @@ namespace {
     }
     function check($v,$message) { if (!$v) throw new \RuntimeException($message); }
     require __DIR__ . '/../private-modules/customer-acquisition/class-module.php';
+    function admin_url($path) { return 'https://site.test/wp-admin/'.$path; }
+    function add_query_arg($args,$url) { return $url.'?'.http_build_query($args); }
+    foreach (['discovery','mail','connections','companies'] as $section) {
+        parse_str(parse_url(\Codela\Modules\CustomerAcquisition\Module::settings_url($section), PHP_URL_QUERY),$route);
+        check($route['subtab']===$section && !isset($route['growth_section']), 'Acquisition uses the shared subtab route: '.$section);
+        check($route['tab']==='customer-acquisition' && $route['view']==='settings', 'Keep module settings context');
+    }
+    parse_str(parse_url(\Codela\Modules\CustomerAcquisition\Module::settings_url('invalid'), PHP_URL_QUERY),$route);
+    check($route['subtab']==='discovery','Unknown section falls back to discovery');
     $website='https://firm.test/';
     $source='https://firm.test/iletisim';
     $GLOBALS['html'] = [$website=>'<html><head><title>Firma</title></head><body></body></html>', $source=>'<a href="mailto:info@firm.test">info@firm.test</a>'];

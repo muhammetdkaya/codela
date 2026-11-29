@@ -55,7 +55,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public static function settings_url( string $section = 'discovery' ): string {
         $section = in_array( $section, [ 'discovery', 'mail', 'connections', 'companies' ], true ) ? $section : 'discovery';
-        return add_query_arg( [ 'page' => 'codela-commerce-toolkit', 'view' => 'settings', 'tab' => 'customer-acquisition', 'growth_section' => $section ], admin_url( 'admin.php' ) );
+        return add_query_arg( [ 'page' => 'codela-commerce-toolkit', 'view' => 'settings', 'tab' => 'customer-acquisition', 'subtab' => $section ], admin_url( 'admin.php' ) );
     }
 
     public function restore_defaults(): void {

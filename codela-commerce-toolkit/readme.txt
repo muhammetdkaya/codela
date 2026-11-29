@@ -3,7 +3,7 @@ Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.2.44
+Stable tag: 1.2.45
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -300,6 +300,11 @@ All included modules are free. Removes the licensing SDK, paid feature locks and
 Recommended update: fixes false automatic module deactivation when Zend OPcache is unavailable or not started and safely restores modules affected by that exact error.
 
 == Changelog ==
+
+= 1.2.45 =
+* Use shared subtab routing for Customer Acquisition settings and save redirects.
+* Fix project record navigation, shared search/filter layout and Turkish labels.
+* Show customer/project context in Brain and related requests/deliveries in project details.
 
 = 1.2.44 =
 * Add authenticated request conversations and project request events using existing private records.
