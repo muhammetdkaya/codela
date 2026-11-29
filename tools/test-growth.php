@@ -37,6 +37,7 @@ namespace {
     function current_user_can($s) { return $GLOBALS['allowed']; }
     function wp_doing_ajax() { return $GLOBALS['ajax']; }
     function wp_unslash($v) { return $v; }
+    function wp_parse_args($args, $defaults = []) { return array_merge($defaults, $args); }
     function absint($v) { return abs((int)$v); }
     function wp_json_encode($v) { return json_encode($v); }
     function wp_create_nonce($v) { return hash('sha256', $v); }
@@ -146,6 +147,18 @@ namespace {
     delete_option('codela_growth_ai_provider');
     $targets = \Codela\Modules\CustomerAcquisition\Targets::class;
     $groups = $targets::defaults();
+    check($automation::defaults()['provider']==='openmap','Free discovery default');
+    update_option('codela_growth_discovery',['provider'=>'places','enabled'=>1],false);
+    check($automation::config()['provider']==='openmap' && !$automation::config()['enabled'],'Legacy paid source migrates without starting automatically');
+    delete_option('codela_growth_discovery');
+    check($automation::source_ready($automation::defaults()),'Open source needs no key or private feed');
+    check(count($automation::openmap_plan($groups))===10,'Open map weighted service rotation');
+    $query=$automation::openmap_query(['shop','clothes|fashion'],0);
+    check(strpos($query,'["website"]')!==false && strpos($query,'out tags 40;')!==false && $automation::openmap_query(['shop','x;out'],0)==='','Fixed bounded query');
+    $map=$automation::openmap_candidates(['elements'=>[['tags'=>['website'=>'https://firm.test/','email'=>'private@firm.test','name'=>'Private name']],['tags'=>['website'=>'https://instagram.com/firm']],['tags'=>['contact:website'=>'http://firm.test/']],['tags'=>['website'=>'https://site.test/']],['tags'=>['name'=>'No website']]]],'commerce');
+    check(count($map)===1 && $map[0]['website']==='https://firm.test/' && !isset($map[0]['email'],$map[0]['name']),'Only distinct external website pointers retained');
+    check(!$automation::openmap_candidates(['remark'=>'partial','elements'=>[]],'web'),'Partial source result rejected');
+    check(!$guard::status('openmap')['reason'] && $guard::status('openmap')['limit']===24,'Free source capped');
     check(count($groups)===4 && count($targets::plan($groups))===10,'Four services, weighted rotation');
     check(in_array('İstanbul kadın giyim butiği',$targets::lines($groups['commerce']['queries']),true),'Boutique target');
     $groups['commerce']['enabled']=0;

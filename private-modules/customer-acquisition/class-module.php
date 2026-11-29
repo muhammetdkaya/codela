@@ -148,8 +148,8 @@ final class Module extends \Codela\Core\ModuleBase {
     public function save_discovery(): void {
         $this->authorize( 'codela_growth_discovery' );
         $s = [
-            'enabled' => '1' === self::field( 'discovery_enabled' ) ? 1 : 0,
-            'provider' => 'places' === self::field( 'discovery_provider' ) ? 'places' : 'feed',
+            'enabled' => ( 'start' === self::field( 'operation' ) || '1' === self::field( 'discovery_enabled' ) ) ? 1 : 0,
+            'provider' => 'feed' === self::field( 'discovery_provider' ) ? 'feed' : 'openmap',
             'feed_url' => esc_url_raw( self::field( 'feed_url' ), [ 'https' ] ),
             'queries' => '',
             'targets' => [],
@@ -161,11 +161,15 @@ final class Module extends \Codela\Core\ModuleBase {
             $s['targets'][$key] = [ 'enabled' => '1' === self::field( 'target_enabled_' . $key ) ? 1 : 0, 'weight' => max( 1, min( 10, absint( self::field( 'target_weight_' . $key ) ) ) ), 'queries' => self::line_fields( 'target_queries_' . $key ) ];
         }
         if ( $s['enabled'] && CostGuard::status( $s['provider'] )['reason'] ) { $this->finish( new \WP_Error( 'growth_cost_policy', CostGuard::status( $s['provider'] )['reason'] ) ); }
-        if ( $s['enabled'] && ( ! Targets::plan( $s['targets'] ) || ! $s['rights'] || ( 'feed' === $s['provider'] && ! SiteReview::url( $s['feed_url'] ) ) || ( 'places' === $s['provider'] && ( ! Automation::secret( 'CODELA_GROWTH_PLACES_KEY' ) || ! Automation::secret( 'CODELA_GROWTH_PLACES_LICENSE' ) ) ) ) ) {
-            $this->finish( new \WP_Error( 'customer-acquisition_source', 'Yetkili veri kaynağı ve kullanım hakkı kaydı gerekli.' ) );
+        if ( $s['enabled'] && ! Automation::source_ready( $s ) ) {
+            $this->finish( new \WP_Error( 'customer-acquisition_source', 'En az bir hizmet seçin. Özel kaynak kullanıyorsanız izinli adresi de tanımlayın.' ) );
         }
         update_option( 'codela_growth_discovery', $s, false );
         Automation::schedule();
+        if ( $s['enabled'] && 'start' === self::field( 'operation' ) ) {
+            wp_schedule_single_event( time() + 1, 'codela_growth_discover_now' );
+            $this->finish( 'Keşif başlatıldı. Hiçbir e-posta otomatik gönderilmez.' );
+        }
         $this->finish( 'Keşif ayarları kaydedildi.' );
     }
 

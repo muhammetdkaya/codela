@@ -103,48 +103,63 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
     <?php if ( is_array( $notice ) ) : ?><div class="codela-card"><div class="codela-card-body" role="status"><span class="cdl-badge <?php echo ! empty( $notice['error'] ) ? 'cdl-badge-error' : 'cdl-badge-success'; ?>"><?php echo ! empty( $notice['error'] ) ? 'Kontrol gerekli' : 'Tamamlandı'; ?></span><p class="cdl-acq-status"><?php echo esc_html( $notice['text'] ?? '' ); ?></p></div></div><?php endif; ?>
 
     <?php if ( 'discovery' === $section ) : ?>
+        <?php $cost = CostGuard::status( $discovery['provider'] ); $running = ! empty( $discovery['enabled'] ) && ! $cost['reason'] && Automation::source_ready( $discovery ); ?>
         <div class="codela-card">
             <div class="cdl-list-group">
-                <?php if ( CostGuard::status( $discovery['provider'] )['reason'] ) : ?><div class="cdl-list-item"><div class="cdl-list-info"><strong>Maliyet güvenliği: keşif kapalı</strong><span><?php echo esc_html( CostGuard::status( $discovery['provider'] )['reason'] ); ?></span></div><a href="<?php echo esc_url( Module::settings_url( 'connections' ) ); ?>">Bağlantılar</a></div><?php endif; ?>
-                <div class="cdl-list-item"><div class="cdl-list-info"><strong>Otomatik keşif</strong><span><?php echo esc_html( $last_discovery['message'] ?? 'Henüz keşif çalıştırılmadı.' ); ?></span></div><?php $badge( (bool) $discovery['enabled'], 'Etkin', 'Kapalı' ); ?></div>
-                <a class="cdl-list-item" href="<?php echo esc_url( $brain_url ); ?>" style="text-decoration:none"><div class="cdl-list-info"><strong>Brain onayları</strong><span>Hazırlanan iletileri incele ve onayla.</span></div><span class="cdl-current-region-display"><?php echo wp_kses_post( codela_render_icon( 'arrow-right' ) ); ?></span></a>
+                <div class="cdl-list-item"><div class="cdl-list-info"><strong>Müşteri keşfi</strong><span><?php echo esc_html( $cost['reason'] ? 'Bağlantı kontrolü gerekli.' : ( $last_discovery['message'] ?? 'Yeni fırsatları bulmaya hazır.' ) ); ?></span></div><?php $badge( $running, 'Etkin', $cost['reason'] ? 'Durdu' : 'Kapalı' ); ?></div>
+                <?php if ( $cost['reason'] ) : ?><a class="cdl-list-item" href="<?php echo esc_url( Module::settings_url( 'connections' ) ); ?>"><div class="cdl-list-info"><strong>Bağlantıyı kontrol et</strong><span><?php echo esc_html( $cost['reason'] ); ?></span></div><span aria-hidden="true">›</span></a><?php endif; ?>
+                <a class="cdl-list-item" href="<?php echo esc_url( $brain_url ); ?>"><div class="cdl-list-info"><strong>Onay bekleyen iletiler</strong><span>Brain</span></div><span aria-hidden="true">›</span></a>
+                <a class="cdl-list-item" href="<?php echo esc_url( Module::settings_url( 'companies' ) ); ?>"><div class="cdl-list-info"><strong>Bulunan firmalar</strong></div><span aria-hidden="true">›</span></a>
             </div>
         </div>
         <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form">
             <?php wp_nonce_field( 'codela_growth_discovery' ); ?><input type="hidden" name="action" value="codela_growth_discovery">
             <div class="codela-card">
-                <?php $card_head( 'Keşif kaynağı', 'Yalnızca kullanım hakkı doğrulanmış firma kaynakları.', 'settings' ); ?>
-                <div class="codela-card-body cdl-acq-form">
-                    <div class="cdl-field"><label class="cdl-label" for="cdl-growth-provider">Firma kaynağı</label><select class="cdl-select" id="cdl-growth-provider" name="discovery_provider"><option value="places" <?php selected( $discovery['provider'], 'places' ); ?>>Google Places — özel lisans gerekli</option><option value="feed" <?php selected( $discovery['provider'], 'feed' ); ?>>İzinli firma veri akışı (JSON)</option></select></div>
-                    <?php $input( 'feed_url', 'JSON veri akışı adresi', (string) $discovery['feed_url'], 'url', false, 'https://' ); ?>
-                    <?php $textarea( 'rights', 'Kullanım hakkı / izin kaydı', (string) $discovery['rights'], 2 ); ?>
-                    <a href="<?php echo esc_url( Module::settings_url( 'connections' ) ); ?>">Bağlantı durumlarını gör</a>
+                <?php $card_head( 'Hangi hizmetler?', 'Müşteri aramak istediğiniz hizmetleri seçin.', 'map-pin' ); ?>
+                <div class="cdl-list-group">
+                    <?php foreach ( Targets::catalog() as $key => $item ) : $target = $discovery['targets'][$key]; ?>
+                        <?php $toggle( 'target_enabled_' . $key, (bool) $target['enabled'], $item['label'], '' ); ?>
+                    <?php endforeach; ?>
                 </div>
-                <div class="cdl-list-group"><?php $toggle( 'discovery_enabled', (bool) $discovery['enabled'], 'Otomatik keşif ve analiz', 'Saatlik çalışır; e-posta göndermez.' ); ?></div>
             </div>
             <div class="codela-card">
-                <?php $card_head( 'Hedefler', 'Aranacak sektörler ve ajansın hizmet kapsamı.', 'map-pin' ); ?>
-                <div class="codela-card-body cdl-acq-form">
-                    <p class="cdl-sub">Her hizmet ayrı etkinleştirilebilir. Ağırlıklar Google keşif sıklığını belirler; JSON kaynağında hizmet alanı veya tam hedef sorgusu gerekir.</p>
-                    <?php foreach ( Targets::catalog() as $key => $item ) : $target = $discovery['targets'][$key]; ?>
-                        <details class="cdl-acq-detail"><summary><strong><?php echo esc_html( $item['label'] ); ?></strong><span class="cdl-sub"><?php echo esc_html( ( $target['enabled'] ? 'Etkin' : 'Kapalı' ) . ' · ' . count( Targets::lines( $target['queries'] ) ) . ' sektör' ); ?></span></summary>
-                            <div class="codela-card-body cdl-acq-form">
-                                <?php $toggle( 'target_enabled_' . $key, (bool) $target['enabled'], $item['label'], $item['offer'] ); ?>
-                                <div class="cdl-field"><label class="cdl-label" for="cdl-growth-weight-<?php echo esc_attr( $key ); ?>">Keşif ağırlığı (1–10)</label><select class="cdl-select" id="cdl-growth-weight-<?php echo esc_attr( $key ); ?>" name="target_weight_<?php echo esc_attr( $key ); ?>"><?php for ( $i = 1; $i <= 10; $i++ ) : ?><option value="<?php echo esc_attr( $i ); ?>" <?php selected( $target['weight'], $i ); ?>><?php echo esc_html( $i ); ?></option><?php endfor; ?></select></div>
-                                <?php $rows( 'target_queries_' . $key, 'Hedef şehir ve sektör', $target['queries'] ); ?>
-                            </div>
-                        </details>
-                    <?php endforeach; ?>
-                    <details class="cdl-acq-detail"><summary><span>Gelişmiş hedef ayarları</span></summary><div class="codela-card-body cdl-acq-form"><?php $rows( 'services', 'Genel / manuel ileti hizmet kapsamı', (string) $discovery['services'] ); ?>
-                    <div class="cdl-field"><label class="cdl-label" for="cdl-growth-batch">Çalışma başına firma</label><select class="cdl-select" name="batch" id="cdl-growth-batch"><?php foreach ( [1,2,3] as $n ) : ?><option value="<?php echo esc_attr( $n ); ?>" <?php selected( (int) $discovery['batch'], $n ); ?>><?php echo esc_html( $n ); ?></option><?php endforeach; ?></select></div></div></details>
+                <div class="cdl-list-group">
+                    <?php $toggle( 'discovery_enabled', (bool) $discovery['enabled'], 'Otomatik keşif', 'Saatte bir yeni firma araştırır.' ); ?>
+                    <div class="cdl-list-item"><div class="cdl-list-info"><strong>Bölge ve kaynak</strong><span><?php echo 'openmap' === $discovery['provider'] ? 'İstanbul · Açık harita' : 'Özel firma kaynağı'; ?></span></div></div>
+                    <div class="cdl-list-item"><div class="cdl-list-info"><strong>Gönderim</strong><span>Yalnızca Brain onayıyla</span></div><?php $badge( true, '0 TL API bütçesi' ); ?></div>
+                </div>
+                <div class="codela-card-body cdl-acq-actions">
+                    <button class="codela-btn" type="submit" name="operation" value="start"><?php echo $running ? 'Şimdi keşfet' : 'Keşfi başlat'; ?></button>
+                    <button class="cdl-btn-secondary" type="submit" name="operation" value="save">Ayarları kaydet</button>
                 </div>
             </div>
-            <?php $save(); ?>
+            <div class="codela-card">
+                <details class="cdl-acq-detail">
+                    <summary><span class="cdl-acq-summary"><strong>Gelişmiş ayarlar</strong><span class="cdl-sub">Kaynak, öncelik ve çalışma sınırı</span></span></summary>
+                    <div class="codela-card-body cdl-acq-form">
+                        <div class="cdl-field"><label class="cdl-label" for="cdl-growth-provider">Firma kaynağı</label><select class="cdl-select" id="cdl-growth-provider" name="discovery_provider"><option value="openmap" <?php selected( $discovery['provider'], 'openmap' ); ?>>Açık harita — ücretsiz</option><option value="feed" <?php selected( $discovery['provider'], 'feed' ); ?>>İzinli özel kaynak</option></select></div>
+                        <p class="cdl-sub">Açık harita, İstanbul'daki kayıtlı işletme sitelerini hizmet kategorilerine göre araştırır. Harita verisi eksik olabilir. E-posta ve bulgular firmanın kendi sitesinden doğrulanır. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · ODbL</a></p>
+                        <details class="cdl-acq-detail"><summary><strong>Özel kaynak bilgileri</strong></summary><div class="codela-card-body cdl-acq-form">
+                            <?php $input( 'feed_url', 'Kaynak adresi', (string) $discovery['feed_url'], 'url', false, 'https://' ); ?>
+                            <?php $textarea( 'rights', 'Kullanım izni', (string) $discovery['rights'], 2 ); ?>
+                            <p class="cdl-sub">Yalnızca izinli ve ücretsiz olduğu sunucuda doğrulanmış özel kaynaklarda kullanılır.</p>
+                        </div></details>
+                        <?php foreach ( Targets::catalog() as $key => $item ) : $target = $discovery['targets'][$key]; ?>
+                            <details class="cdl-acq-detail"><summary><strong><?php echo esc_html( $item['label'] ); ?></strong></summary>
+                                <div class="codela-card-body cdl-acq-form">
+                                    <div class="cdl-field"><label class="cdl-label" for="cdl-growth-weight-<?php echo esc_attr( $key ); ?>">Öncelik (1–10)</label><select class="cdl-select" id="cdl-growth-weight-<?php echo esc_attr( $key ); ?>" name="target_weight_<?php echo esc_attr( $key ); ?>"><?php for ( $i = 1; $i <= 10; $i++ ) : ?><option value="<?php echo esc_attr( $i ); ?>" <?php selected( $target['weight'], $i ); ?>><?php echo esc_html( $i ); ?></option><?php endfor; ?></select></div>
+                                    <details class="cdl-acq-detail"><summary><span>Özel kaynak hedefleri</span></summary><div class="codela-card-body cdl-acq-form"><?php $rows( 'target_queries_' . $key, 'Hedef şehir ve sektör', $target['queries'] ); ?></div></details>
+                                </div>
+                            </details>
+                        <?php endforeach; ?>
+                        <?php $rows( 'services', 'Genel hizmet kapsamı', (string) $discovery['services'] ); ?>
+                        <div class="cdl-field"><label class="cdl-label" for="cdl-growth-batch">Her çalışmada incelenecek firma</label><select class="cdl-select" name="batch" id="cdl-growth-batch"><?php foreach ( [1,2,3] as $n ) : ?><option value="<?php echo esc_attr( $n ); ?>" <?php selected( (int) $discovery['batch'], $n ); ?>><?php echo esc_html( $n ); ?></option><?php endforeach; ?></select></div>
+                        <button class="cdl-btn-secondary" type="submit" name="operation" value="save">Gelişmiş ayarları kaydet</button>
+                    </div>
+                </details>
+            </div>
         </form>
-        <div class="cdl-acq-actions">
-            <form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_run' ); ?><input type="hidden" name="action" value="codela_growth_run"><button class="cdl-btn-secondary" type="submit" <?php disabled( empty( $discovery['enabled'] ) || (bool) CostGuard::status( $discovery['provider'] )['reason'] ); ?>>Şimdi keşfet</button></form>
-            <form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_defaults' ); ?><input type="hidden" name="action" value="codela_growth_defaults"><button class="cdl-btn-secondary" type="submit" onclick="return window.confirm('Hedef sektörler, hizmetler ve çalışma limiti varsayılanlara dönsün mü?');">Varsayılanları yükle</button></form>
-        </div>
+        <details class="cdl-acq-detail"><summary><span>Hedefleri sıfırla</span></summary><div class="codela-card-body"><form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_defaults' ); ?><input type="hidden" name="action" value="codela_growth_defaults"><button class="cdl-btn-secondary" type="submit" onclick="return window.confirm('Hedefler varsayılan değerlere dönsün mü?');">Varsayılanları yükle</button></form></div></details>
     <?php elseif ( 'mail' === $section ) : ?>
         <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form">
             <?php wp_nonce_field( 'codela_growth_settings' ); ?><input type="hidden" name="action" value="codela_growth_settings">
@@ -230,11 +245,11 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
                     </div>
                 </details>
             <?php endforeach; ?>
-            <a class="cdl-list-item" href="<?php echo esc_url( Module::settings_url( 'mail' ) ); ?>"><div class="cdl-list-info"><strong>E-posta bağlantıları</strong><span>SMTP ve IMAP</span></div><span><?php echo wp_kses_post( codela_render_icon( 'arrow-right' ) ); ?></span></a>
+            <a class="cdl-list-item" href="<?php echo esc_url( Module::settings_url( 'mail' ) ); ?>"><div class="cdl-list-info"><strong>E-posta bağlantıları</strong><span>SMTP ve IMAP</span></div><span aria-hidden="true">›</span></a>
         </div>
         <div class="codela-card">
             <details class="cdl-acq-detail">
-                <summary><span class="cdl-acq-summary"><strong>Gelişmiş kontroller</strong><span class="cdl-sub">Kotalar, lisanslar ve devre dışı servisler</span></span></summary>
+                <summary><span class="cdl-acq-summary"><strong>Gelişmiş kontroller</strong><span class="cdl-sub">Bağlantı sınırları ve teknik ayrıntılar</span></span></summary>
                 <div class="cdl-list-group">
                     <?php foreach ( CostGuard::catalog() as $id => $name ) : $cost = CostGuard::status( $id ); ?>
                         <div class="cdl-list-item"><div class="cdl-list-info"><strong><?php echo esc_html( $name ); ?></strong><span><?php echo esc_html( $cost['reason'] ?: 'Çağrı öncesi kontrol uygulanır.' ); ?></span><?php if ( $cost['limit'] ) : ?><span><?php echo esc_html( $cost['count'] . ' / ' . $cost['limit'] . ' günlük çağrı (UTC)' ); ?></span><?php endif; ?></div>
@@ -246,7 +261,7 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
                 </div>
                 <div class="codela-card-body cdl-acq-form">
                     <?php if ( Connections::source( 'openai' ) && 'server' !== Connections::source( 'openai' ) && is_ssl() ) : ?><form method="post" action="<?php echo esc_url( $https_post ); ?>"><?php wp_nonce_field( 'codela_growth_connection' ); ?><input type="hidden" name="action" value="codela_growth_connection"><input type="hidden" name="provider" value="openai"><button class="cdl-btn-danger-light" name="operation" value="remove" type="submit" onclick="return window.confirm('Kayıtlı OpenAI anahtarı silinsin mi?');">OpenAI anahtarını kaldır</button></form><?php endif; ?>
-                    <p class="cdl-sub">Maliyet koruması yalnızca bu modülün çağrılarını denetler. Ücretsiz Google projesi doğrulanmadan Gemini ve PageSpeed çağrıları yapılmaz.</p>
+                    <p class="cdl-sub">Google servisleri isteğe bağlıdır. Ücretsiz kullanım doğrulanmadan açılmaz.</p>
                 </div>
             </details>
         </div>
