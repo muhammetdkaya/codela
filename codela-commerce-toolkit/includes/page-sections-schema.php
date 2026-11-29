@@ -56,12 +56,21 @@ function codela_sections_clean( string $type, $raw ) {
     }
     if ( 'agency-contact-bento' === $type ) {
         foreach ( [ 'public_email' => 254, 'whatsapp_phone' => 30,
-                    'studio_name' => 100, 'studio_hours' => 120 ] as $key => $limit ) {
+                    'studio_name' => 100, 'studio_hours' => 120, 'contact_phone' => 30, 'map_coordinates' => 80 ] as $key => $limit ) {
             $data[ $key ] = codela_sections_text( $raw[ $key ] ?? '', $limit );
             if ( is_wp_error( $data[ $key ] ) ) { return $data[ $key ]; }
         }
         if ( '' !== $data['public_email'] && ! is_email( $data['public_email'] ) ) {
             return codela_sections_error( 'Geçerli bir kamuya açık e-posta adresi girin.' );
+        }
+        if ( '' !== $data['contact_phone'] && ! preg_match( '/^\\+[1-9][0-9]{7,14}$/D', preg_replace( '/[\\s().-]+/', '', $data['contact_phone'] ) ) ) {
+            return codela_sections_error( 'Telefon için ülke koduyla geçerli numara girin.' );
+        }
+        if ( '' !== $data['map_coordinates'] ) {
+            $point = array_map( 'trim', explode( ',', $data['map_coordinates'] ) );
+            if ( 2 !== count( $point ) || ! is_numeric( $point[0] ) || ! is_numeric( $point[1] ) || abs( (float) $point[0] ) > 85 || abs( (float) $point[1] ) > 180 ) {
+                return codela_sections_error( 'Harita için geçerli enlem ve boylam girin.' );
+            }
         }
         if ( '' !== $data['whatsapp_phone'] ) {
             $digits = preg_replace( '/\D+/', '', $data['whatsapp_phone'] );

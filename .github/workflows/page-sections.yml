@@ -42,6 +42,20 @@ jobs:
           extensions: mysqli, gd, mbstring, zip
           tools: wp-cli
           coverage: none
+      - name: Verify WP-CLI and recover missing installation
+        run: |
+          if command -v wp >/dev/null 2>&1 && wp --info; then
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/codela-wp-cli"
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 15 --max-time 90 \
+            https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+            --output "$RUNNER_TEMP/codela-wp-cli/wp"
+          php "$RUNNER_TEMP/codela-wp-cli/wp" --info
+          chmod +x "$RUNNER_TEMP/codela-wp-cli/wp"
+          echo "$RUNNER_TEMP/codela-wp-cli" >> "$GITHUB_PATH"
+      - name: Verify WP-CLI is executable in the next step
+        run: wp --info
       - name: Install isolated real WordPress and WooCommerce
         run: |
           mkdir -p /tmp/layouts-wp "$SF_REPORT_DIR"

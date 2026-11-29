@@ -41,17 +41,3 @@ function codela_public_contact(): array {
     }
     return $contact;
 }
-add_action( 'admin_init', static function() {
-    register_setting( 'general', 'codela_public_contact', [ 'type' => 'array', 'sanitize_callback' => 'codela_public_contact_clean' ] );
-    add_settings_section( 'codela_public_contact', 'Codela — İletişim', static function() {
-        echo '<p>Yalnızca herkese açık işletme bilgileri. Konum haritada gösterilir; sokak ve kapı numarası ziyaretçilere veya arama motorlarına aktarılmaz.</p>';
-    }, 'general' );
-    foreach ( [ 'phone' => 'Telefon (+ülke kodu)', 'whatsapp' => 'WhatsApp (+ülke kodu)', 'email' => 'E-posta',
-        'street' => 'Mahalle, cadde ve kapı numarası', 'district' => 'İlçe', 'region' => 'İl', 'country' => 'Ülke kodu',
-        'area_lat' => 'Harita merkez enlemi', 'area_lon' => 'Harita merkez boylamı' ] as $key => $label ) {
-        add_settings_field( 'codela_public_' . $key, $label, static function() use ( $key ) {
-            $value = codela_public_contact();
-            echo '<input class="regular-text" id="codela-public-' . esc_attr( $key ) . '" name="codela_public_contact[' . esc_attr( $key ) . ']" value="' . esc_attr( $value[ $key ] ) . '">';
-        }, 'general', 'codela_public_contact', [ 'label_for' => 'codela-public-' . $key ] );
-    }
-} );

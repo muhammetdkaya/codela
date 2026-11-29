@@ -52,7 +52,7 @@ function register_types(): void {
             'labels' => [ 'name' => $label, 'singular_name' => rtrim( $label, 'lar' ), 'add_new_item' => 'Yeni Kayıt', 'edit_item' => 'Kaydı Düzenle' ],
             'public' => false, 'publicly_queryable' => false, 'show_in_rest' => false,
             'exclude_from_search' => true, 'show_ui' => EVENT !== $type,
-            'show_in_menu' => EVENT !== $type ? 'codela-client-portal' : false,
+            'show_in_menu' => false,
             'supports' => [ 'title', 'editor' ], 'capabilities' => $caps,
             'map_meta_cap' => false,
             'rewrite' => false, 'query_var' => false,

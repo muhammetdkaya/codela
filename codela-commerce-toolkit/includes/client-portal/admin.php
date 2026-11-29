@@ -3,28 +3,46 @@
 namespace Codela\ClientPortal;
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-function admin_menu(): void {
-    add_menu_page( 'Codela Müşteri Paneli', 'Müşteri Paneli', 'manage_options',
-        'codela-client-portal', __NAMESPACE__ . '\\admin_home', 'dashicons-portfolio', 57 );
+/** Read pending portal requests directly; no duplicate queue or customer data. */
+function pending_requests( int $limit = 100 ): array {
+    if ( ! current_user_can( 'manage_options' ) ) { return []; }
+    return get_posts( [
+        'post_type' => REQUEST, 'post_status' => 'publish', 'numberposts' => max( 1, min( 100, $limit ) ),
+        'orderby' => 'date', 'order' => 'DESC',
+        'meta_query' => [ [ 'key' => '_cdl_portal_request_status', 'value' => [ 'open', 'review' ], 'compare' => 'IN' ] ],
+    ] );
 }
-add_action( 'admin_menu', __NAMESPACE__ . '\\admin_menu', 5 );
+
+function brain_tasks( int $limit ): array {
+    $tasks = [];
+    foreach ( pending_requests( $limit ) as $request ) {
+        $id = (int) $request->ID;
+        $tasks[] = [
+            'id' => 'client-portal_' . $id, 'module' => 'client-portal', 'module_label' => __( 'Client portal', 'codela-commerce-toolkit' ),
+            'title' => $request->post_title, 'desc' => __( 'A customer request needs review.', 'codela-commerce-toolkit' ),
+            'severity' => 'warning', 'category' => 'operations', 'icon' => 'inbox',
+            'actions' => [ [ 'action' => 'open_url', 'label' => __( 'Review request', 'codela-commerce-toolkit' ), 'payload' => [ 'url' => get_edit_post_link( $id, 'raw' ) ] ] ],
+        ];
+    }
+    return $tasks;
+}
 
 function admin_home(): void {
     if ( ! current_user_can( 'manage_options' ) ) { return; }
-    $counts = [];
-    foreach ( [ PROJECT => 'Projeler', DELIVERY => 'Teslimatlar', REQUEST => 'Talepler' ] as $type => $name ) {
+    echo '<div class="codela-card"><div class="codela-card-head"><h3>' . esc_html__( 'Client portal', 'codela-commerce-toolkit' ) . '</h3></div><div class="cdl-list-group">';
+    foreach ( [ PROJECT => __( 'Projects', 'codela-commerce-toolkit' ), DELIVERY => __( 'Deliveries', 'codela-commerce-toolkit' ), REQUEST => __( 'Requests', 'codela-commerce-toolkit' ) ] as $type => $name ) {
         $obj = wp_count_posts( $type );
-        $counts[] = [ $name, (int) ( $obj->publish ?? 0 ), admin_url( 'edit.php?post_type=' . $type ) ];
+        echo '<a class="cdl-list-item" href="' . esc_url( admin_url( 'edit.php?post_type=' . $type ) ) . '"><span class="cdl-list-info"><strong>' . esc_html( $name ) . '</strong></span><span class="cdl-badge cdl-badge-neutral">' . (int) ( $obj->publish ?? 0 ) . '</span></a>';
     }
-    echo '<div class="wrap"><h1>Codela Müşteri Paneli</h1><p>Müşteri projeleri, teslimatları ve revizyonları. Veriler WordPress kullanıcılarına bağlıdır. Örnek proje oluşturulmaz.</p>';
-    echo '<div style="display:flex;gap:16px;flex-wrap:wrap;margin:20px 0">';
-    foreach ( $counts as $c ) {
-        echo '<a class="button button-secondary" style="padding:14px;height:auto" href="' . esc_url( $c[2] ) . '"><strong>' . esc_html( $c[0] ) . ':</strong> ' . (int) $c[1] . '</a>';
+    echo '</div></div><div class="codela-card"><div class="codela-card-head"><h3>' . esc_html__( 'Pending requests', 'codela-commerce-toolkit' ) . '</h3></div><div class="cdl-list-group">';
+    $pending = pending_requests();
+    foreach ( $pending as $request ) {
+        echo '<a class="cdl-list-item" href="' . esc_url( get_edit_post_link( $request->ID, 'raw' ) ) . '"><span class="cdl-list-info"><strong>' . esc_html( $request->post_title ) . '</strong><span>' . esc_html( get_the_date( '', $request ) ) . '</span></span></a>';
     }
-    echo '</div><p><strong>Projelerim:</strong> ' . ( enabled() ? 'Açık' : 'Kapalı' ) . '</p>';
-    echo '<p>Bu özellik şablondan bağımsızdır. Tek bir ayar üzerinden yönetilir: <a href="' . esc_url( function_exists( 'codela_theme_admin_url' ) ? codela_theme_admin_url( 'appearance' ) : admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=theme-appearance' ) ) . '">Codela → Tema → Görünüm → Hesabım</a>.</p>';
-    echo '<p>Önce müşterinin WordPress hesabını oluşturun. Sonra Projeler → Yeni Ekle ekranında hesabın e-posta adresini atayın.</p></div>';
+    if ( ! $pending ) { echo '<div class="cdl-list-item">' . esc_html__( 'No pending requests.', 'codela-commerce-toolkit' ) . '</div>'; }
+    echo '</div></div>';
 }
+
 function meta_boxes(): void {
     add_meta_box( 'cdl-cp-project-fields', 'Müşteri & Proje Durumu',
         __NAMESPACE__ . '\\project_box', PROJECT, 'normal', 'high' );
