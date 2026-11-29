@@ -21,72 +21,173 @@ function brain_tasks( int $limit ): array {
             'id' => 'client-portal_' . $id, 'module' => 'client-portal', 'module_label' => __( 'Client portal', 'codela-commerce-toolkit' ),
             'title' => $request->post_title, 'desc' => __( 'A customer request needs review.', 'codela-commerce-toolkit' ),
             'severity' => 'warning', 'category' => 'operations', 'icon' => 'inbox',
-            'actions' => [ [ 'action' => 'open_url', 'label' => __( 'Review request', 'codela-commerce-toolkit' ), 'payload' => [ 'url' => get_edit_post_link( $id, 'raw' ) ] ] ],
+            'actions' => [ [ 'action' => 'open_url', 'label' => __( 'Review request', 'codela-commerce-toolkit' ), 'payload' => [ 'url' => record_url( REQUEST, $id ) ] ] ],
         ];
     }
     return $tasks;
 }
 
+function record_types(): array {
+    return [ REQUEST => __( 'Requests', 'codela-commerce-toolkit' ), PROJECT => __( 'Projects', 'codela-commerce-toolkit' ), DELIVERY => __( 'Deliveries', 'codela-commerce-toolkit' ) ];
+}
+function record_url( string $type = REQUEST, int $id = 0, array $args = [] ): string {
+    return \codela_get_brain_tab_url( 'client-portal', array_merge( [ 'portal_type' => $type ], $id ? [ 'portal_id' => $id ] : [], $args ) );
+}
+function valid_record( string $type, int $id ): bool {
+    $record = $id > 0 ? get_post( $id ) : null;
+    return isset( record_types()[ $type ] ) && $record && $type === $record->post_type && 'publish' === $record->post_status;
+}
+function record_statuses( string $type ): array {
+    if ( REQUEST === $type ) { return [ 'open' => 'Açık', 'review' => 'İnceleniyor', 'done' => 'Tamamlandı' ]; }
+    if ( PROJECT === $type ) { return [ 'active' => 'Aktif', 'paused' => 'Beklemede', 'complete' => 'Tamamlandı' ]; }
+    return [ 'pending' => 'Onay bekliyor', 'revision' => 'Revizyon', 'approved' => 'Onaylandı' ];
+}
+function record_status( string $type, int $id ): string {
+    return REQUEST === $type ? request_status( $id ) : ( PROJECT === $type ? project_status( $id ) : delivery_status( $id ) );
+}
+function record_status_class( string $status ): string {
+    return in_array( $status, [ 'done', 'complete', 'approved' ], true ) ? 'approved' : ( in_array( $status, [ 'open', 'pending' ], true ) ? 'new' : 'answered' );
+}
+/** The same record-list, avatar, filters and form primitives as Helpdesk and Quotes. */
 function admin_home(): void {
     if ( ! current_user_can( 'manage_options' ) ) { return; }
-    echo '<div class="codela-card"><div class="codela-card-head"><h3>' . esc_html__( 'Client portal', 'codela-commerce-toolkit' ) . '</h3></div><div class="cdl-list-group">';
-    foreach ( [ PROJECT => __( 'Projects', 'codela-commerce-toolkit' ), DELIVERY => __( 'Deliveries', 'codela-commerce-toolkit' ), REQUEST => __( 'Requests', 'codela-commerce-toolkit' ) ] as $type => $name ) {
-        $obj = wp_count_posts( $type );
-        echo '<a class="cdl-list-item" href="' . esc_url( admin_url( 'edit.php?post_type=' . $type ) ) . '"><span class="cdl-list-info"><strong>' . esc_html( $name ) . '</strong></span><span class="cdl-badge cdl-badge-neutral">' . (int) ( $obj->publish ?? 0 ) . '</span></a>';
+    // Read-only routing; every mutation below requires its own POST nonce.
+    $types = record_types();
+    $type = sanitize_key( (string) wp_unslash( $_GET['portal_type'] ?? REQUEST ) );
+    if ( ! isset( $types[ $type ] ) ) { $type = REQUEST; }
+    $id = absint( $_GET['portal_id'] ?? 0 );
+    $create = '1' === (string) ( $_GET['portal_new'] ?? '' ) && REQUEST !== $type;
+    echo '<div class="cdl-record-filter-bar"><div class="cdl-record-filter-tabs">';
+    foreach ( $types as $key => $name ) {
+        echo '<a class="cdl-record-filter-tab' . ( $key === $type ? ' is-active' : '' ) . '" href="' . esc_url( record_url( $key ) ) . '"' . ( $key === $type ? ' aria-current="page"' : '' ) . '>' . esc_html( $name ) . '</a>';
     }
-    echo '</div></div><div class="codela-card"><div class="codela-card-head"><h3>' . esc_html__( 'Pending requests', 'codela-commerce-toolkit' ) . '</h3></div><div class="cdl-list-group">';
-    $pending = pending_requests();
-    foreach ( $pending as $request ) {
-        echo '<a class="cdl-list-item" href="' . esc_url( get_edit_post_link( $request->ID, 'raw' ) ) . '"><span class="cdl-list-info"><strong>' . esc_html( $request->post_title ) . '</strong><span>' . esc_html( get_the_date( '', $request ) ) . '</span></span></a>';
+    echo '</div></div>';
+    if ( $id || $create ) {
+        if ( $id && ! valid_record( $type, $id ) ) { echo '<div class="cdl-record-empty">Kayıt bulunamadı.</div>'; return; }
+        render_record( $type, $id );
+        return;
     }
-    if ( ! $pending ) { echo '<div class="cdl-list-item">' . esc_html__( 'No pending requests.', 'codela-commerce-toolkit' ) . '</div>'; }
+    $statuses = record_statuses( $type );
+    $filter = sanitize_key( (string) wp_unslash( $_GET['portal_status'] ?? 'all' ) );
+    if ( ! isset( $statuses[ $filter ] ) ) { $filter = 'all'; }
+    $search = sanitize_text_field( wp_unslash( (string) ( $_GET['portal_search'] ?? '' ) ) );
+    $page = max( 1, absint( $_GET['paged'] ?? 1 ) );
+    $query_args = [ 'post_type' => $type, 'post_status' => 'publish', 'posts_per_page' => 10, 'paged' => $page, 'orderby' => 'date', 'order' => 'DESC', 's' => $search ];
+    if ( 'all' !== $filter ) {
+        $key = REQUEST === $type ? '_cdl_portal_request_status' : ( PROJECT === $type ? '_cdl_portal_status' : '_cdl_portal_delivery_status' );
+        $query_args['meta_query'] = [ [ 'key' => $key, 'value' => $filter ] ];
+    }
+    $q = new \WP_Query( $query_args );
+    echo '<div class="cdl-record-filter-bar"><div class="cdl-record-filter-tabs">';
+    foreach ( [ 'all' => 'Tümü' ] + $statuses as $key => $label ) {
+        echo '<a class="cdl-record-filter-tab' . ( $filter === $key ? ' is-active' : '' ) . '" href="' . esc_url( record_url( $type, 0, [ 'portal_status' => $key, 'portal_search' => $search ] ) ) . '">' . esc_html( $label ) . '</a>';
+    }
+    echo '</div><div class="cdl-record-filter-tools"><form class="cdl-record-search" method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '">';
+    foreach ( [ 'page' => 'codela-commerce-toolkit', 'view' => 'brain', 'tab' => 'client-portal', 'portal_type' => $type, 'portal_status' => $filter ] as $key => $value ) {
+        echo '<input type="hidden" name="' . esc_attr( $key ) . '" value="' . esc_attr( $value ) . '">';
+    }
+    echo '<input type="search" name="portal_search" value="' . esc_attr( $search ) . '" placeholder="Ara" aria-label="Ara"></form>';
+    if ( REQUEST !== $type ) { echo '<a class="codela-btn cdl-btn-compact" href="' . esc_url( record_url( $type, 0, [ 'portal_new' => 1 ] ) ) . '">Yeni kayıt</a>'; }
+    echo '</div></div><div class="cdl-record-list cdl-record-list--messages">';
+    if ( ! $q->posts ) { echo '<div class="cdl-record-empty"><div class="cdl-record-empty-title">Kayıt bulunamadı</div></div>'; }
+    foreach ( $q->posts as $record ) {
+        $rid = (int) $record->ID;
+        $status = record_status( $type, $rid );
+        $customer = DELIVERY === $type ? customer_id( (int) $record->post_parent ) : customer_id( $rid );
+        $user = $customer ? get_userdata( $customer ) : null;
+        $name = $user ? $user->display_name : ( REQUEST === $type ? 'Misafir' : 'Müşteri atanmamış' );
+        echo '<div class="cdl-record-row' . ( 'open' === $status ? ' is-unread' : '' ) . '"><a class="cdl-record-main" href="' . esc_url( record_url( $type, $rid ) ) . '">';
+        echo wp_kses_post( \codela_record_avatar_html( $name, $rid, 'user', 'is-' . record_status_class( $status ) ) );
+        echo '<span class="cdl-record-name">' . esc_html( $name ) . '</span><span class="cdl-record-separator" aria-hidden="true"></span><span class="cdl-record-subject">' . esc_html( $record->post_title ) . '</span><span class="cdl-record-meta"><span class="cdl-record-tag is-' . esc_attr( record_status_class( $status ) ) . '">' . esc_html( $statuses[ $status ] ?? $status ) . '</span><span class="cdl-record-time">' . esc_html( \codela_record_time_label( (int) get_post_time( 'U', false, $rid ) ) ) . '</span></span></a></div>';
+    }
+    echo '</div>';
+    if ( $q->max_num_pages > 1 ) {
+        echo '<div class="cdl-record-filter-bar">';
+        if ( $page > 1 ) { echo '<a class="codela-btn cdl-btn-compact" href="' . esc_url( record_url( $type, 0, [ 'portal_status' => $filter, 'portal_search' => $search, 'paged' => $page - 1 ] ) ) . '">Önceki</a>'; }
+        echo '<span>' . esc_html( $page . ' / ' . $q->max_num_pages ) . '</span>';
+        if ( $page < $q->max_num_pages ) { echo '<a class="codela-btn cdl-btn-compact" href="' . esc_url( record_url( $type, 0, [ 'portal_status' => $filter, 'portal_search' => $search, 'paged' => $page + 1 ] ) ) . '">Sonraki</a>'; }
+        echo '</div>';
+    }
+}
+function render_record( string $type, int $id ): void {
+    if ( ! current_user_can( 'manage_options' ) || ( $id && ! valid_record( $type, $id ) ) || ( ! $id && REQUEST === $type ) ) { return; }
+    $post = $id ? get_post( $id ) : (object) [ 'ID' => 0, 'post_parent' => 0, 'post_title' => '', 'post_content' => '' ];
+    echo '<div class="codela-card"><div class="codela-card-head"><h3>' . esc_html( $id ? $post->post_title : 'Yeni kayıt' ) . '</h3><a class="codela-btn cdl-btn-compact" href="' . esc_url( record_url( $type ) ) . '">Listeye dön</a></div><div class="cdl-settings-form">';
+    echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="cdl-flex-col cdl-settings-form"><input type="hidden" name="action" value="cdl_portal_save_record"><input type="hidden" name="portal_type" value="' . esc_attr( $type ) . '"><input type="hidden" name="portal_id" value="' . esc_attr( $id ) . '">';
+    wp_nonce_field( 'cdl_portal_save_' . $type . '_' . $id );
+    if ( REQUEST === $type ) {
+        echo '<div class="cdl-field"><span class="cdl-label">Başvuru / talep</span><div>' . nl2br( esc_html( $post->post_content ) ) . '</div></div>';
+        request_box( $post );
+    } else {
+        echo '<label class="cdl-field"><span class="cdl-label">Başlık</span><input class="cdl-input" required name="portal_title" value="' . esc_attr( $post->post_title ) . '"></label><label class="cdl-field"><span class="cdl-label">Açıklama</span><textarea class="cdl-input" rows="5" name="portal_content">' . esc_textarea( $post->post_content ) . '</textarea></label>';
+        if ( PROJECT === $type ) { project_box( $post ); } else { delivery_box( $post ); }
+    }
+    echo '<button type="submit" class="codela-btn">Kaydet</button></form>';
+    if ( REQUEST === $type && 'brief' === get_post_meta( $id, '_cdl_portal_kind', true ) && ! $post->post_parent && ! get_post_meta( $id, '_cdl_portal_created_project', true ) ) {
+        echo '<form id="cdl-portal-accept-brief-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cdl_portal_accept_brief"><input type="hidden" name="brief_id" value="' . esc_attr( $id ) . '">';
+        wp_nonce_field( 'cdl_portal_accept_brief_' . $id );
+        echo '</form>';
+    }
     echo '</div></div>';
 }
-
-function meta_boxes(): void {
-    add_meta_box( 'cdl-cp-project-fields', 'Müşteri & Proje Durumu',
-        __NAMESPACE__ . '\\project_box', PROJECT, 'normal', 'high' );
-    add_meta_box( 'cdl-cp-delivery-fields', 'Teslimat & Onay Bilgileri',
-        __NAMESPACE__ . '\\delivery_box', DELIVERY, 'normal', 'high' );
-    add_meta_box( 'cdl-cp-request-fields', 'Talep Detayı',
-        __NAMESPACE__ . '\\request_box', REQUEST, 'normal', 'high' );
+function save_record(): void {
+    if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Yetkisiz işlem', '', [ 'response' => 403 ] ); }
+    $type = sanitize_key( (string) wp_unslash( $_POST['portal_type'] ?? '' ) );
+    $id = absint( $_POST['portal_id'] ?? 0 );
+    check_admin_referer( 'cdl_portal_save_' . $type . '_' . $id );
+    if ( ! isset( record_types()[ $type ] ) || ( $id && ! valid_record( $type, $id ) ) || ( ! $id && REQUEST === $type ) ) { wp_die( 'Geçersiz kayıt.', '', [ 'response' => 400 ] ); }
+    $kind = PROJECT === $type ? 'project' : ( DELIVERY === $type ? 'delivery' : 'request' );
+    $nonce = sanitize_text_field( wp_unslash( (string) ( $_POST['_cdl_admin_nonce'] ?? '' ) ) );
+    if ( ! wp_verify_nonce( $nonce, 'cdl_portal_admin_' . $kind ) ) { wp_die( 'Geçersiz işlem.', '', [ 'response' => 403 ] ); }
+    if ( REQUEST !== $type ) {
+        $title = sanitize_text_field( wp_unslash( (string) ( $_POST['portal_title'] ?? '' ) ) );
+        if ( '' === $title ) { wp_die( 'Başlık zorunludur.', '', [ 'response' => 400 ] ); }
+        if ( DELIVERY === $type && ! valid_record( PROJECT, absint( $_POST['cdl_delivery_project'] ?? 0 ) ) ) { wp_die( 'Geçerli bir proje seçin.', '', [ 'response' => 400 ] ); }
+        $data = [ 'post_type' => $type, 'post_status' => 'publish', 'post_title' => $title, 'post_content' => sanitize_textarea_field( wp_unslash( (string) ( $_POST['portal_content'] ?? '' ) ) ) ];
+        $result = $id ? wp_update_post( wp_slash( [ 'ID' => $id ] + $data ), true ) : wp_insert_post( wp_slash( $data + [ 'post_author' => get_current_user_id() ] ), true );
+        if ( is_wp_error( $result ) || ! $result ) { wp_die( 'Kayıt kaydedilemedi.', '', [ 'response' => 500 ] ); }
+        $id = (int) $result;
+    }
+    save_meta( $id, get_post( $id ) );
+    wp_safe_redirect( record_url( $type, $id ) );
+    exit;
 }
-add_action( 'add_meta_boxes', __NAMESPACE__ . '\\meta_boxes' );
+add_action( 'admin_post_cdl_portal_save_record', __NAMESPACE__ . '\\save_record' );
 
 function project_box( $post ): void {
     wp_nonce_field( 'cdl_portal_admin_project', '_cdl_admin_nonce' );
     $id = customer_id( (int) $post->ID );
     $customer = $id ? get_userdata( $id ) : false;
     $email = $customer ? $customer->user_email : '';
-    echo '<p><label for="cdl_customer_email">Müşterinin mevcut WordPress hesap e-postası</label><br><input type="email" id="cdl_customer_email" name="cdl_customer_email" class="widefat" value="' . esc_attr( $email ) . '"></p>';
+    echo '<p class="cdl-field"><label class="cdl-label" for="cdl_customer_email">Müşterinin mevcut WordPress hesap e-postası</label><br><input type="email" id="cdl_customer_email" name="cdl_customer_email" class="cdl-input" value="' . esc_attr( $email ) . '"></p>';
     echo '<p class="description">Müşteri bulunamazsa atama değiştirilmez. Yeni hesap otomatik oluşturulmaz.</p>';
-    echo '<p><label for="cdl_phase">Aşama</label><br><select id="cdl_phase" name="cdl_phase">';
+    echo '<p class="cdl-field"><label class="cdl-label" for="cdl_phase">Aşama</label><br><select class="cdl-input" id="cdl_phase" name="cdl_phase">';
     foreach ( [ 'discovery', 'design', 'development', 'launch' ] as $key ) {
         echo '<option value="' . esc_attr( $key ) . '"' . selected( phase( $post->ID ), $key, false ) . '>' . esc_html( phase_label( $key ) ) . '</option>';
     }
     echo '</select></p>';
-    echo '<p><label for="cdl_percent">Tamamlanma (%)</label><br><input type="number" id="cdl_percent" name="cdl_percent" min="0" max="100" value="' . percent( $post->ID ) . '"></p>';
+    echo '<p class="cdl-field"><label class="cdl-label" for="cdl_percent">Tamamlanma (%)</label><br><input class="cdl-input" type="number" id="cdl_percent" name="cdl_percent" min="0" max="100" value="' . percent( $post->ID ) . '"></p>';
     $status = project_status( $post->ID );
-    echo '<p><label for="cdl_status">Durum</label><br><select id="cdl_status" name="cdl_status">';
+    echo '<p class="cdl-field"><label class="cdl-label" for="cdl_status">Durum</label><br><select class="cdl-input" id="cdl_status" name="cdl_status">';
     foreach ( [ 'active', 'paused', 'complete' ] as $key ) {
         echo '<option value="' . esc_attr( $key ) . '"' . selected( $status, $key, false ) . '>' . esc_html( status_label( $key ) ) . '</option>';
     }
     echo '</select></p>';
-    echo '<p><label for="cdl_next">Bir sonraki teslimat / açıklama</label><br><input type="text" id="cdl_next" name="cdl_next" class="widefat" maxlength="220" value="' . esc_attr( get_post_meta( $post->ID, '_cdl_portal_next', true ) ) . '"></p>';
-    echo '<p><label for="cdl_order">İlgili WooCommerce sipariş numarası (isteğe bağlı)</label><br><input type="number" min="0" id="cdl_order" name="cdl_order" value="' . absint( get_post_meta( $post->ID, '_cdl_portal_order', true ) ) . '"></p>';
+    echo '<p class="cdl-field"><label class="cdl-label" for="cdl_next">Bir sonraki teslimat / açıklama</label><br><input type="text" id="cdl_next" name="cdl_next" class="cdl-input" maxlength="220" value="' . esc_attr( get_post_meta( $post->ID, '_cdl_portal_next', true ) ) . '"></p>';
+    echo '<p class="cdl-field"><label class="cdl-label" for="cdl_order">İlgili WooCommerce sipariş numarası (isteğe bağlı)</label><br><input class="cdl-input" type="number" min="0" id="cdl_order" name="cdl_order" value="' . absint( get_post_meta( $post->ID, '_cdl_portal_order', true ) ) . '"></p>';
     echo '<p class="description">Sipariş, müşteri hesabıyla eşleşmiyorsa portala yansıtılmaz.</p>';
 }
 function delivery_box( $post ): void {
     wp_nonce_field( 'cdl_portal_admin_delivery', '_cdl_admin_nonce' );
     $project = (int) $post->post_parent;
-    echo '<p><label for="cdl_delivery_project">Bağlı proje</label><br><select name="cdl_delivery_project" id="cdl_delivery_project" class="widefat">';
+    echo '<p class="cdl-field"><label class="cdl-label" for="cdl_delivery_project">Bağlı proje</label><br><select class="cdl-input" name="cdl_delivery_project" id="cdl_delivery_project" class="cdl-input">';
     echo '<option value="0">Proje seçin</option>';
     foreach ( get_posts( [ 'post_type' => PROJECT, 'post_status' => 'publish', 'numberposts' => 200, 'orderby' => 'title', 'order' => 'ASC' ] ) as $item ) {
         echo '<option value="' . (int) $item->ID . '"' . selected( $project, (int) $item->ID, false ) . '>' . esc_html( $item->post_title ) . ' (#' . (int) $item->ID . ')</option>';
     }
     echo '</select></p>';
-    echo '<p><label for="cdl_version">Teslimat sürümü</label><br><input type="text" maxlength="40" name="cdl_version" id="cdl_version" value="' . esc_attr( get_post_meta( $post->ID, '_cdl_portal_version', true ) ?: 'v1' ) . '"></p>';
-    echo '<p><label for="cdl_preview">Herkese açık test/önizleme bağlantısı (HTTPS)</label><br><input type="url" class="widefat" name="cdl_preview" id="cdl_preview" value="' . esc_attr( get_post_meta( $post->ID, '_cdl_portal_preview', true ) ) . '"></p>';
+    echo '<p class="cdl-field"><label class="cdl-label" for="cdl_version">Teslimat sürümü</label><br><input type="text" maxlength="40" name="cdl_version" id="cdl_version" value="' . esc_attr( get_post_meta( $post->ID, '_cdl_portal_version', true ) ?: 'v1' ) . '"></p>';
+    echo '<p class="cdl-field"><label class="cdl-label" for="cdl_preview">Herkese açık test/önizleme bağlantısı (HTTPS)</label><br><input type="url" class="cdl-input" name="cdl_preview" id="cdl_preview" value="' . esc_attr( get_post_meta( $post->ID, '_cdl_portal_preview', true ) ) . '"></p>';
     echo '<p class="description">Gizli belgeleri buraya koymayın. WordPress medya dosyaları için erişim kontrolü bu ilk sürümde yoktur.</p>';
     echo '<p><strong>Onay durumu:</strong> ' . esc_html( delivery_status( $post->ID ) ) . '</p>';
     if ( $who = absint( get_post_meta( $post->ID, '_cdl_portal_approved_by', true ) ) ) {
@@ -98,7 +199,7 @@ function request_box( $post ): void {
     echo '<p><strong>Tür:</strong> ' . esc_html( (string) get_post_meta( $post->ID, '_cdl_portal_kind', true ) ) . '</p>';
     echo '<p><strong>Proje:</strong> #' . absint( $post->post_parent ) . '</p>';
     echo '<p><strong>Müşteri:</strong> #' . absint( get_post_meta( $post->ID, '_cdl_portal_customer', true ) ) . '</p>';
-    echo '<p><label for="cdl_request_status">Talep durumu</label><br><select name="cdl_request_status" id="cdl_request_status">';
+    echo '<p class="cdl-field"><label class="cdl-label" for="cdl_request_status">Talep durumu</label><br><select class="cdl-input" name="cdl_request_status" id="cdl_request_status">';
     foreach ( [ 'open' => 'Açık', 'review' => 'İnceleniyor', 'done' => 'Tamamlandı' ] as $key => $label ) {
         echo '<option value="' . esc_attr( $key ) . '"' . selected( request_status( $post->ID ), $key, false ) . '>' . esc_html( $label ) . '</option>';
     }
@@ -106,27 +207,13 @@ function request_box( $post ): void {
     if ( 'brief' === (string) get_post_meta( $post->ID, '_cdl_portal_kind', true ) && 0 === (int) $post->post_parent ) {
         $created = absint( get_post_meta( $post->ID, '_cdl_portal_created_project', true ) );
         if ( $created ) {
-            echo '<p><a href="' . esc_url( get_edit_post_link( $created ) ) . '">Oluşturulan projeyi aç (#' . $created . ')</a></p>';
+            echo '<p><a href="' . esc_url( record_url( PROJECT, $created ) ) . '">Oluşturulan projeyi aç (#' . $created . ')</a></p>';
         } else {
             echo '<p><strong>Başvuru kabul edildiğinde projeyi aç:</strong></p>';
-            echo '<button type="submit" form="cdl-portal-accept-brief-form" class="button button-primary">Başvuruyu Projeye Dönüştür</button>';
+            echo '<button type="submit" form="cdl-portal-accept-brief-form" class="codela-btn">Başvuruyu Projeye Dönüştür</button>';
         }
     }
 }
-
-/* Admin post editor already owns a form: keep this second POST form outside it. */
-function accept_brief_form(): void {
-    $screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-    if ( ! $screen || 'post' !== $screen->base || REQUEST !== $screen->post_type || ! current_user_can( 'manage_options' ) ) { return; }
-    $brief_id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0;
-    $post = $brief_id ? get_post( $brief_id ) : null;
-    if ( ! $post || 'brief' !== get_post_meta( $brief_id, '_cdl_portal_kind', true ) ) { return; }
-    echo '<form id="cdl-portal-accept-brief-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-    echo '<input type="hidden" name="action" value="cdl_portal_accept_brief"><input type="hidden" name="brief_id" value="' . $brief_id . '">';
-    wp_nonce_field( 'cdl_portal_accept_brief_' . $brief_id );
-    echo '</form>';
-}
-add_action( 'admin_footer', __NAMESPACE__ . '\\accept_brief_form' );
 
 function accept_brief(): void {
     if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Yetkisiz işlem', '', [ 'response' => 403 ] ); }
@@ -140,7 +227,7 @@ function accept_brief(): void {
         wp_die( 'Geçersiz proje başvurusu.', '', [ 'response' => 400 ] );
     }
     $existing = absint( get_post_meta( $brief_id, '_cdl_portal_created_project', true ) );
-    if ( $existing ) { wp_safe_redirect( get_edit_post_link( $existing, 'raw' ) ); exit; }
+    if ( $existing ) { wp_safe_redirect( record_url( PROJECT, $existing ) ); exit; }
     $id = wp_insert_post( [ 'post_type' => PROJECT, 'post_status' => 'publish',
         'post_title' => $brief->post_title, 'post_content' => $brief->post_content,
         'post_author' => get_current_user_id() ], true );
@@ -153,7 +240,7 @@ function accept_brief(): void {
     update_post_meta( $brief_id, '_cdl_portal_created_project', $id );
     update_post_meta( $brief_id, '_cdl_portal_request_status', 'done' );
     event( (int) $id, 'Proje oluşturuldu', 'Başvuru #' . $brief_id . ' kabul edildi' );
-    wp_safe_redirect( get_edit_post_link( $id, 'raw' ) );
+    wp_safe_redirect( record_url( PROJECT, $id ) );
     exit;
 }
 add_action( 'admin_post_cdl_portal_accept_brief', __NAMESPACE__ . '\\accept_brief' );
@@ -185,9 +272,7 @@ function save_meta( int $post_id, $post ): void {
         $project = absint( $_POST['cdl_delivery_project'] ?? 0 );
         $parent = get_post( $project );
         if ( $parent && PROJECT === $parent->post_type && $project !== (int) $post->post_parent ) {
-            remove_action( 'save_post', __NAMESPACE__ . '\\save_meta', 20 );
             wp_update_post( [ 'ID' => $post_id, 'post_parent' => $project ] );
-            add_action( 'save_post', __NAMESPACE__ . '\\save_meta', 20, 2 );
         }
         $version = sanitize_text_field( wp_unslash( (string) ( $_POST['cdl_version'] ?? 'v1' ) ) );
         $version = substr( $version, 0, 40 ) ?: 'v1';
@@ -212,8 +297,6 @@ function save_meta( int $post_id, $post ): void {
         }
     }
 }
-add_action( 'save_post', __NAMESPACE__ . '\\save_meta', 20, 2 );
-
 add_action( 'admin_notices', static function (): void {
     if ( ! current_user_can( 'manage_options' ) ) { return; }
     $key = 'cdl_portal_missing_user_' . get_current_user_id();
