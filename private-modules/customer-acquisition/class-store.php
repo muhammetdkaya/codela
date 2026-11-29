@@ -129,9 +129,14 @@ final class Store {
         $sector = substr( sanitize_text_field( $sector ), 0, 100 );
         $id = hash( 'sha256', $site ? SiteReview::host( $site ) : strtolower( $name . '|' . $sector ) );
         $rows = self::research();
-        if ( isset( $rows[$id] ) ) { return true; }
+        if ( isset( $rows[$id] ) ) { return false; }
         $rows[$id] = [ 'name' => $name, 'sector' => $sector, 'service' => $service, 'website' => $site, 'at' => time() ];
         return update_option( 'codela_growth_research', array_slice( $rows, -100, null, true ), false );
+    }
+
+    public static function research_prune(): void {
+        $rows = self::research();
+        if ( get_option( 'codela_growth_research', [] ) !== $rows ) { update_option( 'codela_growth_research', $rows, false ); }
     }
 
     public static function research_remove( string $id ): void {

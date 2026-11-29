@@ -127,7 +127,7 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
                             </div>
                         </details>
                     <?php endforeach; ?>
-                    <?php $rows( 'services', 'Codela hizmetleri', (string) $discovery['services'] ); ?>
+                    <?php $rows( 'services', 'Genel / manuel ileti hizmet kapsamı', (string) $discovery['services'] ); ?>
                     <div class="cdl-field"><label class="cdl-label" for="cdl-growth-batch">Çalışma başına firma</label><select class="cdl-select" name="batch" id="cdl-growth-batch"><?php foreach ( [1,2,3] as $n ) : ?><option value="<?php echo esc_attr( $n ); ?>" <?php selected( (int) $discovery['batch'], $n ); ?>><?php echo esc_html( $n ); ?></option><?php endforeach; ?></select></div>
                 </div>
             </div>

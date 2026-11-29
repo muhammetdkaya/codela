@@ -135,7 +135,7 @@ final class Module extends \Codela\Core\ModuleBase {
         try {
             $id = self::field( 'research_id' );
             if ( preg_match( '/^[a-f0-9]{64}$/D', $id ) ) { Store::research_remove( $id ); }
-            elseif ( ! Store::research_add( self::field( 'research_name' ), self::field( 'research_sector' ), self::field( 'research_service' ) ) ) { $result = new \WP_Error( 'customer-acquisition_research', 'Firma adı ve geçerli hizmet gerekli.' ); }
+            elseif ( ! Store::research_add( self::field( 'research_name' ), self::field( 'research_sector' ), self::field( 'research_service' ) ) ) { $result = new \WP_Error( 'customer-acquisition_research', 'Firma adı ve geçerli hizmet gerekli veya kayıt zaten var.' ); }
         } finally { delete_option( 'codela_growth_discovery_lock' ); }
         $this->finish( $result );
     }
@@ -225,7 +225,8 @@ final class Module extends \Codela\Core\ModuleBase {
         if ( ! isset( Targets::catalog()[$service] ) ) { $service = ''; }
         $review = SiteReview::inspect( $website, $source, $email, $service );
         if ( is_wp_error( $review ) ) { $this->finish( $review ); }
-        $draft = Automation::draft( $review, Automation::config(), $identity, $service );
+        if ( 'software' === $service && ! SiteReview::specific( $review ) ) { $this->finish( new \WP_Error( 'customer-acquisition_software_evidence', 'Özel yazılım ihtiyacı doğrulanmadı; önce inceleme listesinde değerlendirin.' ) ); }
+        $draft = Automation::draft( 'software' === $service ? array_values( array_filter( $review, static function ( $finding ) { return SiteReview::specific( [ $finding ] ); } ) ) : $review, Automation::config(), $identity, $service );
         $subject = $draft['subject'];
         $body = $draft['body'];
         $result = Store::insert( [
