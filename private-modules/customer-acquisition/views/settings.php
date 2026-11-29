@@ -162,6 +162,17 @@ codela_enqueue_inline_style( 'codela-acquisition-settings', '
         </form>
     <?php elseif ( 'connections' === $section ) : ?>
         <div class="codela-card">
+            <?php $card_head( 'Yapay zekâ sağlayıcısı', 'Gemini varsayılan. Hata veya kota dolduğunda yerleşik taslak motoruna döner; ücretli sağlayıcıya otomatik geçmez.', 'settings' ); ?>
+            <div class="codela-card-body cdl-acq-form">
+                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php', 'https' ) ); ?>" class="cdl-acq-form">
+                    <?php wp_nonce_field( 'codela_growth_connection' ); ?><input type="hidden" name="action" value="codela_growth_connection"><input type="hidden" name="operation" value="select_ai">
+                    <label class="cdl-field"><span class="cdl-label">Aktif sağlayıcı</span><select class="cdl-select" name="provider"><?php foreach ( [ 'gemini' => 'Google Gemini — ücretsiz katman destekli', 'local' => 'Codela — API yok', 'openai' => 'OpenAI — ücretli kullanım' ] as $id => $label ) : ?><option value="<?php echo esc_attr( $id ); ?>" <?php selected( Connections::ai_provider(), $id ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+                    <p class="cdl-sub">Gemini için faturalandırma etkin olmayan ayrı AI Studio projesi kullanın. Codela hesap katmanını doğrulayamaz. Sadece anonim teknik sinyaller iletilir.</p>
+                    <button class="cdl-btn-secondary" type="submit">Sağlayıcıyı kaydet</button>
+                </form>
+            </div>
+        </div>
+        <div class="codela-card">
             <?php $card_head( 'API bağlantıları', 'Anahtarlar şifreli saklanır ve tekrar gösterilmez. Bağlantı testi ücretli API çağrısı oluşturabilir.', 'settings' ); ?>
             <?php if ( ! is_ssl() || ! Connections::writable() ) : ?><div class="codela-card-body"><p class="cdl-sub">Panelden anahtar kaydetmek için HTTPS ve sunucu şifreleme desteği gerekli. Mevcut sunucu anahtarları korunur.</p></div><?php endif; ?>
             <div class="cdl-list-group">
