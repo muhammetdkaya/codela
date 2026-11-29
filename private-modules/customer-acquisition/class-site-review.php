@@ -62,7 +62,7 @@ final class SiteReview {
         return new \WP_Error( 'customer-acquisition_contact', 'Doğrulanabilir kurumsal adres bulunamadı.' );
     }
 
-    public static function inspect( string $website, string $source, string $email ) {
+    public static function inspect( string $website, string $source, string $email, string $service = '' ) {
         if ( ! self::corporate_email( $email, $website ) || self::host( $source ) !== self::host( $website ) ) { return new \WP_Error( 'customer-acquisition_contact', 'Kurumsal e-posta kaynağı doğrulanamadı.' ); }
         $html = self::fetch( $website );
         if ( is_wp_error( $html ) ) { return $html; }
@@ -87,6 +87,35 @@ final class SiteReview {
         if ( ! preg_match( '~<title\b[^>]*>\s*[^<\s][^<]*</title\s*>~i', $head ) ) {
             $findings[] = 'Ana sayfanızın HTML başlığında dolu bir title etiketi göremedik.';
         }
+        $findings = array_merge( $findings, self::service_findings( $html, $service ) );
         return $findings ?: new \WP_Error( 'customer-acquisition_no_findings', 'Bu temel kontrolde doğrulanabilir bir eksiklik bulunmadı. Mesaj oluşturulmadı.' );
+    }
+
+    public static function service_findings( string $html, string $service ): array {
+        $body = preg_replace( '~<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>~is', '', $html );
+        $links = [];
+        preg_match_all( '~<a\b[^>]*\bhref\s*=\s*(["\x27])([^"\x27]+)\1~i', $body, $matches );
+        foreach ( $matches[2] ?? [] as $href ) {
+            $path = (string) parse_url( html_entity_decode( $href, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), PHP_URL_PATH );
+            $links[] = strtolower( $path );
+        }
+        $has = static function ( string $pattern ) use ( $links ): bool {
+            foreach ( $links as $path ) { if ( preg_match( $pattern, $path ) ) { return true; } }
+            return false;
+        };
+        if ( 'commerce' === $service && $has( '~/(urun|urunler|product|products|kategori|catalog|katalog)(/|$)~' ) && ! $has( '~/(sepet|cart|checkout|odeme|magaza|shop)(/|$)~' ) ) {
+            return [ 'Ana sayfanızda ürün veya katalog bağlantıları bulunuyor; incelediğimiz HTML içinde sepet ya da ödeme sayfası bağlantısı göremedik. Bu, sitenizin tamamında satış özelliği olmadığı anlamına gelmez.' ];
+        }
+        if ( 'software' === $service && $has( '~/(bayi|bayiler|bayilik|dealer|distributor|teklif|quote|rfq|servis)(/|$)~' ) ) {
+            return [ 'Ana sayfanızda bayi, teklif veya servis sürecine ilişkin bir bağlantı gördük. Bu sürecin dijital altyapısı hakkında bir varsayımda bulunmuyoruz.' ];
+        }
+        return [];
+    }
+
+    public static function specific( array $findings ): bool {
+        foreach ( $findings as $finding ) {
+            if ( strpos( $finding, 'Ana sayfanızda ürün veya katalog' ) === 0 || strpos( $finding, 'Ana sayfanızda bayi, teklif' ) === 0 ) { return true; }
+        }
+        return false;
     }
 }

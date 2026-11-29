@@ -21,7 +21,7 @@ namespace {
     function wp_remote_retrieve_header($r, $h) { return $r['type']; }
     function wp_remote_retrieve_response_code($r) { return $r['code']; }
     function wp_remote_retrieve_body($r) { return $r['body']; }
-    function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '3' : ( $k === 'codela_growth_sending_enabled' ? 1 : $default ); }
+    function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '4' : ( $k === 'codela_growth_sending_enabled' ? 1 : $default ); }
     function codela_is_module_active($s) { return $GLOBALS['active'] && $s === 'customer-acquisition'; }
     function current_user_can($s) { return $GLOBALS['allowed']; }
     function wp_doing_ajax() { return $GLOBALS['ajax']; }
@@ -55,6 +55,14 @@ namespace {
     }
     parse_str(parse_url(\Codela\Modules\CustomerAcquisition\Module::settings_url('invalid'), PHP_URL_QUERY),$route);
     check($route['subtab']==='discovery','Unknown section falls back to discovery');
+    $targets = \Codela\Modules\CustomerAcquisition\Targets::class;
+    $groups = $targets::defaults();
+    check(count($groups)===4 && count($targets::plan($groups))===10,'Four services, weighted rotation');
+    check(in_array('İstanbul kadın giyim butiği',$targets::lines($groups['commerce']['queries']),true),'Boutique target');
+    $groups['commerce']['enabled']=0;
+    check(!in_array('commerce',$targets::plan($groups),true),'Disabled category never scheduled');
+    $legacy=$targets::migrate(['queries'=>"İstanbul özel sektör"]);
+    check($legacy['web']['queries']==='İstanbul özel sektör' && $legacy['commerce']['queries']==='','Keep custom legacy queries');
     $website='https://firm.test/';
     $source='https://firm.test/iletisim';
     $GLOBALS['html'] = [$website=>'<html><head><title>Firma</title></head><body></body></html>', $source=>'<a href="mailto:info@firm.test">info@firm.test</a>'];
@@ -64,6 +72,11 @@ namespace {
     check(is_wp_error($review::inspect($website,$source,'contact@firm.test')),'Absent source email');
     check(is_wp_error($review::inspect($website,'https://other.test/','info@firm.test')),'Cross-domain source');
     check(!$review::url('https://127.0.0.1/'),'IP target denied');
+    check(count($review::service_findings('<a href="/urunler">Ürünler</a>','commerce'))===1,'Observable catalog without cart link');
+    check(!$review::service_findings('<a href="/urunler">Ürünler</a><a href="/sepet">Sepet</a>','commerce'),'Cart link prevents absence claim');
+    check(!$review::service_findings('<p>bayilik</p>','software'),'Unverified internal process not asserted');
+    check($review::specific($review::service_findings('<a href="/bayilik">Bayilik</a>','software')),'Public workflow signal');
+
     $GLOBALS['html'][$website]='<head><title>Firma</title><meta name="viewport" content="width=device-width"><meta name="description" content="Firma"></head>';
     check(is_wp_error($review::inspect($website,$source,'info@firm.test')),'No unsupported finding');
     $wpdb = new FakeDb();
