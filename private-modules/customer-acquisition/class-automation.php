@@ -14,7 +14,7 @@ final class Automation {
     public static function defaults(): array {
         return [
             'enabled' => 0, 'provider' => 'places', 'feed_url' => '',
-            'queries' => "İstanbul mobilya mağazası\nİstanbul yapı malzemeleri firması\nİstanbul seramik mağazası\nİstanbul üretim ve sanayi firması\nİstanbul inşaat firması\nİstanbul makine ve ekipman firması\nİstanbul iç mimarlık ve dekorasyon firması\nİstanbul toptan satış firması",
+            'queries' => "İstanbul mobilya mağazası\nİstanbul yapı malzemeleri firması\nİstanbul seramik mağazası\nİstanbul üretim ve sanayi firması\nİstanbul inşaat firması\nİstanbul makine ve ekipman firması\nİstanbul iç mimarlık ve dekorasyon firması\nİstanbul toptan satış firması\nİstanbul kadın giyim butiği\nİstanbul erkek giyim butiği\nİstanbul moda ve aksesuar butiği",
             'rights' => '', 'services' => "Kurumsal web sitesi ve özel web tasarımı\nWooCommerce e-ticaret ve online mağaza\nÖzel WordPress eklentisi ve yazılım entegrasyonu\nTeknik bakım, destek ve sürekli geliştirme",
             'batch' => 2,
         ];
