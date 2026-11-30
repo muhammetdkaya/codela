@@ -1,5 +1,21 @@
 ﻿jQuery(function($){
 
+  // Only Brain links are routed through the standalone shell; WP actions,
+  // technical administration and third-party destinations remain unchanged.
+  function codelaBrainShellUrl(href) {
+    if (typeof codelaAdmin === 'undefined' || !codelaAdmin.standaloneBrain) return href;
+    try {
+      var url = new URL(href, window.location.href);
+      var admin = new URL(codelaAdmin.brainAdminUrl, window.location.href);
+      if (url.origin !== admin.origin || url.pathname !== admin.pathname || url.searchParams.get('page') !== 'codela-commerce-toolkit' || (url.searchParams.get('view') || 'brain') !== 'brain' || url.searchParams.get('tab') === 'debug-log') return href;
+      var shell = new URL(codelaAdmin.adminBaseUrl, window.location.href);
+      url.searchParams.forEach(function(value,key){ shell.searchParams.set(key,value); });
+      shell.searchParams.set('view','brain');
+      shell.hash = url.hash;
+      return shell.toString();
+    } catch(e) { return href; }
+  }
+
   var adminI18n = (typeof codelaAdmin !== 'undefined' && codelaAdmin.i18n) ? codelaAdmin.i18n : {};
 
   /**
@@ -353,6 +369,7 @@
       }
     }
 
+    url = new URL(codelaBrainShellUrl(url.toString()), window.location.href);
     return { url: url, params: params };
   }
 
@@ -391,6 +408,7 @@
         }
       });
     } catch (e2) {}
+    url = new URL(codelaBrainShellUrl(url.toString()), window.location.href);
     return { url: url, params: params };
   }
 
@@ -457,7 +475,8 @@
 
     codelaRecordSearchRequest = $.post(codelaAdmin.ajaxUrl, $.extend({}, built.params, {
       action: 'codela_load_view',
-      nonce: codelaAdmin.nonce
+      nonce: codelaAdmin.nonce,
+      codela_brain_shell: codelaAdmin.standaloneBrain ? '1' : '0'
     }))
     .done(function(res){
       if (requestSeq !== codelaRecordSearchSeq) {
@@ -1769,7 +1788,7 @@ jQuery(function($){
       var payload = $btn.data('payload') || {};
 
       if (!task) { toast(i18n.actionFailed || 'Action failed', true); return; }
-      if (task === 'open_url' && payload.url) { window.location.href = payload.url; return; }
+      if (task === 'open_url' && payload.url) { window.location.href = codelaBrainShellUrl(payload.url); return; }
 
       /* Show inline confirm if data-confirm is set. */
       var confirmText = !$btn.hasClass('cdl-task-confirm__ok')
@@ -1919,6 +1938,13 @@ jQuery(function($){
 
     function isCodelaLink(href) {
       if (!href || href.indexOf('page=codela-commerce-toolkit') === -1) return false;
+      if (codelaAdmin.standaloneBrain) {
+        try {
+          var dest = new URL(codelaBrainShellUrl(href), window.location.href);
+          var shell = new URL(codelaAdmin.adminBaseUrl, window.location.href);
+          return dest.origin === shell.origin && dest.pathname === shell.pathname && (dest.searchParams.get('view') || 'brain') === 'brain' && dest.searchParams.get('tab') !== 'debug-log';
+        } catch(e) { return false; }
+      }
       return true;
     }
 
@@ -2234,7 +2260,7 @@ jQuery(function($){
       var current = parseUrl(window.location.href);
       var sameView = (current.view === view);
       function openRequestedPage() {
-        var target = fallbackUrl || codelaAdmin.adminBaseUrl + '&' + $.param(
+        var target = fallbackUrl ? codelaBrainShellUrl(fallbackUrl) : codelaAdmin.adminBaseUrl + '&' + $.param(
           $.extend({}, extraParams || {}, { view: view, tab: tab })
         );
         if (target === window.location.href) window.location.reload();
@@ -2264,7 +2290,7 @@ jQuery(function($){
         if (loaderTimer) { window.clearTimeout(loaderTimer); loaderTimer = null; }
       }
 
-      var postData = $.extend({ action: 'codela_load_view', nonce: codelaAdmin.nonce, view: view, tab: tab }, extraParams || {});
+      var postData = $.extend({ action: 'codela_load_view', nonce: codelaAdmin.nonce, view: view, tab: tab }, extraParams || {}, {codela_brain_shell: codelaAdmin.standaloneBrain ? '1' : '0'});
 
       currentNavRequest = $.post(codelaAdmin.ajaxUrl, postData)
       .done(function(res){
@@ -2394,6 +2420,7 @@ jQuery(function($){
       }
       href = String(href || '');
       if (!href) return;
+      href = codelaBrainShellUrl(href);
       if (!isCodelaLink(href) || isCanvasHeavyLink(href)) {
         window.location.href = href;
         return;

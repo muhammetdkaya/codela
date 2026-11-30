@@ -8327,3 +8327,24 @@ body.codela-theme-dark .cdl-security-config-block {
     justify-content: center;
     text-align: center;
 }
+
+/* Standalone shell only: no changes to WordPress admin or public theme. */
+body.codela-standalone-brain {
+    --wp-admin--admin-bar--height: 0px;
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--cdl-font);
+    font-size: 13px;
+    color: var(--text);
+}
+body.codela-standalone-brain #wpcontent,
+body.codela-standalone-brain #wpbody-content {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+body.codela-standalone-brain #wpwrap { min-height: 100vh; }
+body.codela-standalone-brain .codela-wrap { box-sizing: border-box; }
+body.codela-standalone-brain a { text-decoration: none; }
+body.codela-standalone-brain .cdl-compact-header { top: 0; }

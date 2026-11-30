@@ -134,6 +134,9 @@ add_action( 'before_woocommerce_init', function() {
     }
 } );
 
+// Standalone Brain is opt-in and inert on ordinary requests.
+require_once CODELA_PLUGIN_DIR . 'includes/standalone-brain.php';
+
 // Admin UI helper functions (cards/layout used by module settings pages).
 if ( is_admin() ) {
     require_once CODELA_PLUGIN_DIR . 'includes/admin-ui.php';

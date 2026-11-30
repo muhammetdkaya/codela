@@ -100,6 +100,17 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
                     </label>
                 </div>
 
+                <input type="hidden" name="standalone_brain_present" value="1">
+                <div class="cdl-list-item">
+                    <div class="cdl-list-info">
+                        <strong><?php esc_html_e( 'Standalone Brain (Preview)', 'codela-commerce-toolkit' ); ?></strong>
+                        <span><?php esc_html_e( 'Open Brain outside WordPress administration. Exclude /brain/ from page caching before enabling.', 'codela-commerce-toolkit' ); ?></span>
+                        <?php if ( codela_brain_shell_enabled() && codela_brain_shell_path_available() ) : ?>
+                            <a href="<?php echo esc_url( codela_brain_shell_url() ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open Brain', 'codela-commerce-toolkit' ); ?></a>
+                        <?php endif; ?>
+                    </div>
+                    <label class="codela-switch"><input type="checkbox" name="standalone_brain_enabled" value="1" <?php checked( codela_brain_shell_enabled() ); ?>><span class="codela-slider"></span></label>
+                </div>
                 <input type="hidden" name="brain_autonomy_enabled" id="cdl-hidden-brain-autonomy" value="<?php echo esc_attr( $brain_autonomy_enabled ? '1' : '0' ); ?>">
 
                 <div class="cdl-list-item cdl-brain-trigger" id="cdl-open-brain-modal" style="cursor:pointer; border-bottom: 1px solid rgba(0,0,0,0.05);">
