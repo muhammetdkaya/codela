@@ -23,6 +23,7 @@ final class Module extends \Codela\Core\ModuleBase {
         if ( ! is_admin() || wp_doing_cron() ) { return; }
         add_action( 'admin_init', [ Store::class, 'install' ] );
         add_action( 'admin_post_codela_growth_prepare', [ $this, 'prepare' ] );
+        add_action( 'admin_post_codela_growth_preferences', [ $this, 'save_preferences' ] );
         add_action( 'admin_post_codela_growth_settings', [ $this, 'save_identity' ] );
         add_action( 'admin_post_codela_growth_discovery', [ $this, 'save_discovery' ] );
         add_action( 'admin_post_codela_growth_run', [ $this, 'run_discovery' ] );
@@ -76,8 +77,10 @@ final class Module extends \Codela\Core\ModuleBase {
     }
 
     public static function settings_url( string $section = 'discovery' ): string {
-        $section = in_array( $section, [ 'discovery', 'mail', 'connections', 'companies' ], true ) ? $section : 'discovery';
-        return add_query_arg( [ 'page' => 'codela-commerce-toolkit', 'view' => 'settings', 'tab' => 'customer-acquisition', 'subtab' => $section ], admin_url( 'admin.php' ) );
+        if ( 'companies' === $section ) {
+            return add_query_arg( [ 'page' => 'codela-commerce-toolkit', 'view' => 'brain', 'tab' => 'customer-acquisition' ], admin_url( 'admin.php' ) );
+        }
+        return add_query_arg( [ 'page' => 'codela-commerce-toolkit', 'view' => 'settings', 'tab' => 'customer-acquisition' ], admin_url( 'admin.php' ) );
     }
 
     public function restore_defaults(): void {
@@ -145,8 +148,7 @@ final class Module extends \Codela\Core\ModuleBase {
         return implode( "\n", array_unique( $lines ) );
     }
 
-    public function save_discovery(): void {
-        $this->authorize( 'codela_growth_discovery' );
+    private static function discovery_input() {
         $s = [
             'enabled' => ( 'start' === self::field( 'operation' ) || '1' === self::field( 'discovery_enabled' ) ) ? 1 : 0,
             'provider' => 'feed' === self::field( 'discovery_provider' ) ? 'feed' : 'openmap',
@@ -160,10 +162,57 @@ final class Module extends \Codela\Core\ModuleBase {
         foreach ( Targets::catalog() as $key => $item ) {
             $s['targets'][$key] = [ 'enabled' => '1' === self::field( 'target_enabled_' . $key ) ? 1 : 0, 'weight' => max( 1, min( 10, absint( self::field( 'target_weight_' . $key ) ) ) ), 'queries' => self::line_fields( 'target_queries_' . $key ) ];
         }
-        if ( $s['enabled'] && CostGuard::status( $s['provider'] )['reason'] ) { $this->finish( new \WP_Error( 'growth_cost_policy', CostGuard::status( $s['provider'] )['reason'] ) ); }
+        if ( $s['enabled'] && CostGuard::status( $s['provider'] )['reason'] ) { return new \WP_Error( 'growth_cost_policy', CostGuard::status( $s['provider'] )['reason'] ); }
         if ( $s['enabled'] && ! Automation::source_ready( $s ) ) {
-            $this->finish( new \WP_Error( 'customer-acquisition_source', 'En az bir hizmet seçin. Özel kaynak kullanıyorsanız izinli adresi de tanımlayın.' ) );
+            return new \WP_Error( 'customer-acquisition_source', 'En az bir hizmet seçin. Özel kaynak kullanıyorsanız izinli adresi de tanımlayın.' );
         }
+        return $s;
+    }
+
+    public function save_preferences(): void {
+        $this->authorize( 'codela_growth_preferences' );
+        $this->finish( $this->persist_preferences() );
+    }
+
+    // Validate the complete form before changing settings or scheduling work.
+    private function persist_preferences() {
+        $discovery = self::discovery_input();
+        if ( is_wp_error( $discovery ) ) { return $discovery; }
+        $ai = self::field( 'ai_provider' );
+        if ( ! in_array( $ai, [ 'local', 'gemini' ], true ) ) { return new \WP_Error( 'growth_ai_provider', 'Geçersiz taslak sağlayıcısı.' ); }
+        $polling = '1' === self::field( 'inbox_enabled' );
+        if ( $polling && CostGuard::status( 'imap' )['reason'] ) { return new \WP_Error( 'growth_cost_policy', CostGuard::status( 'imap' )['reason'] ); }
+        if ( $polling && ! Inbox::credentials_available() ) { return new \WP_Error( 'growth_inbox', 'Yanıt takibi için IMAP bağlantısı gerekli.' ); }
+        $sending = '1' === self::field( 'sending_enabled' );
+        $included = '1' === self::field( 'smtp_included' );
+        if ( ( $sending || $included ) && ! is_email( self::identity()['email'] ) ) { return new \WP_Error( 'growth_sender', 'İletişim ayarlarında geçerli bir e-posta ekleyin.' ); }
+        // The cost guard must evaluate the submitted attestation. Restore it if
+        // validation fails; no discovery/inbox event or outbound mail is started.
+        $previous = get_option( 'codela_growth_smtp_included', null );
+        $confirmed = CostGuard::confirm_smtp( $included );
+        $reason = $confirmed ? ( $sending ? CostGuard::status( 'smtp' )['reason'] : '' ) : 'Posta hizmeti onayı kaydedilemedi.';
+        if ( $reason ) {
+            if ( null === $previous ) { delete_option( 'codela_growth_smtp_included' ); }
+            else { update_option( 'codela_growth_smtp_included', $previous, false ); }
+            return new \WP_Error( 'growth_cost_policy', $reason );
+        }
+        update_option( 'codela_growth_discovery', $discovery, false );
+        update_option( 'codela_growth_sending_enabled', $sending ? 1 : 0, false );
+        update_option( 'codela_growth_inbox_enabled', $polling ? 1 : 0, false );
+        update_option( 'codela_growth_ai_provider', $ai, false );
+        Automation::schedule();
+        Inbox::schedule();
+        if ( $discovery['enabled'] && 'start' === self::field( 'operation' ) ) {
+            wp_schedule_single_event( time() + 1, 'codela_growth_discover_now' );
+            return 'Ayarlar kaydedildi. Keşif başlatıldı.';
+        }
+        return 'Ayarlar kaydedildi.';
+    }
+
+    public function save_discovery(): void {
+        $this->authorize( 'codela_growth_discovery' );
+        $s = self::discovery_input();
+        if ( is_wp_error( $s ) ) { $this->finish( $s ); }
         update_option( 'codela_growth_discovery', $s, false );
         Automation::schedule();
         if ( $s['enabled'] && 'start' === self::field( 'operation' ) ) {
