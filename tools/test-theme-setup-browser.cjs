@@ -161,7 +161,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  const anon=await browser.newContext();
  try {
    const response=await anon.request.get(base+'/brain/',{maxRedirects:0});
-   assert([301,302,303,307,308].includes(response.status()),'Anonymous request is redirected to authentication');
+   assert([301,302,303,307,308].includes(response.status()),'Anonymous request is redirected to authentication; status='+response.status()+' url='+response.url()+' location='+response.headers().location);
    assert((response.headers()['cache-control']||'').includes('no-store'),'Anonymous Brain response is not cached');
    assert(!(await response.text()).includes('codela-standalone-brain'),'No management markup in anonymous response');
  } finally { await anon.close(); }

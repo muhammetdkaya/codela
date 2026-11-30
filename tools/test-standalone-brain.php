@@ -12,6 +12,7 @@ function untrailingslashit($value) { return rtrim($value,'/'); }
 function get_page_by_path(...$args) { return $GLOBALS['brain_collision'] ?? null; }
 function current_user_can($capability) { return $capability==='manage_options' && !empty($GLOBALS['brain_admin']); }
 function wp_get_referer() { return $GLOBALS['brain_referer'] ?? false; }
+function wp_unslash($value) { return $value; }
 function check($ok,$message) { if (!$ok) { throw new RuntimeException($message); } }
 require __DIR__.'/../codela-commerce-toolkit/includes/standalone-brain.php';
 check(!codela_brain_shell_enabled(),'Default off');
@@ -46,4 +47,21 @@ check(codela_brain_shell_post_redirect($brain)===$brain,'Protocol-relative exter
 $GLOBALS['brain_admin']=false;
 $GLOBALS['brain_referer']='/sub/brain/';
 check(codela_brain_shell_post_redirect($brain)===$brain,'Non-admin referrer not mapped');
+$_SERVER['REQUEST_URI']='/sub/brain/';
+$wp=(object)['matched_rule'=>'','query_vars'=>[]];
+codela_brain_shell_prepare_request($wp);
+check($wp->query_vars===['error'=>'404'],'Plain permalink reserves exact unused Brain route');
+$wp=(object)['matched_rule'=>'','query_vars'=>['page'=>'codela-commerce-toolkit']];
+codela_brain_shell_prepare_request($wp);
+check($wp->query_vars===['error'=>'404'],'Brain query remains independent of public WP page query');
+$wp=(object)['matched_rule'=>'custom-brain-rule','query_vars'=>['pagename'=>'brain']];
+codela_brain_shell_prepare_request($wp);
+check($wp->query_vars===['pagename'=>'brain'],'Existing rewrite untouched');
+$wp=(object)['matched_rule'=>'','query_vars'=>['page_id'=>12]];
+codela_brain_shell_prepare_request($wp);
+check($wp->query_vars===['page_id'=>12],'Explicit content query untouched');
+$GLOBALS['brain_collision']=(object)['ID'=>1];
+$wp=(object)['matched_rule'=>'','query_vars'=>[]];
+codela_brain_shell_prepare_request($wp);
+check($wp->query_vars===[],'Existing content prevents route reservation');
 echo "Standalone Brain routing checks passed.\n";

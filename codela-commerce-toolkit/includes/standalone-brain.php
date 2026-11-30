@@ -100,12 +100,25 @@ function codela_brain_shell_mark_private(): void {
 
 // A cache drop-in or CDN may run before WordPress plugins. Deployments must
 // also exclude /brain/ from full-page caching before enabling this pilot.
-add_action( 'parse_request', static function () {
+function codela_brain_shell_prepare_request( $wp ): void {
     if ( ! codela_brain_shell_enabled() || ! isset( $_SERVER['REQUEST_URI'] ) || ! is_string( $_SERVER['REQUEST_URI'] ) ) { return; }
-    if ( codela_brain_shell_matches_path( wp_unslash( $_SERVER['REQUEST_URI'] ) ) && codela_brain_shell_path_available() && ! defined( 'DONOTCACHEPAGE' ) ) {
-        define( 'DONOTCACHEPAGE', true );
+    if ( ! codela_brain_shell_matches_path( wp_unslash( $_SERVER['REQUEST_URI'] ) ) || ! codela_brain_shell_path_available() ) { return; }
+    if ( ! defined( 'DONOTCACHEPAGE' ) ) { define( 'DONOTCACHEPAGE', true ); }
+
+    // With plain permalinks WP may treat an unmatched path as the homepage,
+    // rather than a 404. Reserve only the exact opted-in route; never override
+    // a matched rewrite rule or a request that resolves explicit WP content.
+    if ( empty( $wp->matched_rule ) ) {
+        $query = (array) $wp->query_vars;
+        if ( isset( $query['page'] ) && 'codela-commerce-toolkit' === $query['page'] ) {
+            unset( $query['page'] );
+        }
+        if ( ! array_diff_key( $query, [ 'error' => true ] ) ) {
+            $wp->query_vars = [ 'error' => '404' ];
+        }
     }
-}, 1 );
+}
+add_action( 'parse_request', 'codela_brain_shell_prepare_request', 1 );
 
 add_action( 'admin_init', static function () {
     // Only the standard authenticated form dispatcher, never ordinary admin navigation.
