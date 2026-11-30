@@ -202,12 +202,21 @@ function request_messages( int $id ): array {
         'meta_query' => [ [ 'key' => '_cdl_portal_message', 'value' => '1' ] ] ] );
 }
 function request_event( string $event, int $id, array $context = [] ): void {
-    if ( function_exists( 'codela_log' ) ) {
-        \codela_log( 'client-portal', $event, $id, [ 'title' => 'Proje talebi', 'status' => request_status( $id ), 'object_type' => 'client_request' ] + $context );
+    // Optional integrations must not turn an already committed request into a failed submission.
+    try {
+        if ( function_exists( 'codela_log' ) ) {
+            \codela_log( 'client-portal', $event, $id, [ 'title' => 'Proje talebi', 'status' => request_status( $id ), 'object_type' => 'client_request' ] + $context );
+        }
+    } catch ( \Throwable $error ) {
+        error_log( '[Codela Portal] Request event log failed: ' . $event . ' #' . $id . ' (' . get_class( $error ) . ')' );
     }
     // Only non-personal identifiers and status are offered to optional Canvas integrations.
-    if ( function_exists( 'codela_webhooks_dispatch' ) ) {
-        \codela_webhooks_dispatch( 'portal.' . $event, [ 'request' => [ 'id' => $id, 'status' => request_status( $id ), 'project_id' => (int) get_post_field( 'post_parent', $id ) ] ] );
+    try {
+        if ( function_exists( 'codela_webhooks_dispatch' ) ) {
+            \codela_webhooks_dispatch( 'portal.' . $event, [ 'request' => [ 'id' => $id, 'status' => request_status( $id ), 'project_id' => (int) get_post_field( 'post_parent', $id ) ] ] );
+        }
+    } catch ( \Throwable $error ) {
+        error_log( '[Codela Portal] Request event dispatch failed: ' . $event . ' #' . $id . ' (' . get_class( $error ) . ')' );
     }
 }
 function add_request_message( int $id, string $body ): int {
