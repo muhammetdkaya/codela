@@ -1282,6 +1282,64 @@ jQuery(function($){
 
   $(function(){ applyInitialKpiFilters(); });
 
+
+  // Shared server-rendered settings dialogs, using the existing Codela modal
+  // overlay/card classes. Keep controls in their owning forms and use delegated
+  // handlers so native and AJAX-loaded admin views behave identically.
+  var cdlSharedDialog = null, cdlSharedOpener = null, cdlSharedRootOpener = null;
+  function cdlSharedFocusable(modal) {
+    return Array.from(modal.querySelectorAll('button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), a[href]')).filter(function(el){ return el.getClientRects().length > 0; });
+  }
+  function cdlCloseSharedDialog(restore) {
+    var modal = cdlSharedDialog;
+    if (!modal) return;
+    cdlSharedDialog = null;
+    modal.classList.remove('is-open');
+    modal.style.pointerEvents = 'none';
+    if (restore && cdlSharedRootOpener && cdlSharedRootOpener.isConnected) cdlSharedRootOpener.focus();
+    else if (modal.contains(document.activeElement)) document.activeElement.blur();
+    modal.setAttribute('aria-hidden','true');
+    modal._cdlSharedTimer = window.setTimeout(function(){ modal.hidden = true; modal.style.display = ''; },250);
+    if (restore) { cdlSharedOpener = null; cdlSharedRootOpener = null; }
+  }
+  $(document).on('click','[data-cdl-dialog-open]',function(e){
+    var target = document.getElementById(this.getAttribute('data-cdl-dialog-open'));
+    if (!target || !target.hasAttribute('data-cdl-shared-dialog')) return;
+    e.preventDefault();
+    if (!cdlSharedDialog || !cdlSharedDialog.contains(this)) cdlSharedRootOpener = this;
+    if (cdlSharedDialog && cdlSharedDialog !== target) cdlCloseSharedDialog(false);
+    cdlSharedOpener = this;
+    cdlSharedDialog = target;
+    window.clearTimeout(target._cdlSharedTimer);
+    target.hidden = false;
+    target.style.pointerEvents = '';
+    target.style.display = 'flex';
+    target.setAttribute('aria-hidden','false');
+    void target.offsetWidth;
+    target.classList.add('is-open');
+    var focusable = cdlSharedFocusable(target);
+    if (focusable.length) focusable[0].focus();
+  });
+  $(document).on('click','[data-cdl-shared-dialog]',function(e){
+    if (this === cdlSharedDialog && (e.target === this || $(e.target).closest('[data-cdl-dialog-close]').length)) {
+      e.preventDefault(); cdlCloseSharedDialog(true);
+    }
+  });
+  $(document).on('keydown',function(e){
+    if (!cdlSharedDialog) return;
+    if (!cdlSharedDialog.isConnected) { cdlSharedDialog = null; cdlSharedOpener = null; cdlSharedRootOpener = null; return; }
+    if (e.key === 'Escape') { e.preventDefault(); cdlCloseSharedDialog(true); return; }
+    if (e.key !== 'Tab') return;
+    var items = cdlSharedFocusable(cdlSharedDialog), first = items[0], last = items[items.length-1];
+    if (!first) { e.preventDefault(); return; }
+    if (e.shiftKey && (document.activeElement === first || !cdlSharedDialog.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !cdlSharedDialog.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+  });
+  $(document).on('change','[data-cdl-dialog-choice]',function(){
+    var section = document.getElementById(this.getAttribute('data-cdl-dialog-choice'));
+    if (section) section.hidden = this.value !== section.getAttribute('data-cdl-dialog-choice-value');
+  });
+
   function getBrainDetailModal() {
       var $modal = $('#cdl-brain-detail-modal');
       if ($modal.length) return $modal;

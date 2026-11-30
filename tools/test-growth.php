@@ -284,8 +284,13 @@ namespace {
     check(strpos($settings_html,'codela_growth_prepare')===false && strpos($settings_html,'codela_growth_edit_draft')===false,'Company operations absent from settings');
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $companies_html=ob_get_clean();
     check(strpos($companies_html,'codela_growth_prepare')!==false && strpos($companies_html,'codela_growth_research')!==false,'Brain owns companies and research');
+    check(strpos($settings_html,'data-cdl-shared-dialog')!==false && strpos($settings_html,'<details')===false,'Settings use shared modal instead of accordions');
+    check(strpos($settings_html,'name="target_enabled_web"')!==false && strpos($settings_html,'codela-switch')!==false,'Service switches use shared styling');
+    check(strpos($companies_html,'cdl-record-panel')!==false && strpos($companies_html,'cdl-record-search')!==false,'Brain uses shared record list');
     $wpdb->row->status='pending'; $wpdb->row->score=50;
+    $_GET=['growth_id'=>'1'];
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $populated_html=ob_get_clean();
+    $_GET=[];
     check(strpos($populated_html,'codela_growth_edit_draft')!==false && strpos($populated_html,'name="revision"')!==false,'Brain preserves revision-bound draft editing');
     foreach ([$settings_html,$companies_html,$populated_html] as $html) {
         preg_match_all('/<\/?form\b[^>]*>/i',$html,$tags); $depth=0;
