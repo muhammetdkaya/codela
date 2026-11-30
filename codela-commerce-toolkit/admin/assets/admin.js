@@ -1,5 +1,4 @@
-﻿jQuery(function($){
-
+﻿(function(){
   // Only Brain links are routed through the standalone shell; WP actions,
   // technical administration and third-party destinations remain unchanged.
   function codelaIsStandaloneBrain() {
@@ -18,6 +17,8 @@
       return shell.toString();
     } catch(e) { return href; }
   }
+
+jQuery(function($){
 
   var adminI18n = (typeof codelaAdmin !== 'undefined' && codelaAdmin.i18n) ? codelaAdmin.i18n : {};
 
@@ -2774,5 +2775,4 @@ jQuery(function($){
   })();
 
 });
-
-
+})();
