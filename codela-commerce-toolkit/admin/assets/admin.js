@@ -2,8 +2,11 @@
 
   // Only Brain links are routed through the standalone shell; WP actions,
   // technical administration and third-party destinations remain unchanged.
+  function codelaIsStandaloneBrain() {
+    return typeof codelaAdmin !== 'undefined' && (codelaAdmin.standaloneBrain === '1' || codelaAdmin.standaloneBrain === true);
+  }
   function codelaBrainShellUrl(href) {
-    if (typeof codelaAdmin === 'undefined' || !codelaAdmin.standaloneBrain) return href;
+    if (!codelaIsStandaloneBrain()) return href;
     try {
       var url = new URL(href, window.location.href);
       var admin = new URL(codelaAdmin.brainAdminUrl, window.location.href);
@@ -476,7 +479,7 @@
     codelaRecordSearchRequest = $.post(codelaAdmin.ajaxUrl, $.extend({}, built.params, {
       action: 'codela_load_view',
       nonce: codelaAdmin.nonce,
-      codela_brain_shell: codelaAdmin.standaloneBrain ? '1' : '0'
+      codela_brain_shell: codelaIsStandaloneBrain() ? '1' : '0'
     }))
     .done(function(res){
       if (requestSeq !== codelaRecordSearchSeq) {
@@ -1938,7 +1941,7 @@ jQuery(function($){
 
     function isCodelaLink(href) {
       if (!href || href.indexOf('page=codela-commerce-toolkit') === -1) return false;
-      if (codelaAdmin.standaloneBrain) {
+      if (codelaIsStandaloneBrain()) {
         try {
           var dest = new URL(codelaBrainShellUrl(href), window.location.href);
           var shell = new URL(codelaAdmin.adminBaseUrl, window.location.href);
@@ -2290,7 +2293,7 @@ jQuery(function($){
         if (loaderTimer) { window.clearTimeout(loaderTimer); loaderTimer = null; }
       }
 
-      var postData = $.extend({ action: 'codela_load_view', nonce: codelaAdmin.nonce, view: view, tab: tab }, extraParams || {}, {codela_brain_shell: codelaAdmin.standaloneBrain ? '1' : '0'});
+      var postData = $.extend({ action: 'codela_load_view', nonce: codelaAdmin.nonce, view: view, tab: tab }, extraParams || {}, {codela_brain_shell: codelaIsStandaloneBrain() ? '1' : '0'});
 
       currentNavRequest = $.post(codelaAdmin.ajaxUrl, postData)
       .done(function(res){

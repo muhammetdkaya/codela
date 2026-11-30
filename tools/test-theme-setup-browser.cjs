@@ -148,6 +148,35 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
   await page.waitForFunction(()=>document.querySelector('[data-template-preset="commerce"]')?.classList.contains('is-active'));
   const shopPage=await (await page.request.get(base+'/')).text();
   assert(shopPage.includes('sf-section--hero'),'Selected shop starter restored without data loss');
-  assert.deepEqual(errors,[]);console.log('Real admin saves, visual template catalog, agency/shop switching, native menu manager and mobile frontend passed.');
+ 
+ // Exercise the optional Brain shell in actual WordPress, without affecting the ordinary admin.
+ await page.goto(hub+'genel');
+ const brainToggle=page.locator('input[name="standalone_brain_enabled"]');
+ assert.equal(await brainToggle.isChecked(),false,'Standalone access defaults off');
+ const off=await page.request.get(base+'/brain/',{maxRedirects:0});
+ assert(!(await off.text()).includes('codela-standalone-brain'),'Disabled route does not render a management panel');
+ await brainToggle.check();
+ await Promise.all([page.waitForNavigation(),page.locator('.codela-save-bar button[type=submit]').click()]);
+ assert.equal(await brainToggle.isChecked(),true,'Admin opt-in persists');
+ const anon=await browser.newContext();
+ try {
+   const response=await anon.request.get(base+'/brain/',{maxRedirects:0});
+   assert([301,302,303,307,308].includes(response.status()),'Anonymous request is redirected to authentication');
+   assert((response.headers()['cache-control']||'').includes('no-store'),'Anonymous Brain response is not cached');
+   assert(!(await response.text()).includes('codela-standalone-brain'),'No management markup in anonymous response');
+ } finally { await anon.close(); }
+ await page.goto(base+'/brain/');
+ await page.locator('body.codela-standalone-brain .codela-wrap[data-view="brain"]').waitFor();
+ assert.equal(await page.locator('#adminmenu,#wpadminbar').count(),0,'Standalone shell does not duplicate WordPress chrome');
+ assert.equal(await page.locator('.codela-primary-nav__link[href*="view=settings"],.codela-primary-nav__link[href*="view=modules"]').count(),0,'Technical administration stays in WP');
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Standalone mobile shell fits viewport');
+ await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=brain');
+ await page.locator('.codela-wrap[data-view="brain"]').waitFor();
+ assert.equal(await page.locator('body.codela-standalone-brain').count(),0,'Original admin Brain remains intact');
+ await page.goto(hub+'genel');
+ await brainToggle.uncheck();
+ await Promise.all([page.waitForNavigation(),page.locator('.codela-save-bar button[type=submit]').click()]);
+ assert.equal(await brainToggle.isChecked(),false,'One switch restores original access behavior');
+ assert.deepEqual(errors,[]);console.log('Real admin saves, visual template catalog, agency/shop switching, native menu manager and mobile frontend passed.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
 

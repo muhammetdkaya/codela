@@ -209,11 +209,12 @@ class Admin {
             $appearance_mode = 'light';
         }
 
+        $standalone_brain = function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering();
         wp_localize_script( 'codela-admin', 'codelaAdmin', [
             'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
             'nonce'        => wp_create_nonce( 'codela_admin' ),
-            'adminBaseUrl' => codela_brain_shell_rendering() ? add_query_arg( 'page', 'codela-commerce-toolkit', home_url( '/brain/' ) ) : admin_url( 'admin.php?page=codela-commerce-toolkit' ),
-            'standaloneBrain' => codela_brain_shell_rendering(),
+            'adminBaseUrl' => $standalone_brain ? add_query_arg( 'page', 'codela-commerce-toolkit', home_url( '/brain/' ) ) : admin_url( 'admin.php?page=codela-commerce-toolkit' ),
+            'standaloneBrain' => $standalone_brain ? '1' : '0',
             'brainAdminUrl' => admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings' ),
             'appearanceMode' => $appearance_mode,
             'i18n'    => [
@@ -458,7 +459,7 @@ class Admin {
         }
 
         $standalone = isset( $_POST['codela_brain_shell'] ) && '1' === $_POST['codela_brain_shell'];
-        if ( $standalone && ( 'brain' !== $view || 'debug-log' === $tab || ! codela_brain_shell_enabled() || ! codela_brain_shell_path_available() ) ) {
+        if ( $standalone && ( 'brain' !== $view || 'debug-log' === $tab || ! function_exists( 'codela_brain_shell_enabled' ) || ! codela_brain_shell_enabled() || ! codela_brain_shell_path_available() ) ) {
             wp_send_json_error( [ 'message' => __( 'Unauthorized access.', 'codela-commerce-toolkit' ) ], 403 );
         }
         $render = static function() use ( $view ) {

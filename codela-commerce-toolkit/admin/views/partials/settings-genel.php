@@ -100,6 +100,7 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
                     </label>
                 </div>
 
+                <?php if ( function_exists( 'codela_brain_shell_enabled' ) ) : ?>
                 <input type="hidden" name="standalone_brain_present" value="1">
                 <div class="cdl-list-item">
                     <div class="cdl-list-info">
@@ -111,6 +112,7 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
                     </div>
                     <label class="codela-switch"><input type="checkbox" name="standalone_brain_enabled" value="1" <?php checked( codela_brain_shell_enabled() ); ?>><span class="codela-slider"></span></label>
                 </div>
+                <?php endif; ?>
                 <input type="hidden" name="brain_autonomy_enabled" id="cdl-hidden-brain-autonomy" value="<?php echo esc_attr( $brain_autonomy_enabled ? '1' : '0' ); ?>">
 
                 <div class="cdl-list-item cdl-brain-trigger" id="cdl-open-brain-modal" style="cursor:pointer; border-bottom: 1px solid rgba(0,0,0,0.05);">
