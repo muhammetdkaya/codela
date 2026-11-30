@@ -47,7 +47,7 @@ final class CostGuard {
         if ( in_array( $provider, [ 'gemini', 'pagespeed' ], true ) ) {
             if ( ! self::google_config( $provider ) ) { return 'Faturalandırmasız Google projesi ve salt-okunur doğrulama hesabı yapılandırılmadı.'; }
         } elseif ( 'smtp' === $provider ) {
-            if ( ! self::smtp_included() ) { return 'Mevcut posta hizmetinin ek ücret içermediğini E-posta sekmesinde doğrulayın.'; }
+            if ( ! self::smtp_included() ) { return 'Mevcut posta hizmetinin ek ücret içermediğini Posta ve yanıt ayarlarında doğrulayın.'; }
         } elseif ( in_array( $provider, [ 'imap', 'feed' ], true ) ) {
             // Server operator must confirm an included, non-metered service.
             if ( 'included-no-extra-charge' !== Connections::server( 'CODELA_GROWTH_' . strtoupper( $provider ) . '_COST_POLICY' ) ) { return 'Mevcut hizmetin ek ücret içermediği sunucu yapılandırmasında doğrulanmadı.'; }

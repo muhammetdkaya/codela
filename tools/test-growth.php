@@ -23,7 +23,7 @@ namespace {
     function wp_remote_retrieve_body($r) { return $r['body']; }
     function codela_public_contact() { return $GLOBALS['public_contact'] ?? []; }
     function home_url($path) { return 'https://site.test'.$path; }
-    function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '4' : ( $k === 'codela_growth_sending_enabled' ? 1 : ($GLOBALS['options'][$k] ?? $default) ); }
+    function get_option($k, $default = false) { return $k === 'codela_growth_schema' ? '4' : ( $k === 'codela_growth_sending_enabled' ? ($GLOBALS['options'][$k] ?? 1) : ($GLOBALS['options'][$k] ?? $default) ); }
     function add_option($k,$v,$deprecated='',$autoload=null) { if (isset($GLOBALS['options'][$k])) return false; $GLOBALS['options'][$k]=$v; return true; }
     function update_option($k,$v,$autoload=null) { $GLOBALS['options'][$k]=$v; return true; }
     function delete_option($k) { unset($GLOBALS['options'][$k]); return true; }
@@ -44,6 +44,28 @@ namespace {
     function wp_verify_nonce($n,$v) { return hash_equals(wp_create_nonce($v),$n); }
     function get_current_user_id() { return 7; }
     function wp_mail($to,$subject,$body,$headers) { $GLOBALS['sent'][] = [$to,$subject,$body]; return $GLOBALS['mail_result']; }
+    function sanitize_text_field($v) { return trim(strip_tags($v)); }
+    function sanitize_textarea_field($v) { return trim(strip_tags($v)); }
+    function sanitize_key($v) { return preg_replace('/[^a-z0-9_-]/', '', strtolower($v)); }
+    function wp_next_scheduled($hook) { return $GLOBALS['scheduled'][$hook] ?? false; }
+    function wp_schedule_event($time,$interval,$hook) { $GLOBALS['scheduled'][$hook]=$time; }
+    function wp_schedule_single_event($time,$hook) { $GLOBALS['scheduled'][$hook]=$time; }
+    function wp_clear_scheduled_hook($hook) { unset($GLOBALS['scheduled'][$hook]); }
+    function get_transient($key) { return false; }
+    function esc_html($v) { return htmlspecialchars((string)$v, ENT_QUOTES); }
+    function esc_attr($v) { return esc_html($v); }
+    function esc_textarea($v) { return esc_html($v); }
+    function esc_url($v) { return esc_html($v); }
+    function wp_kses_post($v) { return $v; }
+    function codela_render_icon($v) { return ''; }
+    function codela_enqueue_inline_style($key,$css) { $GLOBALS['render_css']=$css; }
+    function wp_nonce_field($key) { echo '<input type="hidden" name="_wpnonce" value="'.wp_create_nonce($key).'">'; }
+    function checked($a,$b=true) { if ($a==$b) echo ' checked'; }
+    function selected($a,$b=true) { if ($a==$b) echo ' selected'; }
+    function is_ssl() { return true; }
+    function wp_date($format,$time) { return date($format,$time); }
+    function check_admin_referer($key) { if (!wp_verify_nonce($_POST['_wpnonce'] ?? '',$key)) throw new \RuntimeException('nonce'); }
+    function wp_die($message,...$args) { throw new \RuntimeException('forbidden'); }
     class FakeDb {
         public $prefix = 'wp_';
         public $row;
@@ -60,13 +82,13 @@ namespace {
     require __DIR__ . '/../private-modules/customer-acquisition/class-module.php';
     function admin_url($path) { return 'https://site.test/wp-admin/'.$path; }
     function add_query_arg($args,$url) { return $url.'?'.http_build_query($args); }
-    foreach (['discovery','mail','connections','companies'] as $section) {
+    foreach (['discovery','mail','connections','invalid'] as $section) {
         parse_str(parse_url(\Codela\Modules\CustomerAcquisition\Module::settings_url($section), PHP_URL_QUERY),$route);
-        check($route['subtab']===$section && !isset($route['growth_section']), 'Acquisition uses the shared subtab route: '.$section);
+        check(!isset($route['subtab']) && !isset($route['growth_section']), 'Single settings route: '.$section);
         check($route['tab']==='customer-acquisition' && $route['view']==='settings', 'Keep module settings context');
     }
-    parse_str(parse_url(\Codela\Modules\CustomerAcquisition\Module::settings_url('invalid'), PHP_URL_QUERY),$route);
-    check($route['subtab']==='discovery','Unknown section falls back to discovery');
+    parse_str(parse_url(\Codela\Modules\CustomerAcquisition\Module::settings_url('companies'), PHP_URL_QUERY),$route);
+    check($route['view']==='brain' && $route['tab']==='customer-acquisition','Company actions return to native Brain manage view');
     define('CODELA_GROWTH_VAULT_KEY',str_repeat('test-vault-key-',5));
     $mod=\Codela\Modules\CustomerAcquisition\Module::class;
     $GLOBALS['public_contact']=['email'=>'hello@site.test','street'=>'Public street','district'=>'Public district'];
@@ -222,5 +244,55 @@ namespace {
     check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)) && count($GLOBALS['sent'])===2,'No retry after uncertainty');
     check(\Codela\Modules\CustomerAcquisition\Inbox::opted_out('Lütfen mail atmayın.'),'Opt-out detected');
     check(!\Codela\Modules\CustomerAcquisition\Inbox::opted_out('Teklif iletebilir misiniz?'),'Positive inquiry not suppressed');
-    echo "Growth approval and evidence tests passed.\n";
+    // Unified save: unrelated fields survive, failed validation schedules nothing,
+    // and saving preferences never approves or sends a message.
+    delete_option('codela_growth_cost_smtp'); // Isolate form tests from the preceding uncertain-send lock.
+    $save = new \ReflectionMethod($module, 'persist_preferences');
+    $defaults = \Codela\Modules\CustomerAcquisition\Automation::defaults();
+    $_POST = ['operation'=>'save','ai_provider'=>'local','discovery_provider'=>'openmap','batch'=>'2','services'=>['Custom service']];
+    foreach ($defaults['targets'] as $key=>$target) {
+        $_POST['target_enabled_'.$key]='1';
+        $_POST['target_weight_'.$key]=(string)$target['weight'];
+        $_POST['target_queries_'.$key]=['Custom '.$key];
+    }
+    $GLOBALS['scheduled']=[];
+    $sent_before=count($GLOBALS['sent']);
+    check(!is_wp_error($save->invoke($module)), 'Save compact form');
+    $saved=get_option('codela_growth_discovery');
+    check($saved['services']==='Custom service' && $saved['targets']['web']['queries']==='Custom web', 'Preserve collapsed advanced fields');
+    check(!get_option('codela_growth_sending_enabled') && !get_option('codela_growth_inbox_enabled') && !$saved['enabled'], 'Unchecked switches save off');
+    $_POST['sending_enabled']='1';
+    $before=$GLOBALS['options'];
+    check(is_wp_error($save->invoke($module)) && $before===$GLOBALS['options'] && !$GLOBALS['scheduled'], 'Reject sending without cost attestation and restore all settings');
+    $_POST['smtp_included']='1';
+    $_POST['operation']='start';
+    check(!is_wp_error($save->invoke($module)), 'Save and discover uses same validation');
+    check(isset($GLOBALS['scheduled']['codela_growth_discover_now']) && get_option('codela_growth_sending_enabled')===1, 'Discovery queued after successful save');
+    check(count($GLOBALS['sent'])===$sent_before, 'Preferences never send');
+    $_POST['inbox_enabled']='1';
+    $before=$GLOBALS['options']; $scheduled=$GLOBALS['scheduled'];
+    check(is_wp_error($save->invoke($module)) && $before===$GLOBALS['options'] && $scheduled===$GLOBALS['scheduled'], 'Invalid inbox leaves complete form unchanged');
+    $_POST=[];
+    try { $module->save_preferences(); check(false,'Nonce must be checked'); } catch (\RuntimeException $e) { check($e->getMessage()==='nonce','Unified nonce required'); }
+    $GLOBALS['allowed']=false;
+    try { $module->save_preferences(); check(false,'Admin required'); } catch (\RuntimeException $e) { check($e->getMessage()==='forbidden','Unified administrator permission required'); }
+    $GLOBALS['allowed']=true;
+
+    // Render the real views, including the empty Brain list and optional controls.
+    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/settings.php'; $settings_html=ob_get_clean();
+    check(strpos($settings_html,'<nav')===false && strpos($settings_html,'name="action" value="codela_growth_preferences"')!==false,'One settings page without navigation tabs');
+    check(strpos($settings_html,'codela_growth_prepare')===false && strpos($settings_html,'codela_growth_edit_draft')===false,'Company operations absent from settings');
+    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $companies_html=ob_get_clean();
+    check(strpos($companies_html,'codela_growth_prepare')!==false && strpos($companies_html,'codela_growth_research')!==false,'Brain owns companies and research');
+    $wpdb->row->status='pending'; $wpdb->row->score=50;
+    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $populated_html=ob_get_clean();
+    check(strpos($populated_html,'codela_growth_edit_draft')!==false && strpos($populated_html,'name="revision"')!==false,'Brain preserves revision-bound draft editing');
+    foreach ([$settings_html,$companies_html,$populated_html] as $html) {
+        preg_match_all('/<\/?form\b[^>]*>/i',$html,$tags); $depth=0;
+        foreach ($tags[0] as $tag) { $depth+=str_starts_with($tag,'</') ? -1 : 1; check($depth>=0 && $depth<=1,'No nested or unbalanced forms'); }
+        check($depth===0,'Every form closed');
+        preg_match_all('/\bid="([^"]+)"/',$html,$ids);
+        check(count($ids[1])===count(array_unique($ids[1])),'Unique field IDs');
+    }
+    echo "Growth approval, evidence, compact settings and Brain tests passed.\n";
 }
