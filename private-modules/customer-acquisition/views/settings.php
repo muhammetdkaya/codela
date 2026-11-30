@@ -29,7 +29,7 @@ $connection_status = static function ( string $provider ): string {
         <div class="codela-card">
             <?php $card_head( 'Otomasyon', '', 'map-pin' ); ?>
             <div class="cdl-list-group"><?php $toggle( 'discovery_enabled', (bool) $discovery['enabled'], 'Otomatik keşif', $running ? 'Etkin · Saatte bir' : ( $discovery['enabled'] ? 'Kontrol gerekli' : 'Kapalı' ) ); ?></div>
-            <?php if ( $discovery['enabled'] && $cost['reason'] ) : ?><div class="codela-card-body"><p class="cdl-sub"><?php echo esc_html( $cost['reason'] ); ?></p></div><?php endif; ?>
+            <?php if ( $discovery['enabled'] && $cost['reason'] ) : ?><div class="codela-card-body"><p class="cdl-sub"><?php echo esc_html( $cost['reason'] ); ?></p><a href="#cdl-growth-source-modal" class="cdl-settings-popup-trigger" data-cdl-dialog-open="cdl-growth-source-modal" aria-haspopup="dialog">Bağlantıyı kontrol et</a></div><?php endif; ?>
         </div>
         <div class="codela-card">
             <?php $card_head( 'Hizmetler', '', 'box' ); ?>
@@ -54,6 +54,13 @@ $connection_status = static function ( string $provider ): string {
             <div id="cdl-growth-feed" data-cdl-dialog-choice-value="feed" <?php if ( 'feed' !== $discovery['provider'] ) { echo 'hidden'; } ?> class="cdl-settings-form cdl-flex-col">
 <?php $input( 'feed_url', 'Kaynak adresi', (string) $discovery['feed_url'], 'url', false, 'https://' ); $textarea( 'rights', 'Kullanım izni', (string) $discovery['rights'], 2 ); ?>
             </div>
+            <?php if ( $cost['reason'] ) : ?>
+                <p class="cdl-sub" role="status"><?php echo esc_html( $cost['reason'] ); ?></p>
+                <?php if ( ! CostGuard::policy( $discovery['provider'] ) && is_ssl() && $cost['count'] < $cost['limit'] ) : ?>
+                    <button type="submit" form="cdl-growth-source-resume" class="cdl-btn-secondary">Yeniden etkinleştir</button>
+                    <p class="cdl-sub">Güvenlik kilidi kaldırılır. Sonraki keşif yeniden kontrol edilir; günlük sınır değişmez.</p>
+                <?php endif; ?>
+            <?php endif; ?>
             <?php $popup_done(); $popup_close(); ?>
         <?php $popup_open( 'mail', 'E-posta' ); ?>
             <p class="cdl-sub"><?php echo esc_html( $identity['email'] ?: 'İletişim ayarlarında e-posta tanımlayın.' ); ?> · Mevcut SMTP kullanılır.</p>
@@ -84,6 +91,11 @@ $connection_status = static function ( string $provider ): string {
             <?php endforeach; ?>
             <?php $textarea( 'services', 'Genel hizmet kapsamı', (string) $discovery['services'], 3 ); $popup_done(); $popup_close(); ?>
     </form>
+    <?php if ( $cost['reason'] && ! CostGuard::policy( $discovery['provider'] ) && is_ssl() && $cost['count'] < $cost['limit'] ) : ?>
+        <form id="cdl-growth-source-resume" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php', 'https' ) ); ?>" hidden>
+            <?php wp_nonce_field( 'codela_growth_connection' ); ?><input type="hidden" name="action" value="codela_growth_connection"><input type="hidden" name="provider" value="<?php echo esc_attr( $discovery['provider'] ); ?>"><input type="hidden" name="operation" value="resume_cost">
+        </form>
+    <?php endif; ?>
     <?php $popup_open( 'identity', 'Gönderen bilgileri' ); ?>
 <form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_settings' ); ?><input type="hidden" name="action" value="codela_growth_settings">
                     <div class="codela-card-body cdl-settings-form cdl-flex-col">

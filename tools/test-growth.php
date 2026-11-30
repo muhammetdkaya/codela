@@ -284,6 +284,11 @@ namespace {
     check(strpos($settings_html,'codela_growth_prepare')===false && strpos($settings_html,'codela_growth_edit_draft')===false,'Company operations absent from settings');
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $companies_html=ob_get_clean();
     check(strpos($companies_html,'codela_growth_prepare')!==false && strpos($companies_html,'codela_growth_research')!==false,'Brain owns companies and research');
+    check(strpos($settings_html,'class="cdl-list-item cdl-settings-popup-trigger"')!==false && strpos($settings_html,'aria-controls="cdl-growth-source-modal"')!==false,'Connections use shared full-row popup trigger');
+    check(strpos($settings_html,'>Düzenle</button>')===false,'No wide edit button in connection row');
+    check((bool) preg_match('/id="cdl-growth-feed"[^>]*\bhidden\b/', $settings_html),'Unused feed fields initially hidden');
+    $shared_css=file_get_contents(__DIR__.'/../codela-commerce-toolkit/admin/assets/admin.css');
+    check(strpos($shared_css,'[data-cdl-shared-dialog] [data-cdl-dialog-choice-value][hidden]')!==false,'Shared hidden dialog choice beats flex utilities');
     check(strpos($settings_html,'data-cdl-shared-dialog')!==false && strpos($settings_html,'<details')===false,'Settings use shared modal instead of accordions');
     check(strpos($settings_html,'name="target_enabled_web"')!==false && strpos($settings_html,'codela-switch')!==false,'Service switches use shared styling');
     check(strpos($companies_html,'cdl-record-panel')!==false && strpos($companies_html,'cdl-record-search')!==false,'Brain uses shared record list');
