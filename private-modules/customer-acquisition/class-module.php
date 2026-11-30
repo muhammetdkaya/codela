@@ -72,7 +72,9 @@ final class Module extends \Codela\Core\ModuleBase {
     private function finish( $result ): void {
         set_transient( 'codela_growth_notice_' . get_current_user_id(), [ 'error' => is_wp_error( $result ), 'text' => is_wp_error( $result ) ? $result->get_error_message() : (string) $result ], 60 );
         $sections = [ 'codela_growth_prepare' => 'companies', 'codela_growth_edit_draft' => 'companies', 'codela_growth_edit_reply' => 'companies', 'codela_growth_archive' => 'companies', 'codela_growth_settings' => 'mail', 'codela_growth_inbox' => 'mail', 'codela_growth_sending' => 'mail', 'codela_growth_discovery' => 'discovery', 'codela_growth_run' => 'discovery', 'codela_growth_defaults' => 'discovery', 'codela_growth_research' => 'companies', 'codela_growth_connection' => 'connections' ];
-        wp_safe_redirect( self::settings_url( $sections[ self::field( 'action' ) ] ?? 'discovery' ) );
+        $section = $sections[ self::field( 'action' ) ] ?? 'discovery';
+        if ( 'codela_growth_run' === self::field( 'action' ) && '1' === self::field( 'growth_return_brain' ) ) { $section = 'companies'; }
+        wp_safe_redirect( self::settings_url( $section ) );
         exit;
     }
 

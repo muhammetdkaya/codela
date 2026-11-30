@@ -56,38 +56,19 @@ $rows = static function ( string $name, string $label, string $value ): void {
     </div>
     <?php
 };
-codela_enqueue_inline_style( 'codela-acquisition-settings', '
-.cdl-acquisition{min-width:0;display:grid;gap:12px}
-.cdl-acquisition .codela-card{margin-bottom:0}
-.cdl-acquisition .cdl-acq-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.cdl-acquisition .cdl-acq-actions form{margin:0}
-.cdl-acquisition .cdl-acq-pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
-.cdl-acquisition .cdl-acq-detail>summary{cursor:pointer;list-style:none;padding:16px 20px;display:flex;gap:12px;align-items:center;justify-content:space-between}
-.cdl-acquisition .cdl-acq-detail>summary::-webkit-details-marker{display:none}
-.cdl-acquisition .cdl-acq-detail>summary::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);flex:0 0 7px;opacity:.65;margin-right:3px}
-.cdl-acquisition .cdl-acq-detail[open]>summary::after{transform:rotate(225deg)}
-.cdl-acquisition .cdl-acq-detail>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-.cdl-acquisition .cdl-acq-detail>summary>.cdl-acq-summary{flex:1;display:grid;gap:4px}
-.cdl-acquisition .cdl-acq-detail>summary>.cdl-badge{flex:0 0 auto;max-width:42%}
-.cdl-acquisition .cdl-acq-detail>summary>span:first-child{min-width:0;overflow-wrap:anywhere}
-.cdl-acquisition .cdl-acq-detail[open]>summary{border-bottom:1px solid var(--glass-border)}
-.cdl-acquisition .cdl-acq-detail+.cdl-acq-detail{border-top:1px solid var(--glass-border)}
-.cdl-acquisition .cdl-acq-detail .cdl-badge{white-space:normal;text-align:right}
-.cdl-acquisition .cdl-acq-status{overflow-wrap:anywhere}
-.cdl-acquisition .cdl-acq-form{display:grid;gap:16px;min-width:0}
-.cdl-acquisition .cdl-acq-form p{margin:0}
-.cdl-acquisition .cdl-acq-form .cdl-field{min-width:0}
-.cdl-acquisition .cdl-acq-form :is(input,select,textarea){box-sizing:border-box;max-width:100%}
-.cdl-acquisition .cdl-acq-form textarea{min-height:84px}
-.cdl-acquisition .cdl-acq-actions .cdl-btn-secondary{justify-content:center;min-height:44px}
-@media(max-width:640px){.cdl-acquisition .cdl-acq-actions>form{flex:1 1 100%}.cdl-acquisition .cdl-acq-actions>form>button{width:100%}.cdl-acquisition .cdl-acq-form :is(input,select,textarea){font-size:16px}}
-.cdl-acquisition .cdl-acq-services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:16px 20px}
-.cdl-acquisition .cdl-acq-services label{display:flex;align-items:center;gap:8px;min-height:44px;min-width:0}
-.cdl-acquisition .cdl-acq-services input{flex-shrink:0}
-.cdl-acquisition .codela-save-bar{margin:0;padding:16px 20px}
-.cdl-acquisition [hidden]{display:none!important}
-@media(max-width:640px){.cdl-acquisition .cdl-grid-2{grid-template-columns:minmax(0,1fr)}.cdl-acquisition .cdl-acq-detail>summary{padding:14px 12px}}
-' );
+
+$popup_open = static function ( string $id, string $title ): void { ?>
+    <div id="cdl-growth-<?php echo esc_attr( $id ); ?>-modal" class="cdl-modal-overlay" data-cdl-shared-dialog aria-hidden="true" hidden>
+        <div class="cdl-modal-card" role="dialog" aria-modal="true" aria-labelledby="cdl-growth-<?php echo esc_attr( $id ); ?>-title">
+            <div class="cdl-modal-header"><div class="cdl-modal-title-group"><h3 id="cdl-growth-<?php echo esc_attr( $id ); ?>-title"><?php echo esc_html( $title ); ?></h3></div><button type="button" class="cdl-modal-close" data-cdl-dialog-close aria-label="Kapat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <div class="cdl-modal-body cdl-settings-form cdl-flex-col">
+<?php };
+$popup_close = static function (): void { echo '</div></div></div>'; };
+$popup_row = static function ( string $id, string $title, string $description, string $icon ): void { ?>
+    <div class="cdl-list-item"><span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( $icon ) ); ?></span><div class="cdl-list-info"><strong><?php echo esc_html( $title ); ?></strong><span><?php echo esc_html( $description ); ?></span></div><button type="button" class="cdl-btn-secondary cdl-btn-compact" data-cdl-dialog-open="cdl-growth-<?php echo esc_attr( $id ); ?>-modal" aria-haspopup="dialog">Düzenle</button></div>
+<?php };
+$popup_done = static function (): void { echo '<button type="button" class="codela-btn" data-cdl-dialog-close>Tamam</button>'; };
+
 ?>
-    <?php if ( is_array( $notice ) ) : ?><div class="codela-card"><div class="codela-card-body" role="status"><span class="cdl-badge <?php echo ! empty( $notice['error'] ) ? 'cdl-badge-error' : 'cdl-badge-success'; ?>"><?php echo ! empty( $notice['error'] ) ? 'Kontrol gerekli' : 'Tamamlandı'; ?></span><p class="cdl-acq-status"><?php echo esc_html( $notice['text'] ?? '' ); ?></p></div></div><?php endif; ?>
+    <?php if ( is_array( $notice ) ) : ?><div class="codela-card"><div class="codela-card-body" role="status"><span class="cdl-badge <?php echo ! empty( $notice['error'] ) ? 'cdl-badge-error' : 'cdl-badge-success'; ?>"><?php echo ! empty( $notice['error'] ) ? 'Kontrol gerekli' : 'Tamamlandı'; ?></span><p class="cdl-sub"><?php echo esc_html( $notice['text'] ?? '' ); ?></p></div></div><?php endif; ?>
 
