@@ -55,6 +55,12 @@ add_action('admin_post_codela_save_global_settings', function () {
     if (!is_array($current)) $current = [];
 
     $current['debug'] = ! empty( $_POST['debug'] ) ? 1 : 0;
+    if ( function_exists( 'codela_brain_shell_path_available' ) && isset( $_POST['standalone_brain_present'] ) ) {
+        $current['standalone_brain_enabled'] = ! empty( $_POST['standalone_brain_enabled'] ) ? 1 : 0;
+        if ( $current['standalone_brain_enabled'] && ! codela_brain_shell_path_available() ) {
+            wp_die( esc_html__( 'The /brain/ address is already in use. Existing content was not changed.', 'codela-commerce-toolkit' ), '', [ 'response' => 409 ] );
+        }
+    }
     $current['brain_autonomy_enabled'] = ! empty( $_POST['brain_autonomy_enabled'] ) ? 1 : 0;
 
     $appearance_mode = $posted_appearance_mode;

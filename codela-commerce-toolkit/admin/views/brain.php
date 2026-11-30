@@ -340,6 +340,10 @@ $total_urgent = array_sum( $counts );
         </div>
 
         <div class="cdl-compact-header__right">
+            <?php if ( function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering() ) : ?>
+                <a class="cdl-iconbtn" href="<?php echo esc_url( admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings' ) ); ?>" title="<?php esc_attr_e( 'WordPress administration', 'codela-commerce-toolkit' ); ?>" aria-label="<?php esc_attr_e( 'WordPress administration', 'codela-commerce-toolkit' ); ?>"><?php echo wp_kses_post( codela_render_icon( 'settings' ) ); ?></a>
+                <a class="cdl-iconbtn" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" title="<?php esc_attr_e( 'Log out', 'codela-commerce-toolkit' ); ?>" aria-label="<?php esc_attr_e( 'Log out', 'codela-commerce-toolkit' ); ?>"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7"/></svg></a>
+            <?php endif; ?>
             <?php if ( function_exists( 'codela_render_header_actions' ) ) { codela_render_header_actions(); } ?>
         </div>
     </div>
@@ -490,7 +494,7 @@ $total_urgent = array_sum( $counts );
             <?php endif; ?>
 
             <?php $wpc_system_tools_context = [ 'view' => 'brain', 'tab' => $current_tab ]; ?>
-            <?php require CODELA_PLUGIN_DIR . 'admin/views/partials/system-tools-nav.php'; ?>
+            <?php if ( ! function_exists( 'codela_brain_shell_rendering' ) || ! codela_brain_shell_rendering() ) { require CODELA_PLUGIN_DIR . 'admin/views/partials/system-tools-nav.php'; } ?>
 
             <?php if ( function_exists( 'codela_render_sidebar_license_footer' ) ) { codela_render_sidebar_license_footer(); } ?>
         </div>

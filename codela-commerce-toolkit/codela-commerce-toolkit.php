@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Codela – Checkout, Shipping & Notifications for WooCommerce
  * Description:       Manage checkout, shipping, notifications, invoices, customer accounts and conversion tools for WooCommerce in one modular toolkit.
- * Version:           1.2.56
+ * Version:           1.2.57
  * Author:            Codela
  * Author URI:        https://codela.dev
  * License:           GPLv2 or later
@@ -22,11 +22,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Constants
 if ( ! defined( 'CODELA_VERSION' ) ) {
-    define( 'CODELA_VERSION', '1.2.56' );
+    define( 'CODELA_VERSION', '1.2.57' );
 }
 // Build marker to make it obvious which zip is deployed.
 if ( ! defined( 'CODELA_BUILD' ) ) {
-    define( 'CODELA_BUILD', 'v1.2.56' );
+    define( 'CODELA_BUILD', 'v1.2.57' );
 }
 if ( ! defined( 'CODELA_PLUGIN_DIR' ) ) {
     define( 'CODELA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -133,6 +133,9 @@ add_action( 'before_woocommerce_init', function() {
         );
     }
 } );
+
+// Standalone Brain is opt-in and inert on ordinary requests.
+require_once CODELA_PLUGIN_DIR . 'includes/standalone-brain.php';
 
 // Admin UI helper functions (cards/layout used by module settings pages).
 if ( is_admin() ) {

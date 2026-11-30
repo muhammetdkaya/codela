@@ -209,10 +209,13 @@ class Admin {
             $appearance_mode = 'light';
         }
 
+        $standalone_brain = function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering();
         wp_localize_script( 'codela-admin', 'codelaAdmin', [
             'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
             'nonce'        => wp_create_nonce( 'codela_admin' ),
-            'adminBaseUrl' => admin_url( 'admin.php?page=codela-commerce-toolkit' ),
+            'adminBaseUrl' => $standalone_brain ? add_query_arg( 'page', 'codela-commerce-toolkit', home_url( '/brain/' ) ) : admin_url( 'admin.php?page=codela-commerce-toolkit' ),
+            'standaloneBrain' => $standalone_brain ? '1' : '0',
+            'brainAdminUrl' => admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings' ),
             'appearanceMode' => $appearance_mode,
             'i18n'    => [
                 'actionFailed'       => __( 'Action failed', 'codela-commerce-toolkit' ),
@@ -455,7 +458,12 @@ class Admin {
             $_REQUEST[ $key ] = sanitize_text_field( wp_unslash( (string) $v ) );
         }
 
-        $html = codela_capture_output( static function() use ( $view ) {
+        $standalone = isset( $_POST['codela_brain_shell'] ) && '1' === $_POST['codela_brain_shell'];
+        if ( $standalone && ( 'brain' !== $view || 'debug-log' === $tab || ! function_exists( 'codela_brain_shell_enabled' ) || ! codela_brain_shell_enabled() || ! codela_brain_shell_path_available() ) ) {
+            wp_send_json_error( [ 'message' => __( 'Unauthorized access.', 'codela-commerce-toolkit' ) ], 403 );
+        }
+        $render = static function() use ( $view ) {
+            return codela_capture_output( static function() use ( $view ) {
             switch ( $view ) {
                 case 'settings':
                     $settings_view = CODELA_PLUGIN_DIR . 'admin/views/settings.php';
@@ -473,7 +481,9 @@ class Admin {
                 default:
                     wp_send_json_error( [ 'message' => __( 'Invalid view.', 'codela-commerce-toolkit' ) ] );
             }
-        } );
+            } );
+        };
+        $html = $standalone ? codela_brain_shell_render( $render ) : $render();
 
         wp_send_json_success( [ 'html' => $html, 'view' => $view, 'tab' => $tab ] );
     }

@@ -49,6 +49,9 @@ if ( ! function_exists( 'codela_get_primary_admin_nav_items' ) ) {
             $items = codela_fix_mojibake_deep( $items );
         }
 
+        if ( function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering() ) {
+            $items = array_intersect_key( $items, [ 'brain' => true ] );
+        }
         return $items;
     }
 }
