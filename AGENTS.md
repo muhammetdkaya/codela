@@ -1,3 +1,10 @@
+## Son devam noktası — 30 Kasım 2026: Müşteri Kazanımı 1.2.54 adayı
+
+Codela 1.2.53 → 1.2.54; tema değişmedi. Kullanıcının güncel kararı önceki dört alt sekmenin yerini alır: Müşteri Kazanımı ayarları tek kompakt sayfadır. Keşif, gönderim, yanıt takibi ve taslak sağlayıcısı ortak Kaydet işlemini kullanır; API anahtarları ve isteğe bağlı gönderen özelleştirmeleri kapalı ek ayarlardadır. Firmalar, araştırma kayıtları ve taslak düzenleme mevcut Brain `views/manage.php` yapısına taşındı. Gönderim onayları Brain'de kalır; veri şeması veya kayıtlar taşınmaz.
+
+Yerel PHP 8.3 WASM üzerinde mevcut kanıt/onay testleri, birleşik form kayıt/doğrulama/yetki, boş/dolu Brain görünümü ve form bütünlüğü kontrolleri geçti. Yerel tarayıcı binary eksik ve indirme engelli; görsel veya fiziksel iPhone kabulü yapılmış değildir. CI/yayın henüz doğrulanmadı. Devam: PR kontrolleri ve yetkili yayın zinciri. WordPress.org ve diğer açık PR'lar kapsam dışı.
+
+
 ## Son doğrulanmış devam noktası — 29 Kasım 2026: Projeler 1.2.45 adayı
 
 Aynı 1.2.45 adayına Müşteri Kazanımı alt sekmeleri eklendi: URL üretimi ve ayar görünümü ortak `subtab` kullanır; kayıt sonrası dönüşler aynı URL üreticisiyle ilgili sekmede kalır. Güncel main yayın manifesti korundu. Dört sekme ve geçersiz sekme dönüşü growth testinde doğrulanır.

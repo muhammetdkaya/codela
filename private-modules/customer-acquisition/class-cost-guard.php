@@ -5,10 +5,10 @@ defined( 'ABSPATH' ) || exit;
 
 /** Strict zero-new-spend policy. No paid fallback or admin bypass. */
 final class CostGuard {
-    private const LIMITS = [ 'places_test' => 3, 'pagespeed' => 30, 'gemini' => 20, 'smtp' => 20, 'imap' => 24, 'feed' => 24 ];
+    private const LIMITS = [ 'openmap' => 24, 'places_test' => 3, 'pagespeed' => 30, 'gemini' => 20, 'smtp' => 20, 'imap' => 24, 'feed' => 24 ];
 
     public static function catalog(): array {
-        return [ 'places' => 'Google Places — firma keşfi', 'places_test' => 'Google Places — ücretsiz ID testi', 'pagespeed' => 'PageSpeed Insights', 'gemini' => 'Google Gemini', 'openai' => 'OpenAI', 'feed' => 'JSON kaynağı', 'smtp' => 'SMTP', 'imap' => 'IMAP' ];
+        return [ 'openmap' => 'Açık harita', 'places' => 'Google Places — firma keşfi', 'places_test' => 'Google Places — ücretsiz ID testi', 'pagespeed' => 'PageSpeed Insights', 'gemini' => 'Google Gemini', 'openai' => 'OpenAI', 'feed' => 'JSON kaynağı', 'smtp' => 'SMTP', 'imap' => 'IMAP' ];
     }
 
     private static function state_key( string $provider ): string { return 'codela_growth_cost_' . $provider; }
@@ -42,16 +42,16 @@ final class CostGuard {
     }
 
     public static function policy( string $provider ): string {
-        if ( 'places' === $provider ) { return 'Web sitesi alanı ücretli SKU kullanabilir; sıfır harcama modunda firma keşfi kapalı.'; }
+        if ( 'places' === $provider ) { return 'Ücret riski nedeniyle Google firma keşfi kapalı.'; }
         if ( 'openai' === $provider ) { return 'Ücretli OpenAI çağrıları sıfır harcama modunda kapalı.'; }
         if ( in_array( $provider, [ 'gemini', 'pagespeed' ], true ) ) {
             if ( ! self::google_config( $provider ) ) { return 'Faturalandırmasız Google projesi ve salt-okunur doğrulama hesabı yapılandırılmadı.'; }
         } elseif ( 'smtp' === $provider ) {
-            if ( ! self::smtp_included() ) { return 'Mevcut posta hizmetinin ek ücret içermediğini E-posta sekmesinde doğrulayın.'; }
+            if ( ! self::smtp_included() ) { return 'Mevcut posta hizmetinin ek ücret içermediğini Posta ve yanıt ayarlarında doğrulayın.'; }
         } elseif ( in_array( $provider, [ 'imap', 'feed' ], true ) ) {
             // Server operator must confirm an included, non-metered service.
             if ( 'included-no-extra-charge' !== Connections::server( 'CODELA_GROWTH_' . strtoupper( $provider ) . '_COST_POLICY' ) ) { return 'Mevcut hizmetin ek ücret içermediği sunucu yapılandırmasında doğrulanmadı.'; }
-        } elseif ( 'places_test' !== $provider ) { return 'Bilinmeyen API; ücretsiz kullanım doğrulanamadı.'; }
+        } elseif ( ! in_array( $provider, [ 'places_test', 'openmap' ], true ) ) { return 'Bilinmeyen API; ücretsiz kullanım doğrulanamadı.'; }
         return '';
     }
 
