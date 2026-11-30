@@ -8309,3 +8309,21 @@ body.codela-theme-dark .cdl-security-config-block {
  .cdl-record-panel--portal .cdl-record-separator { display:none; }
  .cdl-record-panel--portal .cdl-record-meta { grid-area:meta; }
 }
+
+/* Shared server-rendered dialogs: explicit hidden state wins over form utilities. */
+[data-cdl-shared-dialog][hidden],
+[data-cdl-shared-dialog] [data-cdl-dialog-choice-value][hidden] {
+    display: none !important;
+}
+[data-cdl-shared-dialog] > .cdl-modal-card {
+    width: min(440px, calc(100% - 32px));
+    max-height: 88vh;
+    max-height: 88dvh;
+    overflow: hidden;
+}
+[data-cdl-shared-dialog] .cdl-modal-header { flex-shrink: 0; }
+[data-cdl-shared-dialog] .cdl-modal-body { min-height: 0; overscroll-behavior: contain; }
+[data-cdl-shared-dialog] .cdl-modal-body > [data-cdl-dialog-close] {
+    justify-content: center;
+    text-align: center;
+}

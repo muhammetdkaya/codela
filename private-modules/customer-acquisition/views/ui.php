@@ -23,14 +23,14 @@ $brain_url = admin_url( 'admin.php?page=codela-commerce-toolkit&view=brain' );
 $card_head = static function ( string $title, string $description, string $icon = 'settings' ): void { ?>
     <div class="codela-card-head"><div class="cdl-card-head-row">
         <span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( $icon ) ); ?></span>
-        <div class="cdl-card-head-text"><h3><?php echo esc_html( $title ); ?></h3><span class="cdl-sub"><?php echo esc_html( $description ); ?></span></div>
+        <div class="cdl-card-head-text"><h3><?php echo esc_html( $title ); ?></h3><?php if ( $description !== '' ) : ?><span class="cdl-sub"><?php echo esc_html( $description ); ?></span><?php endif; ?></div>
     </div></div>
 <?php };
 $badge = static function ( bool $ready, string $yes = 'Hazır', string $no = 'Eksik' ): void { ?>
     <span class="cdl-badge <?php echo $ready ? 'cdl-badge-success' : 'cdl-badge-neutral'; ?>"><?php echo esc_html( $ready ? $yes : $no ); ?></span>
 <?php };
 $toggle = static function ( string $name, bool $enabled, string $title, string $description ): void { ?>
-    <div class="cdl-list-item"><div class="cdl-list-info"><strong><?php echo esc_html( $title ); ?></strong><span><?php echo esc_html( $description ); ?></span></div>
+    <div class="cdl-list-item"><div class="cdl-list-info"><strong><?php echo esc_html( $title ); ?></strong><?php if ( $description !== '' ) : ?><span><?php echo esc_html( $description ); ?></span><?php endif; ?></div>
         <label class="codela-switch"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" aria-label="<?php echo esc_attr( $title ); ?>" <?php checked( $enabled ); ?>><span class="codela-slider"></span></label>
     </div>
 <?php };
@@ -64,8 +64,11 @@ $popup_open = static function ( string $id, string $title ): void { ?>
             <div class="cdl-modal-body cdl-settings-form cdl-flex-col">
 <?php };
 $popup_close = static function (): void { echo '</div></div></div>'; };
-$popup_row = static function ( string $id, string $title, string $description, string $icon ): void { ?>
-    <div class="cdl-list-item"><span class="cdl-card-icon"><?php echo wp_kses_post( codela_render_icon( $icon ) ); ?></span><div class="cdl-list-info"><strong><?php echo esc_html( $title ); ?></strong><span><?php echo esc_html( $description ); ?></span></div><button type="button" class="cdl-btn-secondary cdl-btn-compact" data-cdl-dialog-open="cdl-growth-<?php echo esc_attr( $id ); ?>-modal" aria-haspopup="dialog">Düzenle</button></div>
+$popup_row = static function ( string $id, string $title, string $description, string $icon = '' ): void { ?>
+    <a href="#cdl-growth-<?php echo esc_attr( $id ); ?>-modal" class="cdl-list-item cdl-settings-popup-trigger" data-cdl-dialog-open="cdl-growth-<?php echo esc_attr( $id ); ?>-modal" aria-haspopup="dialog" aria-controls="cdl-growth-<?php echo esc_attr( $id ); ?>-modal">
+        <span class="cdl-list-info"><strong><?php echo esc_html( $title ); ?></strong><span><?php echo esc_html( $description ); ?></span></span>
+        <span class="cdl-current-region-display" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+    </a>
 <?php };
 $popup_done = static function (): void { echo '<button type="button" class="codela-btn" data-cdl-dialog-close>Tamam</button>'; };
 
