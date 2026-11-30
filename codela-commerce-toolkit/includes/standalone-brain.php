@@ -80,6 +80,11 @@ function codela_brain_shell_render( callable $render ) {
 function codela_brain_shell_post_redirect( $location ) {
     if ( ! codela_brain_shell_enabled() || ! current_user_can( 'manage_options' ) || ! codela_brain_shell_path_available() ) { return $location; }
     $referer = wp_get_referer();
+    // WordPress nonce fields usually store a relative, same-site request path.
+    if ( is_string( $referer ) && str_starts_with( $referer, '/' ) && ! str_starts_with( $referer, '//' ) && ! str_contains( $referer, '\\' ) ) {
+        $origin = wp_parse_url( home_url( '/' ) );
+        $referer = $origin['scheme'] . '://' . $origin['host'] . ( isset( $origin['port'] ) ? ':' . $origin['port'] : '' ) . $referer;
+    }
     if ( ! is_string( $referer ) || ! codela_brain_shell_same_origin( $referer, home_url( '/' ) ) || ! codela_brain_shell_matches_path( $referer ) ) { return $location; }
     return codela_brain_shell_map_url( (string) $location );
 }
@@ -105,7 +110,7 @@ add_action( 'parse_request', static function () {
 add_action( 'admin_init', static function () {
     // Only the standard authenticated form dispatcher, never ordinary admin navigation.
     global $pagenow;
-    if ( 'admin-post.php' === $pagenow && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+    if ( codela_brain_shell_enabled() && 'admin-post.php' === $pagenow && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
         add_filter( 'wp_redirect', 'codela_brain_shell_post_redirect', 20 );
     }
 } );
@@ -140,7 +145,7 @@ function codela_brain_shell_dispatch(): void {
     $_REQUEST['view'] = 'brain';
     $admin = new \Codela\Admin\Admin();
     $settings = get_option( 'codela_settings', [] );
-    $mode = 'dark' === ( $settings['appearance_mode'] ?? '' ) ? 'dark' : 'light';
+    $mode = is_array( $settings ) && 'dark' === ( $settings['appearance_mode'] ?? '' ) ? 'dark' : 'light';
     $html = codela_brain_shell_render( static function() {
         return codela_capture_output( static function() {
             require CODELA_PLUGIN_DIR . 'admin/views/brain.php';

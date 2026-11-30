@@ -89,6 +89,7 @@ jobs:
           python3 tools/check-free-edition.py
           php tools/test-theme-support.php
           php tools/test-page-sections.php
+          php tools/test-standalone-brain.php
           php -l codela-commerce-toolkit/codela-commerce-toolkit.php
           node --check codela-commerce-toolkit/admin/assets/admin.js
           node --check codela-commerce-toolkit/admin/assets/mobile/mobile.js
@@ -101,6 +102,7 @@ jobs:
           find codela-commerce-toolkit private-modules -name '*.php' -type f -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
           php tools/test-theme-support.php
           php tools/test-page-sections.php
+          php tools/test-standalone-brain.php
           php tools/test-client-portal.php
           node --check codela-commerce-toolkit/assets/js/codela-client-portal.js
           node --check codela-commerce-toolkit/admin/assets/js/page-sections-editor.js

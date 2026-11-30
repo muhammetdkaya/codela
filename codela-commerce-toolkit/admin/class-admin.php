@@ -212,7 +212,7 @@ class Admin {
         wp_localize_script( 'codela-admin', 'codelaAdmin', [
             'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
             'nonce'        => wp_create_nonce( 'codela_admin' ),
-            'adminBaseUrl' => codela_brain_shell_rendering() ? codela_brain_shell_url() : admin_url( 'admin.php?page=codela-commerce-toolkit' ),
+            'adminBaseUrl' => codela_brain_shell_rendering() ? add_query_arg( 'page', 'codela-commerce-toolkit', home_url( '/brain/' ) ) : admin_url( 'admin.php?page=codela-commerce-toolkit' ),
             'standaloneBrain' => codela_brain_shell_rendering(),
             'brainAdminUrl' => admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings' ),
             'appearanceMode' => $appearance_mode,
