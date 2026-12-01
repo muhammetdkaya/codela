@@ -8367,11 +8367,14 @@ body:is(.codela-theme-light,.codela-theme-dark) #wpwrap { background: var(--cdl-
 .cdl-account-menu__panel [role=status] { display:block; color:var(--red); }
 .cdl-compact-header--standalone { display:flex !important; justify-content:space-between; flex-wrap:nowrap !important; gap:12px; }
 body.codela-standalone-brain .cdl-compact-header__right { display:flex !important; gap:8px; width:auto; margin-left:auto; }
-body.codela-standalone-brain .cdl-sidebar-toggle { display:flex !important; }
+@media(max-width:1100px) { body.codela-standalone-brain .cdl-sidebar-toggle { display:flex !important; } }
 body.codela-standalone-brain { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 body.codela-standalone-brain .cdl-compact-header { top:env(safe-area-inset-top); }
 @media(max-width:600px) {
  body.codela-standalone-brain .cdl-admin-brand { max-width:92px; }
+ body.codela-standalone-brain .cdl-compact-header__left { flex-wrap:nowrap; gap:6px; }
+ body.codela-standalone-brain .cdl-compact-header--standalone { gap:6px; }
+ body.codela-standalone-brain .cdl-header-actions { gap:4px; }
  body.codela-standalone-brain .cdl-header-actions { display:flex !important; }
  body.codela-standalone-brain .cdl-compact-header__right { gap:4px; }
 }

@@ -24,7 +24,10 @@ if ( ! function_exists( 'codela_suite_admin_url' ) ) {
             $args
         );
 
-        return add_query_arg( $query, admin_url( 'admin.php' ) );
+        $url = add_query_arg( $query, admin_url( 'admin.php' ) );
+        return function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering()
+            ? codela_brain_shell_map_url( $url )
+            : $url;
     }
 }
 
@@ -345,6 +348,37 @@ if ( ! function_exists( 'codela_collect_header_search_index' ) ) {
      */
     function codela_collect_header_search_index() {
         $index = [];
+
+        // Standalone search covers the same operational destinations as the sidebar.
+        if ( function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering() ) {
+            $group = __( 'Brain', 'codela-commerce-toolkit' );
+            $index[] = [
+                'label' => __( 'Codela Brain', 'codela-commerce-toolkit' ),
+                'sub'   => '',
+                'url'   => codela_get_brain_tab_url( 'inbox' ),
+                'icon'  => 'inbox',
+                'group' => $group,
+            ];
+            if ( function_exists( '\Codela\ClientPortal\admin_home' ) ) {
+                $index[] = [
+                    'label' => __( 'Projects', 'codela-commerce-toolkit' ),
+                    'sub'   => '',
+                    'url'   => codela_get_brain_tab_url( 'client-portal' ),
+                    'icon'  => 'inbox',
+                    'group' => $group,
+                ];
+            }
+            foreach ( function_exists( 'codela_get_manage_modules' ) ? codela_get_manage_modules() : [] as $slug => $module ) {
+                $index[] = [
+                    'label' => function_exists( 'codela_get_module_manage_label' ) ? codela_get_module_manage_label( $slug, $module ) : ( $module['name'] ?? $slug ),
+                    'sub'   => '',
+                    'url'   => codela_get_brain_tab_url( $slug ),
+                    'icon'  => $module['icon'] ?? 'box',
+                    'group' => $group,
+                ];
+            }
+            return $index;
+        }
 
         // Main views
         $views = [

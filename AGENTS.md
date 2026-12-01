@@ -1,3 +1,7 @@
+## Brain 1.2.59 — header etkileşim düzeltmesi
+
+1.2.58 kararlı yayın manifesti doğrulandı. #132 ilk CI koşusunda masaüstü hamburgerinin mobil-only overlay açmaya çalışması başarısız oldu; masaüstü sidebar korunup düğme yalnız mobilde gösterilir. Brain araması aktif yönetim bölümlerini kullanır ve mevcut AJAX yönlendirmesiyle çalışır. Mobil gerçek tıklamalar, görünüm değişimi, 320/390/1280 genişliği, hesap ikonu ve arama dönüşü kabulü genişletildi. Bu yeni revizyonun CI ve yayın sonucu henüz bekleniyor. Canlı oturum/fiziksel cihaz kabulü iddia edilmez.
+
 ## 1 Aralık 2026 — Brain kabul ve ikon tamamlama, 1.2.59 adayı
 
 1.2.58 PR #131 tüm beş PR workflow'unda geçti ve 54b8bb910cd8200b3e7731ed6a27d5b2ff336a0b olarak birleştirildi. FTP/Release zinciri ayrıca kontrol edilecek. Gerçek WordPress 6.5.5 ve latest tarayıcı testlerinde iki kalıcı talep ilk HTML'de, AJAX dönüşünde ve admin panelinde aynı sayaçla doğrulandı. Yerel PHP 8.3 Playground WordPress'te WooCommerce ve Storefront etkin değilken ilk HTML/admin aynı iki kaydı ve 2 sayacını gösterdi; anon 302/no-store, abone 403 ve özel veri yok; shell noindex/no-store doğrulandı. Tarayıcı indirmesi 403 nedeniyle yerel görsel kabul yok.
