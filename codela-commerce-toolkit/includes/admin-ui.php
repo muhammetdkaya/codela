@@ -66,7 +66,6 @@ if ( ! function_exists( 'codela_render_primary_admin_nav' ) ) {
             $is_active = $view === $active_view;
             $classes   = 'codela-primary-nav__link' . ( $is_active ? ' is-active' : '' );
             echo '<a href="' . esc_url( codela_suite_admin_url( $view ) ) . '" data-cdl-menu-view="' . esc_attr( $view ) . '" class="' . esc_attr( $classes ) . '"' . ( $is_active ? ' aria-current="page"' : '' ) . '>';
-            echo '<span class="codela-primary-nav__icon">' . ( function_exists( 'codela_render_icon' ) ? wp_kses_post( codela_render_icon( $item['icon'] ) ) : '' ) . '</span>';
             echo '<span class="codela-primary-nav__label">' . esc_html( $item['label'] ) . '</span>';
             echo '</a>';
         }
@@ -893,7 +892,7 @@ function codela_render_management_header( string $view = 'brain' ): void {
     $items      = codela_get_primary_admin_nav_items();
     $account    = $standalone ? codela_account_url() : '';
     ?>
-    <header class="cdl-compact-header cdl-management-header<?php echo $standalone ? ' cdl-compact-header--standalone' : ''; ?>">
+    <header class="cdl-compact-header cdl-management-header">
         <div class="cdl-compact-header__left">
             <?php if ( $standalone ) : ?>
                 <a class="cdl-admin-brand cdl-workspace-brand cdl-agency-glass" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php esc_attr_e( 'Home', 'codela-commerce-toolkit' ); ?>">

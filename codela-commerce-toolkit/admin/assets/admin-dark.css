@@ -439,8 +439,6 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
 
     html.codela-theme-dark .codela-header,
     body.codela-theme-dark .codela-header,
-    html.codela-theme-dark .cdl-compact-header,
-    body.codela-theme-dark .cdl-compact-header,
     html.codela-theme-dark .codela-mod-page-head,
     body.codela-theme-dark .codela-mod-page-head {
         background: var(--glass-header) !important;

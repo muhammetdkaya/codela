@@ -2367,9 +2367,6 @@ jQuery(function($){
               var newH1 = newWrap.querySelector('.cdl-compact-header h1');
               if (newH1) $('.cdl-compact-header h1').html(newH1.innerHTML);
 
-              var newSlot = newWrap.querySelector('.cdl-compact-header__slot');
-              if (newSlot) $('.cdl-compact-header__slot').html(newSlot.innerHTML);
-
               if (newWrap.className) {
                 $page.attr('class', newWrap.className);
                 $page.attr('data-view', view);
