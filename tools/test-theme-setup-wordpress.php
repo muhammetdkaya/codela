@@ -531,3 +531,13 @@ if(getenv('SF_REPORT_DIR')){wp_mkdir_p(getenv('SF_REPORT_DIR'));file_put_content
 
 echo "Real WP/Woo demo retry, concurrency, idempotency, variations, native ownership, corrupt package rejection and native update preservation passed.\n";
 
+
+// Persistent, non-empty first-load regression fixture (isolated WordPress only).
+$brain_project = wp_insert_post( [ 'post_type' => 'cdl_client_project', 'post_status' => 'publish', 'post_title' => 'Brain acceptance project' ], true );
+if ( is_wp_error( $brain_project ) ) { throw new RuntimeException( $brain_project->get_error_message() ); }
+foreach ( [ 'open', 'review' ] as $brain_status ) {
+    $brain_request = wp_insert_post( [ 'post_type' => 'cdl_client_request', 'post_status' => 'publish', 'post_parent' => $brain_project, 'post_title' => 'Brain acceptance ' . $brain_status ], true );
+    if ( is_wp_error( $brain_request ) ) { throw new RuntimeException( $brain_request->get_error_message() ); }
+    update_post_meta( $brain_request, '_cdl_portal_request_status', $brain_status );
+}
+update_option( 'codela_client_portal_enabled', 'on' );

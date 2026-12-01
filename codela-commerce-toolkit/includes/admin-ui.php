@@ -910,3 +910,30 @@ if ( ! function_exists( 'codela_redirect_to_group_child' ) ) {
     }
 }
 
+
+/** One management header, with navigation appropriate to its host. */
+function codela_render_management_header( string $view = 'brain' ): void {
+    $standalone = function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering();
+    ?>
+    <header class="cdl-compact-header<?php echo $standalone ? ' cdl-compact-header--standalone' : ''; ?>">
+        <div class="cdl-compact-header__left"><?php codela_render_admin_brand_logo(); ?></div>
+        <?php if ( ! $standalone ) : ?>
+        <div class="cdl-compact-header__center"><div class="codela-primary-nav-wrap"><?php codela_render_primary_admin_nav( $view ); ?></div></div>
+        <?php endif; ?>
+        <div class="cdl-compact-header__right">
+            <?php codela_render_header_actions(); ?>
+            <?php if ( $standalone ) : ?>
+            <details class="cdl-account-menu">
+                <summary class="cdl-iconbtn" aria-label="Hesap menüsü"><?php echo wp_kses_post( codela_render_icon( 'user-round' ) ); ?></summary>
+                <div class="cdl-account-menu__panel">
+                    <button type="button" data-cdl-appearance-toggle>Açık / koyu görünüm</button>
+                    <a href="<?php echo esc_url( admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings' ) ); ?>">WordPress yönetimi</a>
+                    <a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Çıkış yap</a>
+                    <span data-cdl-appearance-status role="status"></span>
+                </div>
+            </details>
+            <?php endif; ?>
+        </div>
+    </header>
+    <?php
+}

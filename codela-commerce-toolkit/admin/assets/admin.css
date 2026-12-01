@@ -17,10 +17,10 @@
     --cdl-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
     
     /* Accent — WP admin blue (v6 flat-blue palette) */
-    --accent: #3858e9;
-    --accent-hover: #2b48d0;
-    --accent-soft: rgba(56, 88, 233, 0.12);
-    --accent-glow: rgba(56, 88, 233, 0.22);
+    --accent: var(--cdl-brand, #d6a676);
+    --accent-hover: var(--cdl-brand-hover, #b88f65);
+    --accent-soft: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.12);
+    --accent-glow: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.22);
 
     /* Glass — v6 Inset spec */
     --glass: rgba(255,255,255,0.50);
@@ -244,7 +244,7 @@ body.codela-theme-light #wpwrap {
 .cdl-nav-indicator {
     position: absolute; top: 0; left: 0; height: 100%;
     background: var(--accent); border-radius: var(--r-full);
-    box-shadow: 0 4px 10px -4px rgba(56,88,233,0.45);
+    box-shadow: 0 4px 10px -4px rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.45);
     transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
     z-index: 0; opacity: 0;
 }
@@ -332,7 +332,7 @@ body.codela-theme-light #wpwrap {
 .cdl-settings-sidebar-item:active { outline: none; border-color: transparent !important; box-shadow: none; }
 .cdl-settings-sidebar-item.is-active, .cdl-settings-sidebar-item.active {
     background: var(--accent) !important;
-    color: #ffffff !important;
+    color: var(--cdl-on-accent, #17130f) !important;
     font-weight: 700;
     border-color: var(--accent);
     border-radius: var(--r-full);
@@ -396,7 +396,7 @@ body.codela-theme-light #wpwrap {
 .cdl-submodule-is-off .codela-save-bar { opacity: 0.38; pointer-events: none; }
 .cdl-submodule-inactive-banner { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: var(--r-lg); margin-bottom: 14px; font-size: 13px; color: var(--text-muted); pointer-events: auto; position: relative; z-index: 2; }
 .cdl-submodule-inactive-banner strong { color: var(--text); }
-.cdl-submodule-inactive-banner .cdl-btn-enable { margin-left: auto; font-size: 12px; padding: 4px 12px; background: var(--accent); color: #fff; border: none; border-radius: var(--r-full); cursor: pointer; font-weight: 600; transition: opacity 0.15s; pointer-events: auto; }
+.cdl-submodule-inactive-banner .cdl-btn-enable { margin-left: auto; font-size: 12px; padding: 4px 12px; background: var(--accent); color: var(--cdl-on-accent, #17130f); border: none; border-radius: var(--r-full); cursor: pointer; font-weight: 600; transition: opacity 0.15s; pointer-events: auto; }
 .cdl-submodule-inactive-banner .cdl-btn-enable:hover { opacity: 0.88; }
 .cdl-settings-sidebar-text { flex: 1; min-width: 0; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cdl-settings-sidebar-footer-link { display: flex; align-items: center; gap: 7px; padding: 4px 10px; margin: 0; font-size: 12.5px; font-weight: 500; text-decoration: none !important; border-radius: var(--r-xs); transition: background-color var(--dur), color var(--dur); color: var(--text) !important; }
@@ -524,7 +524,7 @@ body.codela-theme-light #wpwrap {
 /* ── Buttons ── */
 .codela-btn {
     display: inline-flex; align-items: center; gap: 6px; padding: 9px 20px;
-    background: var(--accent) !important; color: #fff !important; border: none;
+    background: var(--accent) !important; color: var(--cdl-on-accent, #17130f) !important; border: none;
     border-radius: var(--r-sm); font-size: 13px; font-weight: 600; cursor: pointer;
     text-decoration: none; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
     box-shadow: none !important;
@@ -1568,7 +1568,7 @@ a.cdl-record-main { cursor: pointer; }
 }
 .cdl-cargo-carrier-modal .cdl-cargo-carrier-option.is-active {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(56,88,233,0.16);
+    box-shadow: 0 0 0 2px rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.16);
 }
 .cdl-cargo-modal-fields {
     margin-top: 16px;
@@ -2319,7 +2319,7 @@ a.cdl-record-main { cursor: pointer; }
 
 .cdl-kpi-card:hover .cdl-kpi-icon {
     background: var(--accent) !important; 
-    color: #ffffff !important;
+    color: var(--cdl-on-accent, #17130f) !important;
     box-shadow: 0 4px 12px var(--accent-glow) !important;
 }
 .cdl-kpi-card:hover .cdl-kpi-icon svg { transform: scale(1.08); }
@@ -2427,7 +2427,7 @@ a.cdl-record-main { cursor: pointer; }
 }
 .cdl-kpi-card.is-active .cdl-kpi-icon {
     background: var(--accent) !important; 
-    color: #ffffff !important;
+    color: var(--cdl-on-accent, #17130f) !important;
     box-shadow: none !important; 
 }
 .cdl-kpi-card.is-active .cdl-kpi-icon svg { transform: scale(1.08); }
@@ -2566,7 +2566,7 @@ a.cdl-record-main { cursor: pointer; }
 .cdl-tasks-panel__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.25); }
 .cdl-tasks-panel__head h2 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .cdl-tasks-panel__head span { font-size: 12px; color: var(--text-2); }
-.cdl-tasks-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-full); background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; box-shadow: 0 2px 8px rgba(24, 119, 242, 0.3); }
+.cdl-tasks-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-full); background: var(--accent); color: var(--cdl-on-accent, #17130f); font-size: 11px; font-weight: 700; box-shadow: 0 2px 8px rgba(24, 119, 242, 0.3); }
 .cdl-settings-content > .cdl-tasks-panel { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
 .cdl-brain-task-groups { display: flex; flex-direction: column; gap: 18px; }
 .cdl-brain-task-section {
@@ -3625,7 +3625,7 @@ a.cdl-record-main { cursor: pointer; }
 .cdl-task-btn svg, .cdl-task-btn .codela-icon { width: 13px !important; height: 13px !important; display: inline-flex !important; }
 .cdl-action-primary {
     background: var(--accent);
-    color: #fff;
+    color: var(--cdl-on-accent, #17130f);
     box-shadow: none;
     border: none;
 }
@@ -4088,7 +4088,7 @@ a.cdl-record-main { cursor: pointer; }
 .codela-order-box__meta { display: flex; flex-direction: column; gap: 2px; }
 .codela-order-box__label { font-size: 10px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
 .codela-order-box__value { font-size: 13px; font-weight: 700; color: var(--text); }
-.codela-order-box__btn { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #fff !important; padding: 7px 16px; border-radius: var(--r-sm); text-decoration: none !important; border: none; transition: opacity var(--dur); background: var(--accent); }
+.codela-order-box__btn { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--cdl-on-accent, #17130f) !important; padding: 7px 16px; border-radius: var(--r-sm); text-decoration: none !important; border: none; transition: opacity var(--dur); background: var(--accent); }
 .codela-order-box__btn:hover { opacity: 0.85; }
 .codela-order-box__btn-ghost { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--text) !important; padding: 7px 16px; border-radius: var(--r-sm); text-decoration: none !important; background: rgba(255,255,255,0.4); border: 1px solid rgba(255,255,255,0.4); transition: background var(--dur); }
 .codela-order-box__btn-ghost:hover { background: rgba(255,255,255,0.6); }
@@ -4509,7 +4509,7 @@ body.codela-theme-dark .cdl-skeleton {
 .cdl-action-panel__icon {
     width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
-    color: #fff; background: var(--accent); box-shadow: 0 4px 12px var(--accent-glow);
+    color: var(--cdl-on-accent, #17130f); background: var(--accent); box-shadow: 0 4px 12px var(--accent-glow);
 }
 .cdl-action-panel__text { min-width: 0; }
 .cdl-action-panel__title { display: block; font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
@@ -4756,7 +4756,7 @@ body.codela-theme-dark .cdl-skeleton {
 .cdl-settings-content > form, .cdl-settings-content > .cdl-layout { width: 100%; }
 
 .cdl-settings-content form > .cdl-cols, .cdl-settings-content form > .cdl-cols-2, .cdl-settings-content form > .cdl-grid-2, .cdl-settings-content form > .cdl-grid-3, .cdl-settings-content form > .cdl-grid-auto, .cdl-settings-content .cdl-settings-stack { gap: 20px !important; }
-.cdl-settings-content form code { border-radius: 8px; padding: 3px 7px; background: rgba(56,88,233,0.08); color: var(--accent); border: 1px solid rgba(56,88,233,0.12); }
+.cdl-settings-content form code { border-radius: 8px; padding: 3px 7px; background: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.08); color: var(--accent); border: 1px solid rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.12); }
 /* Kart-wrapper seviyesindeki grid'ler tek sütuna düşer */
 .cdl-settings-content form > .cdl-cols-2,
 .cdl-settings-content form > .cdl-cols,
@@ -5608,7 +5608,7 @@ body.codela-theme-dark .cdl-skeleton {
 ):focus {
     border-color: var(--accent) !important;
     background-color: #fff !important;
-    box-shadow: 0 0 0 3px rgba(56,88,233,0.11) !important;
+    box-shadow: 0 0 0 3px rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.11) !important;
     outline: none !important;
 }
 #codela-kvkk-settings-form :is(input, textarea)::placeholder,
@@ -6253,7 +6253,7 @@ body.codela-theme-dark .cdl-skeleton {
     opacity: 0; transform: scale(0.5); transition: opacity 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .cdl-region-option.is-active {
-    background: #ffffff; border-color: var(--accent); box-shadow: 0 4px 16px rgba(56,88,233,0.08);
+    background: #ffffff; border-color: var(--accent); box-shadow: 0 4px 16px rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.08);
 }
 .cdl-region-option.is-active .cdl-region-check { opacity: 1; transform: scale(1); }
 .cdl-account-layout-option {
@@ -6284,7 +6284,7 @@ body.codela-theme-dark .cdl-skeleton {
     flex: 0 0 38px;
     border-radius: 10px;
     color: var(--accent);
-    background: rgba(56,88,233,0.1);
+    background: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.1);
 }
 .cdl-account-accent-summary {
     display: inline-block;
@@ -6398,7 +6398,7 @@ body.codela-theme-dark .cdl-skeleton {
 .cdl-account-accent-hex input[type="text"]:focus {
     border-color: var(--accent);
     outline: 0;
-    box-shadow: 0 0 0 3px rgba(56,88,233, 0.12);
+    box-shadow: 0 0 0 3px rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.12);
 }
 .cdl-account-accent-hex input[type="text"][aria-invalid="true"] {
     border-color: #dc2626;
@@ -6816,7 +6816,7 @@ textarea.cdl-textarea-single {
 }
 .cdl-bank-label:focus {
     cursor: text; background: rgba(0,113,227,0.05);
-    border: 1px solid rgba(56,88,233,0.2);
+    border: 1px solid rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.2);
 }
 .cdl-acc-body {
     padding: 20px; background: rgba(255,255,255,0.4);
@@ -6971,7 +6971,7 @@ textarea.cdl-textarea-single {
 .cdl-toggle-btn input:checked + .cdl-toggle-icon { color: var(--accent); }
 .cdl-toggle-btn:has(input:checked) {
     background: var(--accent-soft);
-    border-color: rgba(56,88,233, 0.25);
+    border-color: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.25);
     color: var(--accent);
 }
 .cdl-toggle-icon { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
@@ -6990,7 +6990,7 @@ textarea.cdl-textarea-single {
 .cdl-eft-dl-btn { display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; background:var(--accent); color:#fff !important; text-decoration:none !important; font-size:12px; font-weight:600; border-radius:8px; transition:background-color 0.2s, box-shadow 0.2s, transform 0.2s; box-shadow:0 2px 4px var(--accent-glow); margin:8px 12px 12px; }
 .cdl-eft-dl-btn:hover { background:var(--accent-hover); transform:translateY(-1px); box-shadow:0 4px 8px var(--accent-glow); }
 .cdl-eft-empty { display:flex; align-items:flex-start; gap:10px; padding:12px; background:rgba(0,0,0,0.02); border:1px solid rgba(0,0,0,0.07); border-radius:9px; text-align:left; }
-.cdl-eft-empty-icon { width:32px; height:32px; flex:0 0 32px; display:flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(56,88,233,0.08); color:var(--accent); }
+.cdl-eft-empty-icon { width:32px; height:32px; flex:0 0 32px; display:flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.08); color:var(--accent); }
 .cdl-eft-empty-icon svg { width:16px; height:16px; margin:0; stroke:currentColor; }
 .cdl-eft-empty-copy { min-width:0; display:flex; flex-direction:column; gap:2px; padding-top:1px; }
 .cdl-eft-empty-copy strong { color:#0f172a; font-size:12.5px; font-weight:700; line-height:1.35; }
@@ -7016,7 +7016,7 @@ textarea.cdl-textarea-single {
     padding: 20px 24px;
     margin-bottom: 20px;
     border-radius: var(--r-lg);
-    background: linear-gradient(135deg, rgba(88, 86, 214, 0.10) 0%, rgba(56,88,233, 0.08) 100%);
+    background: linear-gradient(135deg, rgba(88, 86, 214, 0.10) 0%, rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.08) 100%);
     border: 1px solid rgba(88, 86, 214, 0.22);
     overflow: hidden;
     flex-wrap: wrap;
@@ -7032,7 +7032,7 @@ textarea.cdl-textarea-single {
     width: 52px;
     height: 52px;
     border-radius: var(--r-md);
-    background: linear-gradient(135deg, rgba(88, 86, 214, 0.18), rgba(56,88,233, 0.15));
+    background: linear-gradient(135deg, rgba(88, 86, 214, 0.18), rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.15));
     border: 1px solid rgba(88, 86, 214, 0.25);
     display: flex;
     align-items: center;
@@ -7155,9 +7155,9 @@ textarea.cdl-textarea-single {
     color: #fff;
 }
 .cdl-sidebar-plan-badge--free {
-    background: rgba(56,88,233, 0.10);
+    background: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.10);
     color: var(--accent);
-    border: 1px solid rgba(56,88,233, 0.18);
+    border: 1px solid rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.18);
 }
 .cdl-license-badge {
     display: inline-flex;
@@ -7180,9 +7180,9 @@ textarea.cdl-textarea-single {
     border: 1px solid rgba(255, 159, 10, 0.25);
 }
 .cdl-license-badge--blue {
-    background: rgba(56,88,233, 0.09);
+    background: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.09);
     color: #1e40af;
-    border: 1px solid rgba(56,88,233, 0.18);
+    border: 1px solid rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.18);
 }
 .cdl-license-badge--gray {
     background: var(--surface-soft);
@@ -7199,7 +7199,7 @@ textarea.cdl-textarea-single {
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: rgba(56,88,233, 0.10);
+    background: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.10);
     color: var(--accent);
     font-size: 12px;
     font-weight: 700;
@@ -7719,7 +7719,7 @@ body.codela-theme-dark .cdl-search-item.is-focused { background: rgba(255,255,25
 }
 .cdl-sb-license--pro .cdl-sb-license__dot {
     background: var(--accent);
-    box-shadow: 0 0 0 3px rgba(56,88,233,0.12);
+    box-shadow: 0 0 0 3px rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.12);
 }
 .cdl-sb-license__body { min-width: 0; flex: 1; line-height: 1.2; }
 .cdl-sb-license__title {
@@ -8348,3 +8348,32 @@ body.codela-standalone-brain #wpwrap { min-height: 100vh; }
 body.codela-standalone-brain .codela-wrap { box-sizing: border-box; }
 body.codela-standalone-brain a { text-decoration: none; }
 body.codela-standalone-brain .cdl-compact-header { top: 0; }
+
+/* Shared management canvas and readable brand states. */
+html.codela-theme-light, body.codela-theme-light { --cdl-canvas: #f5f4f2; --cdl-link: var(--cdl-brand-ink, #795636); }
+html.codela-theme-dark, body.codela-theme-dark { --cdl-canvas: #09090c; --cdl-link: var(--accent); }
+body:is(.codela-theme-light,.codela-theme-dark),
+body:is(.codela-theme-light,.codela-theme-dark) #wpwrap { background: var(--cdl-canvas) !important; }
+.codela-wrap a { color: var(--cdl-link); }
+.codela-wrap :is(.codela-btn,.codela-primary-nav__link.is-active,.cdl-settings-sidebar-item.is-active,.cdl-sidebar-child.is-active,.codela-filter-btn.is-active) { color: var(--cdl-on-accent, #17130f) !important; }
+.codela-wrap .codela-btn:hover { color: var(--cdl-on-accent-hover, #17130f) !important; }
+.cdl-compact-header__left { display:flex; align-items:center; gap:12px; min-width:0; }
+.cdl-account-menu { position:relative; flex:none; }
+.cdl-account-menu summary { list-style:none; cursor:pointer; }
+.cdl-account-menu summary::-webkit-details-marker { display:none; }
+.cdl-account-menu__panel { position:absolute; right:0; top:calc(100% + 10px); width:220px; max-width:calc(100vw - 32px); padding:8px; border:1px solid var(--surface-line); border-radius:var(--r-sm); background:var(--cdl-canvas); box-shadow:var(--glass-shadow); z-index:100; }
+.cdl-account-menu__panel :is(a,button) { display:block; box-sizing:border-box; width:100%; padding:12px; border:0; border-radius:var(--r-xs); background:transparent; color:var(--text); text-align:left; font:inherit; cursor:pointer; }
+.cdl-account-menu__panel :is(a,button):hover { background:var(--glass-hover); color:var(--text); }
+.cdl-account-menu__panel [role=status] { display:block; color:var(--red); }
+.cdl-compact-header--standalone { display:flex !important; justify-content:space-between; flex-wrap:nowrap !important; gap:12px; }
+body.codela-standalone-brain .cdl-compact-header__right { display:flex !important; gap:8px; width:auto; margin-left:auto; }
+body.codela-standalone-brain .cdl-sidebar-toggle { display:flex !important; }
+body.codela-standalone-brain { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body.codela-standalone-brain .cdl-compact-header { top:env(safe-area-inset-top); }
+@media(max-width:600px) {
+ body.codela-standalone-brain .cdl-admin-brand { max-width:92px; }
+ body.codela-standalone-brain .cdl-header-actions { display:flex !important; }
+ body.codela-standalone-brain .cdl-compact-header__right { gap:4px; }
+}
+
+body.codela-standalone-brain .cdl-compact-header__left > .cdl-admin-brand { display:flex !important; }

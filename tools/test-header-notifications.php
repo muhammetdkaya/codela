@@ -43,6 +43,11 @@ namespace {
     function codela_bump_brain_cache_version() { throw new \RuntimeException( 'Polling must not clear Brain cache.' ); }
     function delete_transient( $key ) { throw new \RuntimeException( 'Polling must not delete cached data.' ); }
     function wp_enqueue_style( ...$args ) {}
+    function wp_add_inline_style( $handle, $css ) { $GLOBALS['inline_styles'][$handle] = $css; }
+    function absint( $value ) { return abs( (int) $value ); }
+    function sanitize_hex_color( $value ) { return preg_match('/^#[a-f0-9]{6}$/i', $value) ? $value : null; }
+    function apply_filters( $name, $value, ...$args ) { return $value; }
+    require CODELA_PLUGIN_DIR . 'includes/store-appearance.php';
     function wp_enqueue_script( $handle, $src, $deps, $version, $footer ) {
         $GLOBALS['scripts'][$handle] = compact( 'src', 'deps', 'version', 'footer' );
     }

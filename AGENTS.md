@@ -1,3 +1,9 @@
+## 1 Aralık 2026 — Brain ortak yönetim arayüzü, 1.2.58 adayı
+
+Eklenti 1.2.57 → 1.2.58; tema 0.1.463 değişmedi. İlk frontend isteğinde is_admin() kapısı yüzünden dışlanan portal ve manuel görevler, yetkili yönetim bağlamında aynı veri yolunu kullanır. Özel görevler ortak transient içine yazılmaz; sayaç/özet aynı bağlamı kullanır. Brain/Modüller/Ayarlar tek header yardımcısına taşındı; bağımsız shell sekmesiz hesap menüsü ve mevcut görünüm kayıt endpoint'ini kullanır. Ortak StoreAppearance paleti yönetim CSS tokenlarına bağlandı; kayıtlı vurgu korunur, yeni kurulum varsayılanı kehribar. Bilinmeyen runtime kanıtı günlük bulgulardan çıkarıldı; sağlık özeti verisi korunur.
+
+Doğrulama: JS syntax ve diff kontrolü yerelde geçti. Gerçek WordPress kabulüne iki kalıcı proje talebi, ilk HTTP HTML kontrolü, AJAX dönüşü/sayaç eşitliği ve iki ekran genişliğinde görünüm değişimi eklendi. Bu testlerin CI sonucu henüz bekleniyor. Yerel PHP/tarayıcı ortamı hazırlanıyor. Kod hazırlığı yayın değildir; PR/CI/FTP/Release doğrulaması tamamlanmadı. Kalan: gerçek kabul sonucu, görsel inceleme ve yetkili yayın zinciri. Yeni sürümün yayımlandığını iddia etmeyin.
+
 ## Son devam noktası — 30 Kasım 2026: Müşteri Kazanımı 1.2.54 adayı
 
 Codela 1.2.53 → 1.2.54; tema değişmedi. Kullanıcının güncel kararı önceki dört alt sekmenin yerini alır: Müşteri Kazanımı ayarları tek kompakt sayfadır. Keşif, gönderim, yanıt takibi ve taslak sağlayıcısı ortak Kaydet işlemini kullanır; API anahtarları ve isteğe bağlı gönderen özelleştirmeleri kapalı ek ayarlardadır. Firmalar, araştırma kayıtları ve taslak düzenleme mevcut Brain `views/manage.php` yapısına taşındı. Gönderim onayları Brain'de kalır; veri şeması veya kayıtlar taşınmaz.

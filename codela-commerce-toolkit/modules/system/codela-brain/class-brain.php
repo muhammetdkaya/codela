@@ -24,6 +24,13 @@ require_once __DIR__ . '/providers/class-identity-advisory-provider.php';
 
 class Brain {
 
+    /** Interactive management reads share providers; cron/public reads never include private approvals. */
+    private static function management_context(): bool {
+        return current_user_can( 'manage_options' ) && ! wp_doing_cron()
+            && ( is_admin() || ( function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering() ) );
+    }
+
+
     public static function get_tasks( int $limit = 20 ): array {
         $limit     = max( 1, min( 100, $limit ) );
         $cache_key = self::cache_key( 'tasks_v6_' . $limit );
@@ -55,7 +62,7 @@ class Brain {
      * @return array
      */
     private static function with_manual_module_tasks( array $tasks, int $limit ): array {
-        if ( ! function_exists( 'has_filter' ) || ! has_filter( 'codela_brain_manual_module_tasks' ) || ! is_admin() || ! current_user_can( 'manage_options' ) || wp_doing_cron() || ! function_exists( 'codela_is_module_active' ) ) {
+        if ( ! function_exists( 'has_filter' ) || ! has_filter( 'codela_brain_manual_module_tasks' ) || ! self::management_context() || ! function_exists( 'codela_is_module_active' ) ) {
             return $tasks;
         }
 
@@ -106,7 +113,7 @@ class Brain {
     }
 
     private static function portal_admin_context(): bool {
-        return function_exists( '\\Codela\\ClientPortal\\brain_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron();
+        return function_exists( '\\Codela\\ClientPortal\\brain_tasks' ) && self::management_context();
     }
 
     private static function with_portal_tasks( array $tasks, int $limit ): array {
@@ -118,7 +125,7 @@ class Brain {
     public static function get_counts(): array {
         $cache_key = self::cache_key( 'counts_v3' );
         $cached    = get_transient( $cache_key );
-        $manual_context = self::portal_admin_context() || ( function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron() );
+        $manual_context = self::portal_admin_context() || ( function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && self::management_context() );
 
         if ( ! $manual_context && is_array( $cached ) ) {
             return $cached;
@@ -158,7 +165,7 @@ class Brain {
     public static function get_summary(): array {
         $cache_key = self::cache_key( 'summary_v3' );
         $cached    = get_transient( $cache_key );
-        $manual_context = self::portal_admin_context() || ( function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && is_admin() && current_user_can( 'manage_options' ) && ! wp_doing_cron() );
+        $manual_context = self::portal_admin_context() || ( function_exists( 'has_filter' ) && has_filter( 'codela_brain_manual_module_tasks' ) && self::management_context() );
 
         if ( ! $manual_context && is_array( $cached ) ) {
             return $cached;
@@ -260,12 +267,7 @@ class Brain {
             );
         }
 
-        if ( (int) ( $health_counts['unknown'] ?? 0 ) > 0 ) {
-            $findings[] = sprintf(
-                _n( '%d active module is still unverified because no recent runtime evidence was found.', '%d active modules are still unverified because no recent runtime evidence was found.', (int) $health_counts['unknown'], 'codela-commerce-toolkit' ),
-                (int) $health_counts['unknown']
-            );
-        }
+        // Unverified runtime evidence remains in the health details, not the daily inbox.
 
         foreach ( (array) ( $signals['findings'] ?? [] ) as $finding ) {
             $finding = is_array( $finding ) ? $finding : [ 'text' => (string) $finding, 'module' => '' ];

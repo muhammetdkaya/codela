@@ -451,37 +451,6 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
 </div>
 
 <?php codela_enqueue_inline_script( 'codela-inline-script-67e6d6bb03', codela_capture_output( static function() { ?>document.addEventListener('DOMContentLoaded', function() {
-    var themeRadios = document.querySelectorAll('input[name="appearance_mode"]');
-    var themeSaveTimer = null;
-    themeRadios.forEach(function(radio) {
-        radio.addEventListener('change', function() {
-            var mode = radio.value === 'dark' ? 'dark' : 'light';
-            document.documentElement.classList.toggle('codela-theme-dark', mode === 'dark');
-            document.documentElement.classList.toggle('codela-theme-light', mode === 'light');
-            if (document.body) {
-                document.body.classList.toggle('codela-theme-dark', mode === 'dark');
-                document.body.classList.toggle('codela-theme-light', mode === 'light');
-            }
-
-            if (typeof codelaAdmin === 'undefined' || !codelaAdmin.ajaxUrl || !codelaAdmin.nonce) {
-                return;
-            }
-
-            window.clearTimeout(themeSaveTimer);
-            themeSaveTimer = window.setTimeout(function() {
-                var data = new FormData();
-                data.append('action', 'codela_save_appearance_mode');
-                data.append('nonce', codelaAdmin.nonce);
-                data.append('mode', mode);
-                fetch(codelaAdmin.ajaxUrl, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    body: data
-                }).catch(function(){});
-            }, 120);
-        });
-    });
-
     var regionModal = document.getElementById('cdl-region-modal');
     var openBtn = document.getElementById('cdl-open-region-modal');
     var closeBtn = document.getElementById('cdl-region-close');

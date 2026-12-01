@@ -25,7 +25,7 @@ final class StoreAppearance {
 	public const OPTION_KEY        = 'codela_store_appearance_settings';
 	public const MIGRATION_OPTION  = 'codela_store_appearance_migration_version';
 	public const MIGRATION_VERSION = 3;
-	public const DEFAULT_ACCENT    = '#720eec';
+	public const DEFAULT_ACCENT    = '#d6a676';
 
 	/** @var array<string, mixed>|null */
 	private static $settings_cache = null;
