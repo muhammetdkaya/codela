@@ -319,7 +319,13 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await Promise.all([page.waitForNavigation(),page.locator('.cdl-workspace-account').click()]);
  assert.equal(new URL(page.url()).pathname,new URL(accountHref).pathname,'Profile goes to actual account without popup');
  await page.locator('.cdl-cp-account-actions a[href*="/brain/"]').waitFor();
+ assert.equal(await page.locator('#codela-private-workspace-boundary').count(),1,'Private workspace entry opts out before the browser captures a snapshot');
+ await page.evaluate(()=>{
+   sessionStorage.removeItem('brain-return-native-transition');
+   addEventListener('pageswap',event=>sessionStorage.setItem('brain-return-native-transition',event.viewTransition?'active':'none'),{once:true});
+ });
  await Promise.all([page.waitForNavigation(),page.locator('.cdl-cp-account-actions a[href*="/brain/"]').click()]);
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('brain-return-native-transition')),'none','Real account-to-Brain navigation does not start a native cross-document animation');
  await page.locator('body.codela-standalone-brain .cdl-brain-panel').waitFor();
  await page.goto(hub+'genel');
  await brainToggle.uncheck();
