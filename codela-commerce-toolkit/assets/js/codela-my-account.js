@@ -1824,6 +1824,11 @@
 				/* An update callback failure must reach the outer navigation catch so
 				   the browser can fall back to a full WooCommerce document load. Once
 				   the update itself succeeds, an animation/skip rejection is harmless. */
+				// A skipped animation rejects ready independently of the DOM update.
+				// Observe it immediately; updateCallbackDone still propagates actual swap failures.
+				if ( transition.ready ) {
+					transition.ready.catch( function () {} );
+				}
 				var animationFinished = transition.finished.catch( function () {} );
 				var transitionUpdate = transition.updateCallbackDone
 					&& 'function' === typeof transition.updateCallbackDone.then
