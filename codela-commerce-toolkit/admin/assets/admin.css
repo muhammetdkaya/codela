@@ -2716,7 +2716,7 @@ a.cdl-record-main { cursor: pointer; }
     display: flex; align-items: center; justify-content: center;
     border-radius: 16px;
     color: var(--accent);
-    background: rgba(36,87,214,0.10);
+    background: var(--accent-soft);
     border: 1px solid rgba(36,87,214,0.16);
     box-shadow: 0 10px 24px -18px rgba(36,87,214,0.5);
     flex-shrink: 0;
@@ -2728,7 +2728,7 @@ a.cdl-record-main { cursor: pointer; }
     position: absolute;
     inset: -7px;
     border-radius: 20px;
-    border: 1px solid rgba(36,87,214,0.22);
+    border: 1px solid var(--accent-glow);
     animation: cdl-brain-pulse 2.8s ease-out infinite;
     pointer-events: none;
 }
@@ -3247,7 +3247,7 @@ a.cdl-record-main { cursor: pointer; }
 }
 .cdl-brain-onboarding__module {
     --module-accent: var(--accent);
-    --module-soft: rgba(36,87,214,0.10);
+    --module-soft: var(--accent-soft);
     appearance: none;
     width: 100%;
     display: grid;
@@ -3269,7 +3269,7 @@ a.cdl-record-main { cursor: pointer; }
 .cdl-brain-onboarding__module:hover {
     opacity: 1;
     background: #fff;
-    border-color: rgba(36,87,214,0.22);
+    border-color: var(--accent-glow);
 }
 .cdl-brain-onboarding__module.is-selected {
     background: #fff;
@@ -8365,15 +8365,36 @@ body:is(.codela-theme-light,.codela-theme-dark) #wpwrap { background: var(--cdl-
 .cdl-account-menu__panel :is(a,button) { display:block; box-sizing:border-box; width:100%; padding:12px; border:0; border-radius:var(--r-xs); background:transparent; color:var(--text); text-align:left; font:inherit; cursor:pointer; }
 .cdl-account-menu__panel :is(a,button):hover { background:var(--glass-hover); color:var(--text); }
 .cdl-account-menu__panel [role=status] { display:block; color:var(--red); }
-.cdl-compact-header--standalone { display:flex !important; justify-content:space-between; flex-wrap:nowrap !important; gap:12px; }
-body.codela-standalone-brain .cdl-compact-header__right { display:flex !important; gap:8px; width:auto; margin-left:auto; }
-body.codela-standalone-brain .cdl-sidebar-toggle { display:flex !important; }
+/* Shared agency-style brand capsule; existing header controls and navigation. */
+body.codela-standalone-brain .cdl-compact-header--standalone {
+    display:flex !important; justify-content:space-between; flex-wrap:nowrap !important;
+    gap:8px; padding:0; background:transparent!important; border:0!important;
+    box-shadow:none!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
+}
+body.codela-standalone-brain .cdl-compact-header__left { flex:none; }
+body.codela-standalone-brain .cdl-workspace-brand {
+    box-sizing:border-box; display:flex!important; align-items:center; justify-content:center;
+    width:var(--cdl-agency-hit,44px); height:var(--cdl-agency-hit,44px); min-width:44px;
+    max-width:44px; padding:7px; border-radius:50%;
+    background:var(--glass-button); color:var(--text); border:1px solid var(--surface-line);
+}
+.cdl-workspace-brand svg { width:28px; height:28px; display:block; }
+body.codela-standalone-brain .cdl-compact-header__right {
+    display:flex!important; flex:none; gap:0; width:auto; margin-left:auto;
+    background:var(--glass-button); border:1px solid var(--surface-line); border-radius:999px;
+    padding:0; box-sizing:border-box; box-shadow:none;
+}
+body.codela-standalone-brain .cdl-header-actions { display:flex!important; gap:0; }
+body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle) {
+    box-sizing:border-box; width:var(--cdl-agency-hit,44px); height:var(--cdl-agency-hit,44px);
+    min-width:0; margin:0; padding:0; border:0!important; box-shadow:none!important;
+    background:transparent!important; border-radius:50%; color:var(--text);
+}
+body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle):hover { background:var(--glass-hover)!important; }
+body.codela-standalone-brain .cdl-compact-header__right .cdl-sidebar-toggle { display:none!important; }
+@media(max-width:1100px) {
+    body.codela-standalone-brain .cdl-compact-header__right .cdl-sidebar-toggle { display:flex!important; }
+}
 body.codela-standalone-brain { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 body.codela-standalone-brain .cdl-compact-header { top:env(safe-area-inset-top); }
-@media(max-width:600px) {
- body.codela-standalone-brain .cdl-admin-brand { max-width:92px; }
- body.codela-standalone-brain .cdl-header-actions { display:flex !important; }
- body.codela-standalone-brain .cdl-compact-header__right { gap:4px; }
-}
-
-body.codela-standalone-brain .cdl-compact-header__left > .cdl-admin-brand { display:flex !important; }
+body.codela-standalone-brain .cdl-compact-header__left > .cdl-admin-brand { display:flex!important; }

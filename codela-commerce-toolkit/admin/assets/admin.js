@@ -2589,11 +2589,17 @@ jQuery(function($){
     var searchCloseButtons = searchModal ? searchModal.querySelectorAll('[data-cdl-search-close]') : [];
     var focusedIdx     = -1;
     var lastFocusedEl  = null;
-    var RECENT_KEY     = 'cdl_search_recent_v1';
+    var RECENT_KEY     = codelaIsStandaloneBrain() ? 'cdl_search_brain_recent_v1' : 'cdl_search_recent_v1';
     var searchI18n     = (window.codelaAdmin && window.codelaAdmin.i18n) || {};
 
     function getRecent() {
-      try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); }
+      try {
+        var recent = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+        if (!Array.isArray(recent)) return [];
+        return codelaIsStandaloneBrain() ? recent.map(function(item) {
+          return searchIndex.find(function(entry) { return item && entry.label === item.label; });
+        }).filter(Boolean) : recent;
+      }
       catch (e) { return []; }
     }
     function pushRecent(item) {
@@ -2601,8 +2607,17 @@ jQuery(function($){
         var list = getRecent().filter(function(r){ return r && r.url !== item.url; });
         list.unshift({ label: item.label, sub: item.sub, url: item.url, icon: item.icon, group: item.group });
         list = list.slice(0, 5);
-        localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+        localStorage.setItem(RECENT_KEY, JSON.stringify(codelaIsStandaloneBrain() ? list.map(function(entry) { return {label:entry.label}; }) : list));
       } catch (e) {}
+    }
+
+    function navigateSearchResult(href) {
+      closeSearch();
+      if (codelaIsStandaloneBrain() && typeof window.codelaNavigateToUrl === 'function') {
+        window.codelaNavigateToUrl(href, true);
+      } else {
+        window.location.href = href;
+      }
     }
 
     // Move the modal to body once so it sits at the top of the stacking
@@ -2766,7 +2781,7 @@ jQuery(function($){
               };
               pushRecent(data);
             } catch (e2) {}
-            window.location.href = target.getAttribute('href');
+            navigateSearchResult(target.getAttribute('href'));
           }
         }
       });
@@ -2784,6 +2799,10 @@ jQuery(function($){
             group: ''
           });
         } catch (e2) {}
+        if (codelaIsStandaloneBrain() && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          navigateSearchResult(item.getAttribute('href'));
+        }
       });
     }
 

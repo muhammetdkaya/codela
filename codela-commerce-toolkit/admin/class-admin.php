@@ -129,12 +129,15 @@ class Admin {
         wp_enqueue_style( 'codela-admin-dark', CODELA_PLUGIN_URL . 'admin/assets/admin-dark.css', [ 'codela-admin', 'codela-admin-icons', 'codela-admin-modules', 'codela-admin-cart-recovery', 'codela-mobile' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/admin-dark.css' ) );
 
         // The same saved accent and accessible palette drive every management surface.
-        $palette = \Codela\Includes\StoreAppearance::get_accent_palette();
+        $agency = function_exists( 'get_template' ) && 'codela-storefront' === get_template()
+            && function_exists( 'codela_theme_settings' ) && 'agency' === ( codela_theme_settings()['site_experience'] ?? '' );
+        $design = function_exists( 'codela_workspace_design_tokens' ) ? codela_workspace_design_tokens() : [];
+        $palette = \Codela\Includes\StoreAppearance::get_accent_palette( $agency ? ( $design['agency-accent'] ?? '#d6a676' ) : null );
         $tokens = '';
-        foreach ( [ 'accent' => 'brand', 'hover' => 'brand-hover', 'ink' => 'brand-ink', 'rgb' => 'brand-rgb', 'on_accent' => 'on-accent', 'on_hover' => 'on-accent-hover' ] as $key => $token ) {
+        foreach ( [ 'accent' => 'brand', 'hover' => 'brand-hover', 'ink' => 'brand-ink', 'dark_ink' => 'brand-dark-ink', 'rgb' => 'brand-rgb', 'on_accent' => 'on-accent', 'on_hover' => 'on-accent-hover' ] as $key => $token ) {
             $tokens .= '--cdl-' . $token . ':' . $palette[ $key ] . ';';
         }
-        wp_add_inline_style( 'codela-admin-dark', ':root{' . $tokens . '}' );
+        wp_add_inline_style( 'codela-admin-dark', ':root{' . $tokens . '}' . ( function_exists( 'codela_workspace_design_css' ) ? codela_workspace_design_css() : '' ) );
 
         wp_enqueue_script( 'codela-admin', CODELA_PLUGIN_URL . 'admin/assets/admin.js', [ 'jquery' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/admin.js' ), true );
         wp_enqueue_script( 'codela-mobile', CODELA_PLUGIN_URL . 'admin/assets/mobile/mobile.js', [ 'codela-admin' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/mobile/mobile.js' ), true );

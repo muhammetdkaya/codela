@@ -209,8 +209,8 @@ final class StoreAppearance {
 	 *
 	 * @return array<string, string>
 	 */
-	public static function get_accent_palette(): array {
-		$accent = self::normalize_accent( self::get_accent_color() );
+	public static function get_accent_palette( ?string $override = null ): array {
+		$accent = self::normalize_accent( $override ?? self::get_accent_color() );
 		$hover  = self::mix_hex_colors( $accent, '#000000', 0.14 );
 		$soft   = self::mix_hex_colors( $accent, '#ffffff', 0.92 );
 		$ink    = $hover;
@@ -223,7 +223,13 @@ final class StoreAppearance {
 			}
 		}
 
+		$dark_ink = $accent;
+		foreach ( [ 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0 ] as $lighten ) {
+			if ( self::contrast_ratio( $dark_ink, '#19181e' ) >= 4.5 ) { break; }
+			$dark_ink = self::mix_hex_colors( $accent, '#ffffff', $lighten );
+		}
 		return [
+			'dark_ink'  => $dark_ink,
 			'accent'    => $accent,
 			'hover'     => $hover,
 			'ink'       => $ink,
