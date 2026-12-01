@@ -86,7 +86,6 @@
         menuTrigger.attr('aria-expanded','true');
         $overlay.find('.cdl-sidebar-popup-head-title').text(menuLabel);
         var $sections = $sb.children('.codela-primary-nav').clone(false);
-        $sections.find('.cdl-nav-indicator').remove();
         $body.append($sections);
         var $items = $('<div class="cdl-menu-section-items"></div>').appendTo($body);
 

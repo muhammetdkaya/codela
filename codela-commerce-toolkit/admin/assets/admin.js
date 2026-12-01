@@ -2244,6 +2244,7 @@ jQuery(function($){
 
     function updateSidebarActive(tab) {
       var $sidebar = $page.find('.cdl-settings-sidebar');
+      if ($sidebar.attr('data-cdl-menu-section') === 'modules') return;
       $sidebar.find('.cdl-settings-sidebar-item').removeClass('is-active');
       $sidebar.find('.cdl-settings-sidebar-group-parent').removeClass('is-child-active is-open');
       $sidebar.find('a.cdl-settings-sidebar-item, a.cdl-sidebar-child-link').each(function(){
@@ -2342,9 +2343,9 @@ jQuery(function($){
             return;
           }
           try {
-            if (sameView) {
-              var newContent = newWrap.querySelector('.cdl-settings-content');
-              var oldContent = document.querySelector('.cdl-settings-content');
+            var newContent = newWrap.querySelector('.cdl-settings-content');
+            var oldContent = document.querySelector('.cdl-settings-content');
+            if (sameView && newContent && oldContent) {
               if (newContent && oldContent) {
                 oldContent.innerHTML = newContent.innerHTML;
               }
@@ -2476,7 +2477,6 @@ jQuery(function($){
     };
 
     function updatePrimaryNavActive(view) {
-      var $target = $();
       $page.find('.codela-primary-nav__link').each(function(){
         var href = $(this).attr('href') || '';
         var parsed = parseUrl(href);
@@ -2484,7 +2484,6 @@ jQuery(function($){
         $(this).toggleClass('is-active', active);
         if (active) {
           $(this).attr('aria-current', 'page');
-          $target = $(this);
         } else {
           $(this).removeAttr('aria-current');
         }
@@ -2574,9 +2573,7 @@ jQuery(function($){
       try {
         var recent = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
         if (!Array.isArray(recent)) return [];
-        return codelaIsStandaloneBrain() ? recent.map(function(item) {
-          return searchIndex.find(function(entry) { return item && entry.label === item.label; });
-        }).filter(Boolean) : recent;
+        return recent;
       }
       catch (e) { return []; }
     }
@@ -2585,17 +2582,13 @@ jQuery(function($){
         var list = getRecent().filter(function(r){ return r && r.url !== item.url; });
         list.unshift({ label: item.label, sub: item.sub, url: item.url, icon: item.icon, group: item.group });
         list = list.slice(0, 5);
-        localStorage.setItem(RECENT_KEY, JSON.stringify(codelaIsStandaloneBrain() ? list.map(function(entry) { return {label:entry.label}; }) : list));
+        localStorage.setItem(RECENT_KEY, JSON.stringify(list));
       } catch (e) {}
     }
 
     function navigateSearchResult(href) {
       closeSearch();
-      if (codelaIsStandaloneBrain() && typeof window.codelaNavigateToUrl === 'function') {
-        window.codelaNavigateToUrl(href, true);
-      } else {
-        window.location.href = href;
-      }
+      window.location.href = href;
     }
 
     // Move the modal to body once so it sits at the top of the stacking
@@ -2777,10 +2770,6 @@ jQuery(function($){
             group: ''
           });
         } catch (e2) {}
-        if (codelaIsStandaloneBrain() && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-          e.preventDefault();
-          navigateSearchResult(item.getAttribute('href'));
-        }
       });
     }
 

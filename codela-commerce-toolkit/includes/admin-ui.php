@@ -32,7 +32,7 @@ if ( ! function_exists( 'codela_suite_admin_url' ) ) {
 }
 
 if ( ! function_exists( 'codela_get_primary_admin_nav_items' ) ) {
-    function codela_get_primary_admin_nav_items( bool $all = false ) {
+    function codela_get_primary_admin_nav_items() {
         $items = [
             'brain' => [
                 'label' => __( 'Brain', 'codela-commerce-toolkit' ),
@@ -52,43 +52,14 @@ if ( ! function_exists( 'codela_get_primary_admin_nav_items' ) ) {
             $items = codela_fix_mojibake_deep( $items );
         }
 
-        if ( ! $all && function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering() ) {
-            $items = array_intersect_key( $items, [ 'brain' => true ] );
-        }
         return $items;
-    }
-}
-
-if ( ! function_exists( 'codela_render_admin_brand_logo' ) ) {
-    function codela_render_admin_brand_logo() {
-        $logo_url = defined( 'CODELA_PLUGIN_URL' )
-            ? CODELA_PLUGIN_URL . 'admin/assets/images/codela-logo-header.png'
-            : '';
-        $logo_dark_url = defined( 'CODELA_PLUGIN_URL' )
-            ? CODELA_PLUGIN_URL . 'admin/assets/images/codela-logo-header-dark.png'
-            : '';
-        $mark_url = defined( 'CODELA_PLUGIN_URL' )
-            ? CODELA_PLUGIN_URL . 'admin/assets/images/codela-logo-mark.png'
-            : '';
-
-        echo '<a href="' . esc_url( codela_suite_admin_url( 'brain' ) ) . '" class="cdl-admin-brand" aria-label="' . esc_attr__( 'Codela Commerce Toolkit', 'codela-commerce-toolkit' ) . '">';
-        if ( '' !== $logo_url ) {
-            echo '<img class="cdl-admin-brand__logo" src="' . esc_url( $logo_url ) . '" alt="' . esc_attr__( 'Codela', 'codela-commerce-toolkit' ) . '" loading="eager" decoding="async">';
-        }
-        if ( '' !== $logo_dark_url ) {
-            echo '<img class="cdl-admin-brand__logo cdl-admin-brand__logo--dark" src="' . esc_url( $logo_dark_url ) . '" alt="" aria-hidden="true" loading="eager" decoding="async">';
-        }
-        if ( '' !== $mark_url ) {
-            echo '<img class="cdl-admin-brand__mark" src="' . esc_url( $mark_url ) . '" alt="" aria-hidden="true" loading="eager" decoding="async">';
-        }
-        echo '</a>';
     }
 }
 
 if ( ! function_exists( 'codela_render_primary_admin_nav' ) ) {
     function codela_render_primary_admin_nav( $active_view = 'brain' ) {
         $active_view = sanitize_key( (string) $active_view );
-        $items       = codela_get_primary_admin_nav_items( true );
+        $items       = codela_get_primary_admin_nav_items();
 
         echo '<nav class="codela-primary-nav" aria-label="' . esc_attr__( 'Primary navigation', 'codela-commerce-toolkit' ) . '">';
         foreach ( $items as $view => $item ) {
@@ -349,36 +320,7 @@ if ( ! function_exists( 'codela_collect_header_search_index' ) ) {
     function codela_collect_header_search_index() {
         $index = [];
 
-        // Standalone search covers the same operational destinations as the sidebar.
-        if ( function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering() ) {
-            $group = __( 'Brain', 'codela-commerce-toolkit' );
-            $index[] = [
-                'label' => __( 'Codela Brain', 'codela-commerce-toolkit' ),
-                'sub'   => '',
-                'url'   => codela_get_brain_tab_url( 'inbox' ),
-                'icon'  => 'inbox',
-                'group' => $group,
-            ];
-            if ( function_exists( '\Codela\ClientPortal\admin_home' ) ) {
-                $index[] = [
-                    'label' => __( 'Projects', 'codela-commerce-toolkit' ),
-                    'sub'   => '',
-                    'url'   => codela_get_brain_tab_url( 'client-portal' ),
-                    'icon'  => 'inbox',
-                    'group' => $group,
-                ];
-            }
-            foreach ( function_exists( 'codela_get_manage_modules' ) ? codela_get_manage_modules() : [] as $slug => $module ) {
-                $index[] = [
-                    'label' => function_exists( 'codela_get_module_manage_label' ) ? codela_get_module_manage_label( $slug, $module ) : ( $module['name'] ?? $slug ),
-                    'sub'   => '',
-                    'url'   => codela_get_brain_tab_url( $slug ),
-                    'icon'  => $module['icon'] ?? 'box',
-                    'group' => $group,
-                ];
-            }
-            return $index;
-        }
+
 
         // Main views
         $views = [
@@ -948,7 +890,7 @@ if ( ! function_exists( 'codela_redirect_to_group_child' ) ) {
 /** One management header, with navigation appropriate to its host. */
 function codela_render_management_header( string $view = 'brain' ): void {
     $standalone = function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering();
-    $items      = codela_get_primary_admin_nav_items( true );
+    $items      = codela_get_primary_admin_nav_items();
     $account    = $standalone ? codela_account_url() : '';
     ?>
     <header class="cdl-compact-header cdl-management-header<?php echo $standalone ? ' cdl-compact-header--standalone' : ''; ?>">

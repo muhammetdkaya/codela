@@ -501,10 +501,6 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         border-color: rgba(255,255,255,0.06) !important;
     }
 
-    html.codela-theme-dark .codela-primary-nav-wrap,
-    body.codela-theme-dark .codela-primary-nav-wrap {
-        filter: drop-shadow(0 10px 20px rgba(0,0,0,0.4));
-    }
 
     html.codela-theme-dark .codela-primary-nav,
     body.codela-theme-dark .codela-primary-nav {
@@ -515,21 +511,8 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         box-shadow: var(--glass-button-shadow) !important;
     }
 
-    html.codela-theme-dark .cdl-nav-indicator,
-    body.codela-theme-dark .cdl-nav-indicator {
-        border-radius: var(--r-full) !important;
-        overflow: hidden;
-    }
 
-    html.codela-theme-dark .cdl-admin-brand__logo:not(.cdl-admin-brand__logo--dark),
-    body.codela-theme-dark .cdl-admin-brand__logo:not(.cdl-admin-brand__logo--dark) {
-        display: none;
-    }
 
-    html.codela-theme-dark .cdl-admin-brand__logo--dark,
-    body.codela-theme-dark .cdl-admin-brand__logo--dark {
-        display: block;
-    }
 
     html.codela-theme-dark .codela-header-link,
     body.codela-theme-dark .codela-header-link,

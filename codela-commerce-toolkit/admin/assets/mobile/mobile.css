@@ -59,10 +59,10 @@
     .cdl-mob-badge { display: flex !important; }
 
     /* Page h1 title hidden (shown via popup title instead) */
-    .cdl-compact-header__left h1 { display: none !important; }
+
 
     /* Nav: no scroll, fill center, no container bg (v6) */
-    .codela-primary-nav-wrap { filter: none; overflow: visible; }
+
     .codela-primary-nav {
         display: flex; width: 100%; padding: 0; gap: 2px;
         background: transparent;

@@ -27,7 +27,7 @@
 }
 @media(max-width:760px){:root{--cdl-agency-card-radius:22px}}
 body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
-body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass
+body.codela-theme-dark .cdl-management-header .cdl-agency-glass
 {
   border:1px solid transparent!important;
   background:
@@ -38,43 +38,43 @@ body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-g
   backdrop-filter:var(--cdl-agency-glass-filter)!important;
   box-shadow:var(--cdl-agency-glass-shadow)!important;
 }
-body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass {
+body.codela-theme-dark .cdl-management-header .cdl-agency-glass {
   color:#f4f4f5;
 }
-body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon {display:block;width:24px;height:24px;flex:none}
-body.codela-standalone-brain.codela-theme-dark .cdl-compact-header img.cdl-agency-icon {filter:brightness(0) invert(1)}
-body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon.sf-agency-account-icon {stroke:currentColor}
+body .cdl-management-header .cdl-agency-icon {display:block;width:24px;height:24px;flex:none}
+body.codela-theme-dark .cdl-management-header img.cdl-agency-icon {filter:brightness(0) invert(1)}
+body .cdl-management-header .cdl-agency-icon.sf-agency-account-icon {stroke:currentColor}
 @media (prefers-reduced-transparency:reduce){
  body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
- body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass{
+ body.codela-theme-dark .cdl-management-header .cdl-agency-glass{
   background:#25242d!important;border:1px solid rgba(255,255,255,.3)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
 }
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
  body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
- body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass{
+ body.codela-theme-dark .cdl-management-header .cdl-agency-glass{
   background:#25242d!important;border:1px solid rgba(255,255,255,.3)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
 }
 @media(forced-colors:active){
  body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
- body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass{
+ body.codela-theme-dark .cdl-management-header .cdl-agency-glass{
   background:Canvas!important;border:1px solid CanvasText!important;color:CanvasText!important;
   box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
 }
 
 /* Same inner-control rule as Agency Glass V2: one blur per capsule, never per icon. */
-body.codela-standalone-brain .cdl-compact-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle),
-body.codela-standalone-brain .cdl-compact-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle):is(:hover,:active,:focus,:focus-visible)
+body .cdl-management-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle),
+body .cdl-management-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle):is(:hover,:active,:focus,:focus-visible)
 {
   border:0!important;background:transparent!important;
   box-shadow:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
-body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon.sf-agency-account-icon {stroke-width:1.8}
+body .cdl-management-header .cdl-agency-icon.sf-agency-account-icon {stroke-width:1.8}
 
 /* Agency's actual menu material, shared by site and management menu. */
 body.sf-site-agency .cdl-agency-menu:is(.is-menu-panel,.is-account-panel),
@@ -91,6 +91,7 @@ html.codela-theme-dark .cdl-agency-menu
   background:radial-gradient(ellipse 70% 40% at 90% 12%,rgba(183,125,70,.085),transparent 78%),#09090d!important;
   color:#f4f3f7!important;
   color-scheme:dark;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 body.sf-site-agency .cdl-agency-menu:is(.is-menu-panel,.is-account-panel) .cdl-agency-menu-close,
 html.codela-theme-dark .cdl-agency-menu .cdl-agency-menu-close{
