@@ -16,7 +16,7 @@
     var mobileI18n = (typeof codelaAdmin !== 'undefined' && codelaAdmin.i18n) ? codelaAdmin.i18n : {};
     var menuLabel  = mobileI18n.menu || 'Menu';
     var closeLabel = mobileI18n.close || 'Close';
-    var closeTimer;
+    var closeTimer, menuRequest, menuGeneration = 0, menuTrigger;
     var mobileQuery = window.matchMedia('(max-width: 1100px)');
 
     function escapeHtml(value) {
@@ -24,15 +24,6 @@
     }
 
     /* ── SVG icons ─────────────────────────────────────────────────────────── */
-    var hamburgerSvg = [
-        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"',
-        ' stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">',
-        '<line x1="3" y1="6" x2="21" y2="6"/>',
-        '<line x1="3" y1="12" x2="21" y2="12"/>',
-        '<line x1="3" y1="18" x2="21" y2="18"/>',
-        '</svg>'
-    ].join('');
-
     var closeSvg = [
         '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"',
         ' stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">',
@@ -48,13 +39,13 @@
 
         $p = $([
             '<div id="cdl-sidebar-popup-overlay" class="cdl-sidebar-popup-overlay">',
-                '<div class="cdl-sidebar-popup-card">',
+                '<div class="cdl-sidebar-popup-card cdl-agency-menu" role="dialog" aria-modal="true" aria-labelledby="cdl-menu-title">',
                     '<div class="cdl-sidebar-popup-head">',
                         '<div class="cdl-sidebar-popup-head-main">',
-                            '<div class="cdl-sidebar-popup-brand"></div>',
-                            '<span class="cdl-sidebar-popup-head-title">' + escapeHtml(menuLabel) + '</span>',
+                            '',
+                            '<span id="cdl-menu-title" class="cdl-sidebar-popup-head-title">' + escapeHtml(menuLabel) + '</span>',
                         '</div>',
-                        '<button type="button" class="cdl-sidebar-popup-close" aria-label="' + escapeHtml(closeLabel) + '">',
+                        '<button type="button" class="cdl-sidebar-popup-close cdl-agency-menu-close" aria-label="' + escapeHtml(closeLabel) + '">',
                             closeSvg,
                         '</button>',
                     '</div>',
@@ -72,7 +63,15 @@
             closeSidebarPopup();
         });
         $(document).on('keydown.cdlSidebarPopup', function(e) {
-            if (e.key === 'Escape') closeSidebarPopup();
+            if (!$p.hasClass('is-open')) return;
+            if (e.key === 'Escape') { e.preventDefault(); closeSidebarPopup(); }
+            if (e.key === 'Tab') {
+                var controls=$p.find('a[href],button:not(:disabled)').filter(':visible');
+                if (!controls.length) return;
+                var first=controls[0],last=controls[controls.length-1];
+                if (e.shiftKey && document.activeElement===first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement===last) { e.preventDefault(); first.focus(); }
+            }
         });
 
         return $p;
@@ -82,16 +81,14 @@
     function openSidebarPopup($sb, $page) {
         var $overlay = getSidebarPopup();
         var $body    = $overlay.find('.cdl-sidebar-popup-body').empty();
-        var $brand   = $page.find('.cdl-admin-brand').first();
-        var $brandSlot = $overlay.find('.cdl-sidebar-popup-brand').empty();
-
-        if ($brand.length) {
-            $brandSlot.append($brand.clone(false).addClass('cdl-admin-brand--popup'));
-        }
-
-        // Title from active primary navigation.
-        var pageTitle = $page.find('.codela-primary-nav__link.is-active .codela-primary-nav__label').text().trim() || menuLabel;
-        $overlay.find('.cdl-sidebar-popup-head-title').text(pageTitle);
+        var current = $sb.attr('data-cdl-menu-section') || 'brain';
+        menuTrigger = $page.find('.cdl-sidebar-toggle').first();
+        menuTrigger.attr('aria-expanded','true');
+        $overlay.find('.cdl-sidebar-popup-head-title').text(menuLabel);
+        var $sections = $sb.children('.codela-primary-nav').clone(false);
+        $sections.find('.cdl-nav-indicator').remove();
+        $body.append($sections);
+        var $items = $('<div class="cdl-menu-section-items"></div>').appendTo($body);
 
         // Reuse the existing actions and labels; the original search controller
         // remains the only owner of the modal, index and keyboard shortcuts.
@@ -116,57 +113,87 @@
             });
             $actions.append($action);
         });
-        if ($actions.children().length) $body.append($actions);
+        if ($actions.children().length) $items.before($actions);
 
-        // Clone sidebar groups
-        $sb.find('.cdl-settings-sidebar-group, .cdl-settings-sidebar-footer-link').each(function() {
-            $body.append($(this).clone(true));
-        });
-
-        // Popup item click → proxy to real sidebar item → close
-        $body.find('a.cdl-settings-sidebar-item, .cdl-settings-sidebar-item[data-filter], .cdl-sidebar-child-link').off('click.cdlSbPopup').on('click.cdlSbPopup', function(e) {
-            if ($(e.target).closest('label, input, button').length) return;
+        // Section lists are generated by the same PHP views as the desktop sidebar.
+        // No second module/settings registry and no full page render on a tab switch.
+        function showSection($source, view) {
+            $items.empty().removeAttr('aria-busy');
+            $source.children('.cdl-settings-sidebar-group, .cdl-settings-sidebar-footer-link').each(function() {
+                $items.append($(this).clone(false));
+            });
+            $sections.find('[data-cdl-menu-view]').each(function() {
+                var selected = $(this).attr('data-cdl-menu-view') === view;
+                $(this).toggleClass('is-active', selected);
+                if (selected) $(this).attr('aria-current','page'); else $(this).removeAttr('aria-current');
+            });
+        }
+        showSection($sb,current);
+        $sections.on('click','[data-cdl-menu-view]',function(e) {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            var href       = $(this).attr('href') || '';
-            var dataFilter = $(this).attr('data-filter') || '';
+            var view = $(this).attr('data-cdl-menu-view');
+            if (!['brain','modules','settings'].includes(view)) return;
+            var generation = ++menuGeneration;
+            if (menuRequest) menuRequest.abort();
+            if (view === current) { showSection($sb,view); return; }
+            $items.attr('aria-busy','true').empty().append($('<p class="cdl-menu-status" role="status"></p>').text(mobileI18n.loading || '…'));
+            menuRequest = $.post(codelaAdmin.ajaxUrl,{
+                action:'codela_load_view', nonce:codelaAdmin.nonce, view:view, menu_only:'1',
+                codela_brain_shell: document.body.classList.contains('codela-standalone-brain') && view==='brain' ? '1':'0'
+            }).done(function(res) {
+                if (generation!==menuGeneration) return;
+                var doc = res && res.success && res.data && new DOMParser().parseFromString(res.data.html,'text/html');
+                var source = doc && doc.querySelector('.cdl-settings-sidebar');
+                if (source) showSection($(source),view);
+                else showFailure(view);
+            }).fail(function(xhr,status) { if(status!=='abort' && generation===menuGeneration) showFailure(view); });
+        });
+        function showFailure(view) {
+            $items.removeAttr('aria-busy').empty();
+            var $link=$sections.find('[data-cdl-menu-view="'+view+'"]').first();
+            $items.append($('<a class="cdl-settings-sidebar-item"></a>').attr('href',$link.attr('href')).text($link.text()));
+        }
+        $items.on('click','a.cdl-settings-sidebar-item, .cdl-sidebar-child-link',function(e) {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || $(e.target).closest('label,input,button').length) return;
+            e.preventDefault();
+            var href=$(this).attr('href')||'';
+            var filter=$(this).attr('data-filter')||'';
             closeSidebarPopup();
-
-            if (dataFilter) {
-                var $real = $sb.find('.cdl-settings-sidebar-item[data-filter="' + dataFilter + '"]');
+            if (filter && current==='modules') {
+                var $real=$sb.find('[data-filter]').filter(function(){return $(this).attr('data-filter')===filter;}).first();
                 if ($real.length) $real.trigger('click');
-            } else if (href && href !== '#') {
-                if (typeof window.codelaNavigateToUrl === 'function') window.codelaNavigateToUrl(href, true);
-                else window.location.href = href;
+            } else if (href && href!=='#') {
+                if (typeof window.codelaNavigateToUrl==='function') window.codelaNavigateToUrl(href,true);
+                else window.location.href=href;
             }
         });
-
-
+        // Only the existing authorized technical links are shown across contexts.
+        if (document.body.classList.contains('codela-standalone-brain')) {
+            var home=$page.find('.cdl-workspace-brand').attr('href');
+            if(home) $body.append($('<a class="cdl-settings-sidebar-footer-link"></a>').attr('href',home).text(mobileI18n.backToSite || '← Siteye dön'));
+        }
         clearTimeout(closeTimer);
         $overlay.css({ display: 'flex', pointerEvents: 'all' });
         $overlay[0].offsetWidth; // force reflow
         $overlay.addClass('is-open');
+        $overlay.find('.cdl-sidebar-popup-close').trigger('focus');
     }
 
     /* ── Close popup ───────────────────────────────────────────────────────── */
     function closeSidebarPopup() {
         var $overlay = $('#cdl-sidebar-popup-overlay');
+        if (!$overlay.hasClass('is-open')) return;
+        ++menuGeneration;
+        if (menuRequest) menuRequest.abort();
+        if (menuTrigger) menuTrigger.attr('aria-expanded','false').trigger('focus');
         $overlay.removeClass('is-open').css('pointerEvents', 'none');
         clearTimeout(closeTimer);
         closeTimer = setTimeout(function() { $overlay.css('display', 'none'); }, 280);
     }
 
-    /* ── Inject hamburger into header __left ───────────────────────────────── */
     function initSidebarToggle($page) {
-        $page.find('.cdl-settings-sidebar').each(function() {
-            var $headerLeft = $page.find(document.body.classList.contains('codela-standalone-brain') ? '.cdl-compact-header__right' : '.cdl-compact-header__left');
-            if (!$headerLeft.length) return;
-            $page.addClass('cdl-has-mobile-menu');
-            if ($headerLeft.find('.cdl-sidebar-toggle').length) return;
-            var $btn = $('<button type="button" class="cdl-sidebar-toggle" aria-label="' + escapeHtml(menuLabel) + '">' + hamburgerSvg + '</button>');
-            if (document.body.classList.contains('codela-standalone-brain')) $headerLeft.append($btn);
-            else $headerLeft.prepend($btn);
-            $(this).removeClass('is-sidebar-open');
-        });
+        $page.toggleClass('cdl-has-mobile-menu',!!$page.find('.cdl-settings-sidebar').length);
     }
 
     /* ── Page-level click delegation ───────────────────────────────────────── */

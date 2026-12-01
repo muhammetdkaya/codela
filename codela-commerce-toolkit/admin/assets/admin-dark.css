@@ -2621,15 +2621,6 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         color: var(--text-2) !important;
     }
 
-    html.codela-theme-dark .cdl-sidebar-popup-card,
-    body.codela-theme-dark .cdl-sidebar-popup-card {
-        background: var(--glass) !important;
-        border-color: var(--glass-border) !important;
-        color: var(--text) !important;
-        -webkit-backdrop-filter: blur(32px) saturate(180%);
-        backdrop-filter: blur(32px) saturate(180%);
-    }
-
     html.codela-theme-dark .cdl-sidebar-popup-head,
     body.codela-theme-dark .cdl-sidebar-popup-head {
         border-bottom-color: rgba(255,255,255,0.08) !important;

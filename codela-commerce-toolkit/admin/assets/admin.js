@@ -2427,7 +2427,7 @@ jQuery(function($){
         currentNavRequest = null;
         releaseContentLoading();
         $page.find('.cdl-settings-layout').css({ opacity: '', transition: '' });
-        initIndicator();
+        
       });
     }
 
@@ -2475,14 +2475,6 @@ jQuery(function($){
       navigateToUrl(url, true);
     };
 
-    function moveIndicator($link) {
-      var $nav = $link.closest('.codela-primary-nav');
-      var $ind = $nav.find('.cdl-nav-indicator');
-      if (!$ind.length) $ind = $('<span class="cdl-nav-indicator"></span>').appendTo($nav);
-      var pad = parseInt($nav.css('padding-left')) || 0;
-      $ind.css({ width: $link.outerWidth(), transform: 'translateX(' + ($link[0].offsetLeft - pad) + 'px)', opacity: 1 });
-    }
-
     function updatePrimaryNavActive(view) {
       var $target = $();
       $page.find('.codela-primary-nav__link').each(function(){
@@ -2497,21 +2489,7 @@ jQuery(function($){
           $(this).removeAttr('aria-current');
         }
       });
-      if ($target.length) moveIndicator($target);
-    }
 
-    function initIndicator() {
-      var $active = $page.find('.codela-primary-nav__link.is-active');
-      if ($active.length) {
-        var $nav = $active.closest('.codela-primary-nav');
-        var $ind = $nav.find('.cdl-nav-indicator');
-        if (!$ind.length) $ind = $('<span class="cdl-nav-indicator"></span>').appendTo($nav);
-        $ind.css('transition', 'none');
-        var pad = parseInt($nav.css('padding-left')) || 0;
-        $ind.css({ width: $active.outerWidth(), transform: 'translateX(' + ($active[0].offsetLeft - pad) + 'px)', opacity: 1 });
-        $ind[0].offsetHeight;
-        $ind.css('transition', '');
-      }
     }
 
     $page.on('click', 'a[href]', function(e){
@@ -2564,9 +2542,9 @@ jQuery(function($){
       if (spec) skeletonCache[skeletonKey(init.view, init.tab)] = spec;
     }
     if (document.readyState === 'complete') {
-      setTimeout(function(){ initIndicator(); cacheInitialSkeleton(); }, 0);
+      setTimeout(function(){ cacheInitialSkeleton(); }, 0);
     } else {
-      $(window).on('load.codela-nav', function(){ initIndicator(); cacheInitialSkeleton(); });
+      $(window).on('load.codela-nav', function(){ cacheInitialSkeleton(); });
     }
     $(document).trigger('codela:page-init', [$page]);
   })();

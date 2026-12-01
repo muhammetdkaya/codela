@@ -75,3 +75,28 @@ body.codela-standalone-brain .cdl-compact-header .cdl-agency-glass :is(.cdl-icon
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon.sf-agency-account-icon {stroke-width:1.8}
+
+/* Agency's actual menu material, shared by site and management menu. */
+body.sf-site-agency .cdl-agency-menu:is(.is-menu-panel,.is-account-panel),
+html.codela-theme-dark .cdl-agency-menu
+{
+  --sf-ui-page:#09090d;
+  --sf-ui-ink:#f4f3f7;
+  --sf-ui-control-ink:#f4f3f7;
+  --sf-ui-border:rgba(255,255,255,.14);
+  --sf-ui-surface:#222127;
+  --sf-ui-surface-muted:#1c1b21;
+  --sf-muted:#aaa5b1;
+  --sf-ui-glass-ink:#f4f3f7;
+  background:radial-gradient(ellipse 70% 40% at 90% 12%,rgba(183,125,70,.085),transparent 78%),#09090d!important;
+  color:#f4f3f7!important;
+  color-scheme:dark;
+}
+body.sf-site-agency .cdl-agency-menu:is(.is-menu-panel,.is-account-panel) .cdl-agency-menu-close,
+html.codela-theme-dark .cdl-agency-menu .cdl-agency-menu-close{
+  color:#f4f3f7!important;border:1px solid rgba(255,255,255,.18)!important;
+  border-radius:999px;background:rgba(34,34,36,.72)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(160%) brightness(.92);
+  backdrop-filter:blur(20px) saturate(160%) brightness(.92);
+  box-shadow:0 6px 18px -6px rgba(0,0,0,.24)!important;
+}

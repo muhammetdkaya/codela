@@ -2928,7 +2928,7 @@ a.cdl-record-main { cursor: pointer; }
     100% { transform: translateX(470%); opacity: 0; }
 }
 .cdl-settings-layout--brain-onboarding {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 232px minmax(0, 1fr);
     min-height: 0;
 }
 .cdl-brain-onboarding {
@@ -8358,13 +8358,6 @@ body:is(.codela-theme-light,.codela-theme-dark) #wpwrap { background: var(--cdl-
 .codela-wrap :is(.codela-btn,.codela-primary-nav__link.is-active,.cdl-settings-sidebar-item.is-active,.cdl-sidebar-child.is-active,.codela-filter-btn.is-active) { color: var(--cdl-on-accent, #17130f) !important; }
 .codela-wrap .codela-btn:hover { color: var(--cdl-on-accent-hover, #17130f) !important; }
 .cdl-compact-header__left { display:flex; align-items:center; gap:12px; min-width:0; }
-.cdl-account-menu { position:relative; flex:none; }
-.cdl-account-menu summary { list-style:none; cursor:pointer; }
-.cdl-account-menu summary::-webkit-details-marker { display:none; }
-.cdl-account-menu__panel { position:absolute; right:0; top:calc(100% + 10px); width:220px; max-width:calc(100vw - 32px); padding:8px; border:1px solid var(--surface-line); border-radius:var(--r-sm); background:var(--cdl-canvas); box-shadow:var(--glass-shadow); z-index:100; }
-.cdl-account-menu__panel :is(a,button) { display:block; box-sizing:border-box; width:100%; padding:12px; border:0; border-radius:var(--r-xs); background:transparent; color:var(--text); text-align:left; font:inherit; cursor:pointer; }
-.cdl-account-menu__panel :is(a,button):hover { background:var(--glass-hover); color:var(--text); }
-.cdl-account-menu__panel [role=status] { display:block; color:var(--red); }
 /* Shared agency-style brand capsule; existing header controls and navigation. */
 body.codela-standalone-brain .cdl-compact-header--standalone {
     display:flex !important; justify-content:space-between; flex-wrap:nowrap !important;
@@ -8384,7 +8377,6 @@ body.codela-standalone-brain .cdl-compact-header__right {
     background:var(--glass-button); border:1px solid var(--surface-line); border-radius:999px;
     padding:0; box-sizing:border-box; box-shadow:none;
 }
-body.codela-standalone-brain .cdl-header-actions { display:flex!important; gap:0; }
 body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle) {
     box-sizing:border-box; width:var(--cdl-agency-hit,44px); height:var(--cdl-agency-hit,44px);
     min-width:0; margin:0; padding:0; border:0!important; box-shadow:none!important;
@@ -8402,3 +8394,15 @@ body.codela-standalone-brain .cdl-compact-header__left > .cdl-admin-brand { disp
 body.codela-standalone-brain #wpcontent::before { content:none; }
 body.codela-standalone-brain.codela-theme-dark .cdl-compact-header.cdl-compact-header--standalone {background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
 body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle):focus-visible{outline:2px solid var(--accent)!important;outline-offset:-3px;}
+
+/* One management header. The navigation lives in its sidebar or mobile dialog. */
+.cdl-management-header {display:flex;justify-content:space-between;flex-wrap:nowrap}
+.cdl-management-header .cdl-management-title {margin:0;color:var(--text);font-size:20px;font-weight:600}
+.cdl-management-header:not(.cdl-compact-header--standalone) {background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.cdl-management-header .cdl-compact-header__right {flex:none;width:auto}
+.cdl-settings-sidebar > .codela-primary-nav,.cdl-sidebar-popup-body > .codela-primary-nav {display:flex;align-items:center;gap:2px;width:100%;padding:2px;box-sizing:border-box;margin-bottom:12px;min-width:0}
+.cdl-settings-sidebar > .codela-primary-nav .codela-primary-nav__link,.cdl-sidebar-popup-body > .codela-primary-nav .codela-primary-nav__link {flex:1;min-width:0;padding:0 4px;min-height:44px;font-size:12px}
+.cdl-settings-sidebar > .codela-primary-nav .codela-primary-nav__icon,.cdl-sidebar-popup-body > .codela-primary-nav .codela-primary-nav__icon {display:none}
+.cdl-settings-sidebar > .codela-primary-nav .codela-primary-nav__link.is-active,.cdl-sidebar-popup-body > .codela-primary-nav .codela-primary-nav__link.is-active {background:var(--accent)!important;color:var(--cdl-on-accent,#17130f)!important;box-shadow:none!important}
+.cdl-settings-sidebar > .codela-primary-nav .cdl-nav-indicator {display:none}
+@media(max-width:1100px){.cdl-settings-layout--brain-onboarding{grid-template-columns:minmax(0,1fr)}.cdl-management-header .cdl-compact-header__right{display:flex!important}}
