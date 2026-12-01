@@ -415,6 +415,19 @@ function assets(): void {
 }
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\assets', 101 );
 
+/** The privileged Brain is a separate private document, not a public snapshot
+ * destination. Opt out before native pageswap, also on legacy Storefront
+ * versions that opt in when an account page is mapped to the site root.
+ * Ordinary customer navigation and same-document transitions remain unchanged.
+ */
+function private_workspace_document_boundary(): void {
+    if ( ! portal_context() || ! function_exists( 'codela_workspace_links' ) ) { return; }
+    $workspace = \codela_workspace_links( 'site' );
+    if ( empty( $workspace['brain']['url'] ) ) { return; }
+    echo '<style id="codela-private-workspace-boundary">@view-transition { navigation: none; }</style>' . "\n";
+}
+add_action( 'wp_head', __NAMESPACE__ . '\\private_workspace_document_boundary', 999 );
+
 function render_endpoint(): void {
     if ( ! portal_context() ) { return; }
     $id = isset( $_GET['project'] ) ? absint( wp_unslash( $_GET['project'] ) ) : 0;
