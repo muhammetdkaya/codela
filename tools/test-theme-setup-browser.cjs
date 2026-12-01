@@ -2,7 +2,28 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
 (async()=>{const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']}:{});try{
- const page=await browser.newPage({viewport:{width:1280,height:960}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width:1280,height:960}}),errors=[];
+ // Record the originating document and stack immediately, not just the final error list.
+ page.on('pageerror',e=>{
+   errors.push(e.message);
+   console.error('Page error:',page.url(),e.stack||String(e));
+ });
+ const cdp=await page.context().newCDPSession(page);
+ await cdp.send('Runtime.enable');
+ cdp.on('Runtime.exceptionThrown',({exceptionDetails:d})=>{
+   console.error('Browser exception:',JSON.stringify({document:page.url(),text:d.text,url:d.url,line:d.lineNumber,column:d.columnNumber,description:d.exception?.description,stack:d.stackTrace}));
+ });
+ // Observe native and same-document transition lifecycles without touching
+ // their promises or altering the test's zero-page-errors assertion.
+ await page.addInitScript(()=>{
+   for(const name of ['pageswap','pagereveal']) addEventListener(name,e=>{
+     if(e.viewTransition) console.debug('[transition]',name,location.pathname);
+   });
+   addEventListener('unhandledrejection',e=>{
+     console.debug('[rejection]',location.pathname,e.reason?.name,e.reason?.message);
+   });
+ });
+ page.on('console',msg=>{if(/^\[(transition|rejection)\]/.test(msg.text()))console.log(msg.text());});
  await page.goto(base+'/wp-login.php');await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');await Promise.all([page.waitForNavigation(),page.locator('#wp-submit').click()]);
  const hub=base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=';
  await page.goto(hub+'genel');await page.evaluate(()=>window.themeNavigationProbe=true);
