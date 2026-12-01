@@ -2775,3 +2775,5 @@ html.codela-theme-dark .cdl-task-card:hover {
 }
 html.codela-theme-dark .cdl-brain-panel::before {content:none;}
 html.codela-theme-dark .cdl-brain-panel__eyebrow {color:var(--accent)!important;}
+/* Task labels use the existing portal's secondary ink, not low-opacity tertiary text. */
+html.codela-theme-dark :is(.cdl-task-category,.cdl-task-meta) {color:var(--cp-muted)!important;}

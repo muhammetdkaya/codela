@@ -229,6 +229,19 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
      });
      assert.deepEqual(portalCardMaterial.brain,portalCardMaterial.portal,'Real Client Portal card material and Brain card are identical');
    }
+   const assertSingleGlass = async () => {
+     const inner = await page.locator('.cdl-compact-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle)').evaluateAll(nodes=>nodes.map(el=>{
+       const s=getComputedStyle(el);
+       return {background:s.backgroundColor,image:s.backgroundImage,shadow:s.boxShadow,blur:s.backdropFilter,border:s.borderTopWidth};
+     }));
+     assert(inner.length>=4,'Actual header controls present');
+     for(const style of inner) assert.deepEqual(style,{background:'rgba(0, 0, 0, 0)',image:'none',shadow:'none',blur:'none',border:'0px'},'Inner icon has no separate glass material');
+   };
+   await assertSingleGlass();
+   await page.locator('.cdl-account-menu summary').hover();
+   await assertSingleGlass();
+   await page.locator('.cdl-account-menu summary').focus();
+   await assertSingleGlass();
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at '+width);
    await page.keyboard.press('Escape');
    if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/brain-'+width+'.png',fullPage:true});
