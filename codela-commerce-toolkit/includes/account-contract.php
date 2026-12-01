@@ -50,24 +50,5 @@ function codela_workspace_links( string $context = 'site' ): array {
     return $links;
 }
 
-/** Shared agency presentation contract. No option writes or theme dependency. */
-function codela_workspace_design_tokens(): array {
-    return [
-        'agency-accent' => '#d6a676',
-        'agency-canvas' => '#09090c',
-        'agency-surface' => '#19181e',
-        'agency-line' => '#302f35',
-        'agency-ink' => '#f4f3f7',
-        'agency-muted' => '#b1aeb7',
-        'agency-header' => 'rgba(34,34,36,.92)',
-        'agency-hit' => '44px',
-    ];
-}
-
-function codela_workspace_design_css(): string {
-    $css = ':root{';
-    foreach ( codela_workspace_design_tokens() as $key => $value ) {
-        $css .= '--cdl-' . $key . ':' . $value . ';';
-    }
-    return $css . '}';
-}
+// Presentation is owned by the existing storefront/agency design assets.
+require_once __DIR__ . '/agency-design.php';
