@@ -18,6 +18,22 @@
     } catch(e) { return href; }
   }
 
+  function codelaApplyCurrentModuleFilter($card){
+    if(!$card || !$card.length) return;
+    var $wrap = $card.closest('[data-codela-filter]');
+    var filter = String($wrap.find('[data-filter].is-active').first().data('filter') || 'all');
+
+    if(filter === 'all'){
+      $card.css('display', '');
+      return;
+    }
+    if(filter.indexOf('cat:') === 0){
+      $card.css('display', String($card.data('cat') || '') === filter.slice(4) ? '' : 'none');
+      return;
+    }
+    $card.css('display', '');
+  }
+
 jQuery(function($){
 
   var adminI18n = (typeof codelaAdmin !== 'undefined' && codelaAdmin.i18n) ? codelaAdmin.i18n : {};
@@ -69,22 +85,6 @@ jQuery(function($){
   function codelaSetModuleInfo($card, info){
     if(!$card || !$card.length) return;
     try { $card.attr('data-module-info', JSON.stringify(info || {})); } catch(e){}
-  }
-
-  function codelaApplyCurrentModuleFilter($card){
-    if(!$card || !$card.length) return;
-    var $wrap = $card.closest('[data-codela-filter]');
-    var filter = String($wrap.find('[data-filter].is-active').first().data('filter') || 'all');
-
-    if(filter === 'all'){
-      $card.css('display', '');
-      return;
-    }
-    if(filter.indexOf('cat:') === 0){
-      $card.css('display', String($card.data('cat') || '') === filter.slice(4) ? '' : 'none');
-      return;
-    }
-    $card.css('display', '');
   }
 
   function codelaSyncModuleCardState(slug, active, $source){
@@ -1185,26 +1185,11 @@ jQuery(function($){
     e.preventDefault();
     var $btn = $(this);
     var $wrap = $btn.closest('[data-codela-filter]');
-    var filter = ($btn.data('filter') || 'all');
-
     $wrap.find('[data-filter]').removeClass('is-active');
     $btn.addClass('is-active');
 
     $('.codela-module-card').each(function(){
-      var $card = $(this);
-
-      if(filter === 'all'){
-        $card.css('display', '');
-        return;
-      }
-
-      if(filter.indexOf('cat:') === 0){
-        var cat = filter.slice(4);
-        $card.css('display', $card.data('cat') === cat ? '' : 'none');
-        return;
-      }
-
-      $card.css('display', '');
+      codelaApplyCurrentModuleFilter($(this));
     });
 
     var $sb = $btn.closest('.cdl-settings-sidebar');
