@@ -4,11 +4,10 @@
  *
  * Handles:
  *   - Sidebar popup (mobile menu overlay)
- *   - Sidebar toggle button injection into header
+ *   - Shared management menu and section navigation
  *
  * Communication with admin.js via custom jQuery events:
  *   codela:page-init   → fired by admin.js after each AJAX page load
- *   codela:tab-change  → fired by admin.js after sidebar tab changes
  */
 (function($) {
     'use strict';
@@ -42,7 +41,6 @@
                 '<div class="cdl-sidebar-popup-card cdl-agency-menu" role="dialog" aria-modal="true" aria-labelledby="cdl-menu-title">',
                     '<div class="cdl-sidebar-popup-head">',
                         '<div class="cdl-sidebar-popup-head-main">',
-                            '',
                             '<span id="cdl-menu-title" class="cdl-sidebar-popup-head-title">' + escapeHtml(menuLabel) + '</span>',
                         '</div>',
                         '<button type="button" class="cdl-sidebar-popup-close cdl-agency-menu-close" aria-label="' + escapeHtml(closeLabel) + '">',
@@ -80,6 +78,8 @@
     /* ── Open popup ────────────────────────────────────────────────────────── */
     function openSidebarPopup($sb, $page) {
         var $overlay = getSidebarPopup();
+        ++menuGeneration;
+        if (menuRequest) menuRequest.abort();
         var $body    = $overlay.find('.cdl-sidebar-popup-body').empty();
         var current = $sb.attr('data-cdl-menu-section') || 'brain';
         menuTrigger = $page.find('.cdl-sidebar-toggle').first();
@@ -217,11 +217,22 @@
     $(document).on('codela:page-init', function(e, $page) {
         initSidebarToggle($page);
         bindPageEvents($page);
+        // A view response can arrive after the user has reopened the menu.
+        // Rebind its source rather than closing the newly opened interaction.
+        if ($('#cdl-sidebar-popup-overlay').hasClass('is-open')) {
+            document.body.style.overflow = previousOverflow || '';
+            openSidebarPopup($page.find('.cdl-settings-sidebar'), $page);
+        }
     });
 
-    $(document).on('codela:tab-change', function() {
-        closeSidebarPopup();
+    $(function() {
+        var $page = $('.codela-wrap').first();
+        if ($page.length) {
+            initSidebarToggle($page);
+            bindPageEvents($page);
+        }
     });
+    window.addEventListener('popstate', closeSidebarPopup);
 
     mobileQuery.addEventListener('change', function(e) {
         if (!e.matches) closeSidebarPopup();

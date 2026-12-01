@@ -273,10 +273,12 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await menu.locator('[data-cdl-menu-view="brain"]').click();
  await menu.locator('a[href*="tab=client-portal"]').click();
  await page.locator('.cdl-portal-tabs').waitFor();
+ await page.waitForURL(/tab=client-portal/);
  assert(await page.evaluate(()=>window.brainNavigationProbe),'Existing Brain AJAX navigation');
  await page.locator('.cdl-sidebar-toggle').click();
  await menu.locator('.cdl-menu-section-items a[href*="tab=inbox"]').first().click();
  await page.getByText('Brain acceptance open',{exact:true}).first().waitFor();
+ await page.waitForURL(/tab=inbox/);
  assert(await page.evaluate(()=>window.brainNavigationProbe),'Projects return keeps the document');
  // Technical section is a preview until the user chooses a real WP-admin destination.
  await page.locator('.cdl-sidebar-toggle').click();
