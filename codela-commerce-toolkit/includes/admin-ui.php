@@ -950,7 +950,13 @@ function codela_render_management_header( string $view = 'brain' ): void {
     $standalone = function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering();
     ?>
     <header class="cdl-compact-header<?php echo $standalone ? ' cdl-compact-header--standalone' : ''; ?>">
-        <div class="cdl-compact-header__left"><?php codela_render_admin_brand_logo(); ?></div>
+        <div class="cdl-compact-header__left">
+            <?php if ( $standalone ) : ?>
+                <a class="cdl-admin-brand cdl-workspace-brand" href="<?php echo esc_url( codela_suite_admin_url( 'brain' ) ); ?>" aria-label="<?php esc_attr_e( 'Codela Brain', 'codela-commerce-toolkit' ); ?>">
+                    <svg viewBox="170 170 680 680" aria-hidden="true"><path d="M705 359 A246 246 0 1 0 705 665" fill="none" stroke="currentColor" stroke-width="102" stroke-linecap="round"/><circle cx="756" cy="512" r="58" fill="var(--cdl-agency-accent,#d6a676)"/></svg>
+                </a>
+            <?php else : codela_render_admin_brand_logo(); endif; ?>
+        </div>
         <?php if ( ! $standalone ) : ?>
         <div class="cdl-compact-header__center"><div class="codela-primary-nav-wrap"><?php codela_render_primary_admin_nav( $view ); ?></div></div>
         <?php endif; ?>
@@ -960,8 +966,10 @@ function codela_render_management_header( string $view = 'brain' ): void {
             <details class="cdl-account-menu">
                 <summary class="cdl-iconbtn" aria-label="Hesap menüsü"><?php echo wp_kses_post( codela_render_icon( 'users' ) ); ?></summary>
                 <div class="cdl-account-menu__panel">
-                    <button type="button" data-cdl-appearance-toggle>Açık / koyu görünüm</button>
-                    <a href="<?php echo esc_url( admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings' ) ); ?>">WordPress yönetimi</a>
+                    <button type="button" data-cdl-appearance-toggle><?php esc_html_e( 'Light / dark appearance', 'codela-commerce-toolkit' ); ?></button>
+                    <?php foreach ( codela_workspace_links( 'brain' ) as $destination ) : ?>
+                        <a href="<?php echo esc_url( $destination['url'] ); ?>"><?php echo esc_html( $destination['label'] ); ?></a>
+                    <?php endforeach; ?>
                     <a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Çıkış yap</a>
                     <span data-cdl-appearance-status role="status"></span>
                 </div>

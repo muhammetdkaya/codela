@@ -158,12 +158,13 @@
     /* ── Inject hamburger into header __left ───────────────────────────────── */
     function initSidebarToggle($page) {
         $page.find('.cdl-settings-sidebar').each(function() {
-            var $headerLeft = $page.find('.cdl-compact-header__left');
+            var $headerLeft = $page.find(document.body.classList.contains('codela-standalone-brain') ? '.cdl-compact-header__right' : '.cdl-compact-header__left');
             if (!$headerLeft.length) return;
             $page.addClass('cdl-has-mobile-menu');
             if ($headerLeft.find('.cdl-sidebar-toggle').length) return;
             var $btn = $('<button type="button" class="cdl-sidebar-toggle" aria-label="' + escapeHtml(menuLabel) + '">' + hamburgerSvg + '</button>');
-            $headerLeft.prepend($btn);
+            if (document.body.classList.contains('codela-standalone-brain')) $headerLeft.append($btn);
+            else $headerLeft.prepend($btn);
             $(this).removeClass('is-sidebar-open');
         });
     }
