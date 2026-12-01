@@ -450,7 +450,7 @@ if ( ! function_exists( 'codela_render_header_actions' ) ) {
 
             <div class="cdl-header-search" data-cdl-search>
                 <button type="button" class="cdl-iconbtn cdl-header-search__btn" data-cdl-search-toggle aria-label="<?php esc_attr_e( 'Search', 'codela-commerce-toolkit' ); ?>" aria-haspopup="dialog" aria-expanded="false">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <?php if ( function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering() ) : ?><img class="cdl-agency-icon" src="<?php echo esc_url( codela_agency_icon_url( 'agency-search' ) ); ?>" alt="" width="24" height="24"><?php else : ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><?php endif; ?>
                 </button>
             </div>
 
@@ -952,19 +952,19 @@ function codela_render_management_header( string $view = 'brain' ): void {
     <header class="cdl-compact-header<?php echo $standalone ? ' cdl-compact-header--standalone' : ''; ?>">
         <div class="cdl-compact-header__left">
             <?php if ( $standalone ) : ?>
-                <a class="cdl-admin-brand cdl-workspace-brand" href="<?php echo esc_url( codela_suite_admin_url( 'brain' ) ); ?>" aria-label="<?php esc_attr_e( 'Codela Brain', 'codela-commerce-toolkit' ); ?>">
-                    <svg viewBox="170 170 680 680" aria-hidden="true"><path d="M705 359 A246 246 0 1 0 705 665" fill="none" stroke="currentColor" stroke-width="102" stroke-linecap="round"/><circle cx="756" cy="512" r="58" fill="var(--cdl-agency-accent,#d6a676)"/></svg>
+                <a class="cdl-admin-brand cdl-workspace-brand cdl-agency-glass" href="<?php echo esc_url( codela_suite_admin_url( 'brain' ) ); ?>" aria-label="<?php esc_attr_e( 'Codela Brain', 'codela-commerce-toolkit' ); ?>">
+                    <img src="<?php echo esc_url( codela_agency_icon_url( 'codela-brand-mark' ) ); ?>" width="28" height="28" alt="" decoding="async">
                 </a>
             <?php else : codela_render_admin_brand_logo(); endif; ?>
         </div>
         <?php if ( ! $standalone ) : ?>
         <div class="cdl-compact-header__center"><div class="codela-primary-nav-wrap"><?php codela_render_primary_admin_nav( $view ); ?></div></div>
         <?php endif; ?>
-        <div class="cdl-compact-header__right">
+        <div class="cdl-compact-header__right<?php echo $standalone ? ' cdl-agency-glass' : ''; ?>">
             <?php codela_render_header_actions(); ?>
             <?php if ( $standalone ) : ?>
             <details class="cdl-account-menu">
-                <summary class="cdl-iconbtn" aria-label="Hesap menüsü"><?php echo wp_kses_post( codela_render_icon( 'users' ) ); ?></summary>
+                <summary class="cdl-iconbtn" aria-label="Hesap menüsü"><?php echo codela_agency_account_icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Bundled static SVG. ?></summary>
                 <div class="cdl-account-menu__panel">
                     <button type="button" data-cdl-appearance-toggle><?php esc_html_e( 'Light / dark appearance', 'codela-commerce-toolkit' ); ?></button>
                     <?php foreach ( codela_workspace_links( 'brain' ) as $destination ) : ?>
@@ -974,6 +974,7 @@ function codela_render_management_header( string $view = 'brain' ): void {
                     <span data-cdl-appearance-status role="status"></span>
                 </div>
             </details>
+            <button type="button" class="cdl-sidebar-toggle" aria-label="<?php esc_attr_e( 'Menu', 'codela-commerce-toolkit' ); ?>"><img class="cdl-agency-icon" src="<?php echo esc_url( codela_agency_icon_url( 'agency-menu' ) ); ?>" alt="" width="24" height="24"></button>
             <?php endif; ?>
         </div>
     </header>

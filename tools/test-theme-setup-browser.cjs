@@ -188,10 +188,12 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert.equal(await page.locator('.codela-primary-nav__link[href*="view=settings"],.codela-primary-nav__link[href*="view=modules"]').count(),0,'Technical administration stays in WP');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Standalone mobile shell fits viewport');
  assert.equal(await page.locator('.codela-primary-nav').count(),0,'Standalone has no redundant primary tab');
- assert.equal(await page.locator('.cdl-workspace-brand svg').count(),1,'One shared brand mark');
+ assert.equal(await page.locator('.cdl-workspace-brand img').count(),1,'One shared brand mark');
  assert.equal(await page.locator('.cdl-compact-header__right .cdl-account-menu').count(),1,'One contextual account menu');
  const shellCount=await page.locator('.cdl-compact-header .cdl-header-notif__btn .cdl-iconbtn__badge').textContent();
- assert(await page.locator('.cdl-account-menu summary .codela-icon').evaluate(el=>getComputedStyle(el).maskImage!=='none'),'Account icon has a real mask');
+ assert.equal(await page.locator('.cdl-account-menu summary .sf-agency-account-icon').count(),1,'Uses the exact Agency account icon');
+ assert.equal(await page.locator('.cdl-compact-header .cdl-agency-glass').count(),2,'Exactly two header glass capsules');
+ assert.equal(await page.locator('link#codela-agency-materials-css').count(),1,'Canonical Agency stylesheet loaded once');
  for(const width of [320,390,1280]) {
    await page.setViewportSize({width,height:900});
    const beforeMode=await page.evaluate(()=>document.body.classList.contains('codela-theme-dark'));
@@ -199,6 +201,22 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
    await page.locator('[data-cdl-appearance-toggle]').click();
    await page.waitForFunction(()=>!document.querySelector('[data-cdl-appearance-toggle]').disabled);
    assert.equal(await page.evaluate(()=>document.body.classList.contains('codela-theme-dark')),!beforeMode,'Appearance actually changes');
+   if(!beforeMode) {
+     const material=await page.evaluate(()=>{
+       const header=document.querySelector('.cdl-compact-header');
+       const brand=header.querySelector('.cdl-workspace-brand');
+       const tools=header.querySelector('.cdl-compact-header__right');
+       const card=document.querySelector('.cdl-brain-panel');
+       const style=el=>getComputedStyle(el);
+       return {outer:style(header).backgroundColor,outerShadow:style(header).boxShadow,outerBorder:style(header).borderTopWidth,brand:style(brand).backgroundImage,tools:style(tools).backgroundImage,card:style(card).backgroundImage,expected:style(card).getPropertyValue('--cdl-agency-card-background').trim(),sheet:style(brand).backdropFilter};
+     });
+     assert.equal(material.outer,'rgba(0, 0, 0, 0)','No outer header surface');
+     assert.equal(material.outerShadow,'none');
+     assert.equal(material.outerBorder,'0px');
+     assert.equal(material.brand,material.tools,'Both capsules share one material');
+     assert(material.brand.includes('linear-gradient')&&material.sheet.includes('blur(20px)'),'Approved Final Glass layers');
+     assert(material.expected.includes('25,24,31')||material.expected.includes('25, 24, 31'),'Actual portal card source');
+   }
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at '+width);
    await page.keyboard.press('Escape');
    if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/brain-'+width+'.png',fullPage:true});

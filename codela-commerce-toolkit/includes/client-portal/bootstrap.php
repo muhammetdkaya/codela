@@ -409,7 +409,8 @@ add_action( 'template_redirect', __NAMESPACE__ . '\\protect_page', 2 );
 function assets(): void {
     if ( ! portal_context() ) { return; }
     $root = CODELA_PLUGIN_DIR . 'assets/';
-    wp_enqueue_style( 'codela-client-portal', CODELA_PLUGIN_URL . 'assets/css/codela-client-portal.css', [], VERSION . '.' . filemtime( $root . 'css/codela-client-portal.css' ) );
+    \codela_agency_materials_enqueue();
+    wp_enqueue_style( 'codela-client-portal', CODELA_PLUGIN_URL . 'assets/css/codela-client-portal.css', [ 'codela-agency-materials' ], VERSION . '.' . filemtime( $root . 'css/codela-client-portal.css' ) );
     wp_enqueue_script( 'codela-client-portal', CODELA_PLUGIN_URL . 'assets/js/codela-client-portal.js', [], VERSION . '.' . filemtime( $root . 'js/codela-client-portal.js' ), true );
 }
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\assets', 101 );

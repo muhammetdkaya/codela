@@ -1,0 +1,67 @@
+/* Canonical Agency materials, extracted verbatim from Storefront agency-glass.css
+ * and the existing Codela Client Portal. Both hosts consume this asset. */
+:root {
+
+  --cdl-agency-amber:#d6a676;
+  /* v0.1.371: approved Final Glass tokens from the Agency preview.
+     Keep the three existing CSS paint layers and native blur. */
+  --cdl-agency-glass-back:linear-gradient(180deg,rgba(255,255,255,0.02) 0%,rgba(255,255,255,0) 100%);
+  --cdl-agency-glass-body:rgba(34,34,36,0.72);
+  --cdl-agency-glass-rim:linear-gradient(180deg,rgba(255,255,255,0.13) 0%,rgba(255,255,255,0.10) 32%,rgba(255,255,255,0.10) 68%,rgba(255,255,255,0.12) 100%);
+  --cdl-agency-glass-main:linear-gradient(180deg,rgba(255,255,255,0.02) 0%,rgba(255,255,255,0) 100%);
+  --cdl-agency-glass-body-main:rgba(44,44,48,0.78);
+  --cdl-agency-glass-rim-main:linear-gradient(180deg,rgba(255,255,255,0.17) 0%,rgba(255,255,255,0.13) 32%,rgba(255,255,255,0.13) 68%,rgba(255,255,255,0.15) 100%);
+  --cdl-agency-glass-filter:blur(20px) saturate(160%) brightness(0.92);
+  --cdl-agency-glass-shadow:0 6px 18px -6px rgba(0,0,0,0.24);
+  --cdl-agency-glass-shadow-main:0 8px 22px -6px rgba(0,0,0,0.30);
+  --cdl-agency-bento:linear-gradient(165deg,rgba(28,27,36,.93),rgba(14,14,19,.98));
+  --cdl-agency-bento-border:rgba(255,255,255,.09);
+  --cdl-agency-bento-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 30px -18px rgba(0,0,0,.95);
+  --cp-bg:#0c0c12;--cp-ink:#f8f7fa;--cp-muted:#b5afbe;--cp-faint:#807987;
+  --cp-accent:#d3a480;--cp-good:#6ee7b7;--cp-line:rgba(255,255,255,.095);
+  --cdl-agency-card-background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.004)),linear-gradient(125deg,rgba(25,24,31,.96),rgba(13,13,18,.97));
+  --cdl-agency-card-border:1px solid rgba(255,255,255,.11);
+  --cdl-agency-card-shadow:0 24px 58px -32px rgba(0,0,0,.7);
+  --cdl-agency-card-radius:26px;
+  --cdl-agency-portal-canvas:#06060a;
+}
+@media(max-width:760px){:root{--cdl-agency-card-radius:22px}}
+body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
+body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass
+{
+  border:1px solid transparent!important;
+  background:
+    var(--cdl-agency-glass-back) padding-box,
+    linear-gradient(var(--cdl-agency-glass-body),var(--cdl-agency-glass-body)) padding-box,
+    var(--cdl-agency-glass-rim) border-box!important;
+  -webkit-backdrop-filter:var(--cdl-agency-glass-filter)!important;
+  backdrop-filter:var(--cdl-agency-glass-filter)!important;
+  box-shadow:var(--cdl-agency-glass-shadow)!important;
+}
+body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass {
+  color:#f4f4f5;
+}
+body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon {display:block;width:24px;height:24px;flex:none}
+body.codela-standalone-brain.codela-theme-dark .cdl-compact-header img.cdl-agency-icon {filter:brightness(0) invert(1)}
+body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon.sf-agency-account-icon {stroke:currentColor}
+@media (prefers-reduced-transparency:reduce){
+ body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
+ body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass{
+  background:#25242d!important;border:1px solid rgba(255,255,255,.3)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+ body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
+ body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass{
+  background:#25242d!important;border:1px solid rgba(255,255,255,.3)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+}
+@media(forced-colors:active){
+ body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
+ body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass{
+  background:Canvas!important;border:1px solid CanvasText!important;color:CanvasText!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+}
