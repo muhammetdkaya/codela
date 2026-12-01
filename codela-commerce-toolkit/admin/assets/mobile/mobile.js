@@ -16,7 +16,7 @@
     var mobileI18n = (typeof codelaAdmin !== 'undefined' && codelaAdmin.i18n) ? codelaAdmin.i18n : {};
     var menuLabel  = mobileI18n.menu || 'Menu';
     var closeLabel = mobileI18n.close || 'Close';
-    var closeTimer, menuRequest, menuGeneration = 0, menuTrigger;
+    var closeTimer, menuRequest, menuGeneration = 0, menuTrigger, previousOverflow;
     var mobileQuery = window.matchMedia('(max-width: 1100px)');
 
     function escapeHtml(value) {
@@ -175,6 +175,8 @@
         clearTimeout(closeTimer);
         $overlay.css({ display: 'flex', pointerEvents: 'all' });
         $overlay[0].offsetWidth; // force reflow
+        previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
         $overlay.addClass('is-open');
         $overlay.find('.cdl-sidebar-popup-close').trigger('focus');
     }
@@ -185,6 +187,7 @@
         if (!$overlay.hasClass('is-open')) return;
         ++menuGeneration;
         if (menuRequest) menuRequest.abort();
+        document.body.style.overflow = previousOverflow || '';
         if (menuTrigger) menuTrigger.attr('aria-expanded','false').trigger('focus');
         $overlay.removeClass('is-open').css('pointerEvents', 'none');
         clearTimeout(closeTimer);

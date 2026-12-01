@@ -541,5 +541,8 @@ foreach ( [ 'open', 'review' ] as $brain_status ) {
     update_post_meta( $brain_request, '_cdl_portal_request_status', $brain_status );
 }
 update_option( 'codela_client_portal_enabled', 'on' );
+$brain_test_theme_settings = get_option( 'codela_theme_settings', [] );
+$brain_test_theme_settings['account_projects_enabled'] = true;
+update_option( 'codela_theme_settings', $brain_test_theme_settings );
 
 wp_insert_user( [ 'user_login' => 'brain-reader', 'user_pass' => 'reader-local-test', 'user_email' => 'reader@example.test', 'role' => 'subscriber' ] );
