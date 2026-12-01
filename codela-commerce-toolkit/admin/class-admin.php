@@ -143,7 +143,7 @@ class Admin {
         wp_enqueue_script( 'codela-admin', CODELA_PLUGIN_URL . 'admin/assets/admin.js', [ 'jquery' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/admin.js' ), true );
         wp_enqueue_script( 'codela-mobile', CODELA_PLUGIN_URL . 'admin/assets/mobile/mobile.js', [ 'codela-admin' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/mobile/mobile.js' ), true );
 
-        if ( current_user_can( 'manage_options' ) ) {
+        if ( current_user_can( 'manage_options' ) && ( ! function_exists( 'codela_brain_shell_rendering' ) || ! codela_brain_shell_rendering() ) ) {
             wp_enqueue_script(
                 'codela-header-notifications',
                 CODELA_PLUGIN_URL . 'admin/assets/header-notifications.js',
@@ -474,8 +474,10 @@ class Admin {
         if ( $standalone && ( 'brain' !== $view || 'debug-log' === $tab || ! function_exists( 'codela_brain_shell_enabled' ) || ! codela_brain_shell_enabled() || ! codela_brain_shell_path_available() ) ) {
             wp_send_json_error( [ 'message' => __( 'Unauthorized access.', 'codela-commerce-toolkit' ) ], 403 );
         }
-        $render = static function() use ( $view ) {
-            return codela_capture_output( static function() use ( $view ) {
+        // A section preview renders only the existing navigation, never the full module page.
+        $codela_menu_only = isset( $_POST['menu_only'] ) && '1' === $_POST['menu_only'];
+        $render = static function() use ( $view, $codela_menu_only ) {
+            return codela_capture_output( static function() use ( $view, $codela_menu_only ) {
             switch ( $view ) {
                 case 'settings':
                     $settings_view = CODELA_PLUGIN_DIR . 'admin/views/settings.php';

@@ -1163,30 +1163,24 @@ jQuery(function($){
     $('input[name="appearance_mode"]').prop('checked', false).filter('[value="' + mode + '"]').prop('checked', true);
   }
   var appearanceSaving = false;
-  $(document).on('click', '[data-cdl-appearance-toggle]', function() {
-    saveAppearance(codelaAdmin.appearanceMode === 'dark' ? 'light' : 'dark');
-  });
   $(document).on('change', 'input[name="appearance_mode"]', function() { saveAppearance(this.value); });
   function saveAppearance(mode) {
     if (appearanceSaving) return;
     var previous = codelaAdmin.appearanceMode;
     appearanceSaving = true;
-    $('[data-cdl-appearance-toggle],input[name="appearance_mode"]').prop('disabled', true);
+    $('input[name="appearance_mode"]').prop('disabled', true);
     $('[data-cdl-appearance-status]').text('');
     $.post(codelaAdmin.ajaxUrl, {action:'codela_save_appearance_mode', nonce:codelaAdmin.nonce, mode:mode})
       .done(function(response) {
         if (response && response.success) applyAppearance(response.data.mode);
         else { applyAppearance(previous); $('[data-cdl-appearance-status]').text(adminI18n.actionFailed || 'Görünüm kaydedilemedi.'); }
       }).fail(function() { applyAppearance(previous); $('[data-cdl-appearance-status]').text(adminI18n.actionFailed || 'Görünüm kaydedilemedi.'); })
-      .always(function() { appearanceSaving=false; $('[data-cdl-appearance-toggle],input[name="appearance_mode"]').prop('disabled',false); });
+      .always(function() { appearanceSaving=false; $('input[name="appearance_mode"]').prop('disabled',false); });
   }
-  $(document).on('keydown', function(event) {
-    if (event.key === 'Escape') $('.cdl-account-menu[open]').removeAttr('open').find('summary').trigger('focus');
-  });
-  $(document).on('click', function(event) {
-    if (!$(event.target).closest('.cdl-account-menu').length) $('.cdl-account-menu[open]').removeAttr('open');
-  });
 
+  $(document).on('codela:page-init', function(){
+    $('.codela-module-card').each(function(){ codelaApplyCurrentModuleFilter($(this)); });
+  });
   $(document).on('click', '[data-codela-filter] [data-filter]', function(e){
     e.preventDefault();
     var $btn = $(this);
@@ -2354,6 +2348,9 @@ jQuery(function($){
               if (newContent && oldContent) {
                 oldContent.innerHTML = newContent.innerHTML;
               }
+              var nextSidebar = newWrap.querySelector('.cdl-settings-sidebar');
+              var liveSidebar = document.querySelector('.codela-wrap .cdl-settings-sidebar');
+              if (nextSidebar && liveSidebar) liveSidebar.replaceWith(nextSidebar.cloneNode(true));
               updateSidebarActive(tab);
               executeScriptsInNode(oldContent);
               // Slow load → smooth fade-in; fast load → instant, but clear any
@@ -2374,6 +2371,7 @@ jQuery(function($){
 
               if (newWrap.className) {
                 $page.attr('class', newWrap.className);
+                $page.attr('data-view', view);
               }
 
               var liveLayout = document.querySelector('.cdl-settings-layout');
@@ -2532,6 +2530,8 @@ jQuery(function($){
         navigateToUrl(this.href, true);
         return;
       }
+      // Module filters keep their existing in-page handler; the href is a real fallback.
+      if ($(this).is('[data-filter]') && $(this).closest('[data-codela-filter]').length) return;
       // Primary navigation and the settings sidebar use the SPA router below.
       // If admin-ajax.php cannot render a view, loadView() falls back to a
       // normal page load of the requested URL (openRequestedPage), and without
@@ -2589,7 +2589,7 @@ jQuery(function($){
     var searchCloseButtons = searchModal ? searchModal.querySelectorAll('[data-cdl-search-close]') : [];
     var focusedIdx     = -1;
     var lastFocusedEl  = null;
-    var RECENT_KEY     = codelaIsStandaloneBrain() ? 'cdl_search_brain_recent_v1' : 'cdl_search_recent_v1';
+    var RECENT_KEY     = 'cdl_search_recent_v1';
     var searchI18n     = (window.codelaAdmin && window.codelaAdmin.i18n) || {};
 
     function getRecent() {

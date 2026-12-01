@@ -143,23 +143,23 @@ if ( empty( $codela_card_stats ) ) {
 }
 ?>
 
-<div class="codela-wrap cdl-modules-wrap">
-
-    <?php codela_render_management_header( 'modules' ); ?>
-
-    <div class="cdl-settings-layout" data-codela-filter>
-
-        <div class="cdl-settings-sidebar">
+<?php
+$codela_menu_filter = sanitize_text_field( wp_unslash( $_GET['filter'] ?? 'all' ) );
+if ( 'all' !== $codela_menu_filter && ! in_array( $codela_menu_filter, array_map( static function( $key ) { return 'cat:' . $key; }, array_keys( $codela_ordered_categories ) ), true ) ) { $codela_menu_filter = 'all'; }
+ob_start();
+?>
+<div class="cdl-settings-sidebar" data-cdl-menu-section="modules">
+            <?php codela_render_primary_admin_nav( 'modules' ); ?>
             <div class="cdl-settings-sidebar-group">
                 <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'Filter', 'codela-commerce-toolkit' ); ?></span>
-                <a href="#" class="cdl-settings-sidebar-item is-active" data-filter="all">
+                <a href="<?php echo esc_url( codela_suite_admin_url( 'modules', [ 'filter' => 'all' ] ) ); ?>" class="cdl-settings-sidebar-item<?php echo 'all' === $codela_menu_filter ? ' is-active' : ''; ?>" data-filter="all">
                     <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( 'list' ) : '' ); ?></span>
                     <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'All', 'codela-commerce-toolkit' ); ?></span>
                 </a>
                 <?php foreach ( $codela_ordered_categories as $codela_category_key => $codela_category_label ) :
                     $codela_category_icon = $codela_category_icons[ $codela_category_key ] ?? 'box';
                 ?>
-                    <a href="#" class="cdl-settings-sidebar-item" data-filter="cat:<?php echo esc_attr( $codela_category_key ); ?>">
+                    <a href="<?php echo esc_url( codela_suite_admin_url( 'modules', [ 'filter' => 'cat:' . $codela_category_key ] ) ); ?>" class="cdl-settings-sidebar-item<?php echo 'cat:' . $codela_category_key === $codela_menu_filter ? ' is-active' : ''; ?>" data-filter="cat:<?php echo esc_attr( $codela_category_key ); ?>">
                         <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( $codela_category_icon ) : '' ); ?></span>
                         <span class="cdl-settings-sidebar-text"><?php echo esc_html( $codela_category_label ); ?></span>
                     </a>
@@ -167,6 +167,20 @@ if ( empty( $codela_card_stats ) ) {
             </div>
             <?php if ( function_exists( 'codela_render_sidebar_license_footer' ) ) { codela_render_sidebar_license_footer(); } ?>
         </div>
+<?php
+$codela_sidebar_markup = (string) ob_get_clean();
+if ( ! empty( $codela_menu_only ) ) {
+    echo $codela_sidebar_markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped sidebar markup.
+    return;
+}
+?>
+<div class="codela-wrap cdl-modules-wrap" data-view="modules">
+
+    <?php codela_render_management_header( 'modules' ); ?>
+
+    <div class="cdl-settings-layout" data-codela-filter>
+
+        <?php echo $codela_sidebar_markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped sidebar markup. ?>
 
         <div class="cdl-settings-content cdl-settings-content--modules">
             <div class="codela-modules-grid" data-codela-modules-grid>

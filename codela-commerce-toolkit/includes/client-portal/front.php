@@ -82,14 +82,22 @@ function render_account_actions(): void {
     $actions = [
         'edit-account'    => [ 'Hesap ayarları', 'Kişisel bilgilerin ve şifren' ],
         'guvenlik'        => [ 'Hızlı giriş', 'Cihaz doğrulaması ve PIN seçenekleri' ],
+        'codela-brain'    => [ 'Codela Brain', '' ],
         'customer-logout' => [ 'Çıkış yap', '' ],
     ];
     $rows = '';
+    $workspace = function_exists( 'codela_workspace_links' ) ? \codela_workspace_links( 'site' ) : [];
     foreach ( $actions as $endpoint => $copy ) {
-        if ( ! isset( $menu[ $endpoint ] ) ) { continue; }
-        $href = wc_get_account_endpoint_url( $endpoint );
+        if ( 'codela-brain' === $endpoint ) {
+            $href = $workspace['brain']['url'] ?? '';
+        } else {
+            if ( ! isset( $menu[ $endpoint ] ) ) { continue; }
+            $href = wc_get_account_endpoint_url( $endpoint );
+        }
         if ( ! $href ) { continue; }
-        $icon = function_exists( 'codela_sf_account_icon' ) ? \codela_sf_account_icon( $endpoint ) : '';
+        $icon = 'codela-brain' === $endpoint && function_exists( 'codela_render_icon' )
+            ? \codela_render_icon( 'inbox' )
+            : ( function_exists( 'codela_sf_account_icon' ) ? \codela_sf_account_icon( $endpoint ) : '' );
         $rows .= '<a class="cdl-cp-account-row' . ( 'customer-logout' === $endpoint ? ' is-logout' : '' ) . '" href="' . esc_url( $href ) . '">';
         if ( $icon ) { $rows .= '<span class="cdl-cp-account-icon" aria-hidden="true">' . $icon . '</span>'; }
         $rows .= '<span class="cdl-cp-account-copy"><strong>' . esc_html( $copy[0] ) . '</strong>';

@@ -326,12 +326,61 @@ $brain_onboarding_modules = [
 $counts = function_exists( 'codela_get_brain_counts' ) ? codela_get_brain_counts() : [];
 $total_urgent = array_sum( $counts );
 ?>
+<?php
+ob_start();
+?>
+<div class="cdl-settings-sidebar" data-cdl-menu-section="brain">
+            <?php codela_render_primary_admin_nav( 'brain' ); ?>
+            <div class="cdl-settings-sidebar-group">
+                <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'Overview', 'codela-commerce-toolkit' ); ?></span>
+                <a href="<?php echo esc_url( codela_get_brain_tab_url( 'inbox' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( $current_tab === 'inbox' ? 'is-active' : '' ); ?>">
+                    <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( 'inbox' ) : '' ); ?></span>
+                    <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Codela Brain', 'codela-commerce-toolkit' ); ?></span>
+                    <?php if ( $total_tasks > 0 ) : ?>
+                    <span class="cdl-sidebar-alert-badge"><?php echo esc_html( $total_tasks ); ?></span>
+                    <?php endif; ?>
+                </a>
+            </div>
+
+            <?php if ( function_exists( '\\Codela\\ClientPortal\\admin_home' ) ) : ?>
+            <div class="cdl-settings-sidebar-group">
+                <a href="<?php echo esc_url( codela_get_brain_tab_url( 'client-portal' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( 'client-portal' === $current_tab ? 'is-active' : '' ); ?>"><span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'inbox' ) ); ?></span><span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Projects', 'codela-commerce-toolkit' ); ?></span><?php if ( ! empty( $counts['client-portal'] ) ) : ?><span class="cdl-sidebar-alert-badge"><?php echo esc_html( $counts['client-portal'] ); ?></span><?php endif; ?></a>
+            </div>
+            <?php endif; ?>
+            <?php if ( ! empty( $manage_modules ) ) : ?>
+                <?php foreach ( $brain_grouped_manage_modules as $group ) : ?>
+                    <?php if ( empty( $group['modules'] ) ) : continue; endif; ?>
+                    <div class="cdl-settings-sidebar-group">
+                        <span class="cdl-settings-sidebar-label"><?php echo esc_html( (string) $group['label'] ); ?></span>
+                        <?php foreach ( $group['modules'] as $slug => $module ) : ?>
+                            <a href="<?php echo esc_url( codela_get_brain_tab_url( $slug ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( $current_tab === $slug ? 'is-active' : '' ); ?>">
+                                <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( ! empty( $module['icon'] ) ? (string) $module['icon'] : 'box' ) : '' ); ?></span>
+                                <span class="cdl-settings-sidebar-text"><?php echo esc_html( function_exists('codela_get_module_manage_label') ? codela_get_module_manage_label( $slug, $module ) : ( $module['name'] ?? $slug ) ); ?></span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
+
+            <?php $wpc_system_tools_context = [ 'view' => 'brain', 'tab' => $current_tab ]; ?>
+            <?php if ( ! function_exists( 'codela_brain_shell_rendering' ) || ! codela_brain_shell_rendering() ) { require CODELA_PLUGIN_DIR . 'admin/views/partials/system-tools-nav.php'; } ?>
+
+            <?php if ( function_exists( 'codela_render_sidebar_license_footer' ) ) { codela_render_sidebar_license_footer(); } ?>
+        </div>
+<?php
+$codela_sidebar_markup = (string) ob_get_clean();
+if ( ! empty( $codela_menu_only ) ) {
+    echo $codela_sidebar_markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped sidebar markup.
+    return;
+}
+?>
 <div class="codela-wrap cdl-settings-wrap" data-view="brain">
 
     <?php codela_render_management_header( 'brain' ); ?>
 
     <?php if ( $show_brain_onboarding ) : ?>
     <div class="cdl-settings-layout cdl-settings-layout--brain-onboarding">
+        <?php echo $codela_sidebar_markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped sidebar markup. ?>
         <section class="cdl-brain-onboarding" aria-labelledby="cdl-brain-onboarding-title">
             <div class="cdl-brain-onboarding__intro">
                 <div class="cdl-brain-onboarding__copy">
@@ -443,43 +492,7 @@ $total_urgent = array_sum( $counts );
     <?php else : ?>
     <div class="cdl-settings-layout">
         
-        <div class="cdl-settings-sidebar">
-            <div class="cdl-settings-sidebar-group">
-                <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'Overview', 'codela-commerce-toolkit' ); ?></span>
-                <a href="<?php echo esc_url( codela_get_brain_tab_url( 'inbox' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( $current_tab === 'inbox' ? 'is-active' : '' ); ?>">
-                    <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( 'inbox' ) : '' ); ?></span>
-                    <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Codela Brain', 'codela-commerce-toolkit' ); ?></span>
-                    <?php if ( $total_tasks > 0 ) : ?>
-                    <span class="cdl-sidebar-alert-badge"><?php echo esc_html( $total_tasks ); ?></span>
-                    <?php endif; ?>
-                </a>
-            </div>
-
-            <?php if ( function_exists( '\\Codela\\ClientPortal\\admin_home' ) ) : ?>
-            <div class="cdl-settings-sidebar-group">
-                <a href="<?php echo esc_url( codela_get_brain_tab_url( 'client-portal' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( 'client-portal' === $current_tab ? 'is-active' : '' ); ?>"><span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( codela_render_icon( 'inbox' ) ); ?></span><span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Projects', 'codela-commerce-toolkit' ); ?></span><?php if ( ! empty( $counts['client-portal'] ) ) : ?><span class="cdl-sidebar-alert-badge"><?php echo esc_html( $counts['client-portal'] ); ?></span><?php endif; ?></a>
-            </div>
-            <?php endif; ?>
-            <?php if ( ! empty( $manage_modules ) ) : ?>
-                <?php foreach ( $brain_grouped_manage_modules as $group ) : ?>
-                    <?php if ( empty( $group['modules'] ) ) : continue; endif; ?>
-                    <div class="cdl-settings-sidebar-group">
-                        <span class="cdl-settings-sidebar-label"><?php echo esc_html( (string) $group['label'] ); ?></span>
-                        <?php foreach ( $group['modules'] as $slug => $module ) : ?>
-                            <a href="<?php echo esc_url( codela_get_brain_tab_url( $slug ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( $current_tab === $slug ? 'is-active' : '' ); ?>">
-                                <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( ! empty( $module['icon'] ) ? (string) $module['icon'] : 'box' ) : '' ); ?></span>
-                                <span class="cdl-settings-sidebar-text"><?php echo esc_html( function_exists('codela_get_module_manage_label') ? codela_get_module_manage_label( $slug, $module ) : ( $module['name'] ?? $slug ) ); ?></span>
-                            </a>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endforeach; ?>
-            <?php endif; ?>
-
-            <?php $wpc_system_tools_context = [ 'view' => 'brain', 'tab' => $current_tab ]; ?>
-            <?php if ( ! function_exists( 'codela_brain_shell_rendering' ) || ! codela_brain_shell_rendering() ) { require CODELA_PLUGIN_DIR . 'admin/views/partials/system-tools-nav.php'; } ?>
-
-            <?php if ( function_exists( 'codela_render_sidebar_license_footer' ) ) { codela_render_sidebar_license_footer(); } ?>
-        </div>
+        <?php echo $codela_sidebar_markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped sidebar markup. ?>
 
         <div class="cdl-settings-content">
             <?php if ( $current_tab === 'inbox' ) : ?>
