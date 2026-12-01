@@ -48,6 +48,7 @@ namespace {
     function sanitize_hex_color( $value ) { return preg_match('/^#[a-f0-9]{6}$/i', $value) ? $value : null; }
     function apply_filters( $name, $value, ...$args ) { return $value; }
     require CODELA_PLUGIN_DIR . 'includes/store-appearance.php';
+    require CODELA_PLUGIN_DIR . 'includes/agency-design.php';
     function wp_enqueue_script( $handle, $src, $deps, $version, $footer ) {
         $GLOBALS['scripts'][$handle] = compact( 'src', 'deps', 'version', 'footer' );
     }

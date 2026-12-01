@@ -215,7 +215,19 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
      assert.equal(material.outerBorder,'0px');
      assert.equal(material.brand,material.tools,'Both capsules share one material');
      assert(material.brand.includes('linear-gradient')&&material.sheet.includes('blur(20px)'),'Approved Final Glass layers');
-     assert(material.expected.includes('25,24,31')||material.expected.includes('25, 24, 31'),'Actual portal card source');
+     const portalCardMaterial=await page.evaluate(async()=>{
+       const asset=document.querySelector('link#codela-agency-materials-css').href;
+       const url=new URL(asset);url.pathname=url.pathname.replace('codela-agency-materials.css','codela-client-portal.css');
+       const response=await fetch(url);if(!response.ok)throw new Error('Missing real Client Portal stylesheet');
+       const sheet=document.createElement('style');sheet.textContent=await response.text();document.head.append(sheet);
+       const portal=document.createElement('div');portal.className='cdl-client-portal';portal.style.position='absolute';portal.style.visibility='hidden';
+       const card=document.createElement('div');card.className='cdl-cp-surface';portal.append(card);document.body.append(portal);
+       const props=['backgroundImage','borderTopColor','borderTopWidth','borderTopLeftRadius','boxShadow'];
+       const read=el=>Object.fromEntries(props.map(key=>[key,getComputedStyle(el)[key]]));
+       const result={portal:read(card),brain:read(document.querySelector('.cdl-brain-panel'))};
+       portal.remove();sheet.remove();return result;
+     });
+     assert.deepEqual(portalCardMaterial.brain,portalCardMaterial.portal,'Real Client Portal card material and Brain card are identical');
    }
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at '+width);
    await page.keyboard.press('Escape');
