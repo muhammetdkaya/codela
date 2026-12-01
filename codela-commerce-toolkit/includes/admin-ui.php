@@ -924,7 +924,7 @@ function codela_render_management_header( string $view = 'brain' ): void {
             <?php codela_render_header_actions(); ?>
             <?php if ( $standalone ) : ?>
             <details class="cdl-account-menu">
-                <summary class="cdl-iconbtn" aria-label="Hesap menüsü"><?php echo wp_kses_post( codela_render_icon( 'user-round' ) ); ?></summary>
+                <summary class="cdl-iconbtn" aria-label="Hesap menüsü"><?php echo wp_kses_post( codela_render_icon( 'users' ) ); ?></summary>
                 <div class="cdl-account-menu__panel">
                     <button type="button" data-cdl-appearance-toggle>Açık / koyu görünüm</button>
                     <a href="<?php echo esc_url( admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings' ) ); ?>">WordPress yönetimi</a>

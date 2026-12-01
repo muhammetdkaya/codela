@@ -171,6 +171,17 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert(initialHtml.includes('Brain acceptance open') && initialHtml.includes('Brain acceptance review'),'First HTML includes both persisted pending requests');
  assert((initialBrain.headers()['cache-control']||'').includes('no-store'));
  assert((initialBrain.headers()['x-robots-tag']||'').includes('noindex'));
+ const reader=await browser.newContext();
+ try {
+   const readerPage=await reader.newPage();
+   await readerPage.goto(base+'/wp-login.php');
+   await readerPage.locator('#user_login').fill('brain-reader');
+   await readerPage.locator('#user_pass').fill('reader-local-test');
+   await Promise.all([readerPage.waitForNavigation(),readerPage.locator('#wp-submit').click()]);
+   const forbidden=await reader.request.get(base+'/brain/');
+   assert.equal(forbidden.status(),403,'Authenticated non-admin is forbidden');
+   assert(!(await forbidden.text()).includes('Brain acceptance open'),'No private records in forbidden response');
+ } finally {await reader.close();}
  await page.goto(base+'/brain/');
  await page.locator('body.codela-standalone-brain .codela-wrap[data-view="brain"]').waitFor();
  assert.equal(await page.locator('#adminmenu,#wpadminbar').count(),0,'Standalone shell does not duplicate WordPress chrome');
@@ -185,6 +196,13 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
    await page.waitForFunction(()=>!document.querySelector('[data-cdl-appearance-toggle]').disabled);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at '+width);
    await page.keyboard.press('Escape');
+   if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/brain-'+width+'.png',fullPage:true});
+   await page.locator('[data-cdl-search-toggle]').click();
+   await page.locator('[data-cdl-search-modal]').waitFor({state:'visible'});
+   await page.keyboard.press('Escape');
+   await page.locator('.cdl-sidebar-toggle').first().click();
+   await page.locator('#cdl-sidebar-popup-overlay.is-open').waitFor();
+   await page.evaluate(()=>window.CdlMobile.closeSidebarPopup());
  }
  await page.evaluate(()=>window.brainNavigationProbe=true);
  await page.locator('.cdl-settings-sidebar a[href*="tab=client-portal"]').first().evaluate(el=>el.click());
