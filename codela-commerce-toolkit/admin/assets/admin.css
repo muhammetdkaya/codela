@@ -8390,7 +8390,6 @@ body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-si
     min-width:0; margin:0; padding:0; border:0!important; box-shadow:none!important;
     background:transparent!important; border-radius:50%; color:var(--text);
 }
-body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle):hover { background:var(--glass-hover)!important; }
 body.codela-standalone-brain .cdl-compact-header__right .cdl-sidebar-toggle { display:none!important; }
 @media(max-width:1100px) {
     body.codela-standalone-brain .cdl-compact-header__right .cdl-sidebar-toggle { display:flex!important; }
@@ -8402,5 +8401,4 @@ body.codela-standalone-brain .cdl-compact-header__left > .cdl-admin-brand { disp
 /* Standalone is two separate capsules; never paint a third outer glass surface. */
 body.codela-standalone-brain #wpcontent::before { content:none; }
 body.codela-standalone-brain.codela-theme-dark .cdl-compact-header.cdl-compact-header--standalone {background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
-body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle):is(:hover,:active,:focus) {background:transparent!important;box-shadow:none!important;}
-body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle):focus-visible{outline:2px solid var(--accent);outline-offset:-3px;}
+body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle):focus-visible{outline:2px solid var(--accent)!important;outline-offset:-3px;}

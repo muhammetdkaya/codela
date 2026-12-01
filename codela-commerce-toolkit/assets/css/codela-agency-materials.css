@@ -65,3 +65,13 @@ body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon.sf-agency-acco
   box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
 }
+
+/* Same inner-control rule as Agency Glass V2: one blur per capsule, never per icon. */
+body.codela-standalone-brain .cdl-compact-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle),
+body.codela-standalone-brain .cdl-compact-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle):is(:hover,:active,:focus,:focus-visible)
+{
+  border:0!important;background:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon.sf-agency-account-icon {stroke-width:1.8}
