@@ -27,7 +27,7 @@
 }
 @media(max-width:760px){:root{--cdl-agency-card-radius:22px}}
 body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
-body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass
+body.codela-theme-dark .cdl-management-header .cdl-agency-glass
 {
   border:1px solid transparent!important;
   background:
@@ -38,40 +38,66 @@ body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-g
   backdrop-filter:var(--cdl-agency-glass-filter)!important;
   box-shadow:var(--cdl-agency-glass-shadow)!important;
 }
-body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass {
+body.codela-theme-dark .cdl-management-header .cdl-agency-glass {
   color:#f4f4f5;
 }
-body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon {display:block;width:24px;height:24px;flex:none}
-body.codela-standalone-brain.codela-theme-dark .cdl-compact-header img.cdl-agency-icon {filter:brightness(0) invert(1)}
-body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon.sf-agency-account-icon {stroke:currentColor}
+body .cdl-management-header .cdl-agency-icon {display:block;width:24px;height:24px;flex:none}
+body.codela-theme-dark .cdl-management-header img.cdl-agency-icon {filter:brightness(0) invert(1)}
+body .cdl-management-header .cdl-agency-icon.sf-agency-account-icon {stroke:currentColor}
 @media (prefers-reduced-transparency:reduce){
  body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
- body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass{
+ body.codela-theme-dark .cdl-management-header .cdl-agency-glass{
   background:#25242d!important;border:1px solid rgba(255,255,255,.3)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
 }
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
  body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
- body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass{
+ body.codela-theme-dark .cdl-management-header .cdl-agency-glass{
   background:#25242d!important;border:1px solid rgba(255,255,255,.3)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
 }
 @media(forced-colors:active){
  body.sf-glass-v2.cdl-shared-agency .sf-shell.has-agency-header .sf-header .cdl-agency-glass,
- body.codela-standalone-brain.codela-theme-dark .cdl-compact-header .cdl-agency-glass{
+ body.codela-theme-dark .cdl-management-header .cdl-agency-glass{
   background:Canvas!important;border:1px solid CanvasText!important;color:CanvasText!important;
   box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
 }
 
 /* Same inner-control rule as Agency Glass V2: one blur per capsule, never per icon. */
-body.codela-standalone-brain .cdl-compact-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle),
-body.codela-standalone-brain .cdl-compact-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle):is(:hover,:active,:focus,:focus-visible)
+body .cdl-management-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle),
+body .cdl-management-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle):is(:hover,:active,:focus,:focus-visible)
 {
   border:0!important;background:transparent!important;
   box-shadow:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
-body.codela-standalone-brain .cdl-compact-header .cdl-agency-icon.sf-agency-account-icon {stroke-width:1.8}
+body .cdl-management-header .cdl-agency-icon.sf-agency-account-icon {stroke-width:1.8}
+
+/* Approved editorial-menu.css canvas and close surface. The public menu
+ * keeps its native dialog selectors; both consume these material tokens. */
+:root{
+  --cdl-agency-menu-canvas:radial-gradient(ellipse 56% 42% at 78% 8%,rgba(211,164,128,.17),transparent 68%),radial-gradient(ellipse 48% 38% at 12% 5%,rgba(183,125,70,.075),transparent 64%),#06060a;
+  --cdl-agency-menu-back:linear-gradient(180deg,rgba(255,255,255,.02),transparent);
+  --cdl-agency-menu-body:rgba(24,24,29,.64);
+  --cdl-agency-menu-rim:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.07));
+  --cdl-agency-menu-filter:blur(20px) saturate(115%);
+  --cdl-agency-menu-ink:#f8f7fa;
+}
+html.codela-theme-dark .cdl-agency-menu{
+  background:var(--cdl-agency-menu-canvas)!important;
+  color:var(--cdl-agency-menu-ink)!important;
+  color-scheme:dark;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html.codela-theme-dark .cdl-agency-menu .cdl-agency-menu-close{
+  color:var(--cdl-agency-menu-ink)!important;
+  border:1px solid transparent!important;border-radius:999px!important;
+  background:var(--cdl-agency-menu-back) padding-box,linear-gradient(var(--cdl-agency-menu-body),var(--cdl-agency-menu-body)) padding-box,var(--cdl-agency-menu-rim) border-box!important;
+  -webkit-backdrop-filter:var(--cdl-agency-menu-filter)!important;
+  backdrop-filter:var(--cdl-agency-menu-filter)!important;
+  box-shadow:var(--cdl-agency-glass-shadow)!important;
+}
+@media(forced-colors:active){html.codela-theme-dark .cdl-agency-menu{background:Canvas!important;color:CanvasText!important}html.codela-theme-dark .cdl-agency-menu-close{background:Canvas!important;border-color:CanvasText!important;color:CanvasText!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}

@@ -18,6 +18,22 @@
     } catch(e) { return href; }
   }
 
+  function codelaApplyCurrentModuleFilter($card){
+    if(!$card || !$card.length) return;
+    var $wrap = $card.closest('[data-codela-filter]');
+    var filter = String($wrap.find('[data-filter].is-active').first().data('filter') || 'all');
+
+    if(filter === 'all'){
+      $card.css('display', '');
+      return;
+    }
+    if(filter.indexOf('cat:') === 0){
+      $card.css('display', String($card.data('cat') || '') === filter.slice(4) ? '' : 'none');
+      return;
+    }
+    $card.css('display', '');
+  }
+
 jQuery(function($){
 
   var adminI18n = (typeof codelaAdmin !== 'undefined' && codelaAdmin.i18n) ? codelaAdmin.i18n : {};
@@ -69,22 +85,6 @@ jQuery(function($){
   function codelaSetModuleInfo($card, info){
     if(!$card || !$card.length) return;
     try { $card.attr('data-module-info', JSON.stringify(info || {})); } catch(e){}
-  }
-
-  function codelaApplyCurrentModuleFilter($card){
-    if(!$card || !$card.length) return;
-    var $wrap = $card.closest('[data-codela-filter]');
-    var filter = String($wrap.find('[data-filter].is-active').first().data('filter') || 'all');
-
-    if(filter === 'all'){
-      $card.css('display', '');
-      return;
-    }
-    if(filter.indexOf('cat:') === 0){
-      $card.css('display', String($card.data('cat') || '') === filter.slice(4) ? '' : 'none');
-      return;
-    }
-    $card.css('display', '');
   }
 
   function codelaSyncModuleCardState(slug, active, $source){
@@ -1163,54 +1163,33 @@ jQuery(function($){
     $('input[name="appearance_mode"]').prop('checked', false).filter('[value="' + mode + '"]').prop('checked', true);
   }
   var appearanceSaving = false;
-  $(document).on('click', '[data-cdl-appearance-toggle]', function() {
-    saveAppearance(codelaAdmin.appearanceMode === 'dark' ? 'light' : 'dark');
-  });
   $(document).on('change', 'input[name="appearance_mode"]', function() { saveAppearance(this.value); });
   function saveAppearance(mode) {
     if (appearanceSaving) return;
     var previous = codelaAdmin.appearanceMode;
     appearanceSaving = true;
-    $('[data-cdl-appearance-toggle],input[name="appearance_mode"]').prop('disabled', true);
+    $('input[name="appearance_mode"]').prop('disabled', true);
     $('[data-cdl-appearance-status]').text('');
     $.post(codelaAdmin.ajaxUrl, {action:'codela_save_appearance_mode', nonce:codelaAdmin.nonce, mode:mode})
       .done(function(response) {
         if (response && response.success) applyAppearance(response.data.mode);
         else { applyAppearance(previous); $('[data-cdl-appearance-status]').text(adminI18n.actionFailed || 'Görünüm kaydedilemedi.'); }
       }).fail(function() { applyAppearance(previous); $('[data-cdl-appearance-status]').text(adminI18n.actionFailed || 'Görünüm kaydedilemedi.'); })
-      .always(function() { appearanceSaving=false; $('[data-cdl-appearance-toggle],input[name="appearance_mode"]').prop('disabled',false); });
+      .always(function() { appearanceSaving=false; $('input[name="appearance_mode"]').prop('disabled',false); });
   }
-  $(document).on('keydown', function(event) {
-    if (event.key === 'Escape') $('.cdl-account-menu[open]').removeAttr('open').find('summary').trigger('focus');
-  });
-  $(document).on('click', function(event) {
-    if (!$(event.target).closest('.cdl-account-menu').length) $('.cdl-account-menu[open]').removeAttr('open');
-  });
 
+  $(document).on('codela:page-init', function(){
+    $('.codela-module-card').each(function(){ codelaApplyCurrentModuleFilter($(this)); });
+  });
   $(document).on('click', '[data-codela-filter] [data-filter]', function(e){
     e.preventDefault();
     var $btn = $(this);
     var $wrap = $btn.closest('[data-codela-filter]');
-    var filter = ($btn.data('filter') || 'all');
-
     $wrap.find('[data-filter]').removeClass('is-active');
     $btn.addClass('is-active');
 
     $('.codela-module-card').each(function(){
-      var $card = $(this);
-
-      if(filter === 'all'){
-        $card.css('display', '');
-        return;
-      }
-
-      if(filter.indexOf('cat:') === 0){
-        var cat = filter.slice(4);
-        $card.css('display', $card.data('cat') === cat ? '' : 'none');
-        return;
-      }
-
-      $card.css('display', '');
+      codelaApplyCurrentModuleFilter($(this));
     });
 
     var $sb = $btn.closest('.cdl-settings-sidebar');
@@ -2250,6 +2229,7 @@ jQuery(function($){
 
     function updateSidebarActive(tab) {
       var $sidebar = $page.find('.cdl-settings-sidebar');
+      if ($sidebar.attr('data-cdl-menu-section') === 'modules') return;
       $sidebar.find('.cdl-settings-sidebar-item').removeClass('is-active');
       $sidebar.find('.cdl-settings-sidebar-group-parent').removeClass('is-child-active is-open');
       $sidebar.find('a.cdl-settings-sidebar-item, a.cdl-sidebar-child-link').each(function(){
@@ -2348,12 +2328,15 @@ jQuery(function($){
             return;
           }
           try {
-            if (sameView) {
-              var newContent = newWrap.querySelector('.cdl-settings-content');
-              var oldContent = document.querySelector('.cdl-settings-content');
+            var newContent = newWrap.querySelector('.cdl-settings-content');
+            var oldContent = document.querySelector('.cdl-settings-content');
+            if (sameView && newContent && oldContent) {
               if (newContent && oldContent) {
                 oldContent.innerHTML = newContent.innerHTML;
               }
+              var nextSidebar = newWrap.querySelector('.cdl-settings-sidebar');
+              var liveSidebar = document.querySelector('.codela-wrap .cdl-settings-sidebar');
+              if (nextSidebar && liveSidebar) liveSidebar.replaceWith(nextSidebar.cloneNode(true));
               updateSidebarActive(tab);
               executeScriptsInNode(oldContent);
               // Slow load → smooth fade-in; fast load → instant, but clear any
@@ -2369,11 +2352,9 @@ jQuery(function($){
               var newH1 = newWrap.querySelector('.cdl-compact-header h1');
               if (newH1) $('.cdl-compact-header h1').html(newH1.innerHTML);
 
-              var newSlot = newWrap.querySelector('.cdl-compact-header__slot');
-              if (newSlot) $('.cdl-compact-header__slot').html(newSlot.innerHTML);
-
               if (newWrap.className) {
                 $page.attr('class', newWrap.className);
+                $page.attr('data-view', view);
               }
 
               var liveLayout = document.querySelector('.cdl-settings-layout');
@@ -2429,7 +2410,7 @@ jQuery(function($){
         currentNavRequest = null;
         releaseContentLoading();
         $page.find('.cdl-settings-layout').css({ opacity: '', transition: '' });
-        initIndicator();
+        
       });
     }
 
@@ -2477,16 +2458,7 @@ jQuery(function($){
       navigateToUrl(url, true);
     };
 
-    function moveIndicator($link) {
-      var $nav = $link.closest('.codela-primary-nav');
-      var $ind = $nav.find('.cdl-nav-indicator');
-      if (!$ind.length) $ind = $('<span class="cdl-nav-indicator"></span>').appendTo($nav);
-      var pad = parseInt($nav.css('padding-left')) || 0;
-      $ind.css({ width: $link.outerWidth(), transform: 'translateX(' + ($link[0].offsetLeft - pad) + 'px)', opacity: 1 });
-    }
-
     function updatePrimaryNavActive(view) {
-      var $target = $();
       $page.find('.codela-primary-nav__link').each(function(){
         var href = $(this).attr('href') || '';
         var parsed = parseUrl(href);
@@ -2494,26 +2466,11 @@ jQuery(function($){
         $(this).toggleClass('is-active', active);
         if (active) {
           $(this).attr('aria-current', 'page');
-          $target = $(this);
         } else {
           $(this).removeAttr('aria-current');
         }
       });
-      if ($target.length) moveIndicator($target);
-    }
 
-    function initIndicator() {
-      var $active = $page.find('.codela-primary-nav__link.is-active');
-      if ($active.length) {
-        var $nav = $active.closest('.codela-primary-nav');
-        var $ind = $nav.find('.cdl-nav-indicator');
-        if (!$ind.length) $ind = $('<span class="cdl-nav-indicator"></span>').appendTo($nav);
-        $ind.css('transition', 'none');
-        var pad = parseInt($nav.css('padding-left')) || 0;
-        $ind.css({ width: $active.outerWidth(), transform: 'translateX(' + ($active[0].offsetLeft - pad) + 'px)', opacity: 1 });
-        $ind[0].offsetHeight;
-        $ind.css('transition', '');
-      }
     }
 
     $page.on('click', 'a[href]', function(e){
@@ -2532,6 +2489,8 @@ jQuery(function($){
         navigateToUrl(this.href, true);
         return;
       }
+      // Module filters keep their existing in-page handler; the href is a real fallback.
+      if ($(this).is('[data-filter]') && $(this).closest('[data-codela-filter]').length) return;
       // Primary navigation and the settings sidebar use the SPA router below.
       // If admin-ajax.php cannot render a view, loadView() falls back to a
       // normal page load of the requested URL (openRequestedPage), and without
@@ -2564,9 +2523,9 @@ jQuery(function($){
       if (spec) skeletonCache[skeletonKey(init.view, init.tab)] = spec;
     }
     if (document.readyState === 'complete') {
-      setTimeout(function(){ initIndicator(); cacheInitialSkeleton(); }, 0);
+      setTimeout(function(){ cacheInitialSkeleton(); }, 0);
     } else {
-      $(window).on('load.codela-nav', function(){ initIndicator(); cacheInitialSkeleton(); });
+      $(window).on('load.codela-nav', function(){ cacheInitialSkeleton(); });
     }
     $(document).trigger('codela:page-init', [$page]);
   })();
@@ -2589,16 +2548,14 @@ jQuery(function($){
     var searchCloseButtons = searchModal ? searchModal.querySelectorAll('[data-cdl-search-close]') : [];
     var focusedIdx     = -1;
     var lastFocusedEl  = null;
-    var RECENT_KEY     = codelaIsStandaloneBrain() ? 'cdl_search_brain_recent_v1' : 'cdl_search_recent_v1';
+    var RECENT_KEY     = 'cdl_search_recent_v1';
     var searchI18n     = (window.codelaAdmin && window.codelaAdmin.i18n) || {};
 
     function getRecent() {
       try {
         var recent = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
         if (!Array.isArray(recent)) return [];
-        return codelaIsStandaloneBrain() ? recent.map(function(item) {
-          return searchIndex.find(function(entry) { return item && entry.label === item.label; });
-        }).filter(Boolean) : recent;
+        return recent;
       }
       catch (e) { return []; }
     }
@@ -2607,17 +2564,13 @@ jQuery(function($){
         var list = getRecent().filter(function(r){ return r && r.url !== item.url; });
         list.unshift({ label: item.label, sub: item.sub, url: item.url, icon: item.icon, group: item.group });
         list = list.slice(0, 5);
-        localStorage.setItem(RECENT_KEY, JSON.stringify(codelaIsStandaloneBrain() ? list.map(function(entry) { return {label:entry.label}; }) : list));
+        localStorage.setItem(RECENT_KEY, JSON.stringify(list));
       } catch (e) {}
     }
 
     function navigateSearchResult(href) {
       closeSearch();
-      if (codelaIsStandaloneBrain() && typeof window.codelaNavigateToUrl === 'function') {
-        window.codelaNavigateToUrl(href, true);
-      } else {
-        window.location.href = href;
-      }
+      window.location.href = href;
     }
 
     // Move the modal to body once so it sits at the top of the stacking
@@ -2799,10 +2752,6 @@ jQuery(function($){
             group: ''
           });
         } catch (e2) {}
-        if (codelaIsStandaloneBrain() && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-          e.preventDefault();
-          navigateSearchResult(item.getAttribute('href'));
-        }
       });
     }
 

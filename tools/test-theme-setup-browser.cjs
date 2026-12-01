@@ -2,7 +2,28 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
 (async()=>{const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']}:{});try{
- const page=await browser.newPage({viewport:{width:1280,height:960}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width:1280,height:960}}),errors=[];
+ // Record the originating document and stack immediately, not just the final error list.
+ page.on('pageerror',e=>{
+   errors.push(e.message);
+   console.error('Page error:',page.url(),e.stack||String(e));
+ });
+ const cdp=await page.context().newCDPSession(page);
+ await cdp.send('Runtime.enable');
+ cdp.on('Runtime.exceptionThrown',({exceptionDetails:d})=>{
+   console.error('Browser exception:',JSON.stringify({document:page.url(),text:d.text,url:d.url,line:d.lineNumber,column:d.columnNumber,description:d.exception?.description,stack:d.stackTrace}));
+ });
+ // Observe native and same-document transition lifecycles without touching
+ // their promises or altering the test's zero-page-errors assertion.
+ await page.addInitScript(()=>{
+   for(const name of ['pageswap','pagereveal']) addEventListener(name,e=>{
+     if(e.viewTransition) console.debug('[transition]',name,location.pathname);
+   });
+   addEventListener('unhandledrejection',e=>{
+     console.debug('[rejection]',location.pathname,e.reason?.name,e.reason?.message);
+   });
+ });
+ page.on('console',msg=>{if(/^\[(transition|rejection)\]/.test(msg.text()))console.log(msg.text());});
  await page.goto(base+'/wp-login.php');await page.locator('#user_login').fill('ci-admin');await page.locator('#user_pass').fill('ci-admin-local');await Promise.all([page.waitForNavigation(),page.locator('#wp-submit').click()]);
  const hub=base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=';
  await page.goto(hub+'genel');await page.evaluate(()=>window.themeNavigationProbe=true);
@@ -185,23 +206,29 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.goto(base+'/brain/');
  await page.locator('body.codela-standalone-brain .codela-wrap[data-view="brain"]').waitFor();
  assert.equal(await page.locator('#adminmenu,#wpadminbar').count(),0,'Standalone shell does not duplicate WordPress chrome');
- assert.equal(await page.locator('.codela-primary-nav__link[href*="view=settings"],.codela-primary-nav__link[href*="view=modules"]').count(),0,'Technical administration stays in WP');
- assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Standalone mobile shell fits viewport');
- assert.equal(await page.locator('.codela-primary-nav').count(),0,'Standalone has no redundant primary tab');
+ assert.equal(await page.locator('.cdl-compact-header .codela-primary-nav').count(),0,'Section tabs are no longer in the header');
+ assert.equal(await page.locator('.cdl-settings-sidebar [data-cdl-menu-view]').count(),3,'One shared section registry');
  assert.equal(await page.locator('.cdl-workspace-brand img').count(),1,'One shared brand mark');
- assert.equal(await page.locator('.cdl-compact-header__right .cdl-account-menu').count(),1,'One contextual account menu');
- const shellCount=await page.locator('.cdl-compact-header .cdl-header-notif__btn .cdl-iconbtn__badge').textContent();
- assert.equal(await page.locator('.cdl-account-menu summary .sf-agency-account-icon').count(),1,'Uses the exact Agency account icon');
+ assert.equal(await page.locator('.cdl-workspace-account .sf-agency-account-icon').count(),1,'Actual Agency account icon links directly to account');
+ const accountHref=await page.locator('.cdl-workspace-account').getAttribute('href');
+ assert(accountHref && !accountHref.includes('/wp-admin/'),'Profile is a customer-account destination');
+ assert.equal(await page.locator('[data-cdl-search-toggle],.cdl-header-notif__btn,[data-cdl-appearance-toggle],.cdl-account-menu').count(),0,'No front search, notification, appearance switch or account popup');
+ assert.equal(await page.locator('script[src*="header-notifications.js"]').count(),0,'No front polling controller');
  assert.equal(await page.locator('.cdl-compact-header .cdl-agency-glass').count(),2,'Exactly two header glass capsules');
  assert.equal(await page.locator('link#codela-agency-materials-css').count(),1,'Canonical Agency stylesheet loaded once');
- for(const width of [320,390,1280]) {
-   await page.setViewportSize({width,height:900});
-   const beforeMode=await page.evaluate(()=>document.body.classList.contains('codela-theme-dark'));
-   await page.locator('.cdl-account-menu summary').click();
-   await page.locator('[data-cdl-appearance-toggle]').click();
-   await page.waitForFunction(()=>!document.querySelector('[data-cdl-appearance-toggle]').disabled);
-   assert.equal(await page.evaluate(()=>document.body.classList.contains('codela-theme-dark')),!beforeMode,'Appearance actually changes');
-   if(!beforeMode) {
+ // Change appearance only through the existing settings control and verify both hosts.
+ for(const mode of ['light','dark']) {
+   await page.goto(hub+'genel');
+   const control=page.locator('input[name="appearance_mode"][value="'+mode+'"]');
+   if(!(await control.isChecked())){
+     await control.check({force:true});
+     await page.waitForFunction(()=>!document.querySelector('input[name="appearance_mode"]').disabled);
+   }
+   await page.goto(base+'/brain/');
+   assert(await page.evaluate(mode=>document.body.classList.contains('codela-theme-'+mode),mode),'Shared appearance setting persists');
+   for(const width of [320,390,1280]) {
+     await page.setViewportSize({width,height:900});
+     if(mode==='dark'){
      const material=await page.evaluate(()=>{
        const header=document.querySelector('.cdl-compact-header');
        const brand=header.querySelector('.cdl-workspace-brand');
@@ -228,62 +255,78 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
        portal.remove();sheet.remove();return result;
      });
      assert.deepEqual(portalCardMaterial.brain,portalCardMaterial.portal,'Real Client Portal card material and Brain card are identical');
-   }
-   const assertSingleGlass = async () => {
-     const inner = await page.locator('.cdl-compact-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle)').evaluateAll(nodes=>nodes.map(el=>{
+     }
+     const styles=await page.locator('.cdl-compact-header .cdl-agency-glass :is(.cdl-iconbtn,.cdl-sidebar-toggle)').evaluateAll(nodes=>nodes.map(el=>{
        const s=getComputedStyle(el);
        return {background:s.backgroundColor,image:s.backgroundImage,shadow:s.boxShadow,blur:s.backdropFilter,border:s.borderTopWidth};
      }));
-     assert(inner.length>=4,'Actual header controls present');
-     for(const style of inner) assert.deepEqual(style,{background:'rgba(0, 0, 0, 0)',image:'none',shadow:'none',blur:'none',border:'0px'},'Inner icon has no separate glass material');
-   };
-   await assertSingleGlass();
-   await page.locator('.cdl-account-menu summary').hover();
-   await assertSingleGlass();
-   await page.locator('.cdl-account-menu summary').focus();
-   await assertSingleGlass();
-   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at '+width);
-   await page.keyboard.press('Escape');
-   if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/brain-'+width+'.png',fullPage:true});
-   await page.locator('[data-cdl-search-toggle]').click();
-   await page.locator('[data-cdl-search-modal]').waitFor({state:'visible'});
-   await page.keyboard.press('Escape');
-   await page.locator('[data-cdl-search-modal]').waitFor({state:'hidden'});
-   if(width<=1100) {
-     await page.locator('.cdl-sidebar-toggle').first().click();
-     await page.locator('#cdl-sidebar-popup-overlay.is-open').waitFor();
-     await page.locator('.cdl-sidebar-popup-close').click();
-     await page.locator('#cdl-sidebar-popup-overlay').waitFor({state:'hidden'});
-   } else {
-     assert(!(await page.locator('.cdl-sidebar-toggle').first().isVisible()),'Desktop uses the visible sidebar instead of a mobile-only button');
-     assert(await page.locator('.cdl-settings-sidebar').isVisible());
+     assert.equal(styles.length,2,'Only profile and menu controls');
+     for(const style of styles) assert.deepEqual(style,{background:'rgba(0, 0, 0, 0)',image:'none',shadow:'none',blur:'none',border:'0px'},'Inner control has no independent glass');
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at '+width);
+     if(width<=1100) {
+       await page.locator('.cdl-sidebar-toggle').click();
+       const menu=page.locator('#cdl-sidebar-popup-overlay.is-open');
+       await menu.waitFor();
+       assert.equal(await menu.locator('[data-cdl-menu-view].is-active').getAttribute('data-cdl-menu-view'),'brain');
+       assert.equal(await menu.locator('[data-cdl-menu-view]').count(),3);
+       assert.equal(await menu.locator('.cdl-sidebar-popup-action').count(),0,'No front action clones');
+       assert(await menu.locator('a[href*="tab=client-portal"]').isVisible());
+       if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/brain-menu-'+width+'-'+mode+'.png',fullPage:true});
+       await menu.locator('.cdl-sidebar-popup-close').click();
+       await page.locator('#cdl-sidebar-popup-overlay').waitFor({state:'hidden'});
+     }else{
+       assert(!(await page.locator('.cdl-sidebar-toggle').isVisible()));
+       assert(await page.locator('.cdl-settings-sidebar').isVisible(),'Same navigation on desktop');
+     }
    }
  }
  await page.setViewportSize({width:390,height:844});
  await page.evaluate(()=>window.brainNavigationProbe=true);
+ const menu=page.locator('#cdl-sidebar-popup-overlay.is-open');
  await page.locator('.cdl-sidebar-toggle').click();
- await page.locator('#cdl-sidebar-popup-overlay.is-open a[href*="tab=client-portal"]').first().click();
- await page.locator('#cdl-sidebar-popup-overlay').waitFor({state:'hidden'});
+ await menu.locator('[data-cdl-menu-view="settings"]').click();
+ await menu.locator('.cdl-menu-section-items a[href*="tab=genel"]').waitFor();
+ assert(await page.evaluate(()=>window.brainNavigationProbe),'Switching sections does not navigate the document');
+ assert.equal(await menu.locator('[data-cdl-menu-view].is-active').getAttribute('data-cdl-menu-view'),'settings');
+ await menu.locator('[data-cdl-menu-view="modules"]').click();
+ await menu.locator('.cdl-menu-section-items [data-filter="all"]').waitFor();
+ assert(await page.evaluate(()=>window.brainNavigationProbe));
+ await menu.locator('[data-cdl-menu-view="brain"]').click();
+ await menu.locator('a[href*="tab=client-portal"]').click();
  await page.locator('.cdl-portal-tabs').waitFor();
- await page.locator('.cdl-compact-header .cdl-header-notif__btn').click();
+ await page.waitForURL(/tab=client-portal/);
+ assert(await page.evaluate(()=>window.brainNavigationProbe),'Existing Brain AJAX navigation');
+ await page.locator('.cdl-sidebar-toggle').click();
+ await menu.locator('.cdl-menu-section-items a[href*="tab=inbox"]').first().click();
  await page.getByText('Brain acceptance open',{exact:true}).first().waitFor();
- assert(await page.evaluate(()=>window.brainNavigationProbe),'Projects return uses existing AJAX navigation');
- assert.equal(await page.locator('.cdl-compact-header .cdl-header-notif__btn .cdl-iconbtn__badge').textContent(),shellCount,'AJAX and first document counts match');
- await page.locator('[data-cdl-search-toggle]').click();
- const search=page.locator('#cdl-search-modal.is-open');
- const projectSearchLabel=await page.locator('[data-cdl-header-actions]').evaluate(el=>JSON.parse(el.dataset.searchIndex).find(x=>x.url.includes('tab=client-portal')).label);
- await search.locator('[data-cdl-search-input]').fill(projectSearchLabel);
- await search.locator('[data-cdl-search-result][href*="tab=client-portal"]').first().click();
- await page.locator('.cdl-portal-tabs').waitFor();
- assert(await page.evaluate(()=>window.brainNavigationProbe),'Search navigates through the existing AJAX router');
- await page.locator('.cdl-compact-header .cdl-header-notif__btn').click();
- await page.getByText('Brain acceptance open',{exact:true}).first().waitFor();
- assert(await page.evaluate(()=>window.brainNavigationProbe),'Search return retains the same document');
- await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=brain');
- await page.locator('.codela-wrap[data-view="brain"]').waitFor();
- assert.equal(await page.locator('body.codela-standalone-brain').count(),0,'Original admin Brain remains intact');
- assert.equal(await page.locator('.cdl-compact-header .cdl-header-notif__btn .cdl-iconbtn__badge').textContent(),shellCount,'Admin and standalone counts match');
+ await page.waitForURL(/tab=inbox/);
+ assert(await page.evaluate(()=>window.brainNavigationProbe),'Projects return keeps the document');
+ // Technical section is a preview until the user chooses a real WP-admin destination.
+ await page.locator('.cdl-sidebar-toggle').click();
+ await menu.locator('[data-cdl-menu-view="settings"]').click();
+ await menu.locator('.cdl-menu-section-items a[href*="tab=genel"]').waitFor();
+ await Promise.all([page.waitForNavigation(),menu.locator('.cdl-menu-section-items a[href*="tab=genel"]').click()]);
+ assert(page.url().includes('/wp-admin/admin.php'));
+ assert.equal(await page.locator('body.codela-standalone-brain').count(),0);
+ assert.equal(await page.locator('.cdl-management-header .cdl-admin-brand').count(),0,'No redundant admin logo');
+ assert.equal(await page.locator('.cdl-management-title').count(),1,'Admin header shows contextual title');
+ await page.locator('.cdl-sidebar-toggle').click();
+ await menu.locator('[data-cdl-menu-view="brain"]').click();
+ await menu.locator('.cdl-menu-section-items a[href*="tab=inbox"]').first().click();
  await page.getByText('Brain acceptance review',{exact:true}).first().waitFor();
+ assert.equal(await page.locator('body.codela-standalone-brain').count(),0,'Admin remains in admin context');
+ await page.goto(base+'/brain/');
+ await Promise.all([page.waitForNavigation(),page.locator('.cdl-workspace-account').click()]);
+ assert.equal(new URL(page.url()).pathname,new URL(accountHref).pathname,'Profile goes to actual account without popup');
+ await page.locator('.cdl-cp-account-actions a[href*="/brain/"]').waitFor();
+ assert.equal(await page.locator('#codela-private-workspace-boundary').count(),1,'Private workspace entry opts out before the browser captures a snapshot');
+ await page.evaluate(()=>{
+   sessionStorage.removeItem('brain-return-native-transition');
+   addEventListener('pageswap',event=>sessionStorage.setItem('brain-return-native-transition',event.viewTransition?'active':'none'),{once:true});
+ });
+ await Promise.all([page.waitForNavigation(),page.locator('.cdl-cp-account-actions a[href*="/brain/"]').click()]);
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('brain-return-native-transition')),'none','Real account-to-Brain navigation does not start a native cross-document animation');
+ await page.locator('body.codela-standalone-brain .cdl-brain-panel').waitFor();
  await page.goto(hub+'genel');
  await brainToggle.uncheck();
  await Promise.all([page.waitForNavigation(),page.locator('.codela-save-bar button[type=submit]').click()]);

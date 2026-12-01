@@ -170,70 +170,11 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
 ?>
 
 
-<div class="codela-wrap cdl-settings-wrap" data-view="settings">
-
-    <?php codela_render_management_header( 'settings' ); ?>
-
-    <?php if ( $region_changed ) : ?>
-        <div class="cdl-action-panel cdl-mb-4" id="cdl-region-changed-panel">
-            <div class="cdl-action-panel__body">
-                <div class="cdl-action-panel__icon cdl-action-panel__icon--orange">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
-                </div>
-                <div class="cdl-action-panel__text">
-                    <strong class="cdl-action-panel__title"><?php esc_html_e( 'Region Updated!', 'codela-commerce-toolkit' ); ?></strong>
-                    <span class="cdl-action-panel__desc"><?php esc_html_e( 'Would you like to automatically load the default texts and templates for your newly selected region?', 'codela-commerce-toolkit' ); ?></span>
-                </div>
-            </div>
-            <div class="cdl-action-panel__actions">
-                <button type="button" class="codela-preset-action codela-btn" data-mode="overwrite" data-nonce="<?php echo esc_attr( wp_create_nonce( 'codela_preset_preview' ) ); ?>" data-confirm="<?php echo esc_attr( __( 'All missing and existing regional template fields will be COMPLETELY replaced with the new region defaults. Any custom text you have written may be overwritten! Do you want to continue?', 'codela-commerce-toolkit' ) ); ?>">
-                    <?php esc_html_e( 'Load Data', 'codela-commerce-toolkit' ); ?>
-                </button>
-                <button type="button" id="cdl-region-panel-dismiss" aria-label="<?php esc_attr_e( 'Dismiss', 'codela-commerce-toolkit' ); ?>" style="background:none;border:none;cursor:pointer;padding:6px;color:var(--text-2);display:flex;align-items:center;opacity:0.6;transition:opacity 0.15s;">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                </button>
-            </div>
-        </div>
-        <?php codela_enqueue_inline_script( 'codela-inline-script-38ee21ae02', codela_capture_output( static function() { ?>(function(){
-            var panel = document.getElementById('cdl-region-changed-panel');
-            var btn   = document.getElementById('cdl-region-panel-dismiss');
-            if (!panel || !btn) return;
-            function dismissPanel() {
-                panel.style.transition = 'opacity 0.2s';
-                panel.style.opacity = '0';
-                setTimeout(function(){ panel.style.display = 'none'; }, 220);
-                var url = new URL(window.location.href);
-                url.searchParams.delete('region-changed');
-                history.replaceState(null, '', url.toString());
-            }
-            btn.addEventListener('click', dismissPanel);
-        })();<?php } )  ); ?>
-    <?php elseif ( $error ) : ?>
-        <div class="cdl-notice cdl-notice-error cdl-mb-4">
-            <strong><?php esc_html_e( 'Error:', 'codela-commerce-toolkit' ); ?></strong>
-            <?php esc_html_e( 'Settings could not be saved, please try again.', 'codela-commerce-toolkit' ); ?>
-        </div>
-    <?php elseif ( $saved ) : ?>
-        <?php codela_render_admin_toast(
-            __( 'Settings saved', 'codela-commerce-toolkit' ),
-            __( 'Changes applied', 'codela-commerce-toolkit' ),
-            [ 'clean_params' => [ 'updated', 'settings-updated', 'codela_notice_nonce' ] ]
-        ); ?>
-        <?php codela_enqueue_inline_script( 'codela-settings-toast-dismiss', codela_capture_output( static function() { ?>(function(){
-            var t=document.querySelector('.cdl-toast[data-codela-auto-toast]');
-            if(!t)return;
-            function close(){t.classList.add('cdl-toast-hide');setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},450);}
-            var btn=t.querySelector('.cdl-toast__close');
-            if(btn)btn.addEventListener('click',close);
-            setTimeout(close,3000);
-        })();<?php } )  ); ?>
-<?php elseif ( $log_cleared ) : ?>
-        <?php codela_render_admin_toast( __( 'Log file cleared.', 'codela-commerce-toolkit' ), __( 'The system log has been cleared.', 'codela-commerce-toolkit' ), [ 'clean_params' => [ 'log-cleared', 'codela_notice_nonce' ] ] ); ?>
-    <?php endif; ?>
-
-    <div class="cdl-settings-layout">
-
-        <div class="cdl-settings-sidebar">
+<?php
+ob_start();
+?>
+<div class="cdl-settings-sidebar" data-cdl-menu-section="settings">
+            <?php codela_render_primary_admin_nav( 'settings' ); ?>
             <div class="cdl-settings-sidebar-group">
                 <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'System', 'codela-commerce-toolkit' ); ?></span>
                 <a href="<?php echo esc_url( _wpc_settings_tab_url( 'genel' ) ); ?>"
@@ -345,6 +286,77 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
 
             <?php if ( function_exists( 'codela_render_sidebar_license_footer' ) ) { codela_render_sidebar_license_footer(); } ?>
         </div>
+<?php
+$codela_sidebar_markup = (string) ob_get_clean();
+if ( ! empty( $codela_menu_only ) ) {
+    echo $codela_sidebar_markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped sidebar markup.
+    return;
+}
+?>
+<div class="codela-wrap cdl-settings-wrap" data-view="settings">
+
+    <?php codela_render_management_header( 'settings' ); ?>
+
+    <?php if ( $region_changed ) : ?>
+        <div class="cdl-action-panel cdl-mb-4" id="cdl-region-changed-panel">
+            <div class="cdl-action-panel__body">
+                <div class="cdl-action-panel__icon cdl-action-panel__icon--orange">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                </div>
+                <div class="cdl-action-panel__text">
+                    <strong class="cdl-action-panel__title"><?php esc_html_e( 'Region Updated!', 'codela-commerce-toolkit' ); ?></strong>
+                    <span class="cdl-action-panel__desc"><?php esc_html_e( 'Would you like to automatically load the default texts and templates for your newly selected region?', 'codela-commerce-toolkit' ); ?></span>
+                </div>
+            </div>
+            <div class="cdl-action-panel__actions">
+                <button type="button" class="codela-preset-action codela-btn" data-mode="overwrite" data-nonce="<?php echo esc_attr( wp_create_nonce( 'codela_preset_preview' ) ); ?>" data-confirm="<?php echo esc_attr( __( 'All missing and existing regional template fields will be COMPLETELY replaced with the new region defaults. Any custom text you have written may be overwritten! Do you want to continue?', 'codela-commerce-toolkit' ) ); ?>">
+                    <?php esc_html_e( 'Load Data', 'codela-commerce-toolkit' ); ?>
+                </button>
+                <button type="button" id="cdl-region-panel-dismiss" aria-label="<?php esc_attr_e( 'Dismiss', 'codela-commerce-toolkit' ); ?>" style="background:none;border:none;cursor:pointer;padding:6px;color:var(--text-2);display:flex;align-items:center;opacity:0.6;transition:opacity 0.15s;">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+        </div>
+        <?php codela_enqueue_inline_script( 'codela-inline-script-38ee21ae02', codela_capture_output( static function() { ?>(function(){
+            var panel = document.getElementById('cdl-region-changed-panel');
+            var btn   = document.getElementById('cdl-region-panel-dismiss');
+            if (!panel || !btn) return;
+            function dismissPanel() {
+                panel.style.transition = 'opacity 0.2s';
+                panel.style.opacity = '0';
+                setTimeout(function(){ panel.style.display = 'none'; }, 220);
+                var url = new URL(window.location.href);
+                url.searchParams.delete('region-changed');
+                history.replaceState(null, '', url.toString());
+            }
+            btn.addEventListener('click', dismissPanel);
+        })();<?php } )  ); ?>
+    <?php elseif ( $error ) : ?>
+        <div class="cdl-notice cdl-notice-error cdl-mb-4">
+            <strong><?php esc_html_e( 'Error:', 'codela-commerce-toolkit' ); ?></strong>
+            <?php esc_html_e( 'Settings could not be saved, please try again.', 'codela-commerce-toolkit' ); ?>
+        </div>
+    <?php elseif ( $saved ) : ?>
+        <?php codela_render_admin_toast(
+            __( 'Settings saved', 'codela-commerce-toolkit' ),
+            __( 'Changes applied', 'codela-commerce-toolkit' ),
+            [ 'clean_params' => [ 'updated', 'settings-updated', 'codela_notice_nonce' ] ]
+        ); ?>
+        <?php codela_enqueue_inline_script( 'codela-settings-toast-dismiss', codela_capture_output( static function() { ?>(function(){
+            var t=document.querySelector('.cdl-toast[data-codela-auto-toast]');
+            if(!t)return;
+            function close(){t.classList.add('cdl-toast-hide');setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},450);}
+            var btn=t.querySelector('.cdl-toast__close');
+            if(btn)btn.addEventListener('click',close);
+            setTimeout(close,3000);
+        })();<?php } )  ); ?>
+<?php elseif ( $log_cleared ) : ?>
+        <?php codela_render_admin_toast( __( 'Log file cleared.', 'codela-commerce-toolkit' ), __( 'The system log has been cleared.', 'codela-commerce-toolkit' ), [ 'clean_params' => [ 'log-cleared', 'codela_notice_nonce' ] ] ); ?>
+    <?php endif; ?>
+
+    <div class="cdl-settings-layout">
+
+        <?php echo $codela_sidebar_markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped sidebar markup. ?>
 
         <div class="cdl-settings-content">
 

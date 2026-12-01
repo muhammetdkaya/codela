@@ -104,7 +104,7 @@ body.codela-theme-light #wpwrap {
 
 /* ── Glass Mixin (applied to all panels) ── */
 .codela-header, .codela-mod-page-head, .codela-card, .cdl-card,
-.cdl-compact-header, .cdl-notice, .codela-notice,
+.cdl-notice, .codela-notice,
 .cdl-table-wrap, .cdl-dash-kpi, .cdl-micro-kpi, .cdl-kpi-card,
 .cdl-dash-widget, .cdl-inbox-item, .cdl-inbox-row, .cdl-live-item, .cdl-story-card,
 .cdl-task-card, .cdl-tasks-panel, .cdl-zero-inbox, .cdl-live-panel,
@@ -153,54 +153,34 @@ body.codela-theme-light #wpwrap {
 /* ── Compact Sticky Header ── */
 .cdl-compact-header {
     position: relative; z-index: 30;
-    display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
-    align-items: center; gap: 16px;
-    border-radius: var(--r-lg); padding: 12px 18px; margin-bottom: 22px;
-    background: var(--glass-header);
-    border-color: var(--glass-header-border);
-    box-shadow: var(--glass-header-shadow);
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin-bottom:22px; padding:0; min-width:0;
 }
-.cdl-compact-header__left { min-width: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.cdl-compact-header__center { display: flex; justify-content: center; align-items: center; min-width: 0; position: relative; z-index: 2; }
-.cdl-compact-header__right { display: flex; justify-content: flex-end; align-items: center; gap: 10px; min-width: 0; }
-.cdl-compact-header__slot { min-width: 0; min-height: 36px; display: flex; justify-content: flex-end; align-items: center; }
-.cdl-admin-brand {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-start;
-    width: 128px;
-    height: 38px;
-    min-width: 0;
-    color: inherit !important;
-    text-decoration: none !important;
+.cdl-compact-header__left { display:flex; align-items:center; min-width:0; gap:12px; }
+.cdl-compact-header__right {
+    display:flex; align-items:center; justify-content:flex-end; gap:0; flex:none;
+    margin-left:auto; width:auto; box-sizing:border-box; padding:0;
+    background:var(--glass-button); border:1px solid var(--surface-line); border-radius:999px;
 }
-.cdl-admin-brand:focus {
-    outline: 2px solid var(--accent-glow);
-    outline-offset: 3px;
-    border-radius: var(--r-sm);
+.cdl-management-title {margin:0;color:var(--text);font-size:20px;font-weight:600}
+.cdl-workspace-brand {
+    box-sizing:border-box; display:flex; align-items:center; justify-content:center; flex:none;
+    width:44px; height:44px; padding:7px; border-radius:50%;
+    background:var(--glass-button); border:1px solid var(--surface-line);
+    color:var(--text); text-decoration:none;
 }
+.cdl-workspace-brand img {width:28px;height:28px;display:block}
+.cdl-management-header .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle) {
+    box-sizing:border-box; width:44px; height:44px; min-width:0; margin:0; padding:0;
+    border-radius:50%; color:var(--text);
+}
+.cdl-management-header .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle):focus-visible,
+.cdl-workspace-brand:focus-visible {outline:2px solid var(--accent)!important;outline-offset:-3px}
 /* Global: drop the blue focus ring that lingers after a mouse click on links
    and buttons, while preserving it for keyboard users (:focus-visible). */
 .codela-wrap a:focus:not(:focus-visible),
 .codela-wrap button:focus:not(:focus-visible) {
     outline: none;
-}
-.cdl-admin-brand__logo {
-    display: block;
-    width: 128px;
-    max-width: 100%;
-    height: 38px;
-    object-fit: contain;
-    object-position: left center;
-}
-.cdl-admin-brand__logo--dark {
-    display: none;
-}
-.cdl-admin-brand__mark {
-    display: none;
-    width: 34px;
-    height: 34px;
-    object-fit: contain;
 }
 .cdl-header-meta {
     display: inline-flex; align-items: center; gap: 8px; min-height: 32px;
@@ -228,9 +208,6 @@ body.codela-theme-light #wpwrap {
 .codela-mod-page-copy h1, .codela-mod-page-copy .sub { text-align: left; }
 
 /* ── Pill Nav (v6: no container glass — buttons sit directly on the header) ── */
-.codela-primary-nav-wrap {
-    display: flex; align-items: center; justify-content: center; width: 100%;
-}
 .codela-primary-nav {
     display: inline-flex; align-items: center; gap: 4px; padding: 0;
     border-radius: var(--r-full);
@@ -240,13 +217,6 @@ body.codela-theme-light #wpwrap {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     position: relative;
-}
-.cdl-nav-indicator {
-    position: absolute; top: 0; left: 0; height: 100%;
-    background: var(--accent); border-radius: var(--r-full);
-    box-shadow: 0 4px 10px -4px rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.45);
-    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 0; opacity: 0;
 }
 .codela-filter-buttons { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .codela-primary-nav__link, .codela-filter-btn {
@@ -288,9 +258,6 @@ body.codela-theme-light #wpwrap {
 .codela-primary-nav__link.is-active::after { content: none; display: none; }
 .codela-primary-nav__link.is-active .codela-icon,
 .codela-filter-btn.is-active .codela-icon { color: #ffffff; }
-.codela-primary-nav__link.is-active .codela-primary-nav__icon { background: transparent; border: none; box-shadow: none; width: auto; height: auto; border-radius: 0; justify-content: center; }
-.codela-primary-nav__icon { display: flex; align-items: center; flex-shrink: 0; }
-.codela-primary-nav__icon svg, .codela-primary-nav__icon .codela-icon { width: 15px !important; height: 15px !important; }
 .codela-primary-nav__label { white-space: nowrap; }
 
 /* ══ Layout ══ */
@@ -2928,7 +2895,7 @@ a.cdl-record-main { cursor: pointer; }
     100% { transform: translateX(470%); opacity: 0; }
 }
 .cdl-settings-layout--brain-onboarding {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 232px minmax(0, 1fr);
     min-height: 0;
 }
 .cdl-brain-onboarding {
@@ -8332,6 +8299,7 @@ body.codela-theme-dark .cdl-security-config-block {
 body.codela-standalone-brain {
     --wp-admin--admin-bar--height: 0px;
     margin: 0;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     min-height: 100vh;
     font-family: var(--cdl-font);
     font-size: 13px;
@@ -8347,7 +8315,7 @@ body.codela-standalone-brain #wpbody-content {
 body.codela-standalone-brain #wpwrap { min-height: 100vh; }
 body.codela-standalone-brain .codela-wrap { box-sizing: border-box; }
 body.codela-standalone-brain a { text-decoration: none; }
-body.codela-standalone-brain .cdl-compact-header { top: 0; }
+body.codela-standalone-brain #wpcontent::before { content:none; }
 
 /* Shared management canvas and readable brand states. */
 html.codela-theme-light, body.codela-theme-light { --cdl-canvas: #f5f4f2; --cdl-link: var(--cdl-brand-ink, #795636); }
@@ -8357,48 +8325,9 @@ body:is(.codela-theme-light,.codela-theme-dark) #wpwrap { background: var(--cdl-
 .codela-wrap a { color: var(--cdl-link); }
 .codela-wrap :is(.codela-btn,.codela-primary-nav__link.is-active,.cdl-settings-sidebar-item.is-active,.cdl-sidebar-child.is-active,.codela-filter-btn.is-active) { color: var(--cdl-on-accent, #17130f) !important; }
 .codela-wrap .codela-btn:hover { color: var(--cdl-on-accent-hover, #17130f) !important; }
-.cdl-compact-header__left { display:flex; align-items:center; gap:12px; min-width:0; }
-.cdl-account-menu { position:relative; flex:none; }
-.cdl-account-menu summary { list-style:none; cursor:pointer; }
-.cdl-account-menu summary::-webkit-details-marker { display:none; }
-.cdl-account-menu__panel { position:absolute; right:0; top:calc(100% + 10px); width:220px; max-width:calc(100vw - 32px); padding:8px; border:1px solid var(--surface-line); border-radius:var(--r-sm); background:var(--cdl-canvas); box-shadow:var(--glass-shadow); z-index:100; }
-.cdl-account-menu__panel :is(a,button) { display:block; box-sizing:border-box; width:100%; padding:12px; border:0; border-radius:var(--r-xs); background:transparent; color:var(--text); text-align:left; font:inherit; cursor:pointer; }
-.cdl-account-menu__panel :is(a,button):hover { background:var(--glass-hover); color:var(--text); }
-.cdl-account-menu__panel [role=status] { display:block; color:var(--red); }
-/* Shared agency-style brand capsule; existing header controls and navigation. */
-body.codela-standalone-brain .cdl-compact-header--standalone {
-    display:flex !important; justify-content:space-between; flex-wrap:nowrap !important;
-    gap:8px; padding:0!important; background:transparent!important; border:0!important;
-    box-shadow:none!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
-}
-body.codela-standalone-brain .cdl-compact-header__left { flex:none; }
-body.codela-standalone-brain .cdl-workspace-brand {
-    box-sizing:border-box; display:flex!important; align-items:center; justify-content:center;
-    width:var(--cdl-agency-hit,44px); height:var(--cdl-agency-hit,44px); min-width:44px;
-    max-width:44px; padding:7px; border-radius:50%;
-    background:var(--glass-button); color:var(--text); border:1px solid var(--surface-line);
-}
-.cdl-workspace-brand img { width:28px; height:28px; display:block; }
-body.codela-standalone-brain .cdl-compact-header__right {
-    display:flex!important; flex:none; gap:0; width:auto; margin-left:auto;
-    background:var(--glass-button); border:1px solid var(--surface-line); border-radius:999px;
-    padding:0; box-sizing:border-box; box-shadow:none;
-}
-body.codela-standalone-brain .cdl-header-actions { display:flex!important; gap:0; }
-body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle) {
-    box-sizing:border-box; width:var(--cdl-agency-hit,44px); height:var(--cdl-agency-hit,44px);
-    min-width:0; margin:0; padding:0; border:0!important; box-shadow:none!important;
-    background:transparent!important; border-radius:50%; color:var(--text);
-}
-body.codela-standalone-brain .cdl-compact-header__right .cdl-sidebar-toggle { display:none!important; }
-@media(max-width:1100px) {
-    body.codela-standalone-brain .cdl-compact-header__right .cdl-sidebar-toggle { display:flex!important; }
-}
-body.codela-standalone-brain { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-body.codela-standalone-brain .cdl-compact-header { top:env(safe-area-inset-top); }
-body.codela-standalone-brain .cdl-compact-header__left > .cdl-admin-brand { display:flex!important; }
+.cdl-settings-sidebar > .codela-primary-nav,.cdl-sidebar-popup-body > .codela-primary-nav {display:flex;align-items:center;gap:2px;width:100%;padding:2px;box-sizing:border-box;margin-bottom:12px;min-width:0}
+.cdl-settings-sidebar > .codela-primary-nav .codela-primary-nav__link,.cdl-sidebar-popup-body > .codela-primary-nav .codela-primary-nav__link {flex:1;min-width:0;padding:0 4px;min-height:44px;font-size:12px}
+.cdl-settings-sidebar > .codela-primary-nav .codela-primary-nav__link.is-active,.cdl-sidebar-popup-body > .codela-primary-nav .codela-primary-nav__link.is-active {background:var(--accent)!important;color:var(--cdl-on-accent,#17130f)!important;box-shadow:none!important}
 
-/* Standalone is two separate capsules; never paint a third outer glass surface. */
-body.codela-standalone-brain #wpcontent::before { content:none; }
-body.codela-standalone-brain.codela-theme-dark .cdl-compact-header.cdl-compact-header--standalone {background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
-body.codela-standalone-brain .cdl-compact-header__right :is(.cdl-iconbtn,.cdl-sidebar-toggle):focus-visible{outline:2px solid var(--accent)!important;outline-offset:-3px;}
+
+.codela-primary-nav__link:focus-visible {outline:2px solid var(--accent)!important;outline-offset:-3px}
