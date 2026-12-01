@@ -128,6 +128,14 @@ class Admin {
         wp_enqueue_style( 'codela-mobile', CODELA_PLUGIN_URL . 'admin/assets/mobile/mobile.css', ['codela-admin'], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/mobile/mobile.css' ) );
         wp_enqueue_style( 'codela-admin-dark', CODELA_PLUGIN_URL . 'admin/assets/admin-dark.css', [ 'codela-admin', 'codela-admin-icons', 'codela-admin-modules', 'codela-admin-cart-recovery', 'codela-mobile' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/admin-dark.css' ) );
 
+        // The same saved accent and accessible palette drive every management surface.
+        $palette = \Codela\Includes\StoreAppearance::get_accent_palette();
+        $tokens = '';
+        foreach ( [ 'accent' => 'brand', 'hover' => 'brand-hover', 'ink' => 'brand-ink', 'rgb' => 'brand-rgb', 'on_accent' => 'on-accent', 'on_hover' => 'on-accent-hover' ] as $key => $token ) {
+            $tokens .= '--cdl-' . $token . ':' . $palette[ $key ] . ';';
+        }
+        wp_add_inline_style( 'codela-admin-dark', ':root{' . $tokens . '}' );
+
         wp_enqueue_script( 'codela-admin', CODELA_PLUGIN_URL . 'admin/assets/admin.js', [ 'jquery' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/admin.js' ), true );
         wp_enqueue_script( 'codela-mobile', CODELA_PLUGIN_URL . 'admin/assets/mobile/mobile.js', [ 'codela-admin' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/mobile/mobile.js' ), true );
 

@@ -1157,6 +1157,36 @@ jQuery(function($){
     document.body.classList.toggle('codela-theme-light', !darkMode);
   }
 
+  function applyAppearance(mode) {
+    codelaAdmin.appearanceMode = mode;
+    $('html,body').toggleClass('codela-theme-dark', mode === 'dark').toggleClass('codela-theme-light', mode !== 'dark');
+    $('input[name="appearance_mode"]').prop('checked', false).filter('[value="' + mode + '"]').prop('checked', true);
+  }
+  var appearanceSaving = false;
+  $(document).on('click', '[data-cdl-appearance-toggle]', function() {
+    saveAppearance(codelaAdmin.appearanceMode === 'dark' ? 'light' : 'dark');
+  });
+  $(document).on('change', 'input[name="appearance_mode"]', function() { saveAppearance(this.value); });
+  function saveAppearance(mode) {
+    if (appearanceSaving) return;
+    var previous = codelaAdmin.appearanceMode;
+    appearanceSaving = true;
+    $('[data-cdl-appearance-toggle],input[name="appearance_mode"]').prop('disabled', true);
+    $('[data-cdl-appearance-status]').text('');
+    $.post(codelaAdmin.ajaxUrl, {action:'codela_save_appearance_mode', nonce:codelaAdmin.nonce, mode:mode})
+      .done(function(response) {
+        if (response && response.success) applyAppearance(response.data.mode);
+        else { applyAppearance(previous); $('[data-cdl-appearance-status]').text(adminI18n.actionFailed || 'Görünüm kaydedilemedi.'); }
+      }).fail(function() { applyAppearance(previous); $('[data-cdl-appearance-status]').text(adminI18n.actionFailed || 'Görünüm kaydedilemedi.'); })
+      .always(function() { appearanceSaving=false; $('[data-cdl-appearance-toggle],input[name="appearance_mode"]').prop('disabled',false); });
+  }
+  $(document).on('keydown', function(event) {
+    if (event.key === 'Escape') $('.cdl-account-menu[open]').removeAttr('open').find('summary').trigger('focus');
+  });
+  $(document).on('click', function(event) {
+    if (!$(event.target).closest('.cdl-account-menu').length) $('.cdl-account-menu[open]').removeAttr('open');
+  });
+
   $(document).on('click', '[data-codela-filter] [data-filter]', function(e){
     e.preventDefault();
     var $btn = $(this);

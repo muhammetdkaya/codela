@@ -145,19 +145,7 @@ if ( empty( $codela_card_stats ) ) {
 
 <div class="codela-wrap cdl-modules-wrap">
 
-    <div class="cdl-compact-header">
-        <div class="cdl-compact-header__left" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <?php if ( function_exists( 'codela_render_admin_brand_logo' ) ) { codela_render_admin_brand_logo(); } ?>
-        </div>
-        <div class="cdl-compact-header__center">
-            <div class="codela-primary-nav-wrap">
-                <?php if ( function_exists( 'codela_render_primary_admin_nav' ) ) codela_render_primary_admin_nav( 'modules' ); ?>
-            </div>
-        </div>
-        <div class="cdl-compact-header__right">
-            <?php if ( function_exists( 'codela_render_header_actions' ) ) { codela_render_header_actions(); } ?>
-        </div>
-    </div>
+    <?php codela_render_management_header( 'modules' ); ?>
 
     <div class="cdl-settings-layout" data-codela-filter>
 

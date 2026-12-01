@@ -2,37 +2,37 @@
 body.codela-theme-dark {
     color-scheme: dark;
     /* Apple Glass Gradient & Tones */
-    --accent: #3858e9;
-    --accent-hover: #4a68f0;
-    --accent-soft: rgba(56, 88, 233, 0.20);
-    --accent-glow: rgba(56, 88, 233, 0.35);
+    --accent: var(--cdl-brand, #d6a676);
+    --accent-hover: var(--cdl-brand-hover, #b88f65);
+    --accent-soft: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.20);
+    --accent-glow: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.35);
     --green: #30d158; --green-soft: rgba(48,209,88,0.14);
     --red: #ff453a; --red-soft: rgba(255,69,58,0.18);
     --orange: #ff9f0a; --orange-soft: rgba(255,159,10,0.14);
     --purple: #bf5af2; --purple-soft: rgba(191,90,242,0.14);
     /* Glass — v6 dark spec: neutral dark glass, no hue bias */
-    --glass: rgba(26, 30, 38, 0.55);
-    --glass-hi: rgba(38, 42, 52, 0.65);
-    --glass-lo: rgba(18, 22, 30, 0.45);
+    --glass: rgba(22, 21, 24, 0.55);
+    --glass-hi: rgba(32, 30, 33, 0.65);
+    --glass-lo: rgba(14, 13, 16, 0.45);
     --glass-sheen: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0) 36%);
-    --glass-control: rgba(26, 30, 38, 0.55);
+    --glass-control: rgba(22, 21, 24, 0.55);
     --glass-hover: rgba(255, 255, 255, 0.06);
     --glass-blur: blur(40px) saturate(180%);
     --glass-border: rgba(255, 255, 255, 0.08);
     --glass-border-hi: rgba(255, 255, 255, 0.14);
     --glass-shadow: 0 1px 0 rgba(255,255,255,0.10) inset, 0 -1px 0 rgba(0,0,0,0.30) inset, 0 22px 50px -22px rgba(0,0,0,0.55), 0 6px 16px -8px rgba(0,0,0,0.30);
     --glass-shadow-hover: 0 1px 0 rgba(255,255,255,0.14) inset, 0 -1px 0 rgba(0,0,0,0.30) inset, 0 28px 56px -22px rgba(0,0,0,0.65), 0 8px 20px -8px rgba(0,0,0,0.38);
-    --glass-header: rgba(26, 30, 38, 0.55);
+    --glass-header: rgba(22, 21, 24, 0.55);
     --glass-header-border: rgba(255, 255, 255, 0.08);
     --glass-header-shadow: 0 1px 0 rgba(255,255,255,0.10) inset, 0 -1px 0 rgba(0,0,0,0.30) inset, 0 22px 50px -22px rgba(0,0,0,0.55), 0 6px 16px -8px rgba(0,0,0,0.30);
-    --glass-button: rgba(26, 30, 38, 0.55);
+    --glass-button: rgba(22, 21, 24, 0.55);
     --glass-button-border: rgba(255, 255, 255, 0.08);
     --glass-button-shadow: 0 1px 0 rgba(255,255,255,0.10) inset, 0 -1px 0 rgba(0,0,0,0.30) inset, 0 22px 50px -22px rgba(0,0,0,0.55), 0 6px 16px -8px rgba(0,0,0,0.30);
-    --glass-sidebar: rgba(26, 30, 38, 0.55);
+    --glass-sidebar: rgba(22, 21, 24, 0.55);
     --glass-sidebar-border: rgba(255, 255, 255, 0.08);
     --glass-sidebar-shadow: 0 1px 0 rgba(255,255,255,0.10) inset, 0 -1px 0 rgba(0,0,0,0.30) inset, 0 22px 50px -22px rgba(0,0,0,0.55), 0 6px 16px -8px rgba(0,0,0,0.30);
-    --surface-soft: rgba(44, 44, 46, 0.56);
-    --surface-strong: rgba(58, 58, 60, 0.66);
+    --surface-soft: rgba(28, 27, 30, 0.56);
+    --surface-strong: rgba(40, 38, 42, 0.66);
     --surface-line: rgba(255, 255, 255, 0.09);
     /* Apple System Text Colors */
     --text: #ffffff;
@@ -41,9 +41,9 @@ body.codela-theme-dark {
     --cdl-border-soft: rgba(255, 255, 255, 0.1);
     --cdl-log-node-bg: rgba(28, 28, 30, 0.86);
     --cdl-log-node-border: rgba(255, 255, 255, 0.12);
-    --cdl-dark-active: #3858e9;
-    --cdl-dark-active-border: rgba(56, 88, 233, 0.4);
-    --cdl-dark-active-shadow: rgba(56, 88, 233, 0.3);
+    --cdl-dark-active: var(--accent);
+    --cdl-dark-active-border: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.4);
+    --cdl-dark-active-shadow: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.3);
 }
 
 html.codela-theme-dark .cdl-kvkk-buyer-summary,
@@ -174,12 +174,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
 
     html.codela-theme-dark #wpwrap,
     body.codela-theme-dark #wpwrap {
-        background-color: oklch(10% 0 0) !important;
-        background-image:
-            radial-gradient(circle 560px at 12% 14%, oklch(22% 0 0 / 0.70), transparent 70%),
-            radial-gradient(circle 500px at 94% 90%, oklch(20% 0 0 / 0.60), transparent 70%),
-            radial-gradient(circle 480px at 24% 68%, oklch(21% 0 0 / 0.55), transparent 70%) !important;
-        background-attachment: fixed !important;
+        background: var(--cdl-canvas, #09090c) !important;
     }
     html.codela-theme-dark #wpcontent,
     body.codela-theme-dark #wpcontent {
@@ -273,8 +268,8 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
     body.codela-theme-dark .cdl-helpdesk-file-picker:focus-within,
     html.codela-theme-dark .cdl-helpdesk-file-picker.has-files,
     body.codela-theme-dark .cdl-helpdesk-file-picker.has-files {
-        background: rgba(56,88,233,0.16) !important;
-        border-color: rgba(56,88,233,0.42) !important;
+        background: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.16) !important;
+        border-color: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.42) !important;
     }
 
     html.codela-theme-dark .cdl-helpdesk-file-text,
@@ -563,7 +558,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
             background: var(--cdl-dark-active) !important;
             border-color: var(--cdl-dark-active-border) !important;
             border-radius: var(--r-full) !important;
-            color: #ffffff !important;
+            color: var(--cdl-on-accent, #17130f) !important;
             box-shadow: 0 4px 16px var(--cdl-dark-active-shadow), inset 0 1px 0 rgba(255,255,255,0.2) !important;
         }
 
@@ -576,7 +571,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
             background: var(--cdl-dark-active) !important;
             border-color: var(--cdl-dark-active-border) !important;
             border-radius: var(--r-full) !important;
-            color: #ffffff !important;
+            color: var(--cdl-on-accent, #17130f) !important;
             outline: none !important;
             box-shadow: 0 4px 16px var(--cdl-dark-active-shadow), inset 0 1px 0 rgba(255,255,255,0.2) !important;
         }
@@ -749,7 +744,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
 
     html.codela-theme-dark .cdl-module-bulk-panel,
     body.codela-theme-dark .cdl-module-bulk-panel {
-        background: linear-gradient(135deg, rgba(20,184,166,0.12) 0%, rgba(56,88,233,0.10) 100%) !important;
+        background: linear-gradient(135deg, rgba(20,184,166,0.12) 0%, rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.10) 100%) !important;
         border-color: rgba(94,234,212,0.18) !important;
     }
 
@@ -836,7 +831,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         background: linear-gradient(165deg, #5a72ff, #3858e9) !important;
         border-color: rgba(90,114,255,0.72) !important;
         color: #fff !important;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 8px 18px -10px rgba(56,88,233,0.92) !important;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 8px 18px -10px rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.92) !important;
     }
 
     html.codela-theme-dark .cdl-qc-btn--enable:hover,
@@ -881,7 +876,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
             background: var(--cdl-dark-active) !important;
             border-color: var(--cdl-dark-active-border) !important;
             border-radius: 8px !important;
-            color: #ffffff !important;
+            color: var(--cdl-on-accent, #17130f) !important;
             box-shadow: 0 4px 16px var(--cdl-dark-active-shadow), inset 0 1px 0 rgba(255,255,255,0.2) !important;
         }
 
@@ -1047,7 +1042,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
     body.codela-theme-dark .codela-module-card {
         isolation: isolate;
         overflow: hidden;
-        background: linear-gradient(145deg, rgba(44, 44, 46, 0.5) 0%, rgba(28, 28, 30, 0.3) 100%) !important;
+        background: linear-gradient(145deg, rgba(28, 27, 30, 0.5) 0%, rgba(28, 28, 30, 0.3) 100%) !important;
         border: 1px solid var(--glass-border) !important;
         border-radius: 20px !important;
         -webkit-backdrop-filter: blur(32px) saturate(180%);
@@ -1066,7 +1061,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         body.codela-theme-dark .codela-module-card:hover,
         html.codela-theme-dark .codela-module-card.cdl-has-detail:hover,
         body.codela-theme-dark .codela-module-card.cdl-has-detail:hover {
-            background: linear-gradient(145deg, rgba(58, 58, 60, 0.6) 0%, rgba(44, 44, 46, 0.4) 100%) !important;
+            background: linear-gradient(145deg, rgba(40, 38, 42, 0.6) 0%, rgba(28, 27, 30, 0.4) 100%) !important;
             border-color: var(--glass-border-hi) !important;
             box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 12px 32px rgba(0, 0, 0, 0.4) !important;
             transform: none !important;
@@ -1076,7 +1071,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         body.codela-theme-dark .codela-module-card.is-active,
         html.codela-theme-dark .codela-module-card.is-active:hover,
         body.codela-theme-dark .codela-module-card.is-active:hover {
-            background: linear-gradient(145deg, rgba(58, 58, 60, 0.5) 0%, rgba(36, 36, 38, 0.34) 100%) !important;
+            background: linear-gradient(145deg, rgba(40, 38, 42, 0.5) 0%, rgba(36, 36, 38, 0.34) 100%) !important;
             border-color: rgba(255,255,255,0.16) !important;
             box-shadow: inset 0 1px 1px rgba(255,255,255,0.18), 0 0 0 1px rgba(255,255,255,0.07), 0 12px 32px rgba(0,0,0,0.32) !important;
             transform: none !important;
@@ -1580,7 +1575,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
     body.codela-theme-dark .cdl-action-primary {
         background: var(--cdl-dark-active) !important;
         border: 1px solid var(--cdl-dark-active-border) !important;
-        color: #ffffff !important;
+        color: var(--cdl-on-accent, #17130f) !important;
         box-shadow: 0 8px 18px var(--cdl-dark-active-shadow) !important;
     }
 
@@ -1670,7 +1665,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
     body.codela-theme-dark .cdl-region-option,
     html.codela-theme-dark #codela-preset-result,
     body.codela-theme-dark #codela-preset-result {
-        background: rgba(44, 44, 46, 0.6) !important;
+        background: rgba(28, 27, 30, 0.6) !important;
         border-color: rgba(255,255,255,0.1) !important;
     }
 
@@ -1678,7 +1673,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
         html.codela-theme-dark .cdl-region-option.is-active,
         body.codela-theme-dark .cdl-region-option:hover,
         body.codela-theme-dark .cdl-region-option.is-active {
-            background: rgba(58, 58, 60, 0.8) !important;
+            background: rgba(40, 38, 42, 0.8) !important;
             border-color: var(--cdl-dark-active) !important;
         }
 
@@ -2320,7 +2315,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
     body.codela-theme-dark .cdl-inbox-action-btn.is-primary {
         background: var(--cdl-dark-active) !important;
         border-color: var(--cdl-dark-active-border) !important;
-        color: #ffffff !important;
+        color: var(--cdl-on-accent, #17130f) !important;
     }
 
     html.codela-theme-dark .cdl-inbox-empty,
@@ -2363,7 +2358,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
     body.codela-theme-dark .cdl-inbox-reply {
         background: var(--cdl-dark-active) !important;
         border-color: var(--cdl-dark-active-border) !important;
-        color: #ffffff !important;
+        color: var(--cdl-on-accent, #17130f) !important;
     }
 
     html.codela-theme-dark .cdl-inbox-icon-btn.is-danger,
@@ -2438,7 +2433,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
     body.codela-theme-dark .codela-ob-msg.me .codela-ob-bubble {
         background: var(--cdl-dark-active) !important;
         border-color: var(--cdl-dark-active-border) !important;
-        color: #ffffff !important;
+        color: var(--cdl-on-accent, #17130f) !important;
     }
 
     html.codela-theme-dark .codela-ob-msg.them .codela-ob-bubble,
@@ -2563,7 +2558,7 @@ body.codela-theme-dark .cdl-log-table .cdl-wf-node--result-failed .cdl-wf-node__
 
     html.codela-theme-dark .cdl-eft-empty-icon,
     body.codela-theme-dark .cdl-eft-empty-icon {
-        background: rgba(56,88,233,0.16) !important;
+        background: rgba(var(--cdl-brand-rgb, 214, 166, 118), 0.16) !important;
         color: #8bb7ff !important;
     }
 

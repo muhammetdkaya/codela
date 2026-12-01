@@ -165,14 +165,39 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
    assert((response.headers()['cache-control']||'').includes('no-store'),'Anonymous Brain response is not cached');
    assert(!(await response.text()).includes('codela-standalone-brain'),'No management markup in anonymous response');
  } finally { await anon.close(); }
+ // Inspect the initial HTTP document before any JavaScript can repair it.
+ const initialBrain=await page.request.get(base+'/brain/');
+ const initialHtml=await initialBrain.text();
+ assert(initialHtml.includes('Brain acceptance open') && initialHtml.includes('Brain acceptance review'),'First HTML includes both persisted pending requests');
+ assert((initialBrain.headers()['cache-control']||'').includes('no-store'));
+ assert((initialBrain.headers()['x-robots-tag']||'').includes('noindex'));
  await page.goto(base+'/brain/');
  await page.locator('body.codela-standalone-brain .codela-wrap[data-view="brain"]').waitFor();
  assert.equal(await page.locator('#adminmenu,#wpadminbar').count(),0,'Standalone shell does not duplicate WordPress chrome');
  assert.equal(await page.locator('.codela-primary-nav__link[href*="view=settings"],.codela-primary-nav__link[href*="view=modules"]').count(),0,'Technical administration stays in WP');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Standalone mobile shell fits viewport');
+ assert.equal(await page.locator('.codela-primary-nav').count(),0,'Standalone has no redundant primary tab');
+ const shellCount=await page.locator('.cdl-header-notif__btn .cdl-iconbtn__badge').textContent();
+ for(const width of [390,1280]) {
+   await page.setViewportSize({width,height:900});
+   await page.locator('.cdl-account-menu summary').click();
+   await page.locator('[data-cdl-appearance-toggle]').click();
+   await page.waitForFunction(()=>!document.querySelector('[data-cdl-appearance-toggle]').disabled);
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at '+width);
+   await page.keyboard.press('Escape');
+ }
+ await page.evaluate(()=>window.brainNavigationProbe=true);
+ await page.locator('.cdl-settings-sidebar a[href*="tab=client-portal"]').first().evaluate(el=>el.click());
+ await page.locator('.cdl-portal-tabs').waitFor();
+ await page.locator('.cdl-header-notif__btn').click();
+ await page.getByText('Brain acceptance open',{exact:true}).first().waitFor();
+ assert(await page.evaluate(()=>window.brainNavigationProbe),'Projects return uses existing AJAX navigation');
+ assert.equal(await page.locator('.cdl-header-notif__btn .cdl-iconbtn__badge').textContent(),shellCount,'AJAX and first document counts match');
  await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=brain');
  await page.locator('.codela-wrap[data-view="brain"]').waitFor();
  assert.equal(await page.locator('body.codela-standalone-brain').count(),0,'Original admin Brain remains intact');
+ assert.equal(await page.locator('.cdl-header-notif__btn .cdl-iconbtn__badge').textContent(),shellCount,'Admin and standalone counts match');
+ await page.getByText('Brain acceptance review',{exact:true}).first().waitFor();
  await page.goto(hub+'genel');
  await brainToggle.uncheck();
  await Promise.all([page.waitForNavigation(),page.locator('.codela-save-bar button[type=submit]').click()]);

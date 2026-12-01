@@ -328,25 +328,7 @@ $total_urgent = array_sum( $counts );
 ?>
 <div class="codela-wrap cdl-settings-wrap" data-view="brain">
 
-    <div class="cdl-compact-header">
-        <div class="cdl-compact-header__left" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-            <?php if ( function_exists( 'codela_render_admin_brand_logo' ) ) { codela_render_admin_brand_logo(); } ?>
-        </div>
-
-        <div class="cdl-compact-header__center">
-            <div class="codela-primary-nav-wrap">
-                <?php if ( function_exists( 'codela_render_primary_admin_nav' ) ) { codela_render_primary_admin_nav( 'brain' ); } ?>
-            </div>
-        </div>
-
-        <div class="cdl-compact-header__right">
-            <?php if ( function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering() ) : ?>
-                <a class="cdl-iconbtn" href="<?php echo esc_url( admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings' ) ); ?>" title="<?php esc_attr_e( 'WordPress administration', 'codela-commerce-toolkit' ); ?>" aria-label="<?php esc_attr_e( 'WordPress administration', 'codela-commerce-toolkit' ); ?>"><?php echo wp_kses_post( codela_render_icon( 'settings' ) ); ?></a>
-                <a class="cdl-iconbtn" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" title="<?php esc_attr_e( 'Log out', 'codela-commerce-toolkit' ); ?>" aria-label="<?php esc_attr_e( 'Log out', 'codela-commerce-toolkit' ); ?>"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7"/></svg></a>
-            <?php endif; ?>
-            <?php if ( function_exists( 'codela_render_header_actions' ) ) { codela_render_header_actions(); } ?>
-        </div>
-    </div>
+    <?php codela_render_management_header( 'brain' ); ?>
 
     <?php if ( $show_brain_onboarding ) : ?>
     <div class="cdl-settings-layout cdl-settings-layout--brain-onboarding">
@@ -516,7 +498,7 @@ $total_urgent = array_sum( $counts );
                                     <?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( 'check' ) : '' ); ?>
                                 </div>
                                 <h3 style="font-size:16px; font-weight:700; margin:0 0 6px;"><?php esc_html_e('Great job, everything is done!', 'codela-commerce-toolkit'); ?></h3>
-                                <p style="font-size:13px; color:var(--text-2); margin:0;"><?php esc_html_e('There is nothing in your store that requires urgent attention right now.', 'codela-commerce-toolkit'); ?></p>
+                                <p style="font-size:13px; color:var(--text-2); margin:0;"><?php esc_html_e('Şu anda acil ilgi gerektiren bir iş yok.', 'codela-commerce-toolkit'); ?></p>
                             </div>
                         <?php else : ?>
                             <?php
