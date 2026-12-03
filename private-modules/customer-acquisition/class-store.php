@@ -123,6 +123,7 @@ final class Store {
 
     public static function research_reason( string $reason ): string {
         return [
+            'queued' => 'İnceleme bekliyor',
             'contact' => 'Kurumsal e-posta doğrulanamadı',
             'fetch' => 'Web sitesi doğrulanamadı',
             'findings' => 'Teknik ihtiyaç doğrulanamadı',
@@ -140,9 +141,27 @@ final class Store {
         $sector = substr( sanitize_text_field( $sector ), 0, 100 );
         $id = hash( 'sha256', $site ? SiteReview::host( $site ) : strtolower( $name . '|' . $sector ) );
         $rows = self::research();
-        if ( isset( $rows[$id] ) ) { return false; }
-        $rows[$id] = [ 'name' => $name, 'sector' => $sector, 'service' => $service, 'website' => $site, 'reason' => self::research_reason( $reason ), 'at' => time() ];
-        return update_option( 'codela_growth_research', array_slice( $rows, -100, null, true ), false );
+        if ( isset( $rows[$id] ) ) {
+            if ( empty( $rows[$id]['queued'] ) || 'queued' === $reason ) { return false; }
+            $rows[$id]['reason'] = self::research_reason( $reason );
+            $rows[$id]['queued'] = false;
+        } else {
+            // Never evict an unprocessed candidate to insert another record.
+            if ( count( $rows ) >= 100 ) {
+                foreach ( $rows as $old_id => $old ) {
+                    if ( empty( $old['queued'] ) ) { unset( $rows[$old_id] ); break; }
+                }
+                if ( count( $rows ) >= 100 ) { return false; }
+            }
+            $rows[$id] = [ 'name' => $name, 'sector' => $sector, 'service' => $service, 'website' => $site, 'reason' => self::research_reason( $reason ), 'queued' => 'queued' === $reason, 'at' => time() ];
+        }
+        return update_option( 'codela_growth_research', $rows, false );
+    }
+
+    public static function research_pending( array $targets ): array {
+        return array_filter( self::research(), static function ( $row ) use ( $targets ) {
+            return ! empty( $row['queued'] ) && ! empty( $row['website'] ) && Targets::enabled( $targets, $row['service'] );
+        } );
     }
 
     public static function research_prune(): void {
