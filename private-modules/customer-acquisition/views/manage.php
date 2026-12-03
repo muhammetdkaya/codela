@@ -2,6 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 use Codela\Modules\CustomerAcquisition\Module;
 use Codela\Modules\CustomerAcquisition\Store;
+use Codela\Modules\CustomerAcquisition\SiteReview;
 use Codela\Modules\CustomerAcquisition\Automation;
 use Codela\Modules\CustomerAcquisition\Inbox;
 use Codela\Modules\CustomerAcquisition\Targets;
@@ -57,7 +58,7 @@ if ( $lead_id || $research_id ) :
             <div class="codela-card-body cdl-settings-form cdl-flex-col">
                 <p><?php echo esc_html( Targets::label( $item['service'] ) . ' · ' . $item['sector'] ); ?></p>
                 <?php if ( $item['website'] ) : ?><a href="<?php echo esc_url( $item['website'] ); ?>" target="_blank" rel="noopener noreferrer">Siteyi incele</a><?php else : ?><p class="cdl-sub">Web sitesi doğrulanmadı.</p><?php endif; ?>
-                <p class="cdl-sub">İleti hazırlamak için web sitesi, kurumsal e-posta ve ticari ileti uygunluğu doğrulanmalıdır.</p>
+                <p class="cdl-sub"><?php echo esc_html( $item['reason'] ?? 'Araştırılacak' ); ?>. İleti hazırlamak için web sitesi, kurumsal e-posta ve ticari ileti uygunluğu doğrulanmalıdır.</p>
                 <button class="cdl-btn-secondary" type="button" data-cdl-dialog-open="cdl-growth-new-verified-modal">İncele ve taslak hazırla</button>
                 <form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_research' ); ?><input type="hidden" name="action" value="codela_growth_research"><input type="hidden" name="research_id" value="<?php echo esc_attr( $research_id ); ?>"><button class="cdl-btn-danger-light" type="submit">Araştırma kaydını kaldır</button></form>
             </div>
@@ -74,14 +75,18 @@ if ( $lead_id || $research_id ) :
     <?php $popup_close(); } ?>
     <?php return; endif;
 $entries = [];
+$known_domains = [];
 foreach ( Store::recent() as $row ) {
+    if ( ! empty( $row->domain ) ) { $known_domains[ $row->domain ] = true; }
     if ( 'archived' === $row->status ) { continue; }
     $expired = 'pending' === $row->status && (int) $row->checked_at < time() - 7 * DAY_IN_SECONDS;
     $group = $expired ? 'other' : ( 'pending' === $row->status ? 'pending' : ( str_starts_with( $row->status, 'reply_' ) ? 'reply' : ( 'accepted' === $row->status ? 'sent' : 'other' ) ) );
     $entries[] = [ 'name' => $row->company, 'subject' => $row->subject, 'search' => $row->email . ' ' . ( $row->domain ?? '' ) . ' ' . Targets::label( (string) ( $row->service ?? '' ) ), 'group' => $group, 'status' => $expired ? 'Kontrol süresi doldu' : ( $labels[$row->status] ?? $row->status ), 'time' => max( (int) $row->checked_at, (int) ( $row->attempted_at ?? 0 ) ), 'args' => [ 'growth_id' => (int) $row->id ] ];
 }
 foreach ( $research as $id => $item ) {
-    $entries[] = [ 'name' => $item['name'], 'subject' => Targets::label( $item['service'] ) . ' · ' . $item['sector'], 'search' => (string) ( $item['website'] ?? '' ), 'group' => 'research', 'status' => 'Araştırılacak', 'time' => (int) $item['at'], 'args' => [ 'growth_research' => $id ] ];
+    $domain = SiteReview::host( (string) ( $item['website'] ?? '' ) );
+    if ( $domain && ( isset( $known_domains[$domain] ) || isset( $known_domains['hash:' . hash( 'sha256', $domain )] ) ) ) { continue; }
+    $entries[] = [ 'name' => $item['name'], 'subject' => Targets::label( $item['service'] ) . ' · ' . ( $item['reason'] ?? 'Araştırılacak' ), 'search' => (string) ( $item['website'] ?? '' ) . ' ' . $item['sector'], 'group' => 'research', 'status' => 'Araştırılacak', 'time' => (int) $item['at'], 'args' => [ 'growth_research' => $id ] ];
 }
 usort( $entries, static function ( $a, $b ) { return $b['time'] <=> $a['time']; } );
 $normalize = static function ( string $value ): string { return function_exists( 'mb_strtolower' ) ? mb_strtolower( str_replace( [ 'I', 'İ' ], [ 'ı', 'i' ], $value ), 'UTF-8' ) : strtolower( $value ); };
