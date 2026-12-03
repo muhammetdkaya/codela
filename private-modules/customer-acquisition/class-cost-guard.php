@@ -60,9 +60,17 @@ final class CostGuard {
         $row = is_array( $row ) ? $row : [];
         $count = ( $row['day'] ?? '' ) === gmdate( 'Y-m-d' ) ? (int) ( $row['count'] ?? 0 ) : 0;
         $limit = self::LIMITS[$provider] ?? 0;
-        $reason = self::policy( $provider ) ?: (string) ( $row['halt'] ?? '' );
-        if ( ! $reason && $count >= $limit ) { $reason = 'Günlük güvenlik sınırı doldu. Yeni UTC gününe kadar kapalı.'; }
-        return [ 'count' => $count, 'limit' => $limit, 'reason' => $reason, 'at' => (int) ( $row['at'] ?? 0 ) ];
+        $halt = (string) ( $row['halt'] ?? '' );
+        $retry_at = 0;
+        // Only the fixed, unmetered map endpoint may recover automatically.
+        // Recognize older persisted gateway errors without resetting usage.
+        if ( 'openmap' === $provider && preg_match( '/^HTTP (502|503|504): API durduruldu\./', $halt, $match ) ) {
+            $retry_at = (int) ( $row['at'] ?? 0 ) + 3600;
+            $halt = $retry_at > time() ? 'Açık harita HTTP ' . $match[1] . ': geçici sunucu hatası. Bir saat sonra yeniden denenebilir.' : '';
+        }
+        $reason = self::policy( $provider ) ?: $halt;
+        if ( $count >= $limit && ( ! $reason || $retry_at ) ) { $reason = 'Günlük güvenlik sınırı doldu. Yeni UTC gününe kadar kapalı.'; }
+        return [ 'count' => $count, 'limit' => $limit, 'reason' => $reason, 'at' => (int) ( $row['at'] ?? 0 ), 'retry_at' => $retry_at > time() ? $retry_at : 0 ];
     }
 
     private static function save_state( string $provider, array $row ): bool {
@@ -80,6 +88,7 @@ final class CostGuard {
     public static function resume( string $provider ) {
         if ( ! isset( self::catalog()[$provider] ) ) { return new \WP_Error( 'growth_cost_provider', 'Bilinmeyen bağlantı.' ); }
         if ( self::policy( $provider ) ) { return new \WP_Error( 'growth_cost_policy', self::policy( $provider ) ); }
+        if ( self::status( $provider )['retry_at'] ) { return new \WP_Error( 'growth_map_cooldown', 'Açık harita bekleme süresi henüz dolmadı.' ); }
         if ( ! add_option( self::state_key( $provider ) . '_lock', time(), '', false ) ) { return new \WP_Error( 'growth_cost_busy', 'Bağlantı işlemi sürüyor veya kilit kontrolü gerekli.' ); }
         try {
             $row = get_option( self::state_key( $provider ), [] );
@@ -114,7 +123,12 @@ final class CostGuard {
                 self::halt( $provider, 'Bağlantı başarısız; otomatik tekrar kapalı.' );
             } elseif ( is_array( $result ) ) {
                 $code = (int) wp_remote_retrieve_response_code( $result );
-                if ( 200 !== $code ) { self::halt( $provider, 'HTTP ' . $code . ': API durduruldu. Kota, ödeme ve erişim durumunu kontrol edin.' ); }
+                if ( 200 !== $code ) {
+                    self::halt( $provider, 'HTTP ' . $code . ': API durduruldu. Kota, ödeme ve erişim durumunu kontrol edin.' );
+                    if ( 'openmap' === $provider && in_array( $code, [ 502, 503, 504 ], true ) ) {
+                        return new \WP_Error( 'growth_map_cooldown', self::status( $provider )['reason'] );
+                    }
+                }
             }
             return $result;
         } finally { delete_option( $lock ); }
