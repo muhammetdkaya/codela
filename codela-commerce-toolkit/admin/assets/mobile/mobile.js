@@ -1,6 +1,6 @@
 /**
  * Codela Commerce Toolkit — contextual mobile menu.
- * The shared header owns primary navigation, search and notifications.
+ * The shared header owns primary navigation and search.
  * The popup only reuses the current server-rendered sidebar.
  */
 (function($) {
@@ -33,7 +33,7 @@
     function updateMenuPosition() {
         if (!activeHeader || !activeHeader.length) return;
         var rect = activeHeader[0].getBoundingClientRect();
-        getSidebarPopup()[0].style.setProperty('--cdl-menu-top', Math.max(0, Math.ceil(rect.bottom)) + 'px');
+        getSidebarPopup()[0].style.setProperty('--cdl-menu-content-top', Math.max(0, Math.ceil(rect.bottom)) + 'px');
     }
 
     function prepareGroups($items) {
@@ -103,6 +103,8 @@
         if (!$overlay.hasClass('is-open')) previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         menuTrigger.attr({'aria-expanded':'true','aria-label':closeLabel});
+        document.body.classList.add('cdl-context-menu-open');
+        activeHeader.addClass('cdl-menu-header-active');
         updateMenuPosition();
         $overlay.css('display','flex').attr('aria-hidden','false');
         $overlay[0].offsetWidth;
@@ -119,6 +121,8 @@
             if (restoreFocus !== false) menuTrigger.trigger('focus');
         }
         $overlay.removeClass('is-open').attr('aria-hidden','true');
+        if (activeHeader) activeHeader.removeClass('cdl-menu-header-active');
+        document.body.classList.remove('cdl-context-menu-open');
         clearTimeout(closeTimer);
         closeTimer = setTimeout(function(){ $overlay.css('display','none'); }, 240);
     }
@@ -138,7 +142,7 @@
         if (header && !header.cdlMenuBound) {
             header.cdlMenuBound = true;
             header.addEventListener('click',function(e){
-                if (e.target.closest('[data-cdl-menu-view], [data-cdl-search-toggle], .cdl-header-notif__btn, .cdl-workspace-account, .cdl-workspace-brand')) closeSidebarPopup(false);
+                if (e.target.closest('[data-cdl-menu-view], [data-cdl-search-toggle], .cdl-workspace-account, .cdl-workspace-brand')) closeSidebarPopup(false);
             },true);
         }
     }

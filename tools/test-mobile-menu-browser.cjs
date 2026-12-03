@@ -17,19 +17,26 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js'));
         const header=page.locator('.cdl-management-header');
         const checkFit=async()=> {
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
-          for(const selector of ['[data-cdl-menu-view="settings"]','#source-search','#source-notification','.cdl-sidebar-toggle']){
+          for(const selector of ['[data-cdl-menu-view="settings"]','#source-search','.cdl-sidebar-toggle']){
             const rect=await page.locator(selector).boundingBox();
             assert(rect && rect.x>=0 && rect.x+rect.width<=width+1,'Header fits: '+selector);
           }
         };
         await checkFit();
+        assert.equal(await page.locator('#wpbody-content').evaluate(e=>getComputedStyle(e).zIndex),'1','Fixture reproduces WordPress stacking context');
         await toggle.click();
+        assert.equal(await page.locator('#wpbody-content').evaluate(e=>getComputedStyle(e).zIndex),'auto','Release ancestor stacking context only while open');
         assert.equal(await overlay.locator('h2').textContent(),'Brain');
         assert.equal(await overlay.locator('.codela-primary-nav, [data-cdl-search-toggle], .cdl-header-notif__btn').count(),0,'No duplicate header actions');
         assert(await overlay.getByText('Projeler',{exact:true}).isVisible());
         await overlay.evaluate(async el=>{await Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{})));});
         const bounds=await header.boundingBox(), panel=await overlay.boundingBox();
-        assert(panel.y>=bounds.y+bounds.height-1,'Menu opens beneath header');
+        assert(panel.y===0 && panel.x===0 && panel.width===width && panel.height===844,'Menu covers entire viewport');
+        const menuTitle=await overlay.locator('h2').boundingBox();
+        assert(menuTitle.y>=bounds.y+bounds.height,'Content clears header');
+        assert(await toggle.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'Original header stays above full-screen menu');
+        assert.equal(await header.locator('.cdl-compact-header__right').evaluate(e=>e.getBoundingClientRect().height),44,'Site-matched capsule height');
+        assert.equal(await header.locator('.codela-primary-nav').evaluate(e=>e.getBoundingClientRect().height),44,'Equal capsule height');
         const glass=await overlay.locator('.cdl-sidebar-popup-card').evaluate(e=>getComputedStyle(e).backdropFilter);
         assert(glass.includes('blur'),'Backdrop is real blur');
         await header.getByText('Ayarlar',{exact:true}).click();
@@ -51,19 +58,18 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js'));
         assert(await page.locator('#fixture-search').isVisible());
         assert.equal(await toggle.getAttribute('aria-expanded'),'false');
         await page.getByRole('button',{name:'Close search'}).click();
-        await toggle.click();
-        await page.locator('#source-notification').click();
-        assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+        assert.equal(await page.locator('.cdl-header-notif__btn').count(),0,'No redundant notification control');
         await toggle.click(); await page.keyboard.press('Escape');
         assert.equal(await toggle.getAttribute('aria-expanded'),'false');
         await toggle.click(); await toggle.click();
         assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+        assert.equal(await page.locator('#wpbody-content').evaluate(e=>getComputedStyle(e).zIndex),'1','Restore normal stacking after close');
         await checkFit();
         await page.setViewportSize({width:1440,height:900});
-        assert.equal(await page.locator('#source-notification').evaluate(e=>getComputedStyle(e).borderTopLeftRadius),'50%');
+        assert.equal(await page.locator('#source-search').evaluate(e=>getComputedStyle(e).borderTopLeftRadius),'50%');
       }
     }
     assert.deepEqual(errors,[]);
-    console.log('Contextual menu: four widths, two themes, header navigation, closed groups, real blur, search, notifications and keyboard passed.');
+    console.log('Contextual menu: four widths, two themes, header navigation, closed groups, real blur, search, full-screen coverage and keyboard passed.');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
