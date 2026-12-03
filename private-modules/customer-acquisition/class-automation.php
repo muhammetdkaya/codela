@@ -63,7 +63,7 @@ final class Automation {
                 if ( true === $res ) { ++$added; }
                 elseif ( 'research' === $res ) { ++$research; }
             }
-            self::record( sprintf( '%d yeni taslak, %d inceleme fırsatı; hiçbir ileti gönderilmedi.', $added, $research ) );
+            self::record( sprintf( '%d yeni aday, %d incelendi, %d yeni taslak, %d inceleme fırsatı; hiçbir ileti gönderilmedi.', count( $candidates ), min( count( $candidates ), max( 1, min( 3, (int) $s['batch'] ) ) ), $added, $research ) );
         } catch ( \Throwable $e ) {
             self::record( 'Keşif tamamlanamadı. Bağlantılar bölümünü kontrol edin.' );
         } finally {
@@ -103,11 +103,16 @@ final class Automation {
     public static function openmap_query( array $filter, int $tile ): string {
         $allowed = [ 'shop', 'office', 'tourism', 'craft', 'industrial' ];
         if ( ! in_array( $filter[0] ?? '', $allowed, true ) || ! preg_match( '/^[a-z_]+(?:\|[a-z_]+)*$/D', $filter[1] ?? '' ) ) { return ''; }
-        // Divide Istanbul into compact cells rather than a broad area scan.
-        $tile = max( 0, $tile ) % 16;
-        $south = 40.80 + intdiv( $tile, 4 ) * 0.14;
-        $west = 28.35 + ( $tile % 4 ) * 0.31;
-        $bbox = implode( ',', array_map( static function ( $n ) { return number_format( $n, 3, '.', '' ); }, [ $south, $west, $south + 0.14, $west + 0.31 ] ) );
+        // Small urban cells first, rather than beginning in the Marmara Sea.
+        // Rotate all cells with the existing per-service cursor.
+        $cells = [
+            [ 41.015, 28.755 ], [ 41.045, 28.785 ], [ 41.065, 28.900 ], [ 41.005, 28.940 ],
+            [ 41.055, 28.970 ], [ 41.095, 29.000 ], [ 40.975, 29.045 ], [ 40.965, 29.130 ],
+            [ 40.920, 29.170 ], [ 40.880, 29.240 ], [ 41.005, 28.675 ], [ 41.065, 28.700 ],
+            [ 41.100, 28.805 ], [ 41.105, 28.920 ], [ 41.015, 29.100 ], [ 41.060, 29.135 ],
+        ];
+        [ $south, $west ] = $cells[max( 0, $tile ) % count( $cells )];
+        $bbox = implode( ',', array_map( static function ( $n ) { return number_format( $n, 3, '.', '' ); }, [ $south, $west, $south + 0.045, $west + 0.065 ] ) );
         $tag = '["' . $filter[0] . '"~"^(' . $filter[1] . ')$"]';
         return '[out:json][timeout:12][maxsize:16777216];(nwr' . $tag . '["website"](' . $bbox . ');nwr' . $tag . '["contact:website"](' . $bbox . '););out tags 40;';
     }
@@ -133,6 +138,8 @@ final class Automation {
         return array_values( $out );
     }
 
+    public const OPENMAP_ENDPOINT = 'https://overpass.private.coffee/api/interpreter';
+
     private static function discover_openmap( array $s ) {
         $plan = self::openmap_plan( $s['targets'] );
         if ( ! $plan ) { return new \WP_Error( 'growth_openmap_targets', 'En az bir hizmet seçin.' ); }
@@ -145,7 +152,7 @@ final class Automation {
         $query = self::openmap_query( $filters[$cursor % count( $filters )], intdiv( $cursor, count( $filters ) ) );
         if ( ! $query ) { return new \WP_Error( 'growth_openmap_query', 'Keşif sorgusu oluşturulamadı.' ); }
         $result = CostGuard::run( 'openmap', static function () use ( $query ) {
-            return wp_remote_post( 'https://overpass-api.de/api/interpreter', [
+            return wp_remote_post( self::OPENMAP_ENDPOINT, [
                 'timeout' => 18, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 524288,
                 'user-agent' => 'CodelaGrowth/1.0 (https://codela.dev; bounded business website discovery)',
                 'headers' => [ 'Accept' => 'application/json' ], 'body' => [ 'data' => $query ],
