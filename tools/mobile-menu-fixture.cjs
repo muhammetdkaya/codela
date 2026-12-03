@@ -7,7 +7,7 @@ function fixture(jqueryPath, baseline = false) {
   const mobileCss = read('mobile/mobile.css');
   const svg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>';
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mobile menu regression fixture</title>
-<style>${read('admin.css')}</style><style>${mobileCss}</style><style>${read('admin-dark.css')}</style>
+<style>${read('admin.css')}</style><style>${mobileCss}</style><style>${read('admin-dark.css')}</style><style>${read('../../assets/css/codela-agency-materials.css')}</style>
 <style>body{margin:0;padding:16px;background:#eef2f7}.codela-wrap{margin:0!important}.test-controls{margin:12px 0}#status{white-space:pre-wrap}#fixture-search{position:fixed;inset:60px 20px;background:white;z-index:99999;padding:24px}#fixture-search[hidden]{display:none}</style>
 <script>${fs.readFileSync(jqueryPath, 'utf8')}</script></head><body>
 <div class="test-controls"><button id="theme">Toggle dark mode</button></div><div id="status" role="status">Ready</div>
