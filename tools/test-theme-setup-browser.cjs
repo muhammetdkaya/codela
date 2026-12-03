@@ -28,24 +28,17 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  const hub=base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=settings&tab=';
  await page.goto(hub+'genel');await page.evaluate(()=>window.themeNavigationProbe=true);
 
- // Count endpoint: real WordPress authentication, nonce and route, read-only.
- const countApi=await page.evaluate(async()=>{
-   const config=window.codelaHeaderNotifications;
-   if(!config)throw new Error('Missing notification controller configuration');
-   async function request(method,nonce){
-     const data=new URLSearchParams({action:'codela_header_notification_count',nonce});
-     const response=await fetch(config.ajaxUrl+(method==='GET'?'?'+data:''),{method,credentials:'same-origin',headers:method==='POST'?{'Content-Type':'application/x-www-form-urlencoded'}:{},body:method==='POST'?data:undefined});
-     return {status:response.status,body:await response.json()};
-   }
-   return {valid:await request('POST',config.nonce),invalid:await request('POST','invalid'),get:await request('GET',config.nonce)};
+ // Brain owns notifications. No header counter asset, nonce or control.
+ assert.equal(await page.locator('.cdl-header-notif__btn,script[src*="header-notifications.js"]').count(),0);
+ assert(await page.evaluate(()=>typeof window.codelaHeaderNotifications==='undefined'));
+ // Keep a real WordPress denial check; the dedicated PHP test exercises the
+ // authorized legacy endpoint, its nonce, payload and method restrictions.
+ const denied=await page.evaluate(async()=>{
+   const response=await fetch(window.codelaAdmin.ajaxUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'codela_header_notification_count',nonce:'invalid'})});
+   return {status:response.status,body:await response.json()};
  });
- assert.equal(countApi.valid.status,200);assert.equal(countApi.valid.body.success,true);
- assert.deepEqual(Object.keys(countApi.valid.body.data).sort(),['count','label']);
- assert(Number.isSafeInteger(countApi.valid.body.data.count)&&countApi.valid.body.data.count>=0);
- assert.equal(typeof countApi.valid.body.data.label,'string');
- assert.equal(countApi.invalid.status,403);assert.equal(countApi.invalid.body.success,false);
- assert.equal(countApi.get.status,405);assert.equal(countApi.get.body.success,false);
-
+ assert.equal(denied.status,403);assert.equal(denied.body.success,false);
+ 
  // A theme is not a plugin module, even on sites where Storefront is installed.
  await page.goto(base+'/wp-admin/admin.php?page=codela-commerce-toolkit&view=modules');
  assert.equal(await page.locator('.cdl-theme-card').count(),0,'Storefront is removed from the module catalog');
@@ -272,6 +265,8 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
        assert.equal(await menu.locator('[data-cdl-menu-view]').count(),0,'Contextual menu has no duplicate primary navigation');
        assert.equal(await menu.locator('.cdl-sidebar-popup-head-title').textContent(),await page.locator('.cdl-management-header [data-cdl-menu-view="brain"]').innerText());
        assert((await menu.locator('.cdl-sidebar-popup-card').evaluate(el=>getComputedStyle(el).backdropFilter)).includes('blur'),'Actual menu backdrop is blurred');
+       const cover=await menu.boundingBox();
+       assert(cover.x===0 && cover.y===0 && cover.width===width && cover.height===900,'Full-screen menu surface');
        assert.equal(await menu.locator('.cdl-sidebar-popup-action').count(),0,'No front action clones');
        assert(await menu.locator('a[href*="tab=client-portal"]').isVisible());
        if(process.env.SF_REPORT_DIR)await page.screenshot({path:process.env.SF_REPORT_DIR+'/brain-menu-'+width+'-'+mode+'.png',fullPage:true});
@@ -307,7 +302,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert.equal(await header.locator('.cdl-admin-brand').count(),0,'No redundant admin logo');
  assert.equal(await header.locator('.codela-primary-nav__link.is-active').getAttribute('data-cdl-menu-view'),'settings');
  assert.equal(await header.locator('[data-cdl-search-toggle]').count(),1,'Admin search in header');
- assert.equal(await header.locator('.cdl-header-notif__btn').count(),1,'Admin notifications in header');
+ assert.equal(await header.locator('.cdl-header-notif__btn').count(),0,'Notifications belong to Brain only');
  await page.evaluate(()=>window.adminNavigationProbe=true);
  await toggle.click();
  await menu.locator('.cdl-menu-section-items a[href*="tab=genel"]').waitFor();

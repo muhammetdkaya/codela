@@ -367,23 +367,10 @@ if ( ! function_exists( 'codela_collect_header_search_index' ) ) {
 
 if ( ! function_exists( 'codela_render_header_actions' ) ) {
     /**
-     * Render the right-side header actions: expandable search + Brain notification shortcut.
+     * Render the header search command palette.
      */
     function codela_render_header_actions() {
         $search_index  = codela_collect_header_search_index();
-        $badge_count   = function_exists( 'codela_get_brain_total_urgent_count' ) ? (int) codela_get_brain_total_urgent_count() : count( codela_collect_header_notifications() );
-        $badge_label   = (string) $badge_count;
-        $badge_class   = 'cdl-iconbtn__badge';
-        if ( $badge_count >= 100 ) {
-            $badge_class .= ' cdl-iconbtn__badge--large';
-        } elseif ( $badge_count >= 10 ) {
-            $badge_class .= ' cdl-iconbtn__badge--medium';
-        }
-        $brain_url      = function_exists( 'codela_suite_admin_url' ) ? codela_suite_admin_url( 'brain' ) : admin_url( 'admin.php?page=codela-commerce-toolkit&view=brain' );
-        $notif_label    = $badge_count > 0
-            /* translators: %d: number of unread notifications. */
-            ? sprintf( _n( '%d unread notification', '%d unread notifications', $badge_count, 'codela-commerce-toolkit' ), $badge_count )
-            : __( 'Notifications', 'codela-commerce-toolkit' );
         ?>
         <div class="cdl-header-actions"
              data-cdl-header-actions
@@ -391,7 +378,7 @@ if ( ! function_exists( 'codela_render_header_actions' ) ) {
 
             <div class="cdl-header-search" data-cdl-search>
                 <button type="button" class="cdl-iconbtn cdl-header-search__btn" data-cdl-search-toggle aria-label="<?php esc_attr_e( 'Search', 'codela-commerce-toolkit' ); ?>" aria-haspopup="dialog" aria-expanded="false">
-                    <?php if ( function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering() ) : ?><img class="cdl-agency-icon" src="<?php echo esc_url( codela_agency_icon_url( 'agency-search' ) ); ?>" alt="" width="24" height="24"><?php else : ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><?php endif; ?>
+                    <img class="cdl-agency-icon" src="<?php echo esc_url( codela_agency_icon_url( 'agency-search' ) ); ?>" alt="" width="24" height="24">
                 </button>
             </div>
 
@@ -409,14 +396,6 @@ if ( ! function_exists( 'codela_render_header_actions' ) ) {
                 </div>
             </div>
 
-            <div class="cdl-header-notif">
-                <a href="<?php echo esc_url( $brain_url ); ?>" class="cdl-iconbtn cdl-header-notif__btn" aria-label="<?php echo esc_attr( $notif_label ); ?>">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                    <?php if ( $badge_count > 0 ) : ?>
-                        <span class="<?php echo esc_attr( $badge_class ); ?>" aria-hidden="true"><?php echo esc_html( $badge_label ); ?></span>
-                    <?php endif; ?>
-                </a>
-            </div>
         </div>
         <?php
     }

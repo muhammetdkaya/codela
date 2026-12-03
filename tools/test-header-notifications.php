@@ -136,19 +136,12 @@ namespace {
         expect( $call[0] === '%d unread notification' && $call[1] === '%d unread notifications' && $call[3] === 'codela-commerce-toolkit', 'Reuse the existing translated header labels.' );
     }
 
-    // The controller/configuration only load in authorized Codela admin screens.
+    // Notifications live in Brain. Do not enqueue a redundant polling client.
     $_GET = [];
     $admin->enqueue_assets( 'dashboard' );
     expect( [] === $scripts && [] === $localized, 'No polling assets on unrelated admin screens.' );
     $admin->enqueue_assets( 'toplevel_page_codela-commerce-toolkit' );
-    expect( isset( $scripts['codela-header-notifications'] ), 'Enqueue the dedicated controller.' );
-    $asset = $scripts['codela-header-notifications'];
-    expect( $asset['src'] === CODELA_PLUGIN_URL . 'admin/assets/header-notifications.js', 'Use the plugin-owned asset.' );
-    expect( $asset['deps'] === [ 'jquery', 'codela-admin' ] && true === $asset['footer'], 'Load after the existing admin shell in the footer.' );
-    expect( $localized['codelaHeaderNotifications'] === [
-        'handle' => 'codela-header-notifications',
-        'data' => [ 'ajaxUrl' => admin_url( 'admin-ajax.php' ), 'nonce' => 'nonce:codela_header_notifications' ],
-    ], 'Localize only the AJAX URL and dedicated nonce under the agreed name.' );
+    expect( ! isset( $scripts['codela-header-notifications'] ) && ! isset( $localized['codelaHeaderNotifications'] ), 'No redundant header polling client or nonce.' );
     $caps = [];
     $scripts = [];
     $localized = [];

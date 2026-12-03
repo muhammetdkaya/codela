@@ -143,20 +143,6 @@ class Admin {
         wp_enqueue_script( 'codela-admin', CODELA_PLUGIN_URL . 'admin/assets/admin.js', [ 'jquery' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/admin.js' ), true );
         wp_enqueue_script( 'codela-mobile', CODELA_PLUGIN_URL . 'admin/assets/mobile/mobile.js', [ 'codela-admin' ], filemtime( CODELA_PLUGIN_DIR . 'admin/assets/mobile/mobile.js' ), true );
 
-        if ( current_user_can( 'manage_options' ) && ( ! function_exists( 'codela_brain_shell_rendering' ) || ! codela_brain_shell_rendering() ) ) {
-            wp_enqueue_script(
-                'codela-header-notifications',
-                CODELA_PLUGIN_URL . 'admin/assets/header-notifications.js',
-                [ 'jquery', 'codela-admin' ],
-                filemtime( CODELA_PLUGIN_DIR . 'admin/assets/header-notifications.js' ),
-                true
-            );
-            wp_localize_script( 'codela-header-notifications', 'codelaHeaderNotifications', [
-                'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-                'nonce'   => wp_create_nonce( 'codela_header_notifications' ),
-            ] );
-        }
-
         // Store Appearance participates in the AJAX settings shell. Keep its
         // lightweight controller available before a module is enabled so the
         // first settings visit never depends on a manual page refresh.
