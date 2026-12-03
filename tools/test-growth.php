@@ -177,6 +177,9 @@ namespace {
     check(count($automation::openmap_plan($groups))===10,'Open map weighted service rotation');
     $query=$automation::openmap_query(['shop','clothes|fashion'],0);
     check(strpos($query,'["website"]')!==false && strpos($query,'out tags 40;')!==false && $automation::openmap_query(['shop','x;out'],0)==='','Fixed bounded query');
+    check(str_contains($query,'[timeout:25][maxsize:134217728]') && substr_count($query,'nwr')===1 && !str_contains($query,'contact:website'),'Bounded single query with realistic RAM budget');
+    $contact_query=$automation::openmap_query(['shop','clothes|fashion'],0,'contact:website');
+    check(str_contains($contact_query,'["contact:website"]') && !str_contains($contact_query,'["website"]') && $automation::openmap_query(['shop','clothes'],0,'bad')==='','Alternate website key strictly validated');
     $map=$automation::openmap_candidates(['elements'=>[['tags'=>['website'=>'https://firm.test/','email'=>'private@firm.test','name'=>'Private name']],['tags'=>['website'=>'https://instagram.com/firm']],['tags'=>['contact:website'=>'http://firm.test/']],['tags'=>['website'=>'https://site.test/']],['tags'=>['name'=>'No website']]]],'commerce');
     check(count($map)===1 && $map[0]['website']==='https://firm.test/' && !isset($map[0]['email'],$map[0]['name']),'Only distinct external website pointers retained');
     check(!$automation::openmap_candidates(['remark'=>'partial','elements'=>[]],'web'),'Partial source result rejected');
@@ -188,6 +191,12 @@ namespace {
     $xhtml='<?xml version="1.0"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html><body>parse error: example</body></html>';
     $xhtml_error=$automation::decode_openmap($map_response($xhtml,'text/html'));
     check($xhtml_error->code==='growth_map_html' && strpos($xhtml_error->message,'sorgu hata sayfası')!==false && strpos($xhtml_error->message,'example')===false,'XHTML error classified without parsing DTD or exposing remote text');
+    $memory_error=$automation::decode_openmap($map_response('<html><body>runtime error: Query ran out of memory in /private/path</body></html>','text/html'));
+    check($memory_error->code==='growth_map_html' && str_contains($memory_error->message,'Sorgu bellek sınırı') && !str_contains($memory_error->message,'/private/path'),'Recognize memory failure without exposing raw content');
+    $partial_error=$automation::decode_openmap($map_response('{"elements":[],"remark":"runtime error: Query timed out in private path"}'));
+    check($partial_error->code==='growth_map_partial' && str_contains($partial_error->message,'Sorgu zaman aşımı') && !str_contains($partial_error->message,'private path'),'Reject partial JSON and classify timeout');
+    $busy_error=$automation::decode_openmap($map_response('<html>runtime error: Dispatcher_Client::request_read_and_idx::timeout</html>','text/html'));
+    check(str_contains($busy_error->message,'Harita sunucusu meşgul veya hizmet dışı'),'Distinguish dispatcher timeout from query timeout');
     check($automation::decode_openmap($map_response(''))->code==='growth_map_empty','Distinguish empty body');
     check($automation::decode_openmap($map_response('{"elements":['))->code==='growth_map_json','Reject truncated JSON');
     check($automation::decode_openmap($map_response('{}'))->code==='growth_map_schema','Reject unexpected JSON schema');
@@ -208,7 +217,7 @@ namespace {
     check($map_discover->invoke(null,$automation::defaults())===[],'Valid empty map result completes discovery');
     [$map_url,$map_args]=$GLOBALS['api_calls'][0];
     parse_str(parse_url($map_url,PHP_URL_QUERY),$map_form);
-    check($map_url===$expected_map_url && $map_args['headers']['Accept']==='application/json' && !isset($map_args['body']) && $map_form['data']===$map_query,'Map GET uses explicitly encoded query');
+    check($map_url===$expected_map_url && $map_args['headers']['Accept']==='application/json' && !isset($map_args['body']) && $map_form['data']===$map_query && $map_args['timeout']===35 && $map_args['limit_response_size']===524288,'Map GET uses encoded query and separate transport limits');
     unset($GLOBALS['api_routes'][$expected_map_url]);
     delete_option('codela_growth_cost_openmap');
     delete_option('codela_growth_openmap_cursor');
