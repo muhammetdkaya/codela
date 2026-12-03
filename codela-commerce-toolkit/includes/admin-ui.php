@@ -36,11 +36,11 @@ if ( ! function_exists( 'codela_get_primary_admin_nav_items' ) ) {
         $items = [
             'brain' => [
                 'label' => __( 'Brain', 'codela-commerce-toolkit' ),
-                'icon'  => 'inbox',
+                'icon'  => 'brain',
             ],
             'modules' => [
                 'label' => __( 'Modules', 'codela-commerce-toolkit' ),
-                'icon'  => 'package',
+                'icon'  => 'grid',
             ],
             'settings' => [
                 'label' => __( 'Settings', 'codela-commerce-toolkit' ),
@@ -66,6 +66,7 @@ if ( ! function_exists( 'codela_render_primary_admin_nav' ) ) {
             $is_active = $view === $active_view;
             $classes   = 'codela-primary-nav__link' . ( $is_active ? ' is-active' : '' );
             echo '<a href="' . esc_url( codela_suite_admin_url( $view ) ) . '" data-cdl-menu-view="' . esc_attr( $view ) . '" class="' . esc_attr( $classes ) . '"' . ( $is_active ? ' aria-current="page"' : '' ) . '>';
+            echo '<span aria-hidden="true" class="codela-icon codela-i-' . esc_attr( $item['icon'] ) . '"></span>';
             echo '<span class="codela-primary-nav__label">' . esc_html( $item['label'] ) . '</span>';
             echo '</a>';
         }

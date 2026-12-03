@@ -75,11 +75,16 @@ jobs:
           wp core install --path=/tmp/optional-wp --url=http://127.0.0.1:8896 --title='Optional commerce CI' --admin_user=ci-admin --admin_password=ci-admin-local --admin_email=admin@example.test --skip-email
           cp -R codela-commerce-toolkit /tmp/optional-wp/wp-content/plugins/
           cp -R storefront-source/theme/codela-storefront /tmp/optional-wp/wp-content/themes/
+          # Keep WooCommerce's browser-only onboarding redirect out of WP-CLI 3.x.
+          mkdir -p /tmp/optional-wp/wp-content/mu-plugins
+          cp tools/fixtures/woocommerce-cli-bootstrap.php /tmp/optional-wp/wp-content/mu-plugins/codela-ci-woocommerce-cli.php
           if [ "$MODE" = woocommerce ]; then
             wp plugin install woocommerce --activate --path=/tmp/optional-wp
           fi
           # Native activation in both contexts. No active_plugins bypass.
           wp plugin activate codela-commerce-toolkit --path=/tmp/optional-wp
+          wp plugin is-active codela-commerce-toolkit --path=/tmp/optional-wp
+          wp eval 'if ( ! function_exists( "codela_account_provider" ) ) { WP_CLI::error( "Codela bootstrap did not load after activation." ); }' --path=/tmp/optional-wp
           ID=$(wp post create --post_type=page --post_status=publish --post_title='Account acceptance' --post_content='REPLACE_ACCOUNT_CONTENT' --porcelain --path=/tmp/optional-wp)
           wp option update codela_account_page_id "$ID" --path=/tmp/optional-wp
           wp option update codela_theme_settings '{"site_experience":"agency","account_projects_enabled":false,"mobile_dock_enabled":false}' --format=json --path=/tmp/optional-wp
