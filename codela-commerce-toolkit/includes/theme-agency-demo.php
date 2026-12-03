@@ -1640,6 +1640,18 @@ function codela_agency_portfolio_layout( string $before, string $key ): string {
         if ( null === $at || ( ! $detail && ( null === $process || $at > $process ) ) || count( $children ) >= 10 ) { return $before; }
         array_splice( $children, $at, 0, [ $new ] );
         $changed = true;
+    } elseif ( 'iletisim' === $key ) {
+        foreach ( $children as &$block ) {
+            if ( 'codela/section-agency-contact-bento' !== ( $block['blockName'] ?? '' )
+                || 'agency-starter-contact-bento' !== ( $block['attrs']['data']['id'] ?? '' ) ) { continue; }
+            $data = &$block['attrs']['data'];
+            if ( 'İhtiyacını paylaş, birlikte netleştirelim.' === ( $data['description'] ?? '' ) ) {
+                $data['description'] = 'İstanbul, Başakşehir merkezli dijital stüdyomuzla projenizi görüşün. Türkiye genelindeki işletmelere de online hizmet sunuyoruz.';
+                $changed = true;
+            }
+            unset( $data );
+        }
+        unset( $block );
     } else {
         // Add technical specificity only to known default service descriptions.
         $copy = [
@@ -1713,7 +1725,7 @@ add_action( 'admin_init', static function(): void {
     $home = (int) ( $state['pages']['home'] ?? 0 );
     if ( empty( $state['done'] ) || ! $home || 'page' !== get_option( 'show_on_front' ) || $home !== (int) get_option( 'page_on_front' ) ) { return; }
     $report = [];
-    foreach ( [ 'home', 'hakkimizda' ] as $key ) {
+    foreach ( [ 'home', 'hakkimizda', 'iletisim' ] as $key ) {
         $report[$key] = codela_agency_portfolio_update_page( (int) ( $state['pages'][$key] ?? 0 ), $key, '_codela_agency_demo_key', 'codela-agency-starter:1:' . $key );
     }
     foreach ( [ 'web-tasarimi', 'e-ticaret', 'ozel-yazilim', 'gelistirme-destek' ] as $key ) {
