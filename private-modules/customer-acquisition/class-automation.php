@@ -35,7 +35,8 @@ final class Automation {
         $s = self::config();
         $cost = CostGuard::status( $s['provider'] );
         $temporary = 'openmap' === $s['provider'] && ( $cost['retry_at'] || ( $cost['count'] >= $cost['limit'] && 'Günlük güvenlik sınırı doldu. Yeni UTC gününe kadar kapalı.' === $cost['reason'] ) );
-        if ( ! empty( $s['enabled'] ) && self::source_ready( $s ) && ( ! $cost['reason'] || $temporary ) && codela_is_module_active( 'customer-acquisition' ) ) {
+        $pending = 'openmap' === $s['provider'] && Store::research_pending( $s['targets'] );
+        if ( ! empty( $s['enabled'] ) && self::source_ready( $s ) && ( ! $cost['reason'] || $temporary || $pending ) && codela_is_module_active( 'customer-acquisition' ) ) {
             if ( ! wp_next_scheduled( self::HOOK ) ) { wp_schedule_event( time() + 120, 'hourly', self::HOOK ); }
         } elseif ( wp_next_scheduled( self::HOOK ) ) {
             wp_clear_scheduled_hook( self::HOOK );
@@ -46,12 +47,13 @@ final class Automation {
         if ( ! codela_is_module_active( 'customer-acquisition' ) ) { return; }
         $s = self::config();
         if ( empty( $s['enabled'] ) || ! self::source_ready( $s ) || ! Store::ready() ) { return; }
-        if ( CostGuard::status( $s['provider'] )['reason'] ) { self::record( CostGuard::status( $s['provider'] )['reason'] ); return; }
+        if ( 'openmap' !== $s['provider'] && CostGuard::status( $s['provider'] )['reason'] ) { self::record( CostGuard::status( $s['provider'] )['reason'] ); return; }
         // Database option provides atomic exclusion; a stale lock requires
         // administrator review rather than silently overlapping external work.
         if ( ! add_option( 'codela_growth_discovery_lock', time(), '', false ) ) { return; }
         try {
             Store::research_prune();
+            if ( 'openmap' === $s['provider'] ) { self::tick_openmap( $s ); return; }
             $candidates = self::discover( $s );
             if ( is_wp_error( $candidates ) ) {
                 self::record( $candidates->get_error_message() );
@@ -69,6 +71,45 @@ final class Automation {
         } finally {
             delete_option( 'codela_growth_discovery_lock' );
         }
+    }
+
+    public static function map_wait_reason(): string {
+        $reason = CostGuard::status( 'openmap' )['reason'];
+        if ( $reason ) { return $reason; }
+        $retry = (int) get_option( 'codela_growth_openmap_retry_at', 0 );
+        return $retry > time() ? 'Harita yanıtı geçici olarak başarısız oldu. Sonraki sorgu: ' . wp_date( 'd.m.Y H:i', $retry ) . '.' : '';
+    }
+
+    private static function tick_openmap( array $s ): void {
+        // Consume the durable queue first; never spend another map request
+        // while there are eligible unprocessed candidates.
+        $pending = Store::research_pending( $s['targets'] );
+        $new = 0;
+        $wait = '';
+        if ( ! $pending ) {
+            $wait = self::map_wait_reason();
+            if ( ! $wait ) {
+                $found = self::discover_openmap( $s );
+                if ( is_wp_error( $found ) ) { $wait = $found->get_error_message(); }
+                else { $new = count( $found ); }
+            }
+            $pending = Store::research_pending( $s['targets'] );
+        }
+        $checked = 0; $drafts = 0; $research = 0;
+        foreach ( array_slice( $pending, 0, max( 1, min( 3, (int) $s['batch'] ) ), true ) as $id => $candidate ) {
+            if ( Store::exists( SiteReview::host( $candidate['website'] ), '' ) ) {
+                Store::research_remove( $id );
+                continue;
+            }
+            ++$checked;
+            $res = self::prepare_candidate( $candidate, $s );
+            if ( true === $res ) { ++$drafts; }
+            elseif ( 'research' === $res ) { ++$research; }
+            elseif ( Store::exists( SiteReview::host( $candidate['website'] ), '' ) ) { Store::research_remove( $id ); }
+            else { self::retain_research( $candidate, 'review' ); }
+        }
+        $remaining = count( Store::research_pending( $s['targets'] ) );
+        self::record( sprintf( '%d yeni aday kaydedildi, %d incelendi, %d yeni taslak, %d inceleme fırsatı, %d sırada; hiçbir ileti gönderilmedi.', $new, $checked, $drafts, $research, $remaining ) . ( $wait ? ' ' . $wait : '' ) );
     }
 
     private static function record( string $text ): void {
@@ -147,10 +188,14 @@ final class Automation {
         $plan = self::openmap_plan( $s['targets'] );
         if ( ! $plan ) { return new \WP_Error( 'growth_openmap_targets', 'En az bir hizmet seçin.' ); }
         $position = max( 0, (int) get_option( 'codela_growth_openmap_cursor', 0 ) );
-        $entry = $plan[$position % count( $plan )];
+        // Best-effort one-time replay of the last pre-queue successful slot.
+        // Never reset daily counters or rewind the ongoing rotation.
+        $replay = $position > 0 && ! get_option( 'codela_growth_openmap_replay_done', false );
+        $entry = $plan[( $replay ? $position - 1 : $position ) % count( $plan )];
         $service = $entry['service'];
         $cursor_key = 'codela_growth_openmap_cursor_' . $service;
-        $cursor = max( 0, (int) get_option( $cursor_key, 0 ) );
+        $stored_cursor = max( 0, (int) get_option( $cursor_key, 0 ) );
+        $cursor = $replay ? max( 0, $stored_cursor - 1 ) : $stored_cursor;
         $filters = $entry['filters'];
         $pass = intdiv( $cursor, count( $filters ) );
         $website_key = $pass % 2 ? 'contact:website' : 'website';
@@ -164,11 +209,41 @@ final class Automation {
             ] );
         } );
         $data = self::decode_openmap( $result );
-        if ( is_wp_error( $data ) ) { return $data; }
-        if ( ! empty( $data['remark'] ) || ! is_array( $data['elements'] ?? null ) ) { return new \WP_Error( 'growth_openmap_response', 'Açık harita eksik yanıt verdi. Sonraki keşifte yeniden kontrol edilir.' ); }
-        update_option( 'codela_growth_openmap_cursor', $position + 1, false );
-        update_option( $cursor_key, $cursor + 1, false );
-        return self::new_candidates( self::openmap_candidates( $data, $service ), $s, false );
+        if ( is_wp_error( $data ) ) {
+            // CostGuard owns hard blocks and HTTP gateway cooldowns.
+            // A 200 HTML/invalid body must also be rate-limited, and the
+            // next normal attempt must not be stuck on the same query.
+            if ( ! is_wp_error( $result ) && 200 === (int) wp_remote_retrieve_response_code( $result ) ) {
+                update_option( 'codela_growth_openmap_retry_at', time() + 3600, false );
+                if ( $replay ) {
+                    $attempts = (int) get_option( 'codela_growth_openmap_replay_attempts', 0 ) + 1;
+                    update_option( 'codela_growth_openmap_replay_attempts', $attempts, false );
+                    if ( $attempts >= 2 ) { update_option( 'codela_growth_openmap_replay_done', 1, false ); }
+                } else {
+                    update_option( 'codela_growth_openmap_replay_done', 1, false );
+                    update_option( 'codela_growth_openmap_cursor', $position + 1, false );
+                    update_option( $cursor_key, $stored_cursor + 1, false );
+                }
+            }
+            return $data;
+        }
+        $rows = self::new_candidates( self::openmap_candidates( $data, $service ), $s, false );
+        $saved = [];
+        foreach ( $rows as $row ) {
+            $id = hash( 'sha256', SiteReview::host( $row['website'] ) );
+            if ( isset( Store::research()[$id] ) || Store::exists( SiteReview::host( $row['website'] ), '' ) ) { continue; }
+            if ( 'research' !== self::retain_research( $row, 'queued' ) ) {
+                return new \WP_Error( 'growth_map_storage', 'Adaylar tamamen kaydedilemedi; sorgu konumu korunuyor.' );
+            }
+            $saved[] = $row;
+        }
+        delete_option( 'codela_growth_openmap_retry_at' );
+        update_option( 'codela_growth_openmap_replay_done', 1, false );
+        if ( ! $replay ) {
+            update_option( 'codela_growth_openmap_cursor', $position + 1, false );
+            update_option( $cursor_key, $stored_cursor + 1, false );
+        }
+        return $saved;
     }
 
     private static function discover( array $s ) {

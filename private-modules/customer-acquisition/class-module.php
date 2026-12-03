@@ -240,8 +240,10 @@ final class Module extends \Codela\Core\ModuleBase {
         $this->authorize( 'codela_growth_run' );
         $s = Automation::config();
         if ( empty( $s['enabled'] ) || ! Automation::source_ready( $s ) || ! Store::ready() ) { $this->finish( new \WP_Error( 'customer-acquisition_disabled', 'Önce izinli keşif kaynağını ve modül ayarlarını kontrol edin.' ) ); }
-        $reason = CostGuard::status( $s['provider'] )['reason'];
-        if ( $reason ) { $this->finish( new \WP_Error( 'growth_cost_policy', $reason ) ); }
+        $map = 'openmap' === $s['provider'];
+        $pending = $map && Store::research_pending( $s['targets'] );
+        $reason = $map ? Automation::map_wait_reason() : CostGuard::status( $s['provider'] )['reason'];
+        if ( $reason && ! $pending ) { $this->finish( new \WP_Error( 'growth_cost_policy', $reason ) ); }
         if ( get_option( 'codela_growth_discovery_lock', false ) ) { $this->finish( new \WP_Error( 'customer-acquisition_busy', 'Keşif kilidi etkin; işlem devam ediyor olabilir.' ) ); }
         if ( wp_next_scheduled( 'codela_growth_discover_now' ) ) { $this->finish( 'Keşif zaten sırada; gönderim yapılmayacak.' ); }
         $queued = wp_schedule_single_event( time() + 1, 'codela_growth_discover_now', [], true );

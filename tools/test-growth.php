@@ -379,6 +379,50 @@ namespace {
     $_GET=[];
     check(str_contains($research_html,'Kurumsal e-posta doğrulanamadı') && str_contains($research_html,'https://candidate.test/') && !str_contains($research_html,'private-token'),'Research detail shows reason and safe site origin');
     $store::research_remove($test_research_id);
+
+    // Replay the last successful legacy slot without rewinding normal rotation.
+    $map_config=$automation::defaults(); $map_config['enabled']=1; $map_config['batch']=2;
+    update_option('codela_growth_discovery',$map_config,false);
+    $first_entry=$automation::openmap_plan($map_config['targets'])[0];
+    $first_cursor='codela_growth_openmap_cursor_'.$first_entry['service'];
+    update_option('codela_growth_openmap_cursor',1,false);
+    update_option($first_cursor,1,false);
+    delete_option('codela_growth_openmap_replay_done');
+    delete_option('codela_growth_cost_openmap');
+    $first_url=$automation::OPENMAP_ENDPOINT.'?'.http_build_query(['data'=>$automation::openmap_query($first_entry['filters'][0],0)],'','&',PHP_QUERY_RFC3986);
+    $GLOBALS['api_routes'][$first_url]=$map_response(json_encode(['elements'=>[
+        ['tags'=>['website'=>'https://queue-one.test/?private=token']],
+        ['tags'=>['website'=>'https://queue-two.test/']],
+        ['tags'=>['website'=>'https://queue-three.test/']],
+    ]]));
+    $GLOBALS['api_calls']=[];
+    $automation::tick();
+    check(count($GLOBALS['api_calls'])===1 && $GLOBALS['api_calls'][0][0]===$first_url,'Historical successful query replayed once');
+    check(get_option('codela_growth_openmap_cursor')===1 && get_option($first_cursor)===1 && get_option('codela_growth_openmap_replay_done')===1,'Replay preserves original cursor');
+    check(count($store::research())===3 && count($store::research_pending($map_config['targets']))===1,'All map candidates persist before bounded review');
+    check(str_contains(get_option('codela_growth_last_discovery')['message'],'3 yeni aday kaydedildi, 2 incelendi') && str_contains(get_option('codela_growth_last_discovery')['message'],'1 sırada'),'Separate durable discovery and review counters');
+    check(!str_contains(json_encode($store::research()),'private=token'),'Queue persists only site origin');
+    update_option('codela_growth_cost_openmap',['day'=>gmdate('Y-m-d'),'count'=>24,'at'=>time()],false);
+    $automation::tick();
+    check(count($GLOBALS['api_calls'])===1 && count($store::research())===3 && !$store::research_pending($map_config['targets']),'Queued review completes without map requests even when daily cap reached');
+    check($guard::status('openmap')['count']===24 && count($GLOBALS['sent'])===$sent_before,'Review preserves daily quota and never sends');
+    foreach(array_keys($store::research()) as $queued_id){$store::research_remove($queued_id);}
+    delete_option('codela_growth_cost_openmap');
+    update_option('codela_growth_openmap_cursor',0,false);
+    update_option($first_cursor,0,false);
+    $GLOBALS['api_routes'][$first_url]=$map_response('<html>runtime error: server overloaded</html>','text/html');
+    $GLOBALS['api_calls']=[];
+    $automation::tick();
+    check(count($GLOBALS['api_calls'])===1 && $guard::status('openmap')['count']===1 && get_option('codela_growth_openmap_retry_at')>time(),'HTTP 200 HTML errors trigger bounded cooldown');
+    check(get_option('codela_growth_openmap_cursor')===1 && get_option($first_cursor)===1,'Failed slot rotates instead of permanently blocking discovery');
+    $automation::tick();
+    check(count($GLOBALS['api_calls'])===1 && $guard::status('openmap')['count']===1,'Cooldown blocks repeated manual or scheduled source calls');
+    unset($GLOBALS['api_routes'][$first_url]);
+    delete_option('codela_growth_openmap_retry_at');
+    delete_option('codela_growth_cost_openmap');
+    delete_option('codela_growth_openmap_cursor');
+    delete_option('codela_growth_openmap_replay_done');
+    delete_option($first_cursor);
     check(strpos($companies_html,'codela_growth_prepare')!==false && strpos($companies_html,'codela_growth_research')!==false,'Brain owns companies and research');
     check(strpos($settings_html,'class="cdl-list-item cdl-settings-popup-trigger"')!==false && strpos($settings_html,'aria-controls="cdl-growth-source-modal"')!==false,'Connections use shared full-row popup trigger');
     check(strpos($settings_html,'>Düzenle</button>')===false,'No wide edit button in connection row');
