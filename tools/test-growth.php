@@ -279,7 +279,20 @@ namespace {
     $GLOBALS['allowed']=true;
 
     // Render the real views, including the empty Brain list and optional controls.
+    delete_option('codela_growth_discovery_lock');
+    unset($GLOBALS['scheduled']['codela_growth_discover_now']);
+    update_option('codela_growth_last_discovery',['time'=>1700000000,'message'=>'2 yeni taslak, 1 inceleme fırsatı; hiçbir ileti gönderilmedi.'],false);
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/settings.php'; $settings_html=ob_get_clean();
+    check(strpos($settings_html,'form="cdl-growth-discover-now"')!==false && strpos($settings_html,'id="cdl-growth-discover-now"')!==false && strpos($settings_html,'name="action" value="codela_growth_run"')!==false,'Manual discovery uses its own authenticated POST form');
+    check(strpos($settings_html,'Son keşif')!==false && strpos($settings_html,'2 yeni taslak, 1 inceleme fırsatı')!==false,'Last discovery result visible');
+    $GLOBALS['scheduled']['codela_growth_discover_now']=time()+1;
+    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/settings.php'; $queued_html=ob_get_clean();
+    check(strpos($queued_html,'Keşif sırada')!==false && strpos($queued_html,'form="cdl-growth-discover-now" disabled')!==false,'Queued discovery prevents repeat submission');
+    unset($GLOBALS['scheduled']['codela_growth_discover_now']);
+    update_option('codela_growth_discovery_lock',time(),false);
+    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/settings.php'; $busy_html=ob_get_clean();
+    check(strpos($busy_html,'Keşif kilidi etkin')!==false && strpos($busy_html,'form="cdl-growth-discover-now" disabled')!==false,'Active discovery lock prevents repeat submission');
+    delete_option('codela_growth_discovery_lock');
     check(strpos($settings_html,'<nav')===false && strpos($settings_html,'name="action" value="codela_growth_preferences"')!==false,'One settings page without navigation tabs');
     check(strpos($settings_html,'codela_growth_prepare')===false && strpos($settings_html,'codela_growth_edit_draft')===false,'Company operations absent from settings');
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $companies_html=ob_get_clean();
