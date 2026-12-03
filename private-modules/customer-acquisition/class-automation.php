@@ -299,25 +299,21 @@ final class Automation {
         $identity = Module::identity();
         $site = $row['website'];
         $contact = SiteReview::find_contact( $site );
-        if ( is_wp_error( $contact ) ) { return false; }
+        if ( is_wp_error( $contact ) ) {
+            return self::retain_research( $row, 'customer-acquisition_contact' === $contact->get_error_code() ? 'contact' : 'fetch' );
+        }
         $email = $contact['email'];
         if ( Store::exists( SiteReview::host( $site ), $email ) ) { return false; }
         $service = $row['service'];
         $findings = SiteReview::inspect( $site, $contact['source'], $email, $service );
-        if ( is_wp_error( $findings ) && 'customer-acquisition_no_findings' !== $findings->get_error_code() ) { return false; }
+        if ( is_wp_error( $findings ) && 'customer-acquisition_no_findings' !== $findings->get_error_code() ) { return self::retain_research( $row, 'review' ); }
         if ( is_wp_error( $findings ) ) { $findings = []; }
         $performance = self::performance( $site );
         if ( $performance ) { $findings[] = $performance; }
-        if ( ! $findings ) {
-            if ( 'feed' === $s['provider'] && ( 'software' === $service || 'commerce' === $service ) && Store::research_add( $contact['name'], $row['sector'], $service, $site ) ) { return 'research'; }
-            return false;
-        }
+        if ( ! $findings ) { return self::retain_research( $row, 'findings' ); }
         $specific = SiteReview::specific( $findings );
         // Technical SEO findings alone do not establish an internal software need.
-        if ( 'software' === $service && ! $specific ) {
-            if ( 'feed' === $s['provider'] && Store::research_add( $contact['name'], $row['sector'], $service, $site ) ) { return 'research'; }
-            return false;
-        }
+        if ( 'software' === $service && ! $specific ) { return self::retain_research( $row, 'software' ); }
         $draft = self::draft( 'software' === $service ? array_values( array_filter( $findings, static function ( $finding ) { return SiteReview::specific( [ $finding ] ); } ) ) : $findings, $s, $identity, $service );
         $result = Store::insert( [
             'company' => $contact['name'], 'domain' => SiteReview::host( $site ), 'email' => $email, 'website' => $site,
@@ -325,7 +321,22 @@ final class Automation {
             'basis' => '', 'checked_by' => 0, 'checked_at' => time(), 'findings' => implode( "\n", $findings ), 'score' => Targets::score( $service, $findings, (bool) $performance, $specific ),
             'subject' => $draft['subject'], 'body' => $draft['body'], 'reply_to' => $identity['email'], 'status' => 'pending',
         ] );
-        return ! is_wp_error( $result );
+        if ( is_wp_error( $result ) ) {
+            return Store::exists( SiteReview::host( $site ), $email ) ? false : self::retain_research( $row, 'save' );
+        }
+        $research_id = hash( 'sha256', SiteReview::host( $site ) );
+        if ( isset( Store::research()[$research_id] ) ) { Store::research_remove( $research_id ); }
+        return true;
+    }
+
+    // Keep only the public site origin and the fixed service/review outcome.
+    // An unverified contact never becomes a draft or a sending action.
+    private static function retain_research( array $row, string $reason ) {
+        $site = SiteReview::url( $row['website'] );
+        if ( ! $site || Store::exists( SiteReview::host( $site ), '' ) ) { return false; }
+        $origin = SiteReview::url( 'https://' . wp_parse_url( $site, PHP_URL_HOST ) . '/' );
+        if ( ! $origin ) { return false; }
+        return Store::research_add( SiteReview::host( $origin ), $row['sector'], $row['service'], $origin, $reason ) ? 'research' : false;
     }
 
     private static function performance( string $site ): string {
