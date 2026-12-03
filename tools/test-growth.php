@@ -181,6 +181,11 @@ namespace {
     check(count($map)===1 && $map[0]['website']==='https://firm.test/' && !isset($map[0]['email'],$map[0]['name']),'Only distinct external website pointers retained');
     check(!$automation::openmap_candidates(['remark'=>'partial','elements'=>[]],'web'),'Partial source result rejected');
     check(!$guard::status('openmap')['reason'] && $guard::status('openmap')['limit']===24,'Free source capped');
+    check($automation::OPENMAP_ENDPOINT==='https://overpass.private.coffee/api/interpreter','Use permitted free commercial source');
+    check(strpos($query,'(41.015,28.755,41.060,28.820)')!==false,'First query starts in compact urban cell');
+    update_option('codela_growth_cost_openmap',['day'=>gmdate('Y-m-d'),'count'=>3,'at'=>time(),'halt'=>'HTTP 502: API durduruldu. Kota, ödeme ve erişim durumunu kontrol edin.'],false);
+    check(!$guard::status('openmap')['reason'] && $guard::status('openmap')['count']===3,'Retired endpoint error does not block new endpoint or reset quota');
+    delete_option('codela_growth_cost_openmap');
     $map_calls=0;
     $map_request=static function() use (&$map_calls) { ++$map_calls; return ['code'=>502,'body'=>'gateway']; };
     check(is_wp_error($guard::run('openmap',$map_request)),'Free map gateway error reports temporary failure');
