@@ -885,7 +885,7 @@ function codela_render_management_header( string $view = 'brain' ): void {
             <?php else : ?>
                 <?php codela_render_header_actions(); ?>
             <?php endif; ?>
-            <button type="button" class="cdl-sidebar-toggle" aria-controls="cdl-sidebar-popup-overlay" aria-expanded="false" aria-label="<?php esc_attr_e( 'Menu', 'codela-commerce-toolkit' ); ?>"><img class="cdl-agency-icon" src="<?php echo esc_url( codela_agency_icon_url( 'agency-menu' ) ); ?>" alt="" width="24" height="24"><svg class="cdl-menu-close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+            <button type="button" class="cdl-sidebar-toggle" aria-haspopup="dialog" aria-controls="cdl-sidebar-popup-overlay" aria-expanded="false" aria-label="<?php esc_attr_e( 'Menu', 'codela-commerce-toolkit' ); ?>"><img class="cdl-agency-icon" src="<?php echo esc_url( codela_agency_icon_url( 'agency-menu' ) ); ?>" alt="" width="24" height="24"></button>
         </div>
     </header>
     <?php

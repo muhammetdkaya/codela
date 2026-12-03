@@ -41,6 +41,23 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js'));
         const glass=await close.evaluate(e=>getComputedStyle(e).backdropFilter);
         assert(glass.includes('blur'),'Shared close-button glass');
         assert((await overlay.evaluate(e=>getComputedStyle(e).backgroundImage)).includes('radial-gradient'),'Shared public editorial canvas');
+        const shared=await overlay.evaluate(el=>{
+          const publicShell=document.createElement('div');
+          publicShell.className='sf-shell has-editorial-menu';
+          publicShell.innerHTML='<div id="sf-panel" class="is-menu-panel"><div class="sf-panel-top"><button class="sf-close"></button></div><ul class="sf-menu-list"><li><a href="#">Public link</a></li></ul></div></div>';
+          document.body.classList.add('cdl-shared-agency');
+          document.body.append(publicShell);
+          const read=(node,props)=>Object.fromEntries(props.map(p=>[p,getComputedStyle(node)[p]]));
+          const compare=(a,b,props)=>[read(a,props),read(b,props)];
+          const result=[
+            compare(el,publicShell.querySelector('#sf-panel'),['backgroundImage','backgroundColor','color']),
+            compare(el.querySelector('.cdl-sidebar-popup-close'),publicShell.querySelector('.sf-close'),['backgroundImage','borderRadius','backdropFilter','boxShadow']),
+            compare(el.querySelector('.cdl-menu-row-label'),publicShell.querySelector('.sf-menu-list a'),['fontSize','fontWeight','letterSpacing','lineHeight','color'])
+          ];
+          publicShell.remove();document.body.classList.remove('cdl-shared-agency');
+          return result;
+        });
+        for(const [management,publicMenu] of shared)assert.deepEqual(management,publicMenu,'One shared editorial style for both host selectors');
         await close.click();
         await header.getByText('Ayarlar',{exact:true}).click();
         assert.equal(await toggle.getAttribute('aria-expanded'),'false');
