@@ -14,6 +14,10 @@ require __DIR__ . '/ui.php';
 <?php
 $cost = CostGuard::status( $discovery['provider'] );
 $running = ! empty( $discovery['enabled'] ) && ! $cost['reason'] && Automation::source_ready( $discovery );
+$discovery_pending = (bool) wp_next_scheduled( 'codela_growth_discover_now' );
+$discovery_busy = (bool) get_option( 'codela_growth_discovery_lock', false );
+$last_discovery_time = is_array( $last_discovery ) ? (int) ( $last_discovery['time'] ?? 0 ) : 0;
+$last_discovery_message = is_array( $last_discovery ) && is_string( $last_discovery['message'] ?? null ) ? $last_discovery['message'] : '';
 $connection_status = static function ( string $provider ): string {
     $source = Connections::source( $provider );
     $test = Connections::last_test( $provider );
@@ -29,6 +33,15 @@ $connection_status = static function ( string $provider ): string {
         <div class="codela-card">
             <?php $card_head( 'Otomasyon', '', 'map-pin' ); ?>
             <div class="cdl-list-group"><?php $toggle( 'discovery_enabled', (bool) $discovery['enabled'], 'Otomatik keşif', $running ? 'Etkin · Saatte bir' : ( $discovery['enabled'] ? 'Kontrol gerekli' : 'Kapalı' ) ); ?></div>
+            <div class="codela-card-body cdl-settings-form cdl-flex-col">
+                <div class="cdl-list-group">
+                    <div class="cdl-list-item"><div class="cdl-list-info"><strong>Son keşif</strong><span><?php echo esc_html( $last_discovery_time > 0 ? wp_date( 'd.m.Y H:i', $last_discovery_time ) : 'Henüz kayıt yok' ); ?></span></div></div>
+                    <div class="cdl-list-item"><div class="cdl-list-info"><strong>Sonuç</strong><span><?php echo esc_html( $last_discovery_message !== '' ? $last_discovery_message : 'Henüz sonuç yok' ); ?></span></div></div>
+                </div>
+                <?php if ( $discovery_busy || $discovery_pending ) : ?><p class="cdl-sub" role="status"><?php echo esc_html( $discovery_busy ? 'Keşif kilidi etkin; işlem devam ediyor olabilir.' : 'Keşif sırada · WP-Cron çalışınca başlayacak.' ); ?></p><?php endif; ?>
+                <button class="cdl-btn-secondary" type="submit" form="cdl-growth-discover-now"<?php if ( ! $running || $discovery_pending || $discovery_busy ) { echo ' disabled'; } ?>>Şimdi keşfet</button>
+                <p class="cdl-sub">Kayıtlı ayarlar kullanılır. E-posta gönderilmez.</p>
+            </div>
             <?php if ( $discovery['enabled'] && $cost['reason'] ) : ?><div class="codela-card-body"><p class="cdl-sub"><?php echo esc_html( $cost['reason'] ); ?></p><a href="#cdl-growth-source-modal" class="cdl-settings-popup-trigger" data-cdl-dialog-open="cdl-growth-source-modal" aria-haspopup="dialog">Bağlantıyı kontrol et</a></div><?php endif; ?>
         </div>
         <div class="codela-card">
@@ -90,6 +103,9 @@ $connection_status = static function ( string $provider ): string {
                 <?php $textarea( 'target_queries_' . $key, 'Özel kaynak sorguları', $target['queries'], 2 ); ?>
             <?php endforeach; ?>
             <?php $textarea( 'services', 'Genel hizmet kapsamı', (string) $discovery['services'], 3 ); $popup_done(); $popup_close(); ?>
+    </form>
+    <form id="cdl-growth-discover-now" method="post" action="<?php echo esc_url( $post_url ); ?>" hidden>
+        <?php wp_nonce_field( 'codela_growth_run' ); ?><input type="hidden" name="action" value="codela_growth_run">
     </form>
     <?php if ( $cost['reason'] && ! CostGuard::policy( $discovery['provider'] ) && is_ssl() && $cost['count'] < $cost['limit'] ) : ?>
         <form id="cdl-growth-source-resume" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php', 'https' ) ); ?>" hidden>
