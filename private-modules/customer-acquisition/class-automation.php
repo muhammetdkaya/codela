@@ -100,7 +100,8 @@ final class Automation {
         return $plan;
     }
 
-    public static function openmap_query( array $filter, int $tile ): string {
+    public static function openmap_query( array $filter, int $tile, string $website_key = 'website' ): string {
+        if ( ! in_array( $website_key, [ 'website', 'contact:website' ], true ) ) { return ''; }
         $allowed = [ 'shop', 'office', 'tourism', 'craft', 'industrial' ];
         if ( ! in_array( $filter[0] ?? '', $allowed, true ) || ! preg_match( '/^[a-z_]+(?:\|[a-z_]+)*$/D', $filter[1] ?? '' ) ) { return ''; }
         // Small urban cells first, rather than beginning in the Marmara Sea.
@@ -114,7 +115,9 @@ final class Automation {
         [ $south, $west ] = $cells[max( 0, $tile ) % count( $cells )];
         $bbox = implode( ',', array_map( static function ( $n ) { return number_format( $n, 3, '.', '' ); }, [ $south, $west, $south + 0.045, $west + 0.065 ] ) );
         $tag = '["' . $filter[0] . '"~"^(' . $filter[1] . ')$"]';
-        return '[out:json][timeout:12][maxsize:16777216];(nwr' . $tag . '["website"](' . $bbox . ');nwr' . $tag . '["contact:website"](' . $bbox . '););out tags 40;';
+        // One website key per request, with a bounded but realistic RAM budget.
+        // Overpass maxsize is execution RAM, not the HTTP response byte limit.
+        return '[out:json][timeout:25][maxsize:134217728];nwr' . $tag . '["' . $website_key . '"](' . $bbox . ');out tags 40;';
     }
 
     public static function openmap_candidates( array $data, string $service ): array {
@@ -149,11 +152,13 @@ final class Automation {
         $cursor_key = 'codela_growth_openmap_cursor_' . $service;
         $cursor = max( 0, (int) get_option( $cursor_key, 0 ) );
         $filters = $entry['filters'];
-        $query = self::openmap_query( $filters[$cursor % count( $filters )], intdiv( $cursor, count( $filters ) ) );
+        $pass = intdiv( $cursor, count( $filters ) );
+        $website_key = $pass % 2 ? 'contact:website' : 'website';
+        $query = self::openmap_query( $filters[$cursor % count( $filters )], intdiv( $pass, 2 ), $website_key );
         if ( ! $query ) { return new \WP_Error( 'growth_openmap_query', 'Keşif sorgusu oluşturulamadı.' ); }
         $result = CostGuard::run( 'openmap', static function () use ( $query ) {
             return wp_remote_get( self::OPENMAP_ENDPOINT . '?' . http_build_query( [ 'data' => $query ], '', '&', PHP_QUERY_RFC3986 ), [
-                'timeout' => 18, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 524288,
+                'timeout' => 35, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 524288,
                 'user-agent' => 'CodelaGrowth/1.0 (https://codela.dev; bounded business website discovery)',
                 'headers' => [ 'Accept' => 'application/json' ],
             ] );
@@ -227,7 +232,13 @@ final class Automation {
         $body = trim( preg_replace( '/^\xEF\xBB\xBF/', '', $body ) );
         if ( '' === $body ) { return new \WP_Error( 'growth_map_empty', 'Açık harita boş yanıt verdi. ' . $meta ); }
         $data = json_decode( $body, true );
-        if ( is_array( $data ) && isset( $data['elements'] ) && is_array( $data['elements'] ) ) { return $data; }
+        if ( is_array( $data ) && isset( $data['elements'] ) && is_array( $data['elements'] ) ) {
+            if ( ! empty( $data['remark'] ) ) {
+                $reason = is_string( $data['remark'] ) ? self::openmap_error_category( $data['remark'] ) : '';
+                return new \WP_Error( 'growth_map_partial', 'Açık harita eksik yanıt verdi.' . ( $reason ? ' ' . $reason . '.' : '' ) . ' ' . $meta );
+            }
+            return $data;
+        }
         if ( JSON_ERROR_NONE === json_last_error() ) { return new \WP_Error( 'growth_map_schema', 'Açık harita beklenen veri yapısını döndürmedi. ' . $meta ); }
         // XHTML error pages may start with an XML declaration. Do not pass
         // those pages to the XML parser or relax entity / DTD protections.
@@ -237,7 +248,8 @@ final class Automation {
             if ( preg_match( '~\b(?:captcha|access denied|forbidden|request blocked|challenge)\b~i', $body ) ) { $category = 'erişim kontrolü sayfası'; }
             elseif ( preg_match( '~\b(?:parse error|static error|syntax error)\b~i', $body ) ) { $category = 'sorgu hata sayfası'; }
             elseif ( preg_match( '~\b(?:runtime error|timed out|timeout|overloaded|rate limit)\b~i', $body ) ) { $category = 'sunucu hata sayfası'; }
-            return new \WP_Error( 'growth_map_html', 'Açık harita veri yerine ' . $category . ' döndürdü. ' . $meta );
+            $reason = self::openmap_error_category( $body );
+            return new \WP_Error( 'growth_map_html', 'Açık harita veri yerine ' . $category . ' döndürdü.' . ( $reason ? ' ' . $reason . '.' : '' ) . ' ' . $meta );
         }
         if ( preg_match( '~^\s*(?:<\?xml\b|<osm\b)~i', $body ) ) {
             if ( ! function_exists( 'simplexml_load_string' ) || preg_match( '~<!\s*(?:DOCTYPE|ENTITY)\b~i', $body ) ) {
@@ -262,6 +274,15 @@ final class Automation {
             return [ 'elements' => $elements ];
         }
         return new \WP_Error( 'growth_map_json', 'Açık harita geçersiz JSON döndürdü. ' . $meta . ( $bytes >= 524288 ? ' Yanıt boyut sınırına ulaştı.' : '' ) );
+    }
+
+    // Match documented provider errors, never display arbitrary remote text.
+    private static function openmap_error_category( string $message ): string {
+        if ( preg_match( '~(?:ran|run) out of memory|memory (?:limit|exhausted)~i', $message ) ) { return 'Sorgu bellek sınırı'; }
+        if ( preg_match( '~request_read_and_idx::timeout|dispatcher.*turned off|server is probably too busy|overcrowded|overloaded~i', $message ) ) { return 'Harita sunucusu meşgul veya hizmet dışı'; }
+        if ( preg_match( '~query timed out|query timeout|time limit~i', $message ) ) { return 'Sorgu zaman aşımı'; }
+        if ( preg_match( '~rate limit|quota of your IP|too many requests~i', $message ) ) { return 'Harita istek sınırı'; }
+        return '';
     }
 
     private static function decode( $response ) {
