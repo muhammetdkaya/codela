@@ -28,22 +28,27 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js')).replace('</bo
     await page.waitForFunction(() => window.codelaHeaderNotificationPoller);
     const source = page.locator('#source-notification');
     const menu = page.getByRole('button', { name: 'Menü', exact: true });
-    const popup = page.locator('#cdl-sidebar-popup-overlay .cdl-header-notif__btn');
+    const overlay = page.locator('#cdl-sidebar-popup-overlay');
+    const notificationButtons = page.locator('.cdl-header-notif__btn');
     async function tick(ms) { await page.clock.fastForward(ms); }
     async function label(value) { await page.waitForFunction(value => document.querySelector('#source-notification').getAttribute('aria-label') === value, value); }
     assert.equal(count, 0, 'Initial server-rendered state avoids redundant request');
     await tick(30000); await label(reply.label);
     assert.equal(await source.locator('.cdl-iconbtn__badge').textContent(), '3');
     await menu.click();
-    assert.equal(await popup.locator('.cdl-iconbtn__badge').textContent(), '3', 'Closed popup clones fresh badge');
+    assert.equal(await overlay.locator('.cdl-header-notif__btn').count(), 0, 'No duplicate notification control in contextual menu');
+    assert.equal(await notificationButtons.count(), 1, 'One header notification control');
+    assert(await source.isVisible(), 'Header notifications remain visible with menu open');
+    assert.equal(await source.locator('.cdl-iconbtn__badge').textContent(), '3', 'Opening menu preserves fresh header badge');
     reply = { count: 100, label: '100 unread notifications' };
     await tick(30000); await label(reply.label);
-    assert.equal(await popup.locator('.cdl-iconbtn__badge').textContent(), '100', 'Open popup updates');
-    assert(await popup.locator('.cdl-iconbtn__badge--large').count());
-    assert.equal(await popup.locator('.cdl-sidebar-popup-action-label').textContent(), reply.label);
+    assert.equal(await source.locator('.cdl-iconbtn__badge').textContent(), '100', 'Header updates while menu is open');
+    assert.equal(await source.locator('.cdl-iconbtn__badge--large').count(), 1);
+    assert.equal(await source.getAttribute('aria-label'), reply.label);
+    assert.equal(await overlay.locator('.cdl-header-notif__btn').count(), 0, 'Polling never creates a duplicate menu control');
     reply = { count: 0, label: 'Notifications' };
     await tick(30000); await label(reply.label);
-    assert.equal(await page.locator('.cdl-header-notif__btn .cdl-iconbtn__badge').count(), 0, 'Zero removes both badges');
+    assert.equal(await page.locator('.cdl-header-notif__btn .cdl-iconbtn__badge').count(), 0, 'Zero removes the single header badge');
     reply = { count: 7, label: '7 unread notifications' };
     await tick(30000); await label(reply.label);
 
@@ -81,6 +86,6 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js')).replace('</bo
     const loggedOutCount = count;
     await tick(300000); assert.equal(count, loggedOutCount, 'WordPress logged-out response stops polling');
     assert.deepEqual(errors, []);
-    console.log('Header counter: foreground cadence, zero/large counts, open/closed mobile sync, visibility resume, single flight, backoff and authorization expiry passed.');
+    console.log('Header counter: foreground cadence, zero/large counts, single header control with menu open/closed, visibility resume, single flight, backoff and authorization expiry passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
