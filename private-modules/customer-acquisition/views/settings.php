@@ -32,7 +32,7 @@ $connection_status = static function ( string $provider ): string {
         <?php wp_nonce_field( 'codela_growth_preferences' ); ?><input type="hidden" name="action" value="codela_growth_preferences">
         <div class="codela-card">
             <?php $card_head( 'Otomasyon', '', 'map-pin' ); ?>
-            <div class="cdl-list-group"><?php $toggle( 'discovery_enabled', (bool) $discovery['enabled'], 'Otomatik keşif', $running ? 'Etkin · Saatte bir' : ( $discovery['enabled'] ? 'Kontrol gerekli' : 'Kapalı' ) ); ?></div>
+            <div class="cdl-list-group"><?php $toggle( 'discovery_enabled', (bool) $discovery['enabled'], 'Otomatik keşif', $running ? 'Etkin · Saatte bir' : ( $discovery['enabled'] ? ( $cost['retry_at'] ? 'Geçici bekleme' : 'Kontrol gerekli' ) : 'Kapalı' ) ); ?></div>
             <div class="codela-card-body cdl-settings-form cdl-flex-col">
                 <div class="cdl-list-group">
                     <div class="cdl-list-item"><div class="cdl-list-info"><strong>Son keşif</strong><span><?php echo esc_html( $last_discovery_time > 0 ? wp_date( 'd.m.Y H:i', $last_discovery_time ) : 'Henüz kayıt yok' ); ?></span></div></div>
@@ -69,7 +69,7 @@ $connection_status = static function ( string $provider ): string {
             </div>
             <?php if ( $cost['reason'] ) : ?>
                 <p class="cdl-sub" role="status"><?php echo esc_html( $cost['reason'] ); ?></p>
-                <?php if ( ! CostGuard::policy( $discovery['provider'] ) && is_ssl() && $cost['count'] < $cost['limit'] ) : ?>
+                <?php if ( ! $cost['retry_at'] && ! CostGuard::policy( $discovery['provider'] ) && is_ssl() && $cost['count'] < $cost['limit'] ) : ?>
                     <button type="submit" form="cdl-growth-source-resume" class="cdl-btn-secondary">Yeniden etkinleştir</button>
                     <p class="cdl-sub">Güvenlik kilidi kaldırılır. Sonraki keşif yeniden kontrol edilir; günlük sınır değişmez.</p>
                 <?php endif; ?>
@@ -107,7 +107,7 @@ $connection_status = static function ( string $provider ): string {
     <form id="cdl-growth-discover-now" method="post" action="<?php echo esc_url( $post_url ); ?>" hidden>
         <?php wp_nonce_field( 'codela_growth_run' ); ?><input type="hidden" name="action" value="codela_growth_run">
     </form>
-    <?php if ( $cost['reason'] && ! CostGuard::policy( $discovery['provider'] ) && is_ssl() && $cost['count'] < $cost['limit'] ) : ?>
+    <?php if ( $cost['reason'] && ! $cost['retry_at'] && ! CostGuard::policy( $discovery['provider'] ) && is_ssl() && $cost['count'] < $cost['limit'] ) : ?>
         <form id="cdl-growth-source-resume" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php', 'https' ) ); ?>" hidden>
             <?php wp_nonce_field( 'codela_growth_connection' ); ?><input type="hidden" name="action" value="codela_growth_connection"><input type="hidden" name="provider" value="<?php echo esc_attr( $discovery['provider'] ); ?>"><input type="hidden" name="operation" value="resume_cost">
         </form>
