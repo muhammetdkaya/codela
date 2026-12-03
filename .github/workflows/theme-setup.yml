@@ -66,6 +66,9 @@ jobs:
           wp config set FS_METHOD direct --path=/tmp/setup-wp
           wp config set DISABLE_WP_CRON true --raw --path=/tmp/setup-wp
           wp core install --path=/tmp/setup-wp --url=http://127.0.0.1:8895 --title='Theme setup acceptance' --admin_user=ci-admin --admin_password=ci-admin-local --admin_email=admin@example.test --skip-email
+          # Keep WooCommerce's browser-only onboarding redirect out of WP-CLI 3.x.
+          mkdir -p /tmp/setup-wp/wp-content/mu-plugins
+          cp tools/fixtures/woocommerce-cli-bootstrap.php /tmp/setup-wp/wp-content/mu-plugins/codela-ci-woocommerce-cli.php
           if [ "${{ matrix.woocommerce }}" = latest ]; then
             wp plugin install woocommerce --activate --path=/tmp/setup-wp
           else
@@ -74,6 +77,8 @@ jobs:
           cp -R codela-commerce-toolkit /tmp/setup-wp/wp-content/plugins/
           cp -R storefront-source/theme/codela-storefront /tmp/setup-wp/wp-content/themes/
           wp plugin activate codela-commerce-toolkit --path=/tmp/setup-wp
+          wp plugin is-active codela-commerce-toolkit --path=/tmp/setup-wp
+          wp eval 'if ( ! function_exists( "codela_account_provider" ) ) { WP_CLI::error( "Codela bootstrap did not load after activation." ); }' --path=/tmp/setup-wp
           wp theme activate codela-storefront --path=/tmp/setup-wp
           wp eval-file tools/test-theme-setup-wordpress.php --path=/tmp/setup-wp
           php -S 127.0.0.1:8895 -t /tmp/setup-wp > /tmp/setup-server.log 2>&1 &
