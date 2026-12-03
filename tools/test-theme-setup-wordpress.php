@@ -285,6 +285,18 @@ setup_check( ! codela_agency_demo_upgrade_bento_home() &&
   get_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, true ) === $edited_bento_before,
   'Personally edited Services copy never silently gets overwritten' );
 update_post_meta( $agency_state['pages']['home'], CODELA_LAYOUT_META, wp_slash( $agency_home_layout ) );
+// The live portfolio transformation preserves every original block.
+$portfolio_layout = codela_agency_portfolio_layout( $agency_home_layout, 'home' );
+$portfolio_blocks = parse_blocks( $portfolio_layout )[0]['innerBlocks'];
+$portfolio_before = parse_blocks( $agency_home_layout )[0]['innerBlocks'];
+setup_check( count($portfolio_blocks) === count($portfolio_before)+1
+    && $portfolio_blocks[2]['attrs']['data']['id']==='codela-own-technology-home'
+    && $portfolio_blocks[0]===$portfolio_before[0] && $portfolio_blocks[1]===$portfolio_before[1]
+    && $portfolio_blocks[3]===$portfolio_before[2], 'Insert portfolio between services and process; original blocks unchanged' );
+setup_check( codela_agency_portfolio_layout($portfolio_layout,'home')===$portfolio_layout, 'Portfolio migration idempotent' );
+setup_check( str_contains( codela_sections_content_fallback('info',$portfolio_blocks[2]['attrs']['data']), 'https://wordpress.org/plugins/codela-commerce-toolkit/' ), 'Native fallback renders verified public link' );
+$portfolio_about = codela_agency_portfolio_layout(codela_agency_demo_layout('hakkimizda'),'hakkimizda');
+setup_check( count(parse_blocks($portfolio_about)[0]['innerBlocks'])===2, 'About keeps existing composite and appends detailed technology cards' );
 // MONA stage 3: four actual WordPress child pages, never replace an owned page after creation.
 $detail_pages = codela_agency_demo_install_service_details();
 setup_check( count($detail_pages) === 4, 'Four source service details created under the installed Services page' );

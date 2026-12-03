@@ -197,7 +197,7 @@
         h(Advanced,null,
           h(ToggleControl,{label:'Öğeyi göster',checked:item.enabled!==false,onChange:v=>patch('enabled',v)}),
           !['info',...agencyTypes].includes(type)&&h(ImageField,{label:'Mobil görsel · isteğe bağlı',id:item.mobile_image_id||0,onChange:v=>patch('mobile_image_id',v)}),
-          !['categories','info',...agencyTypes].includes(type)&&h(Fragment,null,field('Buton metni · isteğe bağlı',item.button_label,v=>patch('button_label',v),40),field('Bağlantı · /koleksiyon/ veya https://…',item.button_url,v=>patch('button_url',v),2048)),
+          !['categories',...agencyTypes].includes(type)&&h(Fragment,null,field('Buton metni · isteğe bağlı',item.button_label,v=>patch('button_label',v),40),field('Bağlantı · /koleksiyon/ veya https://…',item.button_url,v=>patch('button_url',v),2048)),
           !['info',...agencyTypes].includes(type)&&h(RangeControl,{label:'Görsel odağı · yatay',value:item.focal_x??50,min:0,max:100,onChange:v=>patch('focal_x',v)}),
           !['info',...agencyTypes].includes(type)&&h(RangeControl,{label:'Görsel odağı · dikey',value:item.focal_y??50,min:0,max:100,onChange:v=>patch('focal_y',v)}))));
   }
