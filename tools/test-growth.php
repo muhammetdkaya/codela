@@ -185,6 +185,9 @@ namespace {
     check($automation::decode_openmap($map_response("\xEF\xBB\xBF".json_encode($map_json)))===$map_json,'Accept valid map JSON with BOM');
     $html_error=$automation::decode_openmap($map_response('<html><body>Private provider body</body></html>','text/html; charset=utf-8'));
     check(is_wp_error($html_error) && $html_error->code==='growth_map_html' && strpos($html_error->message,'HTTP 200 · text/html ·')!==false && strpos($html_error->message,'Private provider body')===false,'Diagnose HTML without retaining response content');
+    $xhtml='<?xml version="1.0"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html><body>parse error: example</body></html>';
+    $xhtml_error=$automation::decode_openmap($map_response($xhtml,'text/html'));
+    check($xhtml_error->code==='growth_map_html' && strpos($xhtml_error->message,'sorgu hata sayfası')!==false && strpos($xhtml_error->message,'example')===false,'XHTML error classified without parsing DTD or exposing remote text');
     check($automation::decode_openmap($map_response(''))->code==='growth_map_empty','Distinguish empty body');
     check($automation::decode_openmap($map_response('{"elements":['))->code==='growth_map_json','Reject truncated JSON');
     check($automation::decode_openmap($map_response('{}'))->code==='growth_map_schema','Reject unexpected JSON schema');
@@ -197,13 +200,16 @@ namespace {
     } else { check(is_wp_error($xml_result),'Fail closed if XML parser unavailable'); }
     check(is_wp_error($automation::decode_openmap($map_response('<?xml version="1.0"?><!DOCTYPE osm [<!ENTITY x SYSTEM "file:///etc/passwd">]><osm>&x;</osm>','application/osm3s+xml'))),'Reject XML external entity declarations');
     $GLOBALS['api_calls']=[];
-    $GLOBALS['api_routes'][$automation::OPENMAP_ENDPOINT]=$map_response('{"elements":[]}');
+    $entry=$automation::openmap_plan($automation::defaults()['targets'])[0];
+    $map_query=$automation::openmap_query($entry['filters'][0],0);
+    $expected_map_url=$automation::OPENMAP_ENDPOINT.'?'.http_build_query(['data'=>$map_query],'','&',PHP_QUERY_RFC3986);
+    $GLOBALS['api_routes'][$expected_map_url]=$map_response('{"elements":[]}');
     $map_discover=new \ReflectionMethod($automation,'discover_openmap');
     check($map_discover->invoke(null,$automation::defaults())===[],'Valid empty map result completes discovery');
     [$map_url,$map_args]=$GLOBALS['api_calls'][0];
-    parse_str($map_args['body'],$map_form);
-    check($map_url===$automation::OPENMAP_ENDPOINT && $map_args['headers']['Content-Type']==='application/x-www-form-urlencoded' && str_starts_with($map_form['data'],'[out:json]'),'Map POST uses explicitly encoded query');
-    unset($GLOBALS['api_routes'][$automation::OPENMAP_ENDPOINT]);
+    parse_str(parse_url($map_url,PHP_URL_QUERY),$map_form);
+    check($map_url===$expected_map_url && $map_args['headers']['Accept']==='application/json' && !isset($map_args['body']) && $map_form['data']===$map_query,'Map GET uses explicitly encoded query');
+    unset($GLOBALS['api_routes'][$expected_map_url]);
     delete_option('codela_growth_cost_openmap');
     delete_option('codela_growth_openmap_cursor');
     foreach(array_keys($groups) as $key){delete_option('codela_growth_openmap_cursor_'.$key);}

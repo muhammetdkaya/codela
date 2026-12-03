@@ -152,11 +152,10 @@ final class Automation {
         $query = self::openmap_query( $filters[$cursor % count( $filters )], intdiv( $cursor, count( $filters ) ) );
         if ( ! $query ) { return new \WP_Error( 'growth_openmap_query', 'Keşif sorgusu oluşturulamadı.' ); }
         $result = CostGuard::run( 'openmap', static function () use ( $query ) {
-            return wp_remote_post( self::OPENMAP_ENDPOINT, [
+            return wp_remote_get( self::OPENMAP_ENDPOINT . '?' . http_build_query( [ 'data' => $query ], '', '&', PHP_QUERY_RFC3986 ), [
                 'timeout' => 18, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 524288,
                 'user-agent' => 'CodelaGrowth/1.0 (https://codela.dev; bounded business website discovery)',
-                'headers' => [ 'Accept' => 'application/json, application/osm3s+xml;q=0.8', 'Content-Type' => 'application/x-www-form-urlencoded' ],
-                'body' => http_build_query( [ 'data' => $query ], '', '&', PHP_QUERY_RFC3986 ),
+                'headers' => [ 'Accept' => 'application/json' ],
             ] );
         } );
         $data = self::decode_openmap( $result );
@@ -230,8 +229,15 @@ final class Automation {
         $data = json_decode( $body, true );
         if ( is_array( $data ) && isset( $data['elements'] ) && is_array( $data['elements'] ) ) { return $data; }
         if ( JSON_ERROR_NONE === json_last_error() ) { return new \WP_Error( 'growth_map_schema', 'Açık harita beklenen veri yapısını döndürmedi. ' . $meta ); }
-        if ( preg_match( '~^\s*(?:<!doctype\s+html|<html\b|<head\b|<body\b)~i', $body ) || 'text/html' === $type && ! preg_match( '~^\s*(?:<\?xml\b|<osm\b)~i', $body ) ) {
-            return new \WP_Error( 'growth_map_html', 'Açık harita veri yerine HTML sayfası döndürdü. ' . $meta );
+        // XHTML error pages may start with an XML declaration. Do not pass
+        // those pages to the XML parser or relax entity / DTD protections.
+        if ( preg_match( '~^\s*(?:<\?xml[^?]*\?>\s*)?(?:<!doctype\s+html\b|<html\b|<head\b|<body\b)~i', $body ) || ( 'text/html' === $type && ! preg_match( '~^\s*(?:<\?xml[^?]*\?>\s*)?<osm\b~i', $body ) ) ) {
+            $category = 'HTML sayfası';
+            // Report only fixed diagnostic categories, not arbitrary remote text.
+            if ( preg_match( '~\b(?:captcha|access denied|forbidden|request blocked|challenge)\b~i', $body ) ) { $category = 'erişim kontrolü sayfası'; }
+            elseif ( preg_match( '~\b(?:parse error|static error|syntax error)\b~i', $body ) ) { $category = 'sorgu hata sayfası'; }
+            elseif ( preg_match( '~\b(?:runtime error|timed out|timeout|overloaded|rate limit)\b~i', $body ) ) { $category = 'sunucu hata sayfası'; }
+            return new \WP_Error( 'growth_map_html', 'Açık harita veri yerine ' . $category . ' döndürdü. ' . $meta );
         }
         if ( preg_match( '~^\s*(?:<\?xml\b|<osm\b)~i', $body ) ) {
             if ( ! function_exists( 'simplexml_load_string' ) || preg_match( '~<!\s*(?:DOCTYPE|ENTITY)\b~i', $body ) ) {
