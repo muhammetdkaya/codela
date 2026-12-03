@@ -8,6 +8,7 @@ namespace {
     class WP_Error {
         public function __construct(public string $code, public string $message) {}
         public function get_error_message() { return $this->message; }
+        public function get_error_code() { return $this->code; }
     }
     function is_wp_error($x) { return $x instanceof WP_Error; }
     function esc_url_raw($x, $protocols = []) { return $x; }
@@ -71,6 +72,7 @@ namespace {
         public $row;
         public function prepare($q,...$args) { return $q; }
         public function get_row($q) { return clone $this->row; }
+        public function get_var($q) { return $GLOBALS['existing_growth_domain'] ?? null; }
         public function get_results($q) { return $this->row->status === 'pending' ? [clone $this->row] : []; }
         public function update($table,$data,$where) {
             if ($this->row->id !== $where['id'] || $this->row->status !== $where['status']) { return 0; }
@@ -357,7 +359,26 @@ namespace {
     delete_option('codela_growth_discovery_lock');
     check(strpos($settings_html,'<nav')===false && strpos($settings_html,'name="action" value="codela_growth_preferences"')!==false,'One settings page without navigation tabs');
     check(strpos($settings_html,'codela_growth_prepare')===false && strpos($settings_html,'codela_growth_edit_draft')===false,'Company operations absent from settings');
+    $prepare_candidate=new \ReflectionMethod($automation,'prepare_candidate');
+    $store=\Codela\Modules\CustomerAcquisition\Store::class;
+    $candidate=['website'=>'https://candidate.test/?ref=private-token','sector'=>'İstanbul','service'=>'web'];
+    $GLOBALS['html'][$candidate['website']]='<html><head><title>Private person</title></head><body>person@candidate.test</body></html>';
+    check($prepare_candidate->invoke(null,$candidate,$automation::defaults())==='research','Map candidate without corporate role address remains visible as research');
+    $test_research_id=hash('sha256','candidate.test');
+    $research_row=$store::research()[$test_research_id];
+    check($research_row['name']==='candidate.test' && $research_row['website']==='https://candidate.test/' && $research_row['reason']==='Kurumsal e-posta doğrulanamadı' && !isset($research_row['email']),'Research keeps origin and fixed reason only');
+    check($prepare_candidate->invoke(null,$candidate,$automation::defaults())===false && count($store::research())===1,'Research duplicates do not inflate new count');
+    $GLOBALS['existing_growth_domain']=1;
+    check($prepare_candidate->invoke(null,['website'=>'https://archived.test/','sector'=>'İstanbul','service'=>'web'],$automation::defaults())===false && count($store::research())===1,'Existing or suppressed domains never reappear as research');
+    unset($GLOBALS['existing_growth_domain']);
+    check(count($GLOBALS['sent'])===$sent_before,'Research never sends messages');
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $companies_html=ob_get_clean();
+    check(str_contains($companies_html,'candidate.test') && str_contains($companies_html,'Kurumsal e-posta doğrulanamadı') && !str_contains($companies_html,'private-token') && !str_contains($companies_html,'person@candidate.test'),'Brain list renders research outcome without unverified private data');
+    $_GET=['growth_research'=>$test_research_id];
+    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $research_html=ob_get_clean();
+    $_GET=[];
+    check(str_contains($research_html,'Kurumsal e-posta doğrulanamadı') && str_contains($research_html,'https://candidate.test/') && !str_contains($research_html,'private-token'),'Research detail shows reason and safe site origin');
+    $store::research_remove($test_research_id);
     check(strpos($companies_html,'codela_growth_prepare')!==false && strpos($companies_html,'codela_growth_research')!==false,'Brain owns companies and research');
     check(strpos($settings_html,'class="cdl-list-item cdl-settings-popup-trigger"')!==false && strpos($settings_html,'aria-controls="cdl-growth-source-modal"')!==false,'Connections use shared full-row popup trigger');
     check(strpos($settings_html,'>Düzenle</button>')===false,'No wide edit button in connection row');

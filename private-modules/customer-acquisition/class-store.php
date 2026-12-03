@@ -121,7 +121,18 @@ final class Store {
         return array_filter( $rows, static function ( $row ) { return is_array( $row ) && (int) ( $row['at'] ?? 0 ) >= time() - 30 * DAY_IN_SECONDS; } );
     }
 
-    public static function research_add( string $name, string $sector, string $service, string $site = '' ): bool {
+    public static function research_reason( string $reason ): string {
+        return [
+            'contact' => 'Kurumsal e-posta doğrulanamadı',
+            'fetch' => 'Web sitesi doğrulanamadı',
+            'findings' => 'Teknik ihtiyaç doğrulanamadı',
+            'software' => 'Özel yazılım ihtiyacı doğrulanamadı',
+            'review' => 'Teknik inceleme tamamlanamadı',
+            'save' => 'Taslak kaydedilemedi',
+        ][$reason] ?? 'Araştırılacak';
+    }
+
+    public static function research_add( string $name, string $sector, string $service, string $site = '', string $reason = '' ): bool {
         if ( ! isset( Targets::catalog()[$service] ) ) { return false; }
         $name = substr( sanitize_text_field( $name ), 0, 180 );
         if ( ! $name ) { return false; }
@@ -130,7 +141,7 @@ final class Store {
         $id = hash( 'sha256', $site ? SiteReview::host( $site ) : strtolower( $name . '|' . $sector ) );
         $rows = self::research();
         if ( isset( $rows[$id] ) ) { return false; }
-        $rows[$id] = [ 'name' => $name, 'sector' => $sector, 'service' => $service, 'website' => $site, 'at' => time() ];
+        $rows[$id] = [ 'name' => $name, 'sector' => $sector, 'service' => $service, 'website' => $site, 'reason' => self::research_reason( $reason ), 'at' => time() ];
         return update_option( 'codela_growth_research', array_slice( $rows, -100, null, true ), false );
     }
 
