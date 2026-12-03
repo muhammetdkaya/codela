@@ -155,10 +155,11 @@ final class Automation {
             return wp_remote_post( self::OPENMAP_ENDPOINT, [
                 'timeout' => 18, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 524288,
                 'user-agent' => 'CodelaGrowth/1.0 (https://codela.dev; bounded business website discovery)',
-                'headers' => [ 'Accept' => 'application/json' ], 'body' => [ 'data' => $query ],
+                'headers' => [ 'Accept' => 'application/json, application/osm3s+xml;q=0.8', 'Content-Type' => 'application/x-www-form-urlencoded' ],
+                'body' => http_build_query( [ 'data' => $query ], '', '&', PHP_QUERY_RFC3986 ),
             ] );
         } );
-        $data = self::decode( $result );
+        $data = self::decode_openmap( $result );
         if ( is_wp_error( $data ) ) { return $data; }
         if ( ! empty( $data['remark'] ) || ! is_array( $data['elements'] ?? null ) ) { return new \WP_Error( 'growth_openmap_response', 'Açık harita eksik yanıt verdi. Sonraki keşifte yeniden kontrol edilir.' ); }
         update_option( 'codela_growth_openmap_cursor', $position + 1, false );
@@ -211,6 +212,50 @@ final class Automation {
             update_option( 'codela_growth_candidate_cursor', $offset + 1, false );
         }
         return $new;
+    }
+
+    // Do not store raw response bodies, headers, personal data or provider HTML.
+    // Only verified Overpass JSON or OSM XML is allowed to become candidates.
+    public static function decode_openmap( $response ) {
+        if ( is_wp_error( $response ) ) { return $response; }
+        $code = (int) wp_remote_retrieve_response_code( $response );
+        if ( 200 !== $code ) { return new \WP_Error( 'growth_map_http', 'Açık harita HTTP ' . $code . ' yanıtı verdi.' ); }
+        $body = (string) wp_remote_retrieve_body( $response );
+        $bytes = strlen( $body );
+        $type = strtolower( trim( explode( ';', (string) wp_remote_retrieve_header( $response, 'content-type' ), 2 )[0] ) );
+        $type = preg_match( '~^[a-z0-9.+-]+/[a-z0-9.+-]+$~D', $type ) ? substr( $type, 0, 80 ) : 'belirtilmedi';
+        $meta = sprintf( 'HTTP 200 · %s · %d bayt', $type, $bytes );
+        $body = trim( preg_replace( '/^\xEF\xBB\xBF/', '', $body ) );
+        if ( '' === $body ) { return new \WP_Error( 'growth_map_empty', 'Açık harita boş yanıt verdi. ' . $meta ); }
+        $data = json_decode( $body, true );
+        if ( is_array( $data ) && isset( $data['elements'] ) && is_array( $data['elements'] ) ) { return $data; }
+        if ( JSON_ERROR_NONE === json_last_error() ) { return new \WP_Error( 'growth_map_schema', 'Açık harita beklenen veri yapısını döndürmedi. ' . $meta ); }
+        if ( preg_match( '~^\s*(?:<!doctype\s+html|<html\b|<head\b|<body\b)~i', $body ) || 'text/html' === $type && ! preg_match( '~^\s*(?:<\?xml\b|<osm\b)~i', $body ) ) {
+            return new \WP_Error( 'growth_map_html', 'Açık harita veri yerine HTML sayfası döndürdü. ' . $meta );
+        }
+        if ( preg_match( '~^\s*(?:<\?xml\b|<osm\b)~i', $body ) ) {
+            if ( ! function_exists( 'simplexml_load_string' ) || preg_match( '~<!\s*(?:DOCTYPE|ENTITY)\b~i', $body ) ) {
+                return new \WP_Error( 'growth_map_xml', 'Açık harita XML yanıtı güvenli biçimde okunamadı. ' . $meta );
+            }
+            $xml = simplexml_load_string( $body, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
+            if ( false === $xml || 'osm' !== $xml->getName() || isset( $xml->remark ) ) {
+                return new \WP_Error( 'growth_map_xml', 'Açık harita eksik veya geçersiz XML yanıtı verdi. ' . $meta );
+            }
+            // Retain only public website pointers, never unrelated OSM tags.
+            $elements = [];
+            foreach ( $xml->children() as $item ) {
+                if ( ! in_array( $item->getName(), [ 'node', 'way', 'relation' ], true ) ) { continue; }
+                $tags = [];
+                foreach ( $item->tag as $tag ) {
+                    $key = (string) $tag['k'];
+                    if ( in_array( $key, [ 'website', 'contact:website' ], true ) ) { $tags[$key] = (string) $tag['v']; }
+                }
+                $elements[] = [ 'tags' => $tags ];
+                if ( count( $elements ) >= 40 ) { break; }
+            }
+            return [ 'elements' => $elements ];
+        }
+        return new \WP_Error( 'growth_map_json', 'Açık harita geçersiz JSON döndürdü. ' . $meta . ( $bytes >= 524288 ? ' Yanıt boyut sınırına ulaştı.' : '' ) );
     }
 
     private static function decode( $response ) {

@@ -180,6 +180,34 @@ namespace {
     $map=$automation::openmap_candidates(['elements'=>[['tags'=>['website'=>'https://firm.test/','email'=>'private@firm.test','name'=>'Private name']],['tags'=>['website'=>'https://instagram.com/firm']],['tags'=>['contact:website'=>'http://firm.test/']],['tags'=>['website'=>'https://site.test/']],['tags'=>['name'=>'No website']]]],'commerce');
     check(count($map)===1 && $map[0]['website']==='https://firm.test/' && !isset($map[0]['email'],$map[0]['name']),'Only distinct external website pointers retained');
     check(!$automation::openmap_candidates(['remark'=>'partial','elements'=>[]],'web'),'Partial source result rejected');
+    $map_json=['elements'=>[['tags'=>['website'=>'https://firm.test/']]]];
+    $map_response=static function($body,$type='application/json',$code=200){return ['body'=>$body,'type'=>$type,'code'=>$code];};
+    check($automation::decode_openmap($map_response("\xEF\xBB\xBF".json_encode($map_json)))===$map_json,'Accept valid map JSON with BOM');
+    $html_error=$automation::decode_openmap($map_response('<html><body>Private provider body</body></html>','text/html; charset=utf-8'));
+    check(is_wp_error($html_error) && $html_error->code==='growth_map_html' && strpos($html_error->message,'HTTP 200 · text/html ·')!==false && strpos($html_error->message,'Private provider body')===false,'Diagnose HTML without retaining response content');
+    check($automation::decode_openmap($map_response(''))->code==='growth_map_empty','Distinguish empty body');
+    check($automation::decode_openmap($map_response('{"elements":['))->code==='growth_map_json','Reject truncated JSON');
+    check($automation::decode_openmap($map_response('{}'))->code==='growth_map_schema','Reject unexpected JSON schema');
+    check($automation::decode_openmap($map_response('error','text/plain',502))->code==='growth_map_http','Distinguish HTTP status');
+    $xml='<?xml version="1.0"?><osm><node id="1"><tag k="website" v="https://firm.test/"/><tag k="email" v="private@firm.test"/></node></osm>';
+    $xml_result=$automation::decode_openmap($map_response($xml,'application/osm3s+xml'));
+    if (function_exists('simplexml_load_string')) {
+        check($xml_result===$map_json,'Accept valid OSM XML and retain website only');
+        check(is_wp_error($automation::decode_openmap($map_response('<osm><remark>Incomplete</remark></osm>','application/osm3s+xml'))),'Reject partial XML');
+    } else { check(is_wp_error($xml_result),'Fail closed if XML parser unavailable'); }
+    check(is_wp_error($automation::decode_openmap($map_response('<?xml version="1.0"?><!DOCTYPE osm [<!ENTITY x SYSTEM "file:///etc/passwd">]><osm>&x;</osm>','application/osm3s+xml'))),'Reject XML external entity declarations');
+    $GLOBALS['api_calls']=[];
+    $GLOBALS['api_routes'][$automation::OPENMAP_ENDPOINT]=$map_response('{"elements":[]}');
+    $map_discover=new \ReflectionMethod($automation,'discover_openmap');
+    check($map_discover->invoke(null,$automation::defaults())===[],'Valid empty map result completes discovery');
+    [$map_url,$map_args]=$GLOBALS['api_calls'][0];
+    parse_str($map_args['body'],$map_form);
+    check($map_url===$automation::OPENMAP_ENDPOINT && $map_args['headers']['Content-Type']==='application/x-www-form-urlencoded' && str_starts_with($map_form['data'],'[out:json]'),'Map POST uses explicitly encoded query');
+    unset($GLOBALS['api_routes'][$automation::OPENMAP_ENDPOINT]);
+    delete_option('codela_growth_cost_openmap');
+    delete_option('codela_growth_openmap_cursor');
+    foreach(array_keys($groups) as $key){delete_option('codela_growth_openmap_cursor_'.$key);}
+
     check(!$guard::status('openmap')['reason'] && $guard::status('openmap')['limit']===24,'Free source capped');
     check($automation::OPENMAP_ENDPOINT==='https://overpass.private.coffee/api/interpreter','Use permitted free commercial source');
     check(strpos($query,'(41.015,28.755,41.060,28.820)')!==false,'First query starts in compact urban cell');
