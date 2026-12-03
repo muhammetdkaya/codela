@@ -1604,7 +1604,10 @@ function codela_agency_portfolio_section( bool $detail = false ): array {
     $items[0]['button_label'] = 'WordPress.org’da incele';
     $items[0]['button_url'] = 'https://wordpress.org/plugins/codela-commerce-toolkit/';
     $items[1]['button_label'] = $detail ? 'Kaynak kodu incele' : 'Teknolojilerimizi keşfet';
-    $items[1]['button_url'] = $detail ? 'https://github.com/muhammetdkaya/codela-storefront' : home_url( '/hakkimizda/' );
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $about_id = (int) ( $state['pages']['hakkimizda'] ?? 0 );
+    $about_url = $about_id && 'publish' === get_post_status( $about_id ) ? get_permalink( $about_id ) : '';
+    $items[1]['button_url'] = $detail ? 'https://github.com/muhammetdkaya/codela-storefront' : (string) $about_url;
     $section['attrs']['data'] = codela_sections_clean( 'info', $section['attrs']['data'] );
     if ( is_wp_error( $section['attrs']['data'] ) ) { throw new RuntimeException( 'Portfolio section is invalid.' ); }
     return $section;
@@ -1695,7 +1698,7 @@ function codela_agency_portfolio_update_page( int $id, string $key, string $owne
     if ( ! update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $after ), $before ) || get_post_meta( $id, CODELA_LAYOUT_META, true ) !== $after ) { return false; }
     update_post_meta( $id, $done, '1' );
     clean_post_cache( $id );
-    if ( function_exists( '\\Codela\\SEO\\indexnow_queue' ) ) { \\Codela\\SEO\\indexnow_queue( $id ); }
+    if ( function_exists( '\\Codela\\SEO\\indexnow_queue' ) ) { \Codela\SEO\indexnow_queue( $id ); }
     return true;
 }
 
