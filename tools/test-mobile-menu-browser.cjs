@@ -23,7 +23,9 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js'));
           }
         };
         await checkFit();
+        assert.equal(await page.locator('#wpbody-content').evaluate(e=>getComputedStyle(e).zIndex),'1','Fixture reproduces WordPress stacking context');
         await toggle.click();
+        assert.equal(await page.locator('#wpbody-content').evaluate(e=>getComputedStyle(e).zIndex),'auto','Release ancestor stacking context only while open');
         assert.equal(await overlay.locator('h2').textContent(),'Brain');
         assert.equal(await overlay.locator('.codela-primary-nav, [data-cdl-search-toggle], .cdl-header-notif__btn').count(),0,'No duplicate header actions');
         assert(await overlay.getByText('Projeler',{exact:true}).isVisible());
@@ -61,6 +63,7 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js'));
         assert.equal(await toggle.getAttribute('aria-expanded'),'false');
         await toggle.click(); await toggle.click();
         assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+        assert.equal(await page.locator('#wpbody-content').evaluate(e=>getComputedStyle(e).zIndex),'1','Restore normal stacking after close');
         await checkFit();
         await page.setViewportSize({width:1440,height:900});
         assert.equal(await page.locator('#source-search').evaluate(e=>getComputedStyle(e).borderTopLeftRadius),'50%');

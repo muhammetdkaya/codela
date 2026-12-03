@@ -265,6 +265,7 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
        assert.equal(await menu.locator('[data-cdl-menu-view]').count(),0,'Contextual menu has no duplicate primary navigation');
        assert.equal(await menu.locator('.cdl-sidebar-popup-head-title').textContent(),await page.locator('.cdl-management-header [data-cdl-menu-view="brain"]').innerText());
        assert((await menu.locator('.cdl-sidebar-popup-card').evaluate(el=>getComputedStyle(el).backdropFilter)).includes('blur'),'Actual menu backdrop is blurred');
+       assert(await page.locator('.cdl-management-header .cdl-sidebar-toggle').evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'Real close icon receives pointer input above full-screen glass');
        const cover=await menu.boundingBox();
        assert(cover.x===0 && cover.y===0 && cover.width===width && cover.height===900,'Full-screen menu surface');
        assert.equal(await menu.locator('.cdl-sidebar-popup-action').count(),0,'No front action clones');

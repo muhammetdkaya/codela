@@ -103,6 +103,7 @@
         if (!$overlay.hasClass('is-open')) previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         menuTrigger.attr({'aria-expanded':'true','aria-label':closeLabel});
+        document.body.classList.add('cdl-context-menu-open');
         activeHeader.addClass('cdl-menu-header-active');
         updateMenuPosition();
         $overlay.css('display','flex').attr('aria-hidden','false');
@@ -121,6 +122,7 @@
         }
         $overlay.removeClass('is-open').attr('aria-hidden','true');
         if (activeHeader) activeHeader.removeClass('cdl-menu-header-active');
+        document.body.classList.remove('cdl-context-menu-open');
         clearTimeout(closeTimer);
         closeTimer = setTimeout(function(){ $overlay.css('display','none'); }, 240);
     }
