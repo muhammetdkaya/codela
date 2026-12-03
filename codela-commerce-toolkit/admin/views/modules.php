@@ -149,7 +149,6 @@ if ( 'all' !== $codela_menu_filter && ! in_array( $codela_menu_filter, array_map
 ob_start();
 ?>
 <div class="cdl-settings-sidebar" data-cdl-menu-section="modules">
-            <?php codela_render_primary_admin_nav( 'modules' ); ?>
             <div class="cdl-settings-sidebar-group">
                 <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'Filter', 'codela-commerce-toolkit' ); ?></span>
                 <a href="<?php echo esc_url( codela_suite_admin_url( 'modules', [ 'filter' => 'all' ] ) ); ?>" class="cdl-settings-sidebar-item<?php echo 'all' === $codela_menu_filter ? ' is-active' : ''; ?>" data-filter="all">

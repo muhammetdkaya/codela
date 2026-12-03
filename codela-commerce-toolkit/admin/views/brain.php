@@ -330,12 +330,10 @@ $total_urgent = array_sum( $counts );
 ob_start();
 ?>
 <div class="cdl-settings-sidebar" data-cdl-menu-section="brain">
-            <?php codela_render_primary_admin_nav( 'brain' ); ?>
             <div class="cdl-settings-sidebar-group">
-                <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'Overview', 'codela-commerce-toolkit' ); ?></span>
                 <a href="<?php echo esc_url( codela_get_brain_tab_url( 'inbox' ) ); ?>" class="cdl-settings-sidebar-item <?php echo esc_attr( $current_tab === 'inbox' ? 'is-active' : '' ); ?>">
                     <span class="cdl-settings-sidebar-icon"><?php echo wp_kses_post( function_exists( 'codela_render_icon' ) ? codela_render_icon( 'inbox' ) : '' ); ?></span>
-                    <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Codela Brain', 'codela-commerce-toolkit' ); ?></span>
+                    <span class="cdl-settings-sidebar-text"><?php esc_html_e( 'Overview', 'codela-commerce-toolkit' ); ?></span>
                     <?php if ( $total_tasks > 0 ) : ?>
                     <span class="cdl-sidebar-alert-badge"><?php echo esc_html( $total_tasks ); ?></span>
                     <?php endif; ?>

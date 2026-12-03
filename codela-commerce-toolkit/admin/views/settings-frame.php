@@ -174,7 +174,6 @@ if ( $current_region_code !== '' && strtoupper( $current_region_code ) !== strto
 ob_start();
 ?>
 <div class="cdl-settings-sidebar" data-cdl-menu-section="settings">
-            <?php codela_render_primary_admin_nav( 'settings' ); ?>
             <div class="cdl-settings-sidebar-group">
                 <span class="cdl-settings-sidebar-label"><?php esc_html_e( 'System', 'codela-commerce-toolkit' ); ?></span>
                 <a href="<?php echo esc_url( _wpc_settings_tab_url( 'genel' ) ); ?>"
