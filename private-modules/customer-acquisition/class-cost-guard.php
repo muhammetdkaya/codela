@@ -63,10 +63,15 @@ final class CostGuard {
         $halt = (string) ( $row['halt'] ?? '' );
         $retry_at = 0;
         // Only the fixed, unmetered map endpoint may recover automatically.
-        // Recognize older persisted gateway errors without resetting usage.
+        // The previous host is retired; its gateway failure does not describe
+        // the new host. Preserve the shared daily request count and all other locks.
         if ( 'openmap' === $provider && preg_match( '/^HTTP (502|503|504): API durduruldu\./', $halt, $match ) ) {
-            $retry_at = (int) ( $row['at'] ?? 0 ) + 3600;
-            $halt = $retry_at > time() ? 'Açık harita HTTP ' . $match[1] . ': geçici sunucu hatası. Bir saat sonra yeniden denenebilir.' : '';
+            if ( ( $row['map_endpoint'] ?? '' ) === Automation::OPENMAP_ENDPOINT ) {
+                $retry_at = (int) ( $row['at'] ?? 0 ) + 3600;
+                $halt = $retry_at > time() ? 'Açık harita HTTP ' . $match[1] . ': geçici sunucu hatası. Bir saat sonra yeniden denenebilir.' : '';
+            } else {
+                $halt = '';
+            }
         }
         $reason = self::policy( $provider ) ?: $halt;
         if ( $count >= $limit && ( ! $reason || $retry_at ) ) { $reason = 'Günlük güvenlik sınırı doldu. Yeni UTC gününe kadar kapalı.'; }
@@ -116,6 +121,7 @@ final class CostGuard {
                 return new \WP_Error( 'growth_cost_billing', 'Faturalandırmasız proje doğrulanamadı. API çağrısı yapılmadı.' );
             }
             $row = [ 'day' => gmdate( 'Y-m-d' ), 'count' => $status['count'] + 1, 'at' => time() ];
+            if ( 'openmap' === $provider ) { $row['map_endpoint'] = Automation::OPENMAP_ENDPOINT; }
             if ( ! self::save_state( $provider, $row ) ) { return new \WP_Error( 'growth_cost_storage', 'Kota kaydedilemedi. API çağrısı yapılmadı.' ); }
             try { $result = $call(); }
             catch ( \Throwable $e ) { self::halt( $provider, 'Bağlantı sonucu belirsiz; otomatik tekrar kapalı.' ); return new \WP_Error( 'growth_cost_uncertain', 'Bağlantı sonucu belirsiz.' ); }
