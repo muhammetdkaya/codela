@@ -181,6 +181,20 @@ namespace {
     check(count($map)===1 && $map[0]['website']==='https://firm.test/' && !isset($map[0]['email'],$map[0]['name']),'Only distinct external website pointers retained');
     check(!$automation::openmap_candidates(['remark'=>'partial','elements'=>[]],'web'),'Partial source result rejected');
     check(!$guard::status('openmap')['reason'] && $guard::status('openmap')['limit']===24,'Free source capped');
+    $map_calls=0;
+    $map_request=static function() use (&$map_calls) { ++$map_calls; return ['code'=>502,'body'=>'gateway']; };
+    check(is_wp_error($guard::run('openmap',$map_request)),'Free map gateway error reports temporary failure');
+    $map_status=$guard::status('openmap');
+    check($map_status['count']===1 && $map_status['retry_at']>time() && strpos($map_status['reason'],'HTTP 502')!==false,'Gateway error starts bounded cooldown and charges request budget');
+    check(is_wp_error($guard::run('openmap',$map_request)) && $map_calls===1 && is_wp_error($guard::resume('openmap')),'No calls or manual bypass during cooldown');
+    $map_state=get_option('codela_growth_cost_openmap'); $map_state['at']=time()-3601; update_option('codela_growth_cost_openmap',$map_state,false);
+    check(!$guard::status('openmap')['reason'] && $guard::status('openmap')['count']===1,'Legacy gateway halt expires without resetting daily count');
+    $map_state['count']=24; update_option('codela_growth_cost_openmap',$map_state,false);
+    check($guard::status('openmap')['reason']!=='' && is_wp_error($guard::run('openmap',$map_request)) && $map_calls===1,'Daily limit still enforced after recovery');
+    delete_option('codela_growth_cost_openmap');
+    $guard::run('openmap',static function(){return ['code'=>429,'body'=>'quota'];});
+    check($guard::status('openmap')['reason']!=='' && !$guard::status('openmap')['retry_at'],'Quota response still requires manual review');
+    delete_option('codela_growth_cost_openmap');
     check(count($groups)===4 && count($targets::plan($groups))===10,'Four services, weighted rotation');
     check(in_array('İstanbul kadın giyim butiği',$targets::lines($groups['commerce']['queries']),true),'Boutique target');
     $groups['commerce']['enabled']=0;
@@ -279,7 +293,20 @@ namespace {
     $GLOBALS['allowed']=true;
 
     // Render the real views, including the empty Brain list and optional controls.
+    delete_option('codela_growth_discovery_lock');
+    unset($GLOBALS['scheduled']['codela_growth_discover_now']);
+    update_option('codela_growth_last_discovery',['time'=>1700000000,'message'=>'2 yeni taslak, 1 inceleme fırsatı; hiçbir ileti gönderilmedi.'],false);
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/settings.php'; $settings_html=ob_get_clean();
+    check(strpos($settings_html,'form="cdl-growth-discover-now"')!==false && strpos($settings_html,'id="cdl-growth-discover-now"')!==false && strpos($settings_html,'name="action" value="codela_growth_run"')!==false,'Manual discovery uses its own authenticated POST form');
+    check(strpos($settings_html,'Son keşif')!==false && strpos($settings_html,'2 yeni taslak, 1 inceleme fırsatı')!==false,'Last discovery result visible');
+    $GLOBALS['scheduled']['codela_growth_discover_now']=time()+1;
+    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/settings.php'; $queued_html=ob_get_clean();
+    check(strpos($queued_html,'Keşif sırada')!==false && strpos($queued_html,'form="cdl-growth-discover-now" disabled')!==false,'Queued discovery prevents repeat submission');
+    unset($GLOBALS['scheduled']['codela_growth_discover_now']);
+    update_option('codela_growth_discovery_lock',time(),false);
+    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/settings.php'; $busy_html=ob_get_clean();
+    check(strpos($busy_html,'Keşif kilidi etkin')!==false && strpos($busy_html,'form="cdl-growth-discover-now" disabled')!==false,'Active discovery lock prevents repeat submission');
+    delete_option('codela_growth_discovery_lock');
     check(strpos($settings_html,'<nav')===false && strpos($settings_html,'name="action" value="codela_growth_preferences"')!==false,'One settings page without navigation tabs');
     check(strpos($settings_html,'codela_growth_prepare')===false && strpos($settings_html,'codela_growth_edit_draft')===false,'Company operations absent from settings');
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $companies_html=ob_get_clean();

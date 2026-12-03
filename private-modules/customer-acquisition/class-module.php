@@ -238,9 +238,14 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public function run_discovery(): void {
         $this->authorize( 'codela_growth_run' );
-        if ( empty( Automation::config()['enabled'] ) ) { $this->finish( new \WP_Error( 'customer-acquisition_disabled', 'Önce izinli keşif kaynağını etkinleştirin.' ) ); }
-        if ( CostGuard::status( Automation::config()['provider'] )['reason'] ) { $this->finish( new \WP_Error( 'growth_cost_policy', CostGuard::status( Automation::config()['provider'] )['reason'] ) ); }
-        wp_schedule_single_event( time() + 1, 'codela_growth_discover_now' );
+        $s = Automation::config();
+        if ( empty( $s['enabled'] ) || ! Automation::source_ready( $s ) || ! Store::ready() ) { $this->finish( new \WP_Error( 'customer-acquisition_disabled', 'Önce izinli keşif kaynağını ve modül ayarlarını kontrol edin.' ) ); }
+        $reason = CostGuard::status( $s['provider'] )['reason'];
+        if ( $reason ) { $this->finish( new \WP_Error( 'growth_cost_policy', $reason ) ); }
+        if ( get_option( 'codela_growth_discovery_lock', false ) ) { $this->finish( new \WP_Error( 'customer-acquisition_busy', 'Keşif kilidi etkin; işlem devam ediyor olabilir.' ) ); }
+        if ( wp_next_scheduled( 'codela_growth_discover_now' ) ) { $this->finish( 'Keşif zaten sırada; gönderim yapılmayacak.' ); }
+        $queued = wp_schedule_single_event( time() + 1, 'codela_growth_discover_now', [], true );
+        if ( is_wp_error( $queued ) || ! $queued ) { $this->finish( new \WP_Error( 'customer-acquisition_schedule', 'Keşif sıraya alınamadı. WP-Cron ayarlarını kontrol edin.' ) ); }
         $this->finish( 'Keşif görevi sıraya alındı; gönderim yapılmayacak.' );
     }
 
