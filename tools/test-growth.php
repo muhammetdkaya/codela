@@ -364,8 +364,8 @@ namespace {
     $candidate=['website'=>'https://candidate.test/?ref=private-token','sector'=>'İstanbul','service'=>'web'];
     $GLOBALS['html'][$candidate['website']]='<html><head><title>Private person</title></head><body>person@candidate.test</body></html>';
     check($prepare_candidate->invoke(null,$candidate,$automation::defaults())==='research','Map candidate without corporate role address remains visible as research');
-    $research_id=hash('sha256','candidate.test');
-    $research_row=$store::research()[$research_id];
+    $test_research_id=hash('sha256','candidate.test');
+    $research_row=$store::research()[$test_research_id];
     check($research_row['name']==='candidate.test' && $research_row['website']==='https://candidate.test/' && $research_row['reason']==='Kurumsal e-posta doğrulanamadı' && !isset($research_row['email']),'Research keeps origin and fixed reason only');
     check($prepare_candidate->invoke(null,$candidate,$automation::defaults())===false && count($store::research())===1,'Research duplicates do not inflate new count');
     $GLOBALS['existing_growth_domain']=1;
@@ -374,11 +374,11 @@ namespace {
     check(count($GLOBALS['sent'])===$sent_before,'Research never sends messages');
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $companies_html=ob_get_clean();
     check(str_contains($companies_html,'candidate.test') && str_contains($companies_html,'Kurumsal e-posta doğrulanamadı') && !str_contains($companies_html,'private-token') && !str_contains($companies_html,'person@candidate.test'),'Brain list renders research outcome without unverified private data');
-    $_GET=['growth_research'=>$research_id];
+    $_GET=['growth_research'=>$test_research_id];
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $research_html=ob_get_clean();
     $_GET=[];
     check(str_contains($research_html,'Kurumsal e-posta doğrulanamadı') && str_contains($research_html,'https://candidate.test/') && !str_contains($research_html,'private-token'),'Research detail shows reason and safe site origin');
-    $store::research_remove($research_id);
+    $store::research_remove($test_research_id);
     check(strpos($companies_html,'codela_growth_prepare')!==false && strpos($companies_html,'codela_growth_research')!==false,'Brain owns companies and research');
     check(strpos($settings_html,'class="cdl-list-item cdl-settings-popup-trigger"')!==false && strpos($settings_html,'aria-controls="cdl-growth-source-modal"')!==false,'Connections use shared full-row popup trigger');
     check(strpos($settings_html,'>Düzenle</button>')===false,'No wide edit button in connection row');
