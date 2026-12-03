@@ -65,6 +65,9 @@ jobs:
           wp config set WP_SITEURL http://127.0.0.1:8891 --path=/tmp/layouts-wp
           wp config set DISABLE_WP_CRON true --raw --path=/tmp/layouts-wp
           wp core install --path=/tmp/layouts-wp --url=http://127.0.0.1:8891 --title='Layout acceptance' --admin_user=ci-admin --admin_password=ci-admin-local --admin_email=admin@example.test --skip-email
+          # Same test-only WP-CLI bootstrap used by native theme setup and optional commerce acceptance.
+          mkdir -p /tmp/layouts-wp/wp-content/mu-plugins
+          cp tools/fixtures/woocommerce-cli-bootstrap.php /tmp/layouts-wp/wp-content/mu-plugins/codela-ci-woocommerce-cli.php
           if [ "${{ matrix.woocommerce }}" = latest ]; then
             wp plugin install woocommerce --activate --path=/tmp/layouts-wp
           else
@@ -73,6 +76,8 @@ jobs:
           cp -R codela-commerce-toolkit /tmp/layouts-wp/wp-content/plugins/
           cp -R storefront-source/theme/codela-storefront /tmp/layouts-wp/wp-content/themes/
           wp plugin activate codela-commerce-toolkit --path=/tmp/layouts-wp
+          wp plugin is-active codela-commerce-toolkit --path=/tmp/layouts-wp
+          wp eval 'if ( ! function_exists( "codela_sections_root_block" ) ) { WP_CLI::error( "Codela page sections did not load after activation." ); }' --path=/tmp/layouts-wp
           wp theme activate codela-storefront --path=/tmp/layouts-wp
           wp eval-file tools/test-page-sections-wordpress.php --path=/tmp/layouts-wp
           php -S 127.0.0.1:8891 -t /tmp/layouts-wp > /tmp/layouts-server.log 2>&1 &
