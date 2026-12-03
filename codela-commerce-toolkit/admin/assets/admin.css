@@ -8342,8 +8342,5 @@ body:is(.codela-theme-light,.codela-theme-dark) #wpwrap { background: var(--cdl-
     background: transparent !important; border: 0 !important; box-shadow: none !important;
     backdrop-filter: none; -webkit-backdrop-filter: none;
 }
-.cdl-management-header .cdl-menu-close-icon { display: none; width: 24px; height: 24px; }
 .cdl-management-header .cdl-header-search__btn img { width:24px; height:24px; }
-.cdl-management-header .cdl-sidebar-toggle[aria-expanded="true"] .cdl-agency-icon { display: none; }
-.cdl-management-header .cdl-sidebar-toggle[aria-expanded="true"] .cdl-menu-close-icon { display: block; }
 .codela-primary-nav__link:focus-visible {outline:2px solid var(--accent)!important;outline-offset:-3px}

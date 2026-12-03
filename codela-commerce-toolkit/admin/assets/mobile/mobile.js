@@ -7,7 +7,7 @@
     'use strict';
     var i18n = (typeof codelaAdmin !== 'undefined' && codelaAdmin.i18n) || {};
     var menuLabel = i18n.menu || 'Menu', closeLabel = i18n.close || 'Close';
-    var closeTimer, menuTrigger, previousOverflow, activeHeader;
+    var menuTrigger, previousOverflow;
     var mobileQuery = window.matchMedia('(max-width: 1100px)');
     var groupId = 0;
     var arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
@@ -15,25 +15,11 @@
     function getSidebarPopup() {
         var $p = $('#cdl-sidebar-popup-overlay');
         if ($p.length) return $p;
-        $p = $('<div id="cdl-sidebar-popup-overlay" class="cdl-sidebar-popup-overlay" aria-hidden="true"><div class="cdl-sidebar-popup-card" role="region" aria-labelledby="cdl-menu-title"><div class="cdl-sidebar-popup-body"><h2 id="cdl-menu-title" class="cdl-sidebar-popup-head-title" tabindex="-1"></h2><nav class="cdl-menu-section-items" aria-labelledby="cdl-menu-title"></nav></div></div></div>').appendTo('body');
-        $(document).on('keydown.cdlSidebarPopup', function(e) {
-            if (!$p.hasClass('is-open')) return;
-            if (e.key === 'Escape') { e.preventDefault(); closeSidebarPopup(); return; }
-            if (e.key === 'Tab') {
-                var controls = activeHeader.find('a[href],button:not(:disabled)').add($p.find('a[href],button:not(:disabled)')).filter(':visible').toArray();
-                if (!controls.length) return;
-                var first = controls[0], last = controls[controls.length - 1], index = controls.indexOf(document.activeElement);
-                if (e.shiftKey && (index <= 0)) { e.preventDefault(); last.focus(); }
-                else if (!e.shiftKey && (index < 0 || document.activeElement === last)) { e.preventDefault(); first.focus(); }
-            }
-        });
+        $p = $('<dialog id="cdl-sidebar-popup-overlay" class="cdl-sidebar-popup-overlay cdl-agency-menu" aria-labelledby="cdl-menu-title"><div class="cdl-sidebar-popup-head"><h2 id="cdl-menu-title" class="cdl-sidebar-popup-head-title"></h2><button type="button" class="cdl-sidebar-popup-close cdl-agency-menu-close" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="cdl-sidebar-popup-body"><nav class="cdl-menu-section-items" aria-labelledby="cdl-menu-title"></nav></div></dialog>').appendTo('body');
+        $p.find('.cdl-sidebar-popup-close').attr('aria-label',closeLabel).on('click',function(){closeSidebarPopup();});
+        $p.on('cancel',function(e){e.preventDefault();closeSidebarPopup();});
+        $p.on('close',function(){if(!$p[0].open && $p.hasClass('is-open'))closeSidebarPopup();});
         return $p;
-    }
-
-    function updateMenuPosition() {
-        if (!activeHeader || !activeHeader.length) return;
-        var rect = activeHeader[0].getBoundingClientRect();
-        getSidebarPopup()[0].style.setProperty('--cdl-menu-content-top', Math.max(0, Math.ceil(rect.bottom)) + 'px');
     }
 
     function prepareGroups($items) {
@@ -71,7 +57,7 @@
     function openSidebarPopup($sb, $page) {
         if (!$sb.length || !mobileQuery.matches) return;
         var $overlay = getSidebarPopup(), $items = $overlay.find('.cdl-menu-section-items').empty();
-        activeHeader = $page.find('.cdl-management-header').first();
+        var activeHeader = $page.find('.cdl-management-header').first();
         menuTrigger = activeHeader.find('.cdl-sidebar-toggle').first();
         if (!menuTrigger.length) return;
         var current = $sb.attr('data-cdl-menu-section') || 'brain';
@@ -81,6 +67,20 @@
             $items.append($(this).clone(false));
         });
         prepareGroups($items);
+        // Use the same editorial row presentation as the public menu. Keep
+        // existing link URLs, filter attributes, counters and group structure.
+        $items.find('.cdl-settings-sidebar-item').not('.cdl-sidebar-child').filter(function(){return !$(this).closest('.cdl-sidebar-children').length;}).each(function(){
+            var $row=$(this), $label=$row.children('.cdl-settings-sidebar-text');
+            if (!$label.length) $label=$row.find('.cdl-settings-sidebar-text').first();
+            if (!$label.length) {
+                $label=$('<span class="cdl-settings-sidebar-text"></span>');
+                $row.contents().filter(function(){return this.nodeType===3;}).appendTo($label);
+                $row.prepend($label);
+            }
+            $label.addClass('cdl-menu-row-label');
+            $row.addClass('cdl-menu-row').attr('data-active-label',i18n.active || 'Aktif');
+            if ($row.hasClass('is-active') || $row.closest('.cdl-settings-sidebar-group-parent').hasClass('is-child-active')) $row.addClass('cdl-menu-row-active');
+        });
         $items.off('click.cdlMenuLink').on('click.cdlMenuLink','a.cdl-settings-sidebar-item, .cdl-sidebar-child-link',function(e) {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || $(e.target).closest('label,input,button').length) return;
             e.preventDefault();
@@ -99,32 +99,25 @@
             var home = activeHeader.find('.cdl-workspace-brand').attr('href');
             if (home) $items.append($('<a class="cdl-settings-sidebar-footer-link"></a>').attr('href',home).text(i18n.backToSite || '← Siteye dön'));
         }
-        clearTimeout(closeTimer);
-        if (!$overlay.hasClass('is-open')) previousOverflow = document.body.style.overflow;
+        if ($overlay[0].open) return;
+        previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
-        menuTrigger.attr({'aria-expanded':'true','aria-label':closeLabel});
-        document.body.classList.add('cdl-context-menu-open');
-        activeHeader.addClass('cdl-menu-header-active');
-        updateMenuPosition();
-        $overlay.css('display','flex').attr('aria-hidden','false');
-        $overlay[0].offsetWidth;
+        menuTrigger.attr('aria-expanded','true');
         $overlay.addClass('is-open');
+        $overlay[0].showModal();
         $items.scrollTop(0);
     }
 
     function closeSidebarPopup(restoreFocus) {
         var $overlay = $('#cdl-sidebar-popup-overlay');
         if (!$overlay.hasClass('is-open')) return;
+        $overlay.removeClass('is-open');
+        if ($overlay[0].open) $overlay[0].close();
         document.body.style.overflow = previousOverflow || '';
         if (menuTrigger) {
             menuTrigger.attr({'aria-expanded':'false','aria-label':menuLabel});
-            if (restoreFocus !== false) menuTrigger.trigger('focus');
+            if (restoreFocus !== false && menuTrigger[0].isConnected) menuTrigger.trigger('focus');
         }
-        $overlay.removeClass('is-open').attr('aria-hidden','true');
-        if (activeHeader) activeHeader.removeClass('cdl-menu-header-active');
-        document.body.classList.remove('cdl-context-menu-open');
-        clearTimeout(closeTimer);
-        closeTimer = setTimeout(function(){ $overlay.css('display','none'); }, 240);
     }
 
     function initSidebarToggle($page) {
@@ -137,14 +130,7 @@
             if ($('#cdl-sidebar-popup-overlay').hasClass('is-open')) closeSidebarPopup();
             else openSidebarPopup($page.find('.cdl-settings-sidebar').first(),$page);
         });
-        // Capture header actions before the SPA router or search controller.
-        var header = $page.find('.cdl-management-header')[0];
-        if (header && !header.cdlMenuBound) {
-            header.cdlMenuBound = true;
-            header.addEventListener('click',function(e){
-                if (e.target.closest('[data-cdl-menu-view], [data-cdl-search-toggle], .cdl-workspace-account, .cdl-workspace-brand')) closeSidebarPopup(false);
-            },true);
-        }
+
     }
 
     $(document).on('codela:page-init', function(e,$page) {
@@ -157,9 +143,6 @@
         if ($page.length) { initSidebarToggle($page); bindPageEvents($page); }
     });
     window.addEventListener('popstate',function(){closeSidebarPopup(false);});
-    window.addEventListener('resize',function(){
-        if ($('#cdl-sidebar-popup-overlay').hasClass('is-open')) updateMenuPosition();
-    });
     mobileQuery.addEventListener('change',function(e){if(!e.matches) closeSidebarPopup(false);});
     window.CdlMobile = {openSidebarPopup:openSidebarPopup,closeSidebarPopup:closeSidebarPopup,initSidebarToggle:initSidebarToggle};
 })(jQuery);

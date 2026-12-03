@@ -23,6 +23,7 @@ const html = fixture(require.resolve('jquery/dist/jquery.min.js')).replace('</bo
   await page.locator('.cdl-sidebar-toggle').click();
   assert.equal(await page.locator('#cdl-sidebar-popup-overlay .cdl-header-notif__btn').count(),0);
   await page.clock.fastForward(120000);
+  await page.locator('#cdl-sidebar-popup-overlay .cdl-sidebar-popup-close').click();
   await page.locator('[data-cdl-menu-view="modules"]').click();
   await page.clock.fastForward(120000);
   assert.equal(requests,0,'No redundant count polling in either menu state or after navigation');
