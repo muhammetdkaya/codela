@@ -1,0 +1,60 @@
+name: Dot import isolated WordPress acceptance
+on:
+  pull_request:
+    paths:
+      - 'private-modules/customer-acquisition/**'
+      - 'tools/test-dot-import-wordpress.php'
+      - '.github/workflows/dot-import-acceptance.yml'
+  push:
+    branches: ['test/dot-growth-integrated']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wordpress-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-local
+          MARIADB_DATABASE: dot_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, mbstring
+          tools: wp-cli
+          coverage: none
+      - name: Prepare disposable WordPress with the deployment module layout
+        run: |
+          set -eu
+          if ! command -v wp >/dev/null 2>&1 || ! wp --info; then
+            curl -fsSL --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wp
+            chmod +x /tmp/wp
+            export PATH="/tmp:$PATH"
+            echo /tmp >> "$GITHUB_PATH"
+          fi
+          mkdir -p /tmp/dot-wp
+          wp core download --version=6.8.3 --path=/tmp/dot-wp --quiet
+          wp config create --path=/tmp/dot-wp --dbname=dot_ci --dbuser=root --dbpass=ci-local --dbhost=127.0.0.1:3306
+          wp config set DISABLE_WP_CRON true --raw --path=/tmp/dot-wp
+          wp core install --path=/tmp/dot-wp --url=http://127.0.0.1:8897 --title="Dot CI" --admin_user=ci-admin --admin_password=ci-local-only --admin_email=admin@example.test --skip-email
+          cp -R codela-commerce-toolkit /tmp/dot-wp/wp-content/plugins/
+          cp -R private-modules/customer-acquisition /tmp/dot-wp/wp-content/plugins/codela-commerce-toolkit/modules/
+          wp plugin activate codela-commerce-toolkit --path=/tmp/dot-wp
+          wp option update codela_active_modules '["customer-acquisition"]' --format=json --path=/tmp/dot-wp
+      - name: Run combined regression tests
+        run: php tools/test-growth.php
+      - name: Run real WordPress candidate pilot
+        env:
+          CODELA_DOT_CI: '1'
+        run: wp eval-file tools/test-dot-import-wordpress.php --path=/tmp/dot-wp --user=ci-admin
