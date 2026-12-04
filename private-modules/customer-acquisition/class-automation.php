@@ -202,10 +202,13 @@ final class Automation {
         $query = self::openmap_query( $filters[$cursor % count( $filters )], intdiv( $pass, 2 ), $website_key );
         if ( ! $query ) { return new \WP_Error( 'growth_openmap_query', 'Keşif sorgusu oluşturulamadı.' ); }
         $result = CostGuard::run( 'openmap', static function () use ( $query ) {
-            return wp_remote_get( self::OPENMAP_ENDPOINT . '?' . http_build_query( [ 'data' => $query ], '', '&', PHP_QUERY_RFC3986 ), [
+            // Provider recommends POST for interpreter queries. Keep the same
+            // endpoint, one reserved request, fixed query and response bounds.
+            return wp_remote_post( self::OPENMAP_ENDPOINT, [
                 'timeout' => 35, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 524288,
                 'user-agent' => 'CodelaGrowth/1.0 (https://codela.dev; bounded business website discovery)',
-                'headers' => [ 'Accept' => 'application/json' ],
+                'headers' => [ 'Accept' => 'application/json', 'Content-Type' => 'application/x-www-form-urlencoded' ],
+                'body' => http_build_query( [ 'data' => $query ], '', '&', PHP_QUERY_RFC3986 ),
             ] );
         } );
         $data = self::decode_openmap( $result );
