@@ -118,12 +118,23 @@ final class Store {
     public static function research(): array {
         $rows = get_option( 'codela_growth_research', [] );
         if ( ! is_array( $rows ) ) { return []; }
-        return array_filter( $rows, static function ( $row ) { return is_array( $row ) && ( ! empty( $row['dot_approved'] ) || (int) ( $row['at'] ?? 0 ) >= time() - 30 * DAY_IN_SECONDS ); } );
+        $rows = array_filter( $rows, static function ( $row ) { return is_array( $row ) && ( ! empty( $row['dot_approved'] ) || (int) ( $row['at'] ?? 0 ) >= time() - 30 * DAY_IN_SECONDS ); } );
+        // Show legacy excluded targets immediately, without deleting records.
+        foreach ( $rows as &$row ) {
+            if ( empty( $row['dot_approved'] ) && Targets::excluded_domain( SiteReview::host( (string) ( $row['website'] ?? '' ) ) ) ) {
+                $row['reason'] = self::research_reason( 'excluded' );
+                $row['queued'] = false;
+                $row['retry_at'] = 0;
+            }
+        }
+        unset( $row );
+        return $rows;
     }
 
     public static function research_reason( string $reason ): string {
         return [
             'queued' => 'İnceleme bekliyor',
+            'excluded' => 'Hedef dışı · büyük firma veya zincir',
             'contact' => 'Kurumsal e-posta doğrulanamadı',
             'fetch' => 'Web sitesi doğrulanamadı',
             'retry' => 'Geçici site hatası; yeniden inceleme bekliyor',
