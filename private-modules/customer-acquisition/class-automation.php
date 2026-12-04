@@ -48,9 +48,9 @@ final class Automation {
         $s = self::config();
         if ( empty( $s['enabled'] ) || ! self::source_ready( $s ) || ! Store::ready() ) { return; }
         if ( 'openmap' !== $s['provider'] && CostGuard::status( $s['provider'] )['reason'] ) { self::record( CostGuard::status( $s['provider'] )['reason'] ); return; }
-        // Database option provides atomic exclusion; a stale lock requires
-        // administrator review rather than silently overlapping external work.
-        if ( ! add_option( 'codela_growth_discovery_lock', time(), '', false ) ) { return; }
+        // Read-only discovery can recover expired locks.
+        $owner = CostGuard::claim_discovery( 'codela_growth_discovery_lock' );
+        if ( ! $owner ) { return; }
         try {
             Store::research_prune();
             if ( 'openmap' === $s['provider'] ) { self::tick_openmap( $s ); return; }
@@ -69,7 +69,7 @@ final class Automation {
         } catch ( \Throwable $e ) {
             self::record( 'Keşif tamamlanamadı. Bağlantılar bölümünü kontrol edin.' );
         } finally {
-            delete_option( 'codela_growth_discovery_lock' );
+            CostGuard::release_discovery( 'codela_growth_discovery_lock', $owner );
         }
     }
 
@@ -77,6 +77,7 @@ final class Automation {
         $reason = CostGuard::status( 'openmap' )['reason'];
         if ( $reason ) { return $reason; }
         $retry = (int) get_option( 'codela_growth_openmap_retry_at', 0 );
+        if ( self::OPENMAP_ENDPOINT !== get_option( 'codela_growth_openmap_retry_endpoint', '' ) ) { $retry = 0; }
         return $retry > time() ? 'Harita yanıtı geçici olarak başarısız oldu. Sonraki sorgu: ' . wp_date( 'd.m.Y H:i', $retry ) . '.' : '';
     }
 
@@ -182,7 +183,7 @@ final class Automation {
         return array_values( $out );
     }
 
-    public const OPENMAP_ENDPOINT = 'https://overpass.private.coffee/api/interpreter';
+    public const OPENMAP_ENDPOINT = 'https://ovp.dresel.systems/api/interpreter';
 
     private static function discover_openmap( array $s ) {
         $plan = self::openmap_plan( $s['targets'] );
@@ -202,10 +203,10 @@ final class Automation {
         $query = self::openmap_query( $filters[$cursor % count( $filters )], intdiv( $pass, 2 ), $website_key );
         if ( ! $query ) { return new \WP_Error( 'growth_openmap_query', 'Keşif sorgusu oluşturulamadı.' ); }
         $result = CostGuard::run( 'openmap', static function () use ( $query ) {
-            // Provider recommends POST for interpreter queries. Keep the same
-            // endpoint, one reserved request, fixed query and response bounds.
+            // Operator permits commercial use. Europe extract includes Turkey.
+            // One reserved request; no alternate-host retry.
             return wp_remote_post( self::OPENMAP_ENDPOINT, [
-                'timeout' => 35, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 524288,
+                'timeout' => 45, 'sslverify' => true, 'redirection' => 0, 'limit_response_size' => 524288,
                 'user-agent' => 'CodelaGrowth/1.0 (https://codela.dev; bounded business website discovery)',
                 'headers' => [ 'Accept' => 'application/json', 'Content-Type' => 'application/x-www-form-urlencoded' ],
                 'body' => http_build_query( [ 'data' => $query ], '', '&', PHP_QUERY_RFC3986 ),
@@ -217,6 +218,7 @@ final class Automation {
             // A 200 HTML/invalid body must also be rate-limited, and the
             // next normal attempt must not be stuck on the same query.
             if ( ! is_wp_error( $result ) && 200 === (int) wp_remote_retrieve_response_code( $result ) ) {
+                update_option( 'codela_growth_openmap_retry_endpoint', self::OPENMAP_ENDPOINT, false );
                 update_option( 'codela_growth_openmap_retry_at', time() + 3600, false );
                 if ( $replay ) {
                     $attempts = (int) get_option( 'codela_growth_openmap_replay_attempts', 0 ) + 1;
@@ -356,6 +358,7 @@ final class Automation {
 
     // Match documented provider errors, never display arbitrary remote text.
     private static function openmap_error_category( string $message ): string {
+        if ( preg_match( '~Unix_Socket|osm3s_osm_base|open64:.*No such file~i', $message ) ) { return 'Harita sunucusunun veri bağlantısı çalışmıyor'; }
         if ( preg_match( '~(?:ran|run) out of memory|memory (?:limit|exhausted)~i', $message ) ) { return 'Sorgu bellek sınırı'; }
         if ( preg_match( '~request_read_and_idx::timeout|dispatcher.*turned off|server is probably too busy|overcrowded|overloaded~i', $message ) ) { return 'Harita sunucusu meşgul veya hizmet dışı'; }
         if ( preg_match( '~query timed out|query timeout|time limit~i', $message ) ) { return 'Sorgu zaman aşımı'; }
@@ -378,13 +381,13 @@ final class Automation {
         $site = $row['website'];
         $contact = SiteReview::find_contact( $site );
         if ( is_wp_error( $contact ) ) {
-            return self::retain_research( $row, 'customer-acquisition_contact' === $contact->get_error_code() ? 'contact' : 'fetch' );
+            return self::retain_research( $row, SiteReview::temporary( $contact ) ? 'retry' : ( 'customer-acquisition_contact' === $contact->get_error_code() ? 'contact' : 'fetch' ) );
         }
         $email = $contact['email'];
         if ( Store::exists( SiteReview::host( $site ), $email ) ) { return false; }
         $service = $row['service'];
         $findings = SiteReview::inspect( $site, $contact['source'], $email, $service );
-        if ( is_wp_error( $findings ) && 'customer-acquisition_no_findings' !== $findings->get_error_code() ) { return self::retain_research( $row, 'review' ); }
+        if ( is_wp_error( $findings ) && 'customer-acquisition_no_findings' !== $findings->get_error_code() ) { return self::retain_research( $row, SiteReview::temporary( $findings ) ? 'retry' : 'review' ); }
         if ( is_wp_error( $findings ) ) { $findings = []; }
         $performance = self::performance( $site );
         if ( $performance ) { $findings[] = $performance; }
