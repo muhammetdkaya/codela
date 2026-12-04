@@ -61,7 +61,7 @@
         menuTrigger = activeHeader.find('.cdl-sidebar-toggle').first();
         if (!menuTrigger.length) return;
         var current = $sb.attr('data-cdl-menu-section') || 'brain';
-        var title = activeHeader.find('[data-cdl-menu-view="' + current + '"]').text().trim() || menuLabel;
+        var title = activeHeader.attr('data-cdl-menu-title') || activeHeader.find('[data-cdl-menu-view="' + current + '"]').text().trim() || menuLabel;
         $overlay.find('.cdl-sidebar-popup-head-title').text(title);
         $sb.children('.cdl-settings-sidebar-group, .cdl-settings-sidebar-footer-link').each(function() {
             $items.append($(this).clone(false));

@@ -185,6 +185,9 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  assert(initialHtml.includes('Brain acceptance open') && initialHtml.includes('Brain acceptance review'),'First HTML includes both persisted pending requests');
  assert((initialBrain.headers()['cache-control']||'').includes('no-store'));
  assert((initialBrain.headers()['x-robots-tag']||'').includes('noindex'));
+ await page.goto(base+'/brain/');
+ const readerAccountHref=await page.locator('.cdl-workspace-account').getAttribute('href');
+ assert(readerAccountHref,'Account destination is available for access regression');
  const reader=await browser.newContext();
  try {
    const readerPage=await reader.newPage();
@@ -195,12 +198,14 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
    const forbidden=await reader.request.get(base+'/brain/');
    assert.equal(forbidden.status(),403,'Authenticated non-admin is forbidden');
    assert(!(await forbidden.text()).includes('Brain acceptance open'),'No private records in forbidden response');
+   await readerPage.goto(new URL(readerAccountHref,base).href);
+   assert.equal(await readerPage.locator('a[href*="/brain/"]').count(),0,'Non-admin account and header have no Brain entry');
  } finally {await reader.close();}
  await page.goto(base+'/brain/');
  await page.locator('body.codela-standalone-brain .codela-wrap[data-view="brain"]').waitFor();
  assert.equal(await page.locator('#adminmenu,#wpadminbar').count(),0,'Standalone shell does not duplicate WordPress chrome');
- assert.equal(await page.locator('.cdl-management-header .codela-primary-nav').count(),1,'One header section selector');
- assert.equal(await page.locator('.cdl-management-header [data-cdl-menu-view]').count(),3,'One shared section registry');
+ assert.equal(await page.locator('.cdl-management-header .codela-primary-nav').count(),0,'Standalone Brain has no admin section selector');
+ assert.equal(await page.locator('.cdl-management-header [data-cdl-menu-view]').count(),0,'No Modules or Settings tabs in standalone header');
  assert.equal(await page.locator('.cdl-settings-sidebar [data-cdl-menu-view]').count(),0,'No duplicate sidebar section selector');
  assert.equal(await page.locator('.cdl-workspace-brand img').count(),1,'One shared brand mark');
  assert.equal(await page.locator('.cdl-workspace-account .sf-agency-account-icon').count(),1,'Actual Agency account icon links directly to account');
@@ -222,6 +227,15 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
    assert(await page.evaluate(mode=>document.body.classList.contains('codela-theme-'+mode),mode),'Shared appearance setting persists');
    for(const width of [320,390,1280]) {
      await page.setViewportSize({width,height:900});
+     assert(await page.locator('.cdl-workspace-brand').isVisible(),'Brand remains visible at '+width);
+     const rhythm=await page.evaluate(()=>{
+       const header=document.querySelector('.cdl-management-header');
+       const wrap=document.querySelector('.codela-wrap[data-view="brain"]');
+       const layout=wrap.querySelector('.cdl-settings-layout');
+       return {gap:layout.getBoundingClientRect().top-header.getBoundingClientRect().bottom,gutter:parseFloat(getComputedStyle(wrap).paddingLeft)};
+     });
+     assert(Math.abs(rhythm.gap-(width<=739?26:28))<=1,'Agency header/content rhythm at '+width+': '+JSON.stringify(rhythm));
+     assert.equal(rhythm.gutter,width<=739?18:20,'Agency content gutter');
      if(mode==='dark'){
      const material=await page.evaluate(()=>{
        const header=document.querySelector('.cdl-compact-header');
@@ -261,9 +275,9 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
        await page.locator('.cdl-sidebar-toggle').click();
        const menu=page.locator('#cdl-sidebar-popup-overlay.is-open');
        await menu.waitFor();
-       assert.equal(await page.locator('.cdl-management-header [data-cdl-menu-view].is-active').getAttribute('data-cdl-menu-view'),'brain');
+       assert.equal(await page.locator('.cdl-management-header [data-cdl-menu-view]').count(),0,'Standalone has no primary admin navigation');
        assert.equal(await menu.locator('[data-cdl-menu-view]').count(),0,'Contextual menu has no duplicate primary navigation');
-       assert.equal(await menu.locator('.cdl-sidebar-popup-head-title').textContent(),await page.locator('.cdl-management-header [data-cdl-menu-view="brain"]').innerText());
+       assert.equal(await menu.locator('.cdl-sidebar-popup-head-title').textContent(),await page.locator('.cdl-management-header').getAttribute('data-cdl-menu-title'));
        assert(await menu.evaluate(el=>el.matches(':modal')),'Native top layer, same as public menu');
        assert((await menu.locator('.cdl-sidebar-popup-close').evaluate(el=>getComputedStyle(el).backdropFilter)).includes('blur'),'Shared glass close control');
        assert((await menu.evaluate(el=>getComputedStyle(el).backgroundImage)).includes('radial-gradient'),'Shared editorial menu surface');
@@ -298,13 +312,14 @@ const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8895';
  await page.getByText('Brain acceptance open',{exact:true}).first().waitFor();
  await page.waitForURL(/tab=inbox/);
  assert(await page.evaluate(()=>window.brainNavigationProbe),'Projects return keeps the document');
- // Technical header destinations intentionally leave the private Brain shell.
+ // Technical settings remain in WordPress admin; no standalone header tab.
  await toggle.click();
  await menu.locator('.cdl-sidebar-popup-close').click();
- await Promise.all([page.waitForNavigation(),section('settings').click()]);
+ await page.goto(hub+'genel');
  assert(page.url().includes('/wp-admin/admin.php'));
  assert.equal(await page.locator('body.codela-standalone-brain').count(),0);
  assert.equal(await header.locator('.cdl-admin-brand').count(),0,'No redundant admin logo');
+ assert.equal(await header.locator('[data-cdl-menu-view]').count(),3,'WordPress admin retains the full section registry');
  assert.equal(await header.locator('.codela-primary-nav__link.is-active').getAttribute('data-cdl-menu-view'),'settings');
  assert.equal(await header.locator('[data-cdl-search-toggle]').count(),1,'Admin search in header');
  assert.equal(await header.locator('.cdl-header-notif__btn').count(),0,'Notifications belong to Brain only');

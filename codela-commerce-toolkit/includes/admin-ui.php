@@ -870,13 +870,14 @@ function codela_render_management_header( string $view = 'brain' ): void {
     $standalone = function_exists( 'codela_brain_shell_rendering' ) && codela_brain_shell_rendering();
     $account    = $standalone ? codela_account_url() : '';
     ?>
-    <header class="cdl-compact-header cdl-management-header">
+    <header class="cdl-compact-header cdl-management-header"<?php if ( $standalone ) : ?> data-cdl-menu-title="<?php esc_attr_e( 'Brain', 'codela-commerce-toolkit' ); ?>"<?php endif; ?>>
         <?php if ( $standalone ) : ?>
             <a class="cdl-admin-brand cdl-workspace-brand cdl-agency-glass" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php esc_attr_e( 'Home', 'codela-commerce-toolkit' ); ?>">
                 <img src="<?php echo esc_url( codela_agency_icon_url( 'codela-brand-mark' ) ); ?>" width="28" height="28" alt="" decoding="async">
             </a>
+        <?php else : ?>
+            <?php codela_render_primary_admin_nav( $view ); ?>
         <?php endif; ?>
-        <?php codela_render_primary_admin_nav( $view ); ?>
         <div class="cdl-compact-header__right cdl-agency-glass">
             <?php if ( $standalone ) : ?>
                 <?php if ( '' !== $account ) : ?>

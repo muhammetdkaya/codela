@@ -268,7 +268,6 @@
 }
 @media (max-width: 420px) {
     .cdl-management-header > .codela-primary-nav .codela-primary-nav__link { font-size: 12px; padding-inline: 1px; }
-    .cdl-management-header .cdl-workspace-brand { display: none; }
 }
 @media (max-width: 360px) {
     .cdl-management-header { gap: 4px; }
