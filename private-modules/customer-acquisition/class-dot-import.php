@@ -40,7 +40,7 @@ final class DotImport {
         }
         if ( ! isset( Targets::catalog()[$out['service']] ) ) { return null; }
         foreach ( [ 'website', 'evidence_url' ] as $key ) {
-            if ( ! preg_match( '~^https://~i', $out[$key] ) || preg_match( '~[\\x00-\\x20\\\\]~', $out[$key] ) ) { return null; }
+            if ( ! preg_match( '~^https://~i', $out[$key] ) || ( preg_match( '~[\x00-\x20]~', $out[$key] ) || str_contains( $out[$key], chr( 92 ) ) ) ) { return null; }
             $out[$key] = SiteReview::url( $out[$key] );
             if ( ! $out[$key] || strlen( SiteReview::host( $out[$key] ) ) > 190 ) { return null; }
         }
