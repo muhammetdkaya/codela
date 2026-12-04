@@ -17,9 +17,22 @@ namespace {
     function is_email($x) { return filter_var($x, FILTER_VALIDATE_EMAIL); }
     function wp_safe_remote_get($url, $args) {
         if ($args['sslverify'] !== true || $args['redirection'] !== 0) { throw new \RuntimeException('Unsafe request'); }
-        return ['body' => $GLOBALS['html'][$url] ?? '', 'code' => 200, 'type' => 'text/html'];
+        return $GLOBALS['site_routes'][$url] ?? ['body' => $GLOBALS['html'][$url] ?? '', 'code' => 200, 'type' => 'text/html'];
     }
-    function wp_remote_retrieve_header($r, $h) { return $r['type']; }
+    function wp_remote_retrieve_header($r, $h) { return $h === 'location' ? ($r['location'] ?? '') : ($r['type'] ?? ''); }
+    function wp_generate_uuid4() { static $i=0; return 'test-owner-'.(++$i); }
+    function wp_cache_delete($key,$group) {}
+    function add_action($hook,$cb,$priority=10,$accepted=1) {}
+    function add_filter($hook,$cb,$priority=10,$accepted=1) { $GLOBALS['filters'][$hook]=$cb; }
+    function is_admin() { return false; }
+    function wp_doing_cron() { return false; }
+    class WP_Http {
+        public static function make_absolute_url($href,$base) {
+            if (preg_match('~^[a-z]+:~i',$href)) return $href;
+            if (strpos($href,'//')===0) return 'https:'.$href;
+            return 'https://'.parse_url($base,PHP_URL_HOST).'/'.ltrim($href,'/');
+        }
+    }
     function wp_remote_retrieve_response_code($r) { return $r['code']; }
     function wp_remote_retrieve_body($r) { return $r['body']; }
     function codela_public_contact() { return $GLOBALS['public_contact'] ?? []; }
@@ -69,6 +82,12 @@ namespace {
     function wp_die($message,...$args) { throw new \RuntimeException('forbidden'); }
     class FakeDb {
         public $prefix = 'wp_';
+        public $options = 'wp_options';
+        public function delete($table,$where,$formats=[]) {
+            $key=$where['option_name'];
+            if (!isset($GLOBALS['options'][$key]) || (string)$GLOBALS['options'][$key]!==$where['option_value']) return 0;
+            unset($GLOBALS['options'][$key]); return 1;
+        }
         public $row;
         public function prepare($q,...$args) { return $q; }
         public function get_row($q) { return clone $this->row; }
@@ -80,6 +99,7 @@ namespace {
             return 1;
         }
     }
+    $wpdb = new FakeDb();
     function check($v,$message) { if (!$v) throw new \RuntimeException($message); }
     require __DIR__ . '/../private-modules/customer-acquisition/class-module.php';
     function admin_url($path) { return 'https://site.test/wp-admin/'.$path; }
@@ -219,14 +239,14 @@ namespace {
     check($map_discover->invoke(null,$automation::defaults())===[],'Valid empty map result completes discovery');
     [$map_url,$map_args]=$GLOBALS['api_calls'][0];
     parse_str($map_args['body'] ?? '',$map_form);
-    check($map_url===$expected_map_url && $map_args['headers']['Accept']==='application/json' && $map_args['headers']['Content-Type']==='application/x-www-form-urlencoded' && $map_form===['data'=>$map_query] && $map_args['timeout']===35 && $map_args['limit_response_size']===524288,'Map POST uses form-encoded body and separate transport limits');
+    check($map_url===$expected_map_url && $map_args['headers']['Accept']==='application/json' && $map_args['headers']['Content-Type']==='application/x-www-form-urlencoded' && $map_form===['data'=>$map_query] && $map_args['timeout']===45 && $map_args['limit_response_size']===524288,'Map POST uses form-encoded body and separate transport limits');
     unset($GLOBALS['api_routes'][$expected_map_url]);
     delete_option('codela_growth_cost_openmap');
     delete_option('codela_growth_openmap_cursor');
     foreach(array_keys($groups) as $key){delete_option('codela_growth_openmap_cursor_'.$key);}
 
     check(!$guard::status('openmap')['reason'] && $guard::status('openmap')['limit']===24,'Free source capped');
-    check($automation::OPENMAP_ENDPOINT==='https://overpass.private.coffee/api/interpreter','Use permitted free commercial source');
+    check($automation::OPENMAP_ENDPOINT==='https://ovp.dresel.systems/api/interpreter','Use permitted free commercial source');
     check(strpos($query,'(41.015,28.755,41.060,28.820)')!==false,'First query starts in compact urban cell');
     update_option('codela_growth_cost_openmap',['day'=>gmdate('Y-m-d'),'count'=>3,'at'=>time(),'halt'=>'HTTP 502: API durduruldu. Kota, ödeme ve erişim durumunu kontrol edin.'],false);
     check(!$guard::status('openmap')['reason'] && $guard::status('openmap')['count']===3,'Retired endpoint error does not block new endpoint or reset quota');
@@ -242,6 +262,21 @@ namespace {
     $map_state['count']=24; update_option('codela_growth_cost_openmap',$map_state,false);
     check($guard::status('openmap')['reason']!=='' && is_wp_error($guard::run('openmap',$map_request)) && $map_calls===1,'Daily limit still enforced after recovery');
     delete_option('codela_growth_cost_openmap');
+    foreach ([new WP_Error('http_request_failed','timeout'), ['code'=>500,'body'=>'error']] as $failure) {
+        check(is_wp_error($guard::run('openmap',static function() use ($failure){return $failure;})), 'Map network and 500 temporary');
+        $state=get_option('codela_growth_cost_openmap'); $state['at']=time()-3601; update_option('codela_growth_cost_openmap',$state,false);
+        check(!$guard::status('openmap')['reason'] && $guard::status('openmap')['count']===1,'Map recovers without resetting budget');
+        delete_option('codela_growth_cost_openmap');
+    }
+    update_option('codela_growth_discovery_lock',time()-7200,false);
+    $owner=$guard::claim_discovery('codela_growth_discovery_lock');
+    check($owner && !$guard::claim_discovery('codela_growth_discovery_lock'),'Stale lock recovered, active owner exclusive');
+    $guard::release_discovery('codela_growth_discovery_lock','wrong');
+    check(get_option('codela_growth_discovery_lock')===$owner,'Wrong owner cannot release');
+    $guard::release_discovery('codela_growth_discovery_lock',$owner);
+    check(!get_option('codela_growth_discovery_lock'),'Owner releases lock');
+    $module_front=new $mod(); $module_front->init();
+    check(isset($GLOBALS['filters']['codela_brain_manual_module_tasks'],$GLOBALS['filters']['codela_brain_manual_module_action']),'Standalone registers Brain providers');
     $guard::run('openmap',static function(){return ['code'=>429,'body'=>'quota'];});
     check($guard::status('openmap')['reason']!=='' && !$guard::status('openmap')['retry_at'],'Quota response still requires manual review');
     delete_option('codela_growth_cost_openmap');
@@ -255,6 +290,26 @@ namespace {
     $source='https://firm.test/iletisim';
     $GLOBALS['html'] = [$website=>'<html><head><title>Firma</title></head><body></body></html>', $source=>'<a href="mailto:info@firm.test">info@firm.test</a>'];
     $review=\Codela\Modules\CustomerAcquisition\SiteReview::class;
+    $GLOBALS['site_routes']=[
+        'https://redirect.test/' => ['code'=>301,'location'=>'https://www.redirect.test/','body'=>''],
+        'https://www.redirect.test/' => ['code'=>200,'type'=>'text/html','body'=>'<a href="/tr/contact-us">Contact</a>'],
+        'https://www.redirect.test/tr/contact-us' => ['code'=>200,'type'=>'text/html','body'=>'info@redirect.test'],
+        'https://blocked.test/' => ['code'=>301,'location'=>'https://other.test/','body'=>''],
+        'https://retry.test/' => ['code'=>503,'body'=>''],
+    ];
+    check($review::find_contact('https://redirect.test/')['email']==='info@redirect.test','Same-domain HTTPS redirect and actual contact path');
+    check(is_wp_error($review::find_contact('https://blocked.test/')),'Cross-domain redirect denied');
+    check($review::temporary($review::find_contact('https://retry.test/')),'Transient site failure classified');
+    unset($GLOBALS['site_routes']);
+    $store_retry=\Codela\Modules\CustomerAcquisition\Store::class;
+    check($store_retry::research_add('retry.test','Test','commerce','https://retry.test/','queued'),'Retry candidate queued');
+    $rid=hash('sha256','retry.test');
+    for($i=1;$i<=3;$i++){
+        check($store_retry::research_add('retry.test','Test','commerce','https://retry.test/','retry'),'Retry saved');
+        $rows=$store_retry::research(); check($rows[$rid]['retry_attempts']===$i && (bool)$rows[$rid]['queued']===($i<3),'Bounded attempts');
+        if($i<3){check($rows[$rid]['retry_at']>time(),'Backoff scheduled');$rows[$rid]['retry_at']=time()-1;update_option('codela_growth_research',$rows,false);}
+    }
+    $store_retry::research_remove($rid);
     check(count($review::inspect($website,$source,'info@firm.test'))===2,'Expected observed metadata only');
     check(is_wp_error($review::inspect($website,$source,'sales@firm.test')),'Unapproved role');
     check(is_wp_error($review::inspect($website,$source,'contact@firm.test')),'Absent source email');
