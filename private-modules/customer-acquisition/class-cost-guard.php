@@ -11,6 +11,32 @@ final class CostGuard {
         return [ 'openmap' => 'Açık harita', 'places' => 'Google Places — firma keşfi', 'places_test' => 'Google Places — ücretsiz ID testi', 'pagespeed' => 'PageSpeed Insights', 'gemini' => 'Google Gemini', 'openai' => 'OpenAI', 'feed' => 'JSON kaynağı', 'smtp' => 'SMTP', 'imap' => 'IMAP' ];
     }
 
+    // Read-only discovery leases; never release a successor's lock.
+    public static function discovery_busy( string $key ): bool {
+        $value = get_option( $key, false );
+        return false !== $value && ( (int) $value <= 0 || (int) $value > time() - 3600 );
+    }
+
+    private static function delete_owned_lock( string $key, $owner ): bool {
+        global $wpdb;
+        if ( 1 !== $wpdb->delete( $wpdb->options, [ 'option_name' => $key, 'option_value' => (string) $owner ], [ '%s', '%s' ] ) ) { return false; }
+        wp_cache_delete( $key, 'options' );
+        wp_cache_delete( 'notoptions', 'options' );
+        return true;
+    }
+
+    public static function claim_discovery( string $key ): string {
+        $owner = time() . ':' . wp_generate_uuid4();
+        if ( add_option( $key, $owner, '', false ) ) { return $owner; }
+        $old = get_option( $key, false );
+        if ( false === $old || (int) $old <= 0 || (int) $old > time() - 3600 || ! self::delete_owned_lock( $key, $old ) ) { return ''; }
+        return add_option( $key, $owner, '', false ) ? $owner : '';
+    }
+
+    public static function release_discovery( string $key, string $owner ): void {
+        if ( $owner ) { self::delete_owned_lock( $key, $owner ); }
+    }
+
     private static function state_key( string $provider ): string { return 'codela_growth_cost_' . $provider; }
 
     private static function smtp_identity(): string {
@@ -65,10 +91,10 @@ final class CostGuard {
         // Only the fixed, unmetered map endpoint may recover automatically.
         // The previous host is retired; its gateway failure does not describe
         // the new host. Preserve the shared daily request count and all other locks.
-        if ( 'openmap' === $provider && preg_match( '/^HTTP (502|503|504): API durduruldu\./', $halt, $match ) ) {
+        if ( 'openmap' === $provider && ( preg_match( '/^HTTP (500|502|503|504): API durduruldu\./', $halt, $match ) || in_array( $halt, [ 'Bağlantı başarısız; otomatik tekrar kapalı.', 'Bağlantı sonucu belirsiz; otomatik tekrar kapalı.' ], true ) ) ) {
             if ( ( $row['map_endpoint'] ?? '' ) === Automation::OPENMAP_ENDPOINT ) {
                 $retry_at = (int) ( $row['at'] ?? 0 ) + 3600;
-                $halt = $retry_at > time() ? 'Açık harita HTTP ' . $match[1] . ': geçici sunucu hatası. Bir saat sonra yeniden denenebilir.' : '';
+                $halt = $retry_at > time() ? 'Açık harita ' . ( ! empty( $match[1] ) ? 'HTTP ' . $match[1] : 'ağ bağlantısı' ) . ': geçici hata. Bir saat sonra yeniden denenebilir.' : '';
             } else {
                 $halt = '';
             }
@@ -108,7 +134,8 @@ final class CostGuard {
         $reason = self::policy( $provider );
         if ( $reason ) { return new \WP_Error( 'growth_cost_policy', $reason ); }
         $lock = self::state_key( $provider ) . '_lock';
-        if ( ! add_option( $lock, time(), '', false ) ) { return new \WP_Error( 'growth_cost_busy', 'Maliyet güvenliği: bağlantı kilitli.' ); }
+        $owner = 'openmap' === $provider ? self::claim_discovery( $lock ) : '';
+        if ( 'openmap' === $provider ? ! $owner : ! add_option( $lock, time(), '', false ) ) { return new \WP_Error( 'growth_cost_busy', 'Maliyet güvenliği: bağlantı kilitli.' ); }
         try {
             $status = self::status( $provider );
             if ( $status['reason'] ) { return new \WP_Error( 'growth_cost_block', $status['reason'] ); }
@@ -127,17 +154,18 @@ final class CostGuard {
             catch ( \Throwable $e ) { self::halt( $provider, 'Bağlantı sonucu belirsiz; otomatik tekrar kapalı.' ); return new \WP_Error( 'growth_cost_uncertain', 'Bağlantı sonucu belirsiz.' ); }
             if ( is_wp_error( $result ) || false === $result ) {
                 self::halt( $provider, 'Bağlantı başarısız; otomatik tekrar kapalı.' );
+                if ( 'openmap' === $provider ) { return new \WP_Error( 'growth_map_cooldown', self::status( $provider )['reason'] ); }
             } elseif ( is_array( $result ) ) {
                 $code = (int) wp_remote_retrieve_response_code( $result );
                 if ( 200 !== $code ) {
                     self::halt( $provider, 'HTTP ' . $code . ': API durduruldu. Kota, ödeme ve erişim durumunu kontrol edin.' );
-                    if ( 'openmap' === $provider && in_array( $code, [ 502, 503, 504 ], true ) ) {
+                    if ( 'openmap' === $provider && in_array( $code, [ 500, 502, 503, 504 ], true ) ) {
                         return new \WP_Error( 'growth_map_cooldown', self::status( $provider )['reason'] );
                     }
                 }
             }
             return $result;
-        } finally { delete_option( $lock ); }
+        } finally { if ( 'openmap' === $provider ) { self::release_discovery( $lock, $owner ); } else { delete_option( $lock ); } }
     }
 
     /** Server-only service account; no credential or response payload is persisted. */
