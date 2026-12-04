@@ -213,13 +213,13 @@ namespace {
     $GLOBALS['api_calls']=[];
     $entry=$automation::openmap_plan($automation::defaults()['targets'])[0];
     $map_query=$automation::openmap_query($entry['filters'][0],0);
-    $expected_map_url=$automation::OPENMAP_ENDPOINT.'?'.http_build_query(['data'=>$map_query],'','&',PHP_QUERY_RFC3986);
+    $expected_map_url=$automation::OPENMAP_ENDPOINT;
     $GLOBALS['api_routes'][$expected_map_url]=$map_response('{"elements":[]}');
     $map_discover=new \ReflectionMethod($automation,'discover_openmap');
     check($map_discover->invoke(null,$automation::defaults())===[],'Valid empty map result completes discovery');
     [$map_url,$map_args]=$GLOBALS['api_calls'][0];
-    parse_str(parse_url($map_url,PHP_URL_QUERY),$map_form);
-    check($map_url===$expected_map_url && $map_args['headers']['Accept']==='application/json' && !isset($map_args['body']) && $map_form['data']===$map_query && $map_args['timeout']===35 && $map_args['limit_response_size']===524288,'Map GET uses encoded query and separate transport limits');
+    parse_str($map_args['body'] ?? '',$map_form);
+    check($map_url===$expected_map_url && $map_args['headers']['Accept']==='application/json' && $map_args['headers']['Content-Type']==='application/x-www-form-urlencoded' && $map_form===['data'=>$map_query] && $map_args['timeout']===35 && $map_args['limit_response_size']===524288,'Map POST uses form-encoded body and separate transport limits');
     unset($GLOBALS['api_routes'][$expected_map_url]);
     delete_option('codela_growth_cost_openmap');
     delete_option('codela_growth_openmap_cursor');
@@ -389,7 +389,8 @@ namespace {
     update_option($first_cursor,1,false);
     delete_option('codela_growth_openmap_replay_done');
     delete_option('codela_growth_cost_openmap');
-    $first_url=$automation::OPENMAP_ENDPOINT.'?'.http_build_query(['data'=>$automation::openmap_query($first_entry['filters'][0],0)],'','&',PHP_QUERY_RFC3986);
+    $first_url=$automation::OPENMAP_ENDPOINT;
+    $first_query=$automation::openmap_query($first_entry['filters'][0],0);
     $GLOBALS['api_routes'][$first_url]=$map_response(json_encode(['elements'=>[
         ['tags'=>['website'=>'https://queue-one.test/?private=token']],
         ['tags'=>['website'=>'https://queue-two.test/']],
@@ -398,6 +399,8 @@ namespace {
     $GLOBALS['api_calls']=[];
     $automation::tick();
     check(count($GLOBALS['api_calls'])===1 && $GLOBALS['api_calls'][0][0]===$first_url,'Historical successful query replayed once');
+    parse_str($GLOBALS['api_calls'][0][1]['body'] ?? '',$replay_form);
+    check($replay_form===['data'=>$first_query],'Replay retains its original bounded query in the POST body');
     check(get_option('codela_growth_openmap_cursor')===1 && get_option($first_cursor)===1 && get_option('codela_growth_openmap_replay_done')===1,'Replay preserves original cursor');
     check(count($store::research())===3 && count($store::research_pending($map_config['targets']))===1,'All map candidates persist before bounded review');
     check(str_contains(get_option('codela_growth_last_discovery')['message'],'3 yeni aday kaydedildi, 2 incelendi') && str_contains(get_option('codela_growth_last_discovery')['message'],'1 sırada'),'Separate durable discovery and review counters');
