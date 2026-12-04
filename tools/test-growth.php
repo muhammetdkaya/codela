@@ -205,6 +205,18 @@ namespace {
     $map=$automation::openmap_candidates(['elements'=>[['tags'=>['website'=>'https://firm.test/','email'=>'private@firm.test','name'=>'Private name']],['tags'=>['website'=>'https://instagram.com/firm']],['tags'=>['contact:website'=>'http://firm.test/']],['tags'=>['website'=>'https://site.test/']],['tags'=>['name'=>'No website']]]],'commerce');
     check(count($map)===1 && $map[0]['website']==='https://firm.test/' && !isset($map[0]['email'],$map[0]['name']),'Only distinct external website pointers retained');
     check(!$automation::openmap_candidates(['remark'=>'partial','elements'=>[]],'web'),'Partial source result rejected');
+    $qualified=$automation::openmap_candidates(['elements'=>[
+        ['tags'=>['website'=>'https://metro-tr.com/']],
+        ['tags'=>['website'=>'https://www.occasion.com.tr/']],
+        ['tags'=>['website'=>'https://chain.test/','branch'=>'A','brand:wikidata'=>'Q1']],
+        ['tags'=>['website'=>'https://chain.test/']],
+        ['tags'=>['website'=>'https://franchise.test/','franchise'=>'yes']],
+        ['tags'=>['website'=>'https://brand.test/','brand:wikidata'=>'Q2']],
+        ['tags'=>['website'=>'https://local.test/','craft'=>'carpenter']],
+        ['tags'=>['website'=>'https://unknown.test/']],
+    ]],'web');
+    check(array_column($qualified,'website')===['https://local.test/','https://unknown.test/','https://brand.test/'],'Exclude known targets and confirmed chain signals; brand alone only lowers priority');
+    check(!$targets::excluded_domain('notmetro-tr.com') && $targets::excluded_domain('shop.metro-tr.com'),'Exact domain boundary');
     $map_json=['elements'=>[['tags'=>['website'=>'https://firm.test/']]]];
     $map_response=static function($body,$type='application/json',$code=200){return ['body'=>$body,'type'=>$type,'code'=>$code];};
     check($automation::decode_openmap($map_response("\xEF\xBB\xBF".json_encode($map_json)))===$map_json,'Accept valid map JSON with BOM');
@@ -315,6 +327,20 @@ namespace {
     check(is_wp_error($review::inspect($website,$source,'contact@firm.test')),'Absent source email');
     check(is_wp_error($review::inspect($website,'https://other.test/','info@firm.test')),'Cross-domain source');
     check(!$review::url('https://127.0.0.1/'),'IP target denied');
+    $profile=static fn($count,$url='https://firm.test/')=>'<script type="application/ld+json">'.json_encode(['@type'=>'Organization','url'=>$url,'numberOfEmployees'=>$count]).'</script>';
+    check($review::company_fit($profile(['minValue'=>250]),$website)==='excluded','First-party published large employee count');
+    check($review::company_fit($profile(['maxValue'=>45]),$website)==='small','Published small enterprise signal');
+    check($review::company_fit($profile(1000,'https://unrelated.test/'),$website)==='unknown','Third-party organization is not target evidence');
+    check($review::company_fit('<p>Big brand</p>',$website)==='unknown','Unknown is not a large company');
+    $GLOBALS['site_routes']=['https://large.test/'=>['code'=>200,'type'=>'text/html','body'=>$profile(500,'https://large.test/')]];
+    $fit_error=$review::find_contact('https://large.test/',true);
+    check(is_wp_error($fit_error) && $fit_error->get_error_code()==='customer-acquisition_target_excluded','Large company excluded before contact lookup');
+    unset($GLOBALS['site_routes']);
+    check($store_retry::research_add('metro-tr.com','Test','web','https://metro-tr.com/','queued'),'Legacy target retained');
+    $store_retry::research_prune();
+    $excluded_id=hash('sha256','metro-tr.com');
+    check($store_retry::research()[$excluded_id]['reason']===$store_retry::research_reason('excluded') && !$store_retry::research_pending($automation::defaults()['targets']),'Excluded record retained but never queued');
+    $store_retry::research_remove($excluded_id);
     check(count($review::service_findings('<a href="/urunler">Ürünler</a>','commerce'))===1,'Observable catalog without cart link');
     check(!$review::service_findings('<a href="/urunler">Ürünler</a><a href="/sepet">Sepet</a>','commerce'),'Cart link prevents absence claim');
     check(!$review::service_findings('<p>bayilik</p>','software'),'Unverified internal process not asserted');

@@ -32,12 +32,13 @@ $research = Store::research();
 if ( $lead_id || $research_id ) :
     $row = $lead_id ? Store::get( $lead_id ) : null;
     $item = ! $lead_id && isset( $research[$research_id] ) ? $research[$research_id] : null;
+    $excluded = $item && Store::research_reason( 'excluded' ) === ( $item['reason'] ?? '' );
 ?>
     <div class="codela-card">
         <div class="codela-card-head"><h3><?php echo esc_html( $row && 'archived' !== $row->status ? $row->company : ( $item['name'] ?? 'Firma bulunamadı' ) ); ?></h3><a class="codela-btn cdl-btn-compact" href="<?php echo esc_url( $back ); ?>">Listeye dön</a></div>
         <?php if ( $row && 'archived' !== $row->status ) : ?>
 <div class="codela-card-body cdl-settings-form cdl-flex-col">
-                        <div class="cdl-flex-row"><span class="cdl-badge cdl-badge-neutral"><?php echo esc_html( Targets::label( (string) ( $row->service ?? '' ) ) . ' · Kanıt puanı: ' . (int) $row->score . '/100' ); ?></span><a href="<?php echo esc_url( $row->source_url ); ?>" target="_blank" rel="noopener noreferrer">Kaynak sayfa</a></div>
+                        <div class="cdl-flex-row"><span class="cdl-badge cdl-badge-neutral"><?php echo esc_html( Targets::label( (string) ( $row->service ?? '' ) ) . ' · Öncelik puanı: ' . (int) $row->score . '/100' ); ?></span><a href="<?php echo esc_url( $row->source_url ); ?>" target="_blank" rel="noopener noreferrer">Kaynak sayfa</a></div>
                         <div class="cdl-field"><strong>Teknik bulgular</strong><div class="cdl-sub"><?php echo nl2br( esc_html( $row->findings ) ); ?></div></div>
                         <?php if ( 'pending' === $row->status ) : ?>
                             <form action="<?php echo esc_url( $post_url ); ?>" method="post" class="cdl-settings-form cdl-flex-col"><?php wp_nonce_field( 'codela_growth_edit_draft' ); ?><input type="hidden" name="action" value="codela_growth_edit_draft"><input type="hidden" name="lead_id" value="<?php echo esc_attr( $row->id ); ?>"><input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>">
@@ -58,13 +59,13 @@ if ( $lead_id || $research_id ) :
             <div class="codela-card-body cdl-settings-form cdl-flex-col">
                 <p><?php echo esc_html( Targets::label( $item['service'] ) . ' · ' . $item['sector'] ); ?></p>
                 <?php if ( $item['website'] ) : ?><a href="<?php echo esc_url( $item['website'] ); ?>" target="_blank" rel="noopener noreferrer">Siteyi incele</a><?php else : ?><p class="cdl-sub">Web sitesi doğrulanmadı.</p><?php endif; ?>
-                <p class="cdl-sub"><?php echo esc_html( $item['reason'] ?? 'Araştırılacak' ); ?>. İleti hazırlamak için web sitesi, kurumsal e-posta ve ticari ileti uygunluğu doğrulanmalıdır.</p>
-                <button class="cdl-btn-secondary" type="button" data-cdl-dialog-open="cdl-growth-new-verified-modal">İncele ve taslak hazırla</button>
+                <p class="cdl-sub"><?php echo esc_html( $item['reason'] ?? 'Araştırılacak' ); ?>. <?php echo esc_html( $excluded ? 'Bu kayıt korunur; otomatik teklif hazırlanmaz.' : 'İleti hazırlamak için web sitesi, kurumsal e-posta ve ticari ileti uygunluğu doğrulanmalıdır.' ); ?></p>
+                <?php if ( ! $excluded ) : ?><button class="cdl-btn-secondary" type="button" data-cdl-dialog-open="cdl-growth-new-verified-modal">İncele ve taslak hazırla</button><?php endif; ?>
                 <form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_research' ); ?><input type="hidden" name="action" value="codela_growth_research"><input type="hidden" name="research_id" value="<?php echo esc_attr( $research_id ); ?>"><button class="cdl-btn-danger-light" type="submit">Araştırma kaydını kaldır</button></form>
             </div>
         <?php else : ?><div class="cdl-record-empty">Kayıt bulunamadı.</div><?php endif; ?>
     </div>
-    <?php if ( $item ) { $popup_open( 'new-verified', 'Firma doğrulama' ); ?>
+    <?php if ( $item && ! $excluded ) { $popup_open( 'new-verified', 'Firma doğrulama' ); ?>
 <form action="<?php echo esc_url( $post_url ); ?>" method="post" class="cdl-settings-form cdl-flex-col"><?php wp_nonce_field( 'codela_growth_prepare' ); ?><input type="hidden" name="action" value="codela_growth_prepare">
                         <div class="cdl-grid-2"><?php $input( 'company', 'Firma adı', '', 'text', true ); $input( 'sector', 'Sektör' ); ?></div>
                         <label class="cdl-field"><span class="cdl-label">Hizmet</span><select class="cdl-select" name="service"><option value="">Genel</option><?php foreach ( Targets::catalog() as $key => $item ) : ?><option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $item['label'] ); ?></option><?php endforeach; ?></select></label>
@@ -86,9 +87,10 @@ foreach ( Store::recent() as $row ) {
 foreach ( $research as $id => $item ) {
     $domain = SiteReview::host( (string) ( $item['website'] ?? '' ) );
     if ( $domain && ( isset( $known_domains[$domain] ) || isset( $known_domains['hash:' . hash( 'sha256', $domain )] ) ) ) { continue; }
-    $entries[] = [ 'name' => $item['name'], 'subject' => Targets::label( $item['service'] ) . ' · ' . ( $item['reason'] ?? 'Araştırılacak' ), 'search' => (string) ( $item['website'] ?? '' ) . ' ' . $item['sector'], 'group' => 'research', 'status' => 'Araştırılacak', 'time' => (int) $item['at'], 'args' => [ 'growth_research' => $id ] ];
+    $excluded = Store::research_reason( 'excluded' ) === ( $item['reason'] ?? '' );
+    $entries[] = [ 'name' => $item['name'], 'subject' => Targets::label( $item['service'] ) . ' · ' . ( $item['reason'] ?? 'Araştırılacak' ), 'search' => (string) ( $item['website'] ?? '' ) . ' ' . $item['sector'], 'group' => $excluded ? 'other' : 'research', 'status' => $excluded ? 'Hedef dışı' : 'Araştırılacak', 'time' => (int) $item['at'], 'args' => [ 'growth_research' => $id ] ];
 }
-usort( $entries, static function ( $a, $b ) { return $b['time'] <=> $a['time']; } );
+usort( $entries, static function ( $a, $b ) { return ( ( 'Hedef dışı' === $a['status'] ) <=> ( 'Hedef dışı' === $b['status'] ) ) ?: ( $b['time'] <=> $a['time'] ); } );
 $normalize = static function ( string $value ): string { return function_exists( 'mb_strtolower' ) ? mb_strtolower( str_replace( [ 'I', 'İ' ], [ 'ı', 'i' ], $value ), 'UTF-8' ) : strtolower( $value ); };
 $matched = array_values( array_filter( $entries, static function ( $entry ) use ( $search, $normalize ) {
     return '' === $search || false !== strpos( $normalize( $entry['name'] . ' ' . $entry['subject'] . ' ' . $entry['search'] ), $normalize( $search ) );
