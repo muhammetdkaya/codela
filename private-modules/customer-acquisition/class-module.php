@@ -10,6 +10,7 @@ require_once __DIR__ . '/class-connections.php';
 require_once __DIR__ . '/class-cost-guard.php';
 require_once __DIR__ . '/class-automation.php';
 require_once __DIR__ . '/class-inbox.php';
+require_once __DIR__ . '/class-dot-import.php';
 
 final class Module extends \Codela\Core\ModuleBase {
     protected $slug = 'customer-acquisition';
@@ -37,6 +38,8 @@ final class Module extends \Codela\Core\ModuleBase {
         add_action( 'admin_post_codela_growth_edit_draft', [ $this, 'edit_draft' ] );
         add_action( 'admin_post_codela_growth_defaults', [ $this, 'restore_defaults' ] );
         add_action( 'admin_post_codela_growth_research', [ $this, 'research' ] );
+        add_action( 'admin_post_codela_growth_dot_preview', [ $this, 'dot_preview' ] );
+        add_action( 'admin_post_codela_growth_dot_commit', [ $this, 'dot_commit' ] );
         add_action( 'admin_post_codela_growth_connection', [ $this, 'connection' ] );
     }
 
@@ -72,7 +75,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     private function finish( $result ): void {
         set_transient( 'codela_growth_notice_' . get_current_user_id(), [ 'error' => is_wp_error( $result ), 'text' => is_wp_error( $result ) ? $result->get_error_message() : (string) $result ], 60 );
-        $sections = [ 'codela_growth_prepare' => 'companies', 'codela_growth_edit_draft' => 'companies', 'codela_growth_edit_reply' => 'companies', 'codela_growth_archive' => 'companies', 'codela_growth_settings' => 'mail', 'codela_growth_inbox' => 'mail', 'codela_growth_sending' => 'mail', 'codela_growth_discovery' => 'discovery', 'codela_growth_run' => 'discovery', 'codela_growth_defaults' => 'discovery', 'codela_growth_research' => 'companies', 'codela_growth_connection' => 'connections' ];
+        $sections = [ 'codela_growth_prepare' => 'companies', 'codela_growth_edit_draft' => 'companies', 'codela_growth_edit_reply' => 'companies', 'codela_growth_archive' => 'companies', 'codela_growth_settings' => 'mail', 'codela_growth_inbox' => 'mail', 'codela_growth_sending' => 'mail', 'codela_growth_discovery' => 'discovery', 'codela_growth_run' => 'discovery', 'codela_growth_defaults' => 'discovery', 'codela_growth_research' => 'companies', 'codela_growth_dot_preview' => 'companies', 'codela_growth_dot_commit' => 'companies', 'codela_growth_connection' => 'connections' ];
         $section = $sections[ self::field( 'action' ) ] ?? 'discovery';
         if ( 'codela_growth_run' === self::field( 'action' ) && '1' === self::field( 'growth_return_brain' ) ) { $section = 'companies'; }
         wp_safe_redirect( self::settings_url( $section ) );
@@ -223,6 +226,27 @@ final class Module extends \Codela\Core\ModuleBase {
             $this->finish( 'Keşif başlatıldı. Hiçbir e-posta otomatik gönderilmez.' );
         }
         $this->finish( 'Keşif ayarları kaydedildi.' );
+    }
+
+    public function dot_preview(): void {
+        $this->authorize( 'codela_growth_dot_preview' );
+        $preview = DotImport::preview( self::field( 'dot_json' ) );
+        delete_transient( DotImport::preview_key() );
+        if ( is_wp_error( $preview ) ) { $this->finish( $preview ); }
+        if ( ! set_transient( DotImport::preview_key(), $preview, 10 * MINUTE_IN_SECONDS ) ) {
+            $this->finish( new \WP_Error( 'dot_preview', 'Önizleme kaydedilemedi.' ) );
+        }
+        $this->finish( 'Önizleme hazır; hiçbir aday kaydedilmedi.' );
+    }
+
+    public function dot_commit(): void {
+        $this->authorize( 'codela_growth_dot_commit' );
+        $preview = get_transient( DotImport::preview_key() );
+        $selected = isset( $_POST['dot_selected'] ) && is_array( $_POST['dot_selected'] ) ? wp_unslash( $_POST['dot_selected'] ) : [];
+        $result = DotImport::commit( is_array( $preview ) ? $preview : [], $selected, self::field( 'dot_token' ), '1' === self::field( 'dot_confirm' ) );
+        if ( is_wp_error( $result ) ) { $this->finish( $result ); }
+        delete_transient( DotImport::preview_key() );
+        $this->finish( sprintf( '%d aday eklendi, %d zaten kayıtlı. İleti veya taslak oluşturulmadı.', $result['added'], $result['duplicates'] ) );
     }
 
     public function research(): void {
