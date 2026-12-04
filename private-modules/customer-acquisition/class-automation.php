@@ -35,7 +35,7 @@ final class Automation {
         $s = self::config();
         $cost = CostGuard::status( $s['provider'] );
         $temporary = 'openmap' === $s['provider'] && ( $cost['retry_at'] || ( $cost['count'] >= $cost['limit'] && 'Günlük güvenlik sınırı doldu. Yeni UTC gününe kadar kapalı.' === $cost['reason'] ) );
-        $pending = 'openmap' === $s['provider'] && Store::research_pending( $s['targets'] );
+        $pending = 'openmap' === $s['provider'] && Store::research_pending( $s['targets'], true );
         if ( ! empty( $s['enabled'] ) && self::source_ready( $s ) && ( ! $cost['reason'] || $temporary || $pending ) && codela_is_module_active( 'customer-acquisition' ) ) {
             if ( ! wp_next_scheduled( self::HOOK ) ) { wp_schedule_event( time() + 120, 'hourly', self::HOOK ); }
         } elseif ( wp_next_scheduled( self::HOOK ) ) {
