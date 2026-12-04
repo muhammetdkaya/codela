@@ -8264,6 +8264,24 @@ body.codela-standalone-brain #wpbody-content {
 }
 body.codela-standalone-brain #wpwrap { min-height: 100vh; }
 body.codela-standalone-brain .codela-wrap { box-sizing: border-box; }
+/* Match the public Agency inner-page rhythm without loading theme styles or
+   modifying the WordPress admin header. Header is already in document flow. */
+body.codela-standalone-brain {
+    --cdl-brain-inner-gutter: 20px;
+    --cdl-brain-inner-top: 28px;
+}
+body.codela-standalone-brain .codela-wrap[data-view="brain"] {
+    padding-inline: var(--cdl-brain-inner-gutter);
+}
+body.codela-standalone-brain .cdl-management-header {
+    margin-block-end: var(--cdl-brain-inner-top);
+}
+@media (max-width: 739px) {
+    body.codela-standalone-brain {
+        --cdl-brain-inner-gutter: 18px;
+        --cdl-brain-inner-top: 26px;
+    }
+}
 body.codela-standalone-brain a { text-decoration: none; }
 body.codela-standalone-brain #wpcontent::before { content:none; }
 
