@@ -20,6 +20,9 @@ final class Module extends \Codela\Core\ModuleBase {
         add_action( 'admin_init', [ Automation::class, 'schedule' ] );
         add_action( Inbox::HOOK, [ Inbox::class, 'tick' ] );
         add_action( 'admin_init', [ Inbox::class, 'schedule' ] );
+        // Standalone Brain renders on the front end; callbacks enforce authorization.
+        add_filter( 'codela_brain_manual_module_tasks', [ $this, 'tasks' ], 10, 2 );
+        add_filter( 'codela_brain_manual_module_action', [ $this, 'action' ], 10, 3 );
         if ( ! is_admin() || wp_doing_cron() ) { return; }
         add_action( 'admin_init', [ Store::class, 'install' ] );
         add_action( 'admin_post_codela_growth_prepare', [ $this, 'prepare' ] );
@@ -35,8 +38,6 @@ final class Module extends \Codela\Core\ModuleBase {
         add_action( 'admin_post_codela_growth_defaults', [ $this, 'restore_defaults' ] );
         add_action( 'admin_post_codela_growth_research', [ $this, 'research' ] );
         add_action( 'admin_post_codela_growth_connection', [ $this, 'connection' ] );
-        add_filter( 'codela_brain_manual_module_tasks', [ $this, 'tasks' ], 10, 2 );
-        add_filter( 'codela_brain_manual_module_action', [ $this, 'action' ], 10, 3 );
     }
 
     public static function available(): bool {
@@ -226,13 +227,14 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public function research(): void {
         $this->authorize( 'codela_growth_research' );
-        if ( ! add_option( 'codela_growth_discovery_lock', time(), '', false ) ) { $this->finish( new \WP_Error( 'customer-acquisition_busy', 'Keşif çalışıyor; işlem tamamlanınca yeniden deneyin.' ) ); }
+        $owner = CostGuard::claim_discovery( 'codela_growth_discovery_lock' );
+        if ( ! $owner ) { $this->finish( new \WP_Error( 'customer-acquisition_busy', 'Keşif çalışıyor; işlem tamamlanınca yeniden deneyin.' ) ); }
         $result = 'İnceleme kaydı güncellendi; ileti oluşturulmadı.';
         try {
             $id = self::field( 'research_id' );
             if ( preg_match( '/^[a-f0-9]{64}$/D', $id ) ) { Store::research_remove( $id ); }
             elseif ( ! Store::research_add( self::field( 'research_name' ), self::field( 'research_sector' ), self::field( 'research_service' ) ) ) { $result = new \WP_Error( 'customer-acquisition_research', 'Firma adı ve geçerli hizmet gerekli veya kayıt zaten var.' ); }
-        } finally { delete_option( 'codela_growth_discovery_lock' ); }
+        } finally { CostGuard::release_discovery( 'codela_growth_discovery_lock', $owner ); }
         $this->finish( $result );
     }
 
@@ -244,7 +246,7 @@ final class Module extends \Codela\Core\ModuleBase {
         $pending = $map && Store::research_pending( $s['targets'] );
         $reason = $map ? Automation::map_wait_reason() : CostGuard::status( $s['provider'] )['reason'];
         if ( $reason && ! $pending ) { $this->finish( new \WP_Error( 'growth_cost_policy', $reason ) ); }
-        if ( get_option( 'codela_growth_discovery_lock', false ) ) { $this->finish( new \WP_Error( 'customer-acquisition_busy', 'Keşif kilidi etkin; işlem devam ediyor olabilir.' ) ); }
+        if ( CostGuard::discovery_busy( 'codela_growth_discovery_lock' ) ) { $this->finish( new \WP_Error( 'customer-acquisition_busy', 'Keşif kilidi etkin; işlem devam ediyor olabilir.' ) ); }
         if ( wp_next_scheduled( 'codela_growth_discover_now' ) ) { $this->finish( 'Keşif zaten sırada; gönderim yapılmayacak.' ); }
         $queued = wp_schedule_single_event( time() + 1, 'codela_growth_discover_now', [], true );
         if ( is_wp_error( $queued ) || ! $queued ) { $this->finish( new \WP_Error( 'customer-acquisition_schedule', 'Keşif sıraya alınamadı. WP-Cron ayarlarını kontrol edin.' ) ); }
