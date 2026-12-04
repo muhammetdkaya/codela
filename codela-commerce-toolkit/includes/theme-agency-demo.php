@@ -1586,3 +1586,152 @@ function codela_agency_demo_screen(): void {
     </section>
     <?php
 }
+
+
+/** Codela's own product portfolio, not demo content for other agencies.
+ * Keep all existing blocks, URLs, menus, settings, and custom editorial copy.
+ */
+function codela_agency_portfolio_section( bool $detail = false ): array {
+    $id = $detail ? 'codela-own-technology-about' : 'codela-own-technology-home';
+    $section = codela_agency_demo_section( 'info', $id,
+        $detail ? 'Geliştirdiğimiz teknolojiler' : 'Kendi teknolojimizi geliştiriyoruz.',
+        $detail ? 'WordPress ve WooCommerce için geliştirdiğimiz açık kaynaklı ürünler, tasarım ve yazılım deneyimimizi birlikte gösteriyor.' : 'Web projelerinde yalnızca hazır araçları kullanmıyor, ihtiyaçlarımıza uygun WordPress ve WooCommerce altyapıları da geliştiriyoruz.',
+        [
+            [ 'Codela Commerce Toolkit', $detail ? 'WooCommerce mağazaları için sepet, ödeme, kargo ve müşteri deneyimini geliştiren modüler WordPress eklentisi. WordPress.org üzerinden incelenebilir.' : 'WooCommerce mağazaları için ödeme, kargo ve müşteri deneyimi araçları.' ],
+            [ 'Codela Storefront', $detail ? 'Mobil öncelikli web siteleri ve WooCommerce mağazaları için geliştirdiğimiz WordPress teması. Sayfa düzeni, navigasyon ve alışveriş deneyimini ortak bir altyapıda birleştirir.' : 'Mobil öncelikli web ve e-ticaret deneyimleri için geliştirdiğimiz WordPress teması.' ],
+        ] );
+    $items = &$section['attrs']['data']['items'];
+    $items[0]['button_label'] = 'WordPress.org’da incele';
+    $items[0]['button_url'] = 'https://wordpress.org/plugins/codela-commerce-toolkit/';
+    $items[1]['button_label'] = $detail ? 'Kaynak kodu incele' : 'Teknolojilerimizi keşfet';
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $about_id = (int) ( $state['pages']['hakkimizda'] ?? 0 );
+    $about_url = $about_id && 'publish' === get_post_status( $about_id ) ? get_permalink( $about_id ) : '';
+    $items[1]['button_url'] = $detail ? 'https://github.com/muhammetdkaya/codela-storefront' : (string) $about_url;
+    $section['attrs']['data'] = codela_sections_clean( 'info', $section['attrs']['data'] );
+    if ( is_wp_error( $section['attrs']['data'] ) ) { throw new RuntimeException( 'Portfolio section is invalid.' ); }
+    return $section;
+}
+
+/** Pure, idempotent layout transformation; an unknown layout is left untouched. */
+function codela_agency_portfolio_layout( string $before, string $key ): string {
+    if ( ! $before || is_wp_error( codela_sections_validate_meta( $before ) ) ) { return $before; }
+    $roots = array_values( array_filter( parse_blocks( $before ), static fn( $b ) => ! empty( $b['blockName'] ) || '' !== trim( (string) ( $b['innerHTML'] ?? '' ) ) ) );
+    if ( count( $roots ) !== 1 || ( $roots[0]['blockName'] ?? '' ) !== 'codela/page-layout' ) { return $before; }
+    $root = $roots[0];
+    $children = $root['innerBlocks'] ?? [];
+    $changed = false;
+    if ( in_array( $key, [ 'home', 'hakkimizda' ], true ) ) {
+        $detail = 'hakkimizda' === $key;
+        $new = codela_agency_portfolio_section( $detail );
+        $id = $new['attrs']['data']['id'];
+        $at = null;
+        $process = null;
+        foreach ( $children as $i => $block ) {
+            $sid = $block['attrs']['data']['id'] ?? '';
+            if ( $id === $sid ) { return $before; }
+            if ( ! $detail && in_array( $sid, [ 'agency-starter-bento', 'agency-starter-services' ], true )
+                && in_array( $block['blockName'], [ 'codela/section-agency-bento', 'codela/section-agency-services' ], true )
+                && ! empty( $block['attrs']['data']['enabled'] ) ) { $at = $i + 1; }
+            if ( ! $detail && 'agency-starter-process' === $sid && 'codela/section-agency-process' === $block['blockName'] ) { $process = $i; }
+            if ( $detail && 'agency-starter-about-compact' === $sid && 'codela/section-agency-about' === $block['blockName']
+                && ! empty( $block['attrs']['data']['enabled'] ) ) { $at = $i + 1; }
+        }
+        if ( null === $at || ( ! $detail && ( null === $process || $at > $process ) ) || count( $children ) >= 10 ) { return $before; }
+        array_splice( $children, $at, 0, [ $new ] );
+        $changed = true;
+    } elseif ( 'iletisim' === $key ) {
+        foreach ( $children as &$block ) {
+            if ( 'codela/section-agency-contact-bento' !== ( $block['blockName'] ?? '' )
+                || 'agency-starter-contact-bento' !== ( $block['attrs']['data']['id'] ?? '' ) ) { continue; }
+            $data = &$block['attrs']['data'];
+            if ( 'İhtiyacını paylaş, birlikte netleştirelim.' === ( $data['description'] ?? '' ) ) {
+                $data['description'] = 'İstanbul, Başakşehir merkezli dijital stüdyomuzla projenizi görüşün. Türkiye genelindeki işletmelere de online hizmet sunuyoruz.';
+                $changed = true;
+            }
+            unset( $data );
+        }
+        unset( $block );
+    } else {
+        // Add technical specificity only to known default service descriptions.
+        $copy = [
+            'e-ticaret' => [
+                'WooCommerce altyapısıyla ödeme, kargo ve stok yönetimini bir araya getiren, mobil odaklı online mağazalar. Kendi Codela Commerce Toolkit eklentimizi geliştirme deneyimimizle mağazanıza uygun çözümler kuruyoruz.',
+                'WooCommerce altyapısıyla ödeme, kargo ve stok yönetimini bir araya getiren, mobil odaklı online mağazalar.',
+            ],
+            'ozel-yazilim' => [
+                'İş süreçlerine özel yönetim panelleri, WordPress eklentileri ve API entegrasyonları geliştiriyoruz. Kendi WordPress.org eklentimiz ve Storefront temamızdaki deneyimi projelerinize taşıyoruz.',
+                'İş süreçlerine özel yönetim panelleri, WordPress eklentileri ve API entegrasyonlarıyla ekibinin günlük operasyonunu kolaylaştıran yazılımlar.',
+            ],
+            'gelistirme-destek' => [
+                'WordPress ve WooCommerce siteleri için teknik hata çözümü, performans iyileştirmeleri, güvenlik, güncellemeler ve yeni özellik geliştirme desteği sağlıyoruz. Önce mevcut altyapıyı inceleyip ihtiyaca uygun kapsamı belirliyoruz.',
+                'WordPress ve WooCommerce sitelerinin hızını, güvenliğini, güncellemelerini ve yeni özellik ihtiyaçlarını düzenli olarak üstleniyoruz.',
+            ],
+            'web-tasarimi' => [
+                'Markanın duruşuna özel, mobil uyumlu ve WordPress üzerinden kolay yönetilebilen kurumsal web siteleri. İstanbul merkezli stüdyomuzla Başakşehir ve Türkiye genelindeki işletmelere proje desteği sunuyoruz.',
+                'Markanın duruşuna özel tasarlanmış, mobil uyumlu ve WordPress üzerinden kolay yönetilebilen kurumsal web siteleri.',
+            ],
+        ];
+        $definitions = codela_agency_demo_detail_definitions();
+        if ( ! isset( $copy[$key], $definitions[$key] ) ) { return $before; }
+        foreach ( $children as &$block ) {
+            if ( 'codela/section-agency-detail' !== ( $block['blockName'] ?? '' )
+                || 'agency-detail-' . $key !== ( $block['attrs']['data']['id'] ?? '' ) ) { continue; }
+            $description = $block['attrs']['data']['description'] ?? '';
+            if ( in_array( $description, [ $definitions[$key]['description'], $copy[$key][1] ], true ) ) {
+                $block['attrs']['data']['description'] = $copy[$key][0];
+                $changed = true;
+            }
+        }
+        unset( $block );
+    }
+    if ( ! $changed ) { return $before; }
+    $root['innerBlocks'] = $children;
+    $root['innerContent'] = array_fill( 0, count( $children ), null );
+    $next = serialize_block( $root );
+    return is_wp_error( codela_sections_validate_meta( $next ) ) ? $before : $next;
+}
+
+/** Back up the exact editor layout and update only if it has not changed. */
+function codela_agency_portfolio_update_page( int $id, string $key, string $owner_meta, string $owner ): bool {
+    if ( ! $id || ! current_user_can( 'edit_post', $id ) || $owner !== get_post_meta( $id, $owner_meta, true ) ) { return false; }
+    $post = get_post( $id );
+    if ( ! $post || 'page' !== $post->post_type || 'publish' !== $post->post_status || '' !== trim( (string) $post->post_content ) ) { return false; }
+    $backup = '_codela_own_portfolio_backup_v1';
+    $done = '_codela_own_portfolio_applied_v1';
+    if ( metadata_exists( 'post', $id, $done ) ) { return false; }
+    $before = get_post_meta( $id, CODELA_LAYOUT_META, true );
+    if ( ! is_string( $before ) ) { return false; }
+    $after = codela_agency_portfolio_layout( $before, $key );
+    if ( $after === $before ) { return false; }
+    if ( ! metadata_exists( 'post', $id, $backup ) && ! add_post_meta( $id, $backup, wp_slash( [ 'layout' => $before, 'date' => gmdate( 'c' ) ] ), true ) ) { return false; }
+    $saved_backup = get_post_meta( $id, $backup, true );
+    if ( ( $saved_backup['layout'] ?? null ) !== $before || get_post_meta( $id, CODELA_LAYOUT_META, true ) !== $before ) { return false; }
+    if ( ! update_post_meta( $id, CODELA_LAYOUT_META, wp_slash( $after ), $before ) || get_post_meta( $id, CODELA_LAYOUT_META, true ) !== $after ) { return false; }
+    update_post_meta( $id, $done, '1' );
+    clean_post_cache( $id );
+    if ( function_exists( '\\Codela\\SEO\\indexnow_queue' ) ) { \Codela\SEO\indexnow_queue( $id ); }
+    return true;
+}
+
+add_action( 'admin_init', static function(): void {
+    // The live agency only. Never alter a customer's imported demo or a shop.
+    if ( ! current_user_can( 'manage_options' ) || 'codela-storefront' !== get_template()
+        || 'codela.dev' !== strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) )
+        || ! function_exists( 'codela_sf_section_content' )
+        || ! current_theme_supports( 'codela-info-card-links' )
+        || get_option( 'codela_own_portfolio_v1', false ) ) { return; }
+    $state = get_option( CODELA_AGENCY_DEMO_STATE, [] );
+    $home = (int) ( $state['pages']['home'] ?? 0 );
+    if ( empty( $state['done'] ) || ! $home || 'page' !== get_option( 'show_on_front' ) || $home !== (int) get_option( 'page_on_front' ) ) { return; }
+    $report = [];
+    foreach ( [ 'home', 'hakkimizda', 'iletisim' ] as $key ) {
+        $report[$key] = codela_agency_portfolio_update_page( (int) ( $state['pages'][$key] ?? 0 ), $key, '_codela_agency_demo_key', 'codela-agency-starter:1:' . $key );
+    }
+    foreach ( [ 'web-tasarimi', 'e-ticaret', 'ozel-yazilim', 'gelistirme-destek' ] as $key ) {
+        $marker = 'codela-agency-detail:1:' . $key;
+        $ids = get_posts( [ 'post_type' => 'page', 'post_status' => 'publish', 'meta_key' => '_codela_agency_service_detail_key', 'meta_value' => $marker, 'fields' => 'ids', 'numberposts' => 2 ] );
+        $report[$key] = count( $ids ) === 1 && codela_agency_portfolio_update_page( (int) $ids[0], $key, '_codela_agency_service_detail_key', $marker );
+    }
+    update_option( 'codela_own_portfolio_v1', [ 'date' => gmdate( 'c' ), 'updated' => $report ], false );
+}, 140 );

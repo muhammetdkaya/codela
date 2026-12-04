@@ -126,7 +126,7 @@ function codela_sections_content_fallback( string $type, array $data ): string {
             if ( ! $item['enabled'] || ! $item['title'] && ! $item['body'] ) { continue; }
             $body .= '<article>' . ( 'story' === $type && $item['image_id'] ? wp_get_attachment_image( $item['image_id'], 'large', false, [ 'loading' => 'lazy' ] ) : '' );
             $body .= ( $item['title'] ? '<h3>' . esc_html( $item['title'] ) . '</h3>' : '' ) . ( $item['body'] ? '<p style="white-space:pre-line">' . esc_html( $item['body'] ) . '</p>' : '' );
-            if ( 'story' === $type && $item['button_url'] && $item['button_label'] ) { $body .= '<a href="' . esc_url( $item['button_url'] ) . '">' . esc_html( $item['button_label'] ) . '</a>'; }
+            if ( in_array( $type, [ 'story', 'info' ], true ) && ! empty( $item['button_url'] ) && ! empty( $item['button_label'] ) ) { $body .= '<a href="' . esc_url( $item['button_url'] ) . '">' . esc_html( $item['button_label'] ) . '</a>'; }
             $body .= '</article>';
         }
     }

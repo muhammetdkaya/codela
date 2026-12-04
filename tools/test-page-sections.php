@@ -108,3 +108,7 @@ check(is_wp_error(codela_sections_clean('agency-process',['id'=>'bad','items'=>$
 check(is_wp_error(codela_sections_clean('agency-process',['id'=>'bad','variant'=>'unknown'])),'Agency variants reject invalid values');
 
 echo "Independent agency section positions, duplicates, persistence and validation passed.\n";
+
+$linked = codela_sections_clean( 'info', ['id'=>'portfolio','items'=>[['id'=>'toolkit','title'=>'Toolkit','body'=>'Description','button_label'=>'Learn more','button_url'=>'https://wordpress.org/plugins/codela-commerce-toolkit/']]] );
+check(!is_wp_error($linked) && $linked['items'][0]['button_url']==='https://wordpress.org/plugins/codela-commerce-toolkit/','Info card optional link persists');
+check(is_wp_error(codela_sections_clean('info',['id'=>'unsafe','items'=>[['id'=>'one','title'=>'Link','button_url'=>'javascript:alert(1)']]])),'Info card rejects unsafe link');
