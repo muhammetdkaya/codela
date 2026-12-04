@@ -328,6 +328,9 @@ final class Module extends \Codela\Core\ModuleBase {
         if ( ! $name || ! $website || ! $source || ! $basis || '1' !== self::field( 'eligibility' ) || ! SiteReview::corporate_email( $email, $website ) || SiteReview::host( $source ) !== SiteReview::host( $website ) ) {
             $this->finish( new \WP_Error( 'customer-acquisition_candidate', 'Doğrulanmış işletme, kurumsal e-posta kaynağı ve iletişim uygunluğu kaydı gerekli.' ) );
         }
+        if ( Targets::excluded_domain( SiteReview::host( $website ) ) ) {
+            $this->finish( new \WP_Error( 'customer-acquisition_target_excluded', 'Firma hedef kitle dışında.' ) );
+        }
         if ( Store::exists( SiteReview::host( $website ), $email ) ) {
             $this->finish( new \WP_Error( 'customer-acquisition_duplicate', 'Bu alan adı veya adres daha önce kaydedilmiş. Tekrar iletişim oluşturulmadı.' ) );
         }
@@ -360,6 +363,7 @@ final class Module extends \Codela\Core\ModuleBase {
             $id = (int) $row->id;
             $rev = self::revision( $row );
             $reply = 'reply_pending' === $row->status;
+            if ( ! $reply && Targets::excluded_domain( (string) ( $row->domain ?? '' ) ) ) { continue; }
             $subject = $reply ? 'Re: ' . $row->subject : $row->subject;
             $body = $reply ? $row->reply_draft : $row->body;
             $payload = [ 'id' => $id, 'revision' => $rev, 'approval_nonce' => wp_create_nonce( 'codela_growth_' . $id . '_' . $rev ) ];
@@ -392,6 +396,9 @@ final class Module extends \Codela\Core\ModuleBase {
             return new \WP_Error( 'customer-acquisition_stale', 'Onay güncel değil. Brain ekranını yenileyin.' );
         }
         $reply = 'reply_pending' === $row->status;
+        if ( ! $reply && 'customer-acquisition_send' === $action && Targets::excluded_domain( (string) ( $row->domain ?? '' ) ) ) {
+            return new \WP_Error( 'customer-acquisition_target_excluded', 'Firma hedef kitle dışında; ileti gönderilmedi.' );
+        }
         if ( 'customer-acquisition_skip' === $action ) {
             return Store::transition( $id, $row->status, $reply ? 'reply_skipped' : 'skipped', 0, $row ) ? [ 'message' => 'İşletme atlandı; ileti gönderilmedi.' ] : new \WP_Error( 'customer-acquisition_locked', 'Kayıt başka bir işlemde.' );
         }
