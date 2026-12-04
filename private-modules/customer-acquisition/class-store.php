@@ -126,6 +126,7 @@ final class Store {
             'queued' => 'İnceleme bekliyor',
             'contact' => 'Kurumsal e-posta doğrulanamadı',
             'fetch' => 'Web sitesi doğrulanamadı',
+            'retry' => 'Geçici site hatası; yeniden inceleme bekliyor',
             'findings' => 'Teknik ihtiyaç doğrulanamadı',
             'software' => 'Özel yazılım ihtiyacı doğrulanamadı',
             'review' => 'Teknik inceleme tamamlanamadı',
@@ -155,17 +156,35 @@ final class Store {
             }
             $rows[$id] = [ 'name' => $name, 'sector' => $sector, 'service' => $service, 'website' => $site, 'reason' => self::research_reason( $reason ), 'queued' => 'queued' === $reason, 'at' => time() ];
         }
+        if ( 'retry' === $reason && $site ) {
+            $attempt = (int) ( $rows[$id]['retry_attempts'] ?? 0 ) + 1;
+            $rows[$id]['retry_attempts'] = $attempt;
+            $rows[$id]['queued'] = $attempt < 3;
+            $rows[$id]['retry_at'] = $attempt < 3 ? time() + 3600 * $attempt : 0;
+            if ( $attempt >= 3 ) { $rows[$id]['reason'] = self::research_reason( 'fetch' ); }
+        } elseif ( isset( $rows[$id]['retry_at'] ) ) { $rows[$id]['retry_at'] = 0; }
         return update_option( 'codela_growth_research', $rows, false );
     }
 
-    public static function research_pending( array $targets ): array {
-        return array_filter( self::research(), static function ( $row ) use ( $targets ) {
-            return ! empty( $row['queued'] ) && ! empty( $row['website'] ) && Targets::enabled( $targets, $row['service'] );
+    public static function research_pending( array $targets, bool $include_deferred = false ): array {
+        return array_filter( self::research(), static function ( $row ) use ( $targets, $include_deferred ) {
+            return ! empty( $row['queued'] ) && ( $include_deferred || (int) ( $row['retry_at'] ?? 0 ) <= time() ) && ! empty( $row['website'] ) && Targets::enabled( $targets, $row['service'] );
         } );
     }
 
     public static function research_prune(): void {
         $rows = self::research();
+        // Older versions stored transient and terminal access errors together.
+        // Give those preserved website rows one bounded retry sequence, once.
+        foreach ( $rows as &$row ) {
+            if ( empty( $row['queued'] ) && ! empty( $row['website'] ) && ! array_key_exists( 'retry_attempts', $row ) && self::research_reason( 'fetch' ) === ( $row['reason'] ?? '' ) ) {
+                $row['queued'] = true;
+                $row['retry_attempts'] = 0;
+                $row['retry_at'] = 0;
+                $row['reason'] = self::research_reason( 'retry' );
+            }
+        }
+        unset( $row );
         if ( get_option( 'codela_growth_research', [] ) !== $rows ) { update_option( 'codela_growth_research', $rows, false ); }
     }
 
