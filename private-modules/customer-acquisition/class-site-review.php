@@ -67,7 +67,7 @@ final class SiteReview {
         foreach ( array_slice( $matches[1] ?? [], 0, 20 ) as $raw ) {
             $data = json_decode( trim( $raw ), true, 32 );
             if ( ! is_array( $data ) ) { continue; }
-            $nodes = array_is_list( $data ) ? $data : array_merge( [ $data ], is_array( $data['@graph'] ?? null ) ? $data['@graph'] : [] );
+            $nodes = array_values( $data ) === $data ? $data : array_merge( [ $data ], is_array( $data['@graph'] ?? null ) ? $data['@graph'] : [] );
             foreach ( array_slice( $nodes, 0, 100 ) as $node ) {
                 if ( ! is_array( $node ) || ! array_intersect( (array) ( $node['@type'] ?? [] ), [ 'Organization', 'Corporation', 'LocalBusiness', 'Store', 'OnlineStore', 'ProfessionalService' ] ) ) { continue; }
                 $url = $node['url'] ?? '';
