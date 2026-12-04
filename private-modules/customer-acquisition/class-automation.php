@@ -374,6 +374,8 @@ final class Automation {
     }
 
     private static function prepare_candidate( array $row, array $s ) {
+        // Dot approval is not permission to perform automated reviews or create drafts.
+        if ( Store::research_has_domain( SiteReview::host( (string) ( $row['website'] ?? '' ) ), true ) ) { return false; }
         if ( '' === $row['website'] ) {
             return 'feed' === $s['provider'] && Store::research_add( $row['name'], $row['sector'], $row['service'] ) ? 'research' : false;
         }
