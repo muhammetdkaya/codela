@@ -164,6 +164,8 @@ final class Automation {
 
     public static function openmap_candidates( array $data, string $service ): array {
         $out = [];
+        $priority = [];
+        $excluded = [];
         if ( ! isset( Targets::catalog()[$service] ) || ! empty( $data['remark'] ) || ! is_array( $data['elements'] ?? null ) ) { return []; }
         foreach ( array_slice( $data['elements'], 0, 40 ) as $item ) {
             if ( ! is_array( $item ) || ! is_array( $item['tags'] ?? null ) ) { continue; }
@@ -176,10 +178,15 @@ final class Automation {
                 if ( ! $url ) { continue; }
                 $host = SiteReview::host( $url );
                 if ( ! $host || in_array( $host, [ 'facebook.com', 'instagram.com', 'linkedin.com', 'youtube.com', 'tiktok.com', 'maps.google.com', 'google.com', 'linktr.ee' ], true ) || ( function_exists( 'home_url' ) && $host === SiteReview::host( home_url( '/' ) ) ) ) { continue; }
+                $rank = Targets::map_priority( $item['tags'] );
+                if ( Targets::excluded_domain( $host ) || $rank < 0 ) { $excluded[$host] = true; break; }
+                $priority[$host] = min( $priority[$host] ?? $rank, $rank );
                 $out[$host] = [ 'website' => $url, 'sector' => 'İstanbul · ' . Targets::label( $service ), 'service' => $service ];
                 break;
             }
         }
+        $out = array_diff_key( $out, $excluded );
+        uksort( $out, static fn( $left, $right ) => $priority[$right] <=> $priority[$left] );
         return array_values( $out );
     }
 
@@ -283,14 +290,15 @@ final class Automation {
             }
             if ( ! is_string( $row['website'] ?? null ) ) { continue; }
             $url = SiteReview::url( $row['website'] );
-            if ( ! $url || Store::exists( SiteReview::host( $url ), '' ) ) { continue; }
+            if ( ! $url || Targets::excluded_domain( SiteReview::host( $url ) ) || Store::exists( SiteReview::host( $url ), '' ) ) { continue; }
             $domain = SiteReview::host( $url );
             if ( isset( $new[$domain] ) ) { continue; }
             $new[$domain] = [ 'website' => $url, 'sector' => $sector, 'service' => $service ];
         }
-        // Rotate even when some prospects have no verified contact or finding.
+        // Map results are already prioritized and persisted before review.
+        // Rotate only the feed, where a batch may otherwise starve later rows.
         $new = array_values( $new );
-        if ( $new ) {
+        if ( $feed && $new ) {
             $offset = (int) get_option( 'codela_growth_candidate_cursor', 0 ) % count( $new );
             $new = array_merge( array_slice( $new, $offset ), array_slice( $new, 0, $offset ) );
             update_option( 'codela_growth_candidate_cursor', $offset + 1, false );
@@ -381,8 +389,10 @@ final class Automation {
         }
         $identity = Module::identity();
         $site = $row['website'];
-        $contact = SiteReview::find_contact( $site );
+        if ( Targets::excluded_domain( SiteReview::host( $site ) ) ) { return self::retain_research( $row, 'excluded' ); }
+        $contact = SiteReview::find_contact( $site, true );
         if ( is_wp_error( $contact ) ) {
+            if ( 'customer-acquisition_target_excluded' === $contact->get_error_code() ) { return self::retain_research( $row, 'excluded' ); }
             return self::retain_research( $row, SiteReview::temporary( $contact ) ? 'retry' : ( 'customer-acquisition_contact' === $contact->get_error_code() ? 'contact' : 'fetch' ) );
         }
         $email = $contact['email'];
@@ -401,7 +411,7 @@ final class Automation {
         $result = Store::insert( [
             'company' => $contact['name'], 'domain' => SiteReview::host( $site ), 'email' => $email, 'website' => $site,
             'source_url' => $contact['source'], 'sector' => substr( $row['sector'], 0, 100 ), 'service' => $service,
-            'basis' => '', 'checked_by' => 0, 'checked_at' => time(), 'findings' => implode( "\n", $findings ), 'score' => Targets::score( $service, $findings, (bool) $performance, $specific ),
+            'basis' => '', 'checked_by' => 0, 'checked_at' => time(), 'findings' => implode( "\n", $findings ), 'score' => min( 'small' === ( $contact['fit'] ?? '' ) ? 100 : 70, Targets::score( $service, $findings, (bool) $performance, $specific ) ),
             'subject' => $draft['subject'], 'body' => $draft['body'], 'reply_to' => $identity['email'], 'status' => 'pending',
         ] );
         if ( is_wp_error( $result ) ) {
