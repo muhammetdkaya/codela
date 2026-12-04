@@ -23,33 +23,68 @@ final class SiteReview {
         return in_array( $parts[0], [ 'info', 'iletisim', 'contact', 'kurumsal', 'bilgi', 'office', 'hello', 'merhaba' ], true );
     }
 
-    private static function fetch( string $url ) {
+    public static function temporary( $error ): bool {
+        return is_wp_error( $error ) && 'customer-acquisition_temporary' === $error->get_error_code();
+    }
+
+    private static function same_site_url( string $href, string $base ): string {
+        if ( ! $href || strlen( $href ) > 500 || preg_match( '~[\x00-\x20]~', $href ) || false !== strpos( $href, '\\' ) ) { return ''; }
+        $url = self::url( \WP_Http::make_absolute_url( $href, $base ) );
+        return $url && self::host( $url ) === self::host( $base ) ? $url : '';
+    }
+
+    private static function fetch( string $url, ?string &$final_url = null ) {
         if ( ! self::url( $url ) ) { return new \WP_Error( 'customer-acquisition_url', 'Güvenli HTTPS adresi gerekli.' ); }
-        $response = wp_safe_remote_get( $url, [ 'timeout' => 8, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 524288, 'headers' => [ 'Accept' => 'text/html,application/xhtml+xml' ], 'user-agent' => 'CodelaGrowth/0.1 (site review)' ] );
-        if ( is_wp_error( $response ) ) { return $response; }
-        $type = strtolower( (string) wp_remote_retrieve_header( $response, 'content-type' ) );
-        if ( 200 !== wp_remote_retrieve_response_code( $response ) || ( false === strpos( $type, 'text/html' ) && false === strpos( $type, 'application/xhtml+xml' ) ) ) {
-            return new \WP_Error( 'customer-acquisition_fetch', 'Sayfa doğrulanabilir HTML yanıtı vermedi. Yönlendirme varsa son HTTPS adresini girin.' );
+        $seen = [];
+        for ( $hop = 0; $hop <= 2; ++$hop ) {
+            $seen[$url] = true;
+            $response = wp_safe_remote_get( $url, [ 'timeout' => 8, 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 524288, 'headers' => [ 'Accept' => 'text/html,application/xhtml+xml' ], 'user-agent' => 'CodelaGrowth/0.1 (site review)' ] );
+            if ( is_wp_error( $response ) ) { return new \WP_Error( 'customer-acquisition_temporary', 'Web sitesine geçici olarak ulaşılamadı.' ); }
+            $code = (int) wp_remote_retrieve_response_code( $response );
+            if ( in_array( $code, [ 301, 302, 303, 307, 308 ], true ) ) {
+                $location = wp_remote_retrieve_header( $response, 'location' );
+                $next = is_string( $location ) ? self::same_site_url( $location, $url ) : '';
+                if ( ! $next || isset( $seen[$next] ) || $hop === 2 ) { return new \WP_Error( 'customer-acquisition_fetch', 'Güvenli site yönlendirmesi doğrulanamadı.' ); }
+                $url = $next;
+                continue;
+            }
+            if ( 408 === $code || 429 === $code || $code >= 500 ) { return new \WP_Error( 'customer-acquisition_temporary', 'Web sitesi geçici HTTP hatası verdi.' ); }
+            $type = strtolower( (string) wp_remote_retrieve_header( $response, 'content-type' ) );
+            if ( 200 !== $code || ( false === strpos( $type, 'text/html' ) && false === strpos( $type, 'application/xhtml+xml' ) ) ) {
+                return new \WP_Error( 'customer-acquisition_fetch', 'Sayfa doğrulanabilir HTML yanıtı vermedi.' );
+            }
+            $final_url = $url;
+            return wp_remote_retrieve_body( $response );
         }
-        return wp_remote_retrieve_body( $response );
+        return new \WP_Error( 'customer-acquisition_fetch', 'Yönlendirme sınırı aşıldı.' );
     }
 
     public static function find_contact( string $website ) {
-        $html = self::fetch( $website );
+        $final = $website;
+        $html = self::fetch( $website, $final );
         if ( is_wp_error( $html ) ) { return $html; }
         $name = self::host( $website );
         if ( preg_match( '~<title\b[^>]*>([^<]+)</title\s*>~i', $html, $m ) ) {
             $name = sanitize_text_field( html_entity_decode( $m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) ?: $name;
         }
-        $pages = [ $website => $html ];
-        foreach ( [ '/iletisim', '/contact', '/bize-ulasin' ] as $path ) {
-            $parts = wp_parse_url( $website );
-            $url = 'https://' . $parts['host'] . $path;
-            $pages[$url] = null;
+        $pages = [ $final => $html ];
+        $visible = preg_replace( '~<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>~is', '', $html );
+        preg_match_all( '~<a\b[^>]*\bhref\s*=\s*(["\x27])([^"\x27]+)\1~i', $visible, $links );
+        foreach ( $links[2] ?? [] as $href ) {
+            $href = html_entity_decode( $href, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+            $url = self::same_site_url( $href, $final );
+            if ( $url && preg_match( '~(?:iletisim|iletişim|contact|bize[-_/]?ulas|reach-us)~iu', (string) wp_parse_url( $url, PHP_URL_PATH ) ) && ! array_key_exists( $url, $pages ) ) { $pages[$url] = null; }
+            if ( count( $pages ) >= 4 ) { break; }
         }
+        foreach ( [ '/iletisim', '/contact', '/bize-ulasin' ] as $path ) {
+            if ( count( $pages ) >= 4 ) { break; }
+            $url = 'https://' . wp_parse_url( $final, PHP_URL_HOST ) . $path;
+            if ( ! array_key_exists( $url, $pages ) ) { $pages[$url] = null; }
+        }
+        $temporary = null;
         foreach ( $pages as $url => $content ) {
             if ( null === $content ) { $content = self::fetch( $url ); }
-            if ( is_wp_error( $content ) ) { continue; }
+            if ( is_wp_error( $content ) ) { if ( self::temporary( $content ) ) { $temporary = $content; } continue; }
             // Restrict to independently published visible role addresses,
             // not guessed addresses or personal mailboxes.
             $content = preg_replace( '~<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>~is', '', $content );
@@ -59,7 +94,7 @@ final class SiteReview {
                 if ( self::corporate_email( $email, $website ) ) { return [ 'email' => $email, 'source' => $url, 'name' => substr( $name, 0, 180 ) ]; }
             }
         }
-        return new \WP_Error( 'customer-acquisition_contact', 'Doğrulanabilir kurumsal adres bulunamadı.' );
+        return $temporary ?: new \WP_Error( 'customer-acquisition_contact', 'Doğrulanabilir kurumsal adres bulunamadı.' );
     }
 
     public static function inspect( string $website, string $source, string $email, string $service = '' ) {
