@@ -118,7 +118,7 @@ final class Store {
     public static function research(): array {
         $rows = get_option( 'codela_growth_research', [] );
         if ( ! is_array( $rows ) ) { return []; }
-        return array_filter( $rows, static function ( $row ) { return is_array( $row ) && (int) ( $row['at'] ?? 0 ) >= time() - 30 * DAY_IN_SECONDS; } );
+        return array_filter( $rows, static function ( $row ) { return is_array( $row ) && ( ! empty( $row['dot_approved'] ) || (int) ( $row['at'] ?? 0 ) >= time() - 30 * DAY_IN_SECONDS ); } );
     }
 
     public static function research_reason( string $reason ): string {
@@ -143,6 +143,7 @@ final class Store {
         $id = hash( 'sha256', $site ? SiteReview::host( $site ) : strtolower( $name . '|' . $sector ) );
         $rows = self::research();
         if ( isset( $rows[$id] ) ) {
+            if ( ! empty( $rows[$id]['dot_approved'] ) ) { return false; }
             if ( empty( $rows[$id]['queued'] ) || 'queued' === $reason ) { return false; }
             $rows[$id]['reason'] = self::research_reason( $reason );
             $rows[$id]['queued'] = false;
@@ -150,7 +151,7 @@ final class Store {
             // Never evict an unprocessed candidate to insert another record.
             if ( count( $rows ) >= 100 ) {
                 foreach ( $rows as $old_id => $old ) {
-                    if ( empty( $old['queued'] ) ) { unset( $rows[$old_id] ); break; }
+                    if ( empty( $old['queued'] ) && empty( $old['dot_approved'] ) ) { unset( $rows[$old_id] ); break; }
                 }
                 if ( count( $rows ) >= 100 ) { return false; }
             }
@@ -168,7 +169,7 @@ final class Store {
 
     public static function research_pending( array $targets, bool $include_deferred = false ): array {
         return array_filter( self::research(), static function ( $row ) use ( $targets, $include_deferred ) {
-            return ! empty( $row['queued'] ) && ( $include_deferred || (int) ( $row['retry_at'] ?? 0 ) <= time() ) && ! empty( $row['website'] ) && Targets::enabled( $targets, $row['service'] );
+            return empty( $row['dot_approved'] ) && ! empty( $row['queued'] ) && ( $include_deferred || (int) ( $row['retry_at'] ?? 0 ) <= time() ) && ! empty( $row['website'] ) && Targets::enabled( $targets, $row['service'] );
         } );
     }
 
@@ -177,7 +178,7 @@ final class Store {
         // Older versions stored transient and terminal access errors together.
         // Give those preserved website rows one bounded retry sequence, once.
         foreach ( $rows as &$row ) {
-            if ( empty( $row['queued'] ) && ! empty( $row['website'] ) && ! array_key_exists( 'retry_attempts', $row ) && self::research_reason( 'fetch' ) === ( $row['reason'] ?? '' ) ) {
+            if ( empty( $row['dot_approved'] ) && empty( $row['queued'] ) && ! empty( $row['website'] ) && ! array_key_exists( 'retry_attempts', $row ) && self::research_reason( 'fetch' ) === ( $row['reason'] ?? '' ) ) {
                 $row['queued'] = true;
                 $row['retry_attempts'] = 0;
                 $row['retry_at'] = 0;
@@ -186,6 +187,35 @@ final class Store {
         }
         unset( $row );
         if ( get_option( 'codela_growth_research', [] ) !== $rows ) { update_option( 'codela_growth_research', $rows, false ); }
+    }
+
+    public static function research_has_domain( string $domain, bool $dot_only = false ): bool {
+        foreach ( self::research() as $row ) {
+            if ( ( ! $dot_only || ! empty( $row['dot_approved'] ) ) && SiteReview::host( (string) ( $row['website'] ?? '' ) ) === $domain ) { return true; }
+        }
+        return false;
+    }
+
+    /** Caller holds the existing discovery lock. Persist in the native research store. */
+    public static function import_dot( array $chosen, int $actor ) {
+        $rows = self::research();
+        $added = 0;
+        $duplicates = 0;
+        foreach ( $chosen as $domain => $candidate ) {
+            $id = hash( 'sha256', $domain );
+            if ( isset( $rows[$id] ) || self::research_has_domain( $domain ) || self::exists( $domain, '' ) ) { ++$duplicates; continue; }
+            // Never evict current research or an approved candidate.
+            if ( count( $rows ) >= 100 ) { return new \WP_Error( 'dot_capacity', 'Araştırma listesi dolu; aktarım yapılmadı.' ); }
+            $rows[$id] = [
+                'name' => $candidate['name'], 'website' => $candidate['website'], 'sector' => '', 'service' => $candidate['service'],
+                'reason' => 'Dot · Onaylı aday', 'queued' => false, 'at' => time(), 'dot_approved' => true,
+                'finding' => $candidate['finding'], 'evidence_url' => $candidate['evidence_url'],
+                'approval_ref' => $candidate['approval_ref'], 'approved_by' => $actor,
+            ];
+            ++$added;
+        }
+        if ( $added && ! update_option( 'codela_growth_research', $rows, false ) ) { return new \WP_Error( 'dot_save', 'Adaylar kaydedilemedi.' ); }
+        return [ 'added' => $added, 'duplicates' => $duplicates ];
     }
 
     public static function research_remove( string $id ): void {
