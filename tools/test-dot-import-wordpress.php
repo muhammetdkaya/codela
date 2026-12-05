@@ -92,7 +92,7 @@ dot_check( $legacy_config === get_option( 'codela_growth_discovery', [] ) && $le
 ob_start();
 require CODELA_PLUGIN_DIR . 'modules/customer-acquisition/views/settings.php';
 $mail_settings = ob_get_clean();
-dot_check( str_contains( $mail_settings, 'E-posta gönderimi' ) && ! str_contains( $mail_settings, 'name="ai_provider"' ) && ! str_contains( $mail_settings, 'name="discovery_enabled"' ) && ! str_contains( $mail_settings, 'name="inbox_enabled"' ), 'Mail-only settings without internal providers' );
+dot_check( str_contains( $mail_settings, 'E-posta gönderimi' ) && ! str_contains( $mail_settings, 'name="ai_provider"' ) && ! str_contains( $mail_settings, 'name="discovery_enabled"' ) && ! str_contains( $mail_settings, 'name="inbox_enabled"' ) && ! str_contains( $mail_settings, 'name="smtp_included"' ) && str_contains( $mail_settings, 'name="sending_enabled"' ), 'Mail-only settings with a single sending switch' );
 ob_start();
 require CODELA_PLUGIN_DIR . 'modules/customer-acquisition/views/manage.php';
 $external_list = ob_get_clean();
