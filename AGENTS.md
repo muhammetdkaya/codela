@@ -1,3 +1,9 @@
+## 6 Aralık 2026 — Müşteri Kazanımı, Dot geçişi
+
+Eklenti 1.2.65 → 1.2.67. 1.2.66 için hazırlanan firma filtreleri ve #169 içindeki onaylı aday aktarımı bu sürümde birlikte yer alır. Codela.dev ilk açılışta Dot modunu kullanır. Brain → Firmalar içinden seçilen adaylar mevcut kayıtlara eklenir. Eski keşif ayarları yalnızca yönetici açıkça geri dönerse kullanılır. Tema sürümü 0.1.467.
+
+Yerel PHP regresyonları ile WordPress 6.8.3 üzerinde SQLite ve sabit örnek alan adlarıyla yükseltme, aktarım ve geri dönüş senaryoları geçti. Gerçek üretim verisi kullanılmadı. Sürüm adayı için GitHub kontrolleri, canlı dağıtım ve paket doğrulaması bekleniyor.
+
 ## Brain 1.2.59 — header etkileşim düzeltmesi
 
 1.2.58 kararlı yayın manifesti doğrulandı. #132 ilk CI koşusunda masaüstü hamburgerinin mobil-only overlay açmaya çalışması başarısız oldu; masaüstü sidebar korunup düğme yalnız mobilde gösterilir. Brain araması aktif yönetim bölümlerini kullanır ve mevcut AJAX yönlendirmesiyle çalışır. Mobil gerçek tıklamalar, görünüm değişimi, 320/390/1280 genişliği, hesap ikonu ve arama dönüşü kabulü genişletildi. Bu yeni revizyonun CI ve yayın sonucu henüz bekleniyor. Canlı oturum/fiziksel cihaz kabulü iddia edilmez.

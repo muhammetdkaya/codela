@@ -4,6 +4,7 @@ use Codela\Modules\CustomerAcquisition\DotImport;
 use Codela\Modules\CustomerAcquisition\Store;
 use Codela\Modules\CustomerAcquisition\Module;
 use Codela\Modules\CustomerAcquisition\Automation;
+use Codela\Modules\CustomerAcquisition\Inbox;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'http://127.0.0.1:8897' !== untrailingslashit( home_url() ) || '1' !== getenv( 'CODELA_DOT_CI' ) ) {
     throw new RuntimeException( 'Refuse non-CI site' );
@@ -18,11 +19,31 @@ Store::install();
 dot_check( Store::ready(), 'Real database schema installed' );
 dot_check( ! Store::research() && ! Store::recent(), 'Empty disposable site' );
 
-// Keep the legacy discovery configuration intact during this pilot.
-$config = Automation::config();
 $http_calls = $mail_calls = 0;
 add_filter( 'pre_http_request', static function () use ( &$http_calls ) { ++$http_calls; return new WP_Error( 'ci_network_blocked', 'Unexpected HTTP call' ); }, 1 );
 add_filter( 'pre_wp_mail', static function () use ( &$mail_calls ) { ++$mail_calls; return false; }, 1 );
+
+// Upgrade an existing installation with discovery enabled and work already scheduled.
+$legacy_config = [ 'enabled' => 1, 'provider' => 'openmap' ];
+update_option( 'codela_growth_discovery', $legacy_config, false );
+update_option( 'codela_growth_inbox_enabled', 1, false );
+wp_schedule_event( time() + 600, 'hourly', Automation::HOOK );
+wp_schedule_single_event( time() + 600, 'codela_growth_discover_now' );
+wp_schedule_event( time() + 600, 'hourly', Inbox::HOOK );
+$config = Automation::config();
+dot_check( false === get_option( 'codela_growth_external_only', false ) && Module::external_only() && ! $config['enabled'], 'Upgrade defaults to Dot with an empty candidate list' );
+Automation::tick();
+Inbox::tick();
+Automation::schedule();
+Inbox::schedule();
+dot_check( ! wp_next_scheduled( Automation::HOOK ) && ! wp_next_scheduled( 'codela_growth_discover_now' ) && ! wp_next_scheduled( Inbox::HOOK ), 'Existing queued and recurring legacy jobs retired' );
+dot_check( $legacy_config === get_option( 'codela_growth_discovery' ) && ! $http_calls && ! $mail_calls, 'Stored discovery preferences preserved without outbound work' );
+ob_start();
+require CODELA_PLUGIN_DIR . 'modules/customer-acquisition/views/manage.php';
+$empty_list = ob_get_clean();
+dot_check( str_contains( $empty_list, 'Onaylı adayları aktar' ) && ! str_contains( $empty_list, 'value="codela_growth_run"' ), 'First visit shows Dot before any candidate is imported' );
+dot_check( ! is_wp_error( Module::set_external_mode( false ) ) && ! Module::external_only(), 'Explicit rollback available on an empty list' );
+dot_check( ! is_wp_error( Module::set_external_mode( true ) ) && Module::external_only(), 'Return to Dot without creating a candidate' );
 
 $a = [ 'name' => 'Synthetic candidate A', 'website' => 'https://www.example.com/', 'service' => 'web', 'finding' => 'Synthetic evidence only', 'evidence_url' => 'https://example.com/fixture-evidence', 'approval_ref' => 'ci-approval-a' ];
 $b = array_replace( $a, [ 'name' => 'Synthetic candidate B', 'website' => 'https://example.org/', 'approval_ref' => 'ci-approval-b' ] );
@@ -67,4 +88,44 @@ $list = ob_get_clean();
 dot_check( str_contains( $list, 'Onaylı adayları aktar' ) && str_contains( $list, 'Synthetic candidate A' ) && ! str_contains( $list, 'Synthetic candidate B' ), 'Native Brain list shows only selected row' );
 dot_check( $config === Automation::config() && 0 === $http_calls && 0 === $mail_calls, 'Discovery unchanged; zero outbound HTTP or mail' );
 dot_check( ! Store::recent() && ! Store::pending( 10 ), 'No message approvals created' );
-WP_CLI::success( 'Real WordPress/MySQL Dot acceptance passed: selection, persistence, deduplication, permissions, evidence, zero outbound calls.' );
+
+// External drafts are optional on import, but never become mail approvals automatically.
+$ready = array_replace( $b, [ 'mail' => [ 'recipient' => 'info@example.org', 'contact_url' => 'https://example.org/contact', 'subject' => 'Synthetic ready subject', 'body' => "Synthetic plain text.\nSecond line." ] ] );
+$bad_mail = $ready;
+$bad_mail['mail']['recipient'] = 'person@example.org';
+$wrong_source = $ready;
+$wrong_source['mail']['contact_url'] = 'https://example.com/contact';
+$batch = DotImport::preview( wp_json_encode( [ $ready, $bad_mail, $wrong_source ] ) );
+dot_check( is_array( $batch ) && array_column( $batch, 'state' ) === [ 'new', 'invalid', 'invalid' ], 'Ready text and generic same-domain address validation' );
+$added = DotImport::commit( $batch, [ '0' ], DotImport::token( $batch ), true );
+dot_check( is_array( $added ) && 1 === $added['added'] && ! Store::pending( 10 ), 'Ready message stored as candidate, not a send approval' );
+$legacy_ai = get_option( 'codela_growth_ai_provider', false );
+wp_schedule_single_event( time() + 600, 'codela_growth_discover_now' );
+wp_schedule_event( time() + 600, 'hourly', Automation::HOOK );
+wp_set_current_user( $subscriber );
+dot_check( is_wp_error( Module::set_external_mode( true ) ), 'Subscriber cannot change source mode' );
+wp_set_current_user( 1 );
+dot_check( ! is_wp_error( Module::set_external_mode( true ) ) && Module::external_only(), 'Admin enables external-only mode' );
+dot_check( ! Automation::config()['enabled'] && ! wp_next_scheduled( Automation::HOOK ) && ! wp_next_scheduled( 'codela_growth_discover_now' ) && ! wp_next_scheduled( \Codela\Modules\CustomerAcquisition\Inbox::HOOK ), 'Discovery and inbox schedules disabled' );
+dot_check( $legacy_config === get_option( 'codela_growth_discovery', [] ) && $legacy_ai === get_option( 'codela_growth_ai_provider', false ), 'Legacy configuration retained for rollback' );
+ob_start();
+require CODELA_PLUGIN_DIR . 'modules/customer-acquisition/views/settings.php';
+$mail_settings = ob_get_clean();
+dot_check( str_contains( $mail_settings, 'E-posta gönderimi' ) && ! str_contains( $mail_settings, 'name="ai_provider"' ) && ! str_contains( $mail_settings, 'name="discovery_enabled"' ) && ! str_contains( $mail_settings, 'name="inbox_enabled"' ) && ! str_contains( $mail_settings, 'name="smtp_included"' ) && str_contains( $mail_settings, 'name="sending_enabled"' ), 'Mail-only settings with a single sending switch' );
+ob_start();
+require CODELA_PLUGIN_DIR . 'modules/customer-acquisition/views/manage.php';
+$external_list = ob_get_clean();
+dot_check( ! str_contains( $external_list, 'value="codela_growth_run"' ) && ! str_contains( $external_list, 'value="codela_growth_prepare"' ), 'No legacy discovery or generated draft actions' );
+update_option( 'codela_growth_identity', [ 'email' => 'sender@example.org' ], false );
+$ready_id = hash( 'sha256', 'example.org' );
+$ready_row = Store::research()[$ready_id];
+$ready_nonce = DotImport::mail_token( $ready_id, $ready_row );
+dot_check( is_wp_error( DotImport::prepare_mail( $ready_id, $ready_nonce, 'Synthetic legal confirmation', false ) ), 'Explicit mail eligibility approval required' );
+dot_check( is_wp_error( DotImport::prepare_mail( $ready_id, 'bad', 'Synthetic legal confirmation', true ) ), 'Draft nonce required' );
+dot_check( ! is_wp_error( DotImport::prepare_mail( $ready_id, $ready_nonce, 'Synthetic legal confirmation', true ) ), 'Prepare external draft without internal review or generation' );
+$pending = Store::pending( 10 );
+dot_check( 1 === count( $pending ) && $pending[0]->subject === $ready['mail']['subject'] && $pending[0]->body === $ready['mail']['body'] && 'pending' === $pending[0]->status, 'Exact imported text, awaiting separate Brain send approval' );
+dot_check( ! isset( Store::research()[$ready_id] ) && is_wp_error( DotImport::prepare_mail( $ready_id, $ready_nonce, 'Synthetic legal confirmation', true ) ), 'No duplicate conversion' );
+dot_check( ! get_option( 'codela_growth_sending_enabled', 0 ) && 0 === $mail_calls && 0 === $http_calls, 'No automatic email or HTTP calls' );
+dot_check( ! is_wp_error( Module::set_external_mode( false ) ) && ! Module::external_only(), 'Reversible transition' );
+WP_CLI::success( 'Real WordPress/MySQL Dot acceptance passed: selection, persistence, deduplication, permissions, evidence, external draft, mail-only settings, rollback, zero outbound calls.' );

@@ -14,6 +14,7 @@ final class Automation {
         // Places is permanently unavailable under the no-new-spend policy.
         if ( 'places' === $config['provider'] ) { $config['provider'] = 'openmap'; $config['enabled'] = 0; }
         if ( ! in_array( $config['provider'], [ 'openmap', 'feed' ], true ) ) { $config['provider'] = 'openmap'; $config['enabled'] = 0; }
+        if ( Module::external_only() ) { $config['enabled'] = 0; }
         return $config;
     }
 
@@ -32,6 +33,11 @@ final class Automation {
     }
 
     public static function schedule(): void {
+        if ( Module::external_only() ) {
+            wp_clear_scheduled_hook( self::HOOK );
+            wp_clear_scheduled_hook( 'codela_growth_discover_now' );
+            return;
+        }
         $s = self::config();
         $cost = CostGuard::status( $s['provider'] );
         $temporary = 'openmap' === $s['provider'] && ( $cost['retry_at'] || ( $cost['count'] >= $cost['limit'] && 'Günlük güvenlik sınırı doldu. Yeni UTC gününe kadar kapalı.' === $cost['reason'] ) );
@@ -44,6 +50,7 @@ final class Automation {
     }
 
     public static function tick(): void {
+        if ( Module::external_only() ) { return; }
         if ( ! codela_is_module_active( 'customer-acquisition' ) ) { return; }
         $s = self::config();
         if ( empty( $s['enabled'] ) || ! self::source_ready( $s ) || ! Store::ready() ) { return; }
@@ -52,6 +59,7 @@ final class Automation {
         $owner = CostGuard::claim_discovery( 'codela_growth_discovery_lock' );
         if ( ! $owner ) { return; }
         try {
+            if ( Module::external_only() ) { return; }
             Store::research_prune();
             if ( 'openmap' === $s['provider'] ) { self::tick_openmap( $s ); return; }
             $candidates = self::discover( $s );

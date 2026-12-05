@@ -113,6 +113,8 @@ namespace {
     check($route['view']==='brain' && $route['tab']==='customer-acquisition','Company actions return to native Brain manage view');
     define('CODELA_GROWTH_VAULT_KEY',str_repeat('test-vault-key-',5));
     $mod=\Codela\Modules\CustomerAcquisition\Module::class;
+    check($mod::external_only(), 'An upgraded site without a mode setting starts in Dot mode');
+    update_option('codela_growth_external_only', 0, false);
     $GLOBALS['public_contact']=['email'=>'hello@site.test','street'=>'Public street','district'=>'Public district'];
     update_option('blogname','Codela',false);
     check($mod::identity()['email']==='hello@site.test' && $mod::identity()['name']==='Codela' && $mod::identity()['registration']==='','Use shared public contact, registration optional');
