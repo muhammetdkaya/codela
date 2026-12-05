@@ -1,4 +1,14 @@
 # Growth experimental workflow
+
+## Dot candidate import in 1.2.67
+
+The private codela.dev module opens in Dot mode on fresh installs and upgrades from 1.2.65. An administrator opens **Brain → Firmalar → Onaylı adayları aktar**, previews the supplied JSON, selects firms and confirms the import. Each saved candidate retains its evidence, approval reference and approving administrator. A prepared email can accompany a candidate. Putting that text into the Brain send queue and sending it each require a separate administrator decision.
+
+Existing discovery jobs stop in Dot mode. The saved discovery configuration and current records remain available. An administrator can select the previous discovery settings and return to Dot from the same page. The earlier workflow below applies to that explicit rollback.
+
+WordPress 6.8.3 with SQLite and fixture DNS passed the empty-list upgrade, import and rollback tests. GitHub release and live verification are pending for this revision.
+
+## Previous discovery workflow
 The private module discovers firms through a licensed JSON feed or separately licensed Google Places API. It verifies published role-addresses directly on the firm's site, checks observable HTML metadata and optionally runs PageSpeed Insights mobile lab measurements. OpenAI selects only among verified findings and approved closing text. No personal mailboxes or Google response records are persisted.
 The dedicated TLS-validated IMAP inbox tracks threaded text replies to known recipients; opt-outs suppress the record, other replies produce an editable acknowledgement draft. Inbox contents are not sent to AI. Both initial messages and replies require a revision-bound administrator Brain approval, with the current legal basis and IYS/opt-out status confirmed by the operator. Unique domains/email and atomic claims protect against duplicates; unknown SMTP outcomes remain locked.
 Configuration (server environment or wp-config.php): CODELA_GROWTH_PLACES_KEY and CODELA_GROWTH_PLACES_LICENSE only with separately licensed use; CODELA_GROWTH_FEED_TOKEN optional for the permitted HTTPS feed; CODELA_GROWTH_PAGESPEED_KEY; CODELA_GROWTH_OPENAI_KEY; CODELA_GROWTH_IMAP_HOST, CODELA_GROWTH_IMAP_USER, CODELA_GROWTH_IMAP_PASS for dedicated mailbox matching Reply-To. Feed format {"companies":[{"website":"https://example.test/","sector":"Sector"}]}. Credentials never stored in source or admin HTML. The operator must configure sender registration and verify legal requirements including timely IYS ret updates. Background discovery and inbox polling are off until enabled. No automated mail sending.

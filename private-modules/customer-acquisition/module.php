@@ -2,7 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 return [
     'name' => 'Müşteri Kazanımı',
-    'desc' => 'Codela Growth — özel deneysel ajans modülü.',
+    'desc' => 'Dot’un araştırdığı firmalardan onayladıklarınızı Brain’e aktarın.',
     'icon' => 'mail',
     'manage_label' => 'Firmalar',
     'type' => 'starter',

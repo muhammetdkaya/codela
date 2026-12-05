@@ -113,6 +113,8 @@ namespace {
     check($route['view']==='brain' && $route['tab']==='customer-acquisition','Company actions return to native Brain manage view');
     define('CODELA_GROWTH_VAULT_KEY',str_repeat('test-vault-key-',5));
     $mod=\Codela\Modules\CustomerAcquisition\Module::class;
+    check($mod::external_only(), 'An upgraded site without a mode setting starts in Dot mode');
+    update_option('codela_growth_external_only', 0, false);
     $GLOBALS['public_contact']=['email'=>'hello@site.test','street'=>'Public street','district'=>'Public district'];
     update_option('blogname','Codela',false);
     check($mod::identity()['email']==='hello@site.test' && $mod::identity()['name']==='Codela' && $mod::identity()['registration']==='','Use shared public contact, registration optional');
@@ -205,6 +207,18 @@ namespace {
     $map=$automation::openmap_candidates(['elements'=>[['tags'=>['website'=>'https://firm.test/','email'=>'private@firm.test','name'=>'Private name']],['tags'=>['website'=>'https://instagram.com/firm']],['tags'=>['contact:website'=>'http://firm.test/']],['tags'=>['website'=>'https://site.test/']],['tags'=>['name'=>'No website']]]],'commerce');
     check(count($map)===1 && $map[0]['website']==='https://firm.test/' && !isset($map[0]['email'],$map[0]['name']),'Only distinct external website pointers retained');
     check(!$automation::openmap_candidates(['remark'=>'partial','elements'=>[]],'web'),'Partial source result rejected');
+    $qualified=$automation::openmap_candidates(['elements'=>[
+        ['tags'=>['website'=>'https://metro-tr.com/']],
+        ['tags'=>['website'=>'https://www.occasion.com.tr/']],
+        ['tags'=>['website'=>'https://chain.test/','branch'=>'A','brand:wikidata'=>'Q1']],
+        ['tags'=>['website'=>'https://chain.test/']],
+        ['tags'=>['website'=>'https://franchise.test/','franchise'=>'yes']],
+        ['tags'=>['website'=>'https://brand.test/','brand:wikidata'=>'Q2']],
+        ['tags'=>['website'=>'https://local.test/','craft'=>'carpenter']],
+        ['tags'=>['website'=>'https://unknown.test/']],
+    ]],'web');
+    check(array_column($qualified,'website')===['https://local.test/','https://unknown.test/','https://brand.test/'],'Exclude known targets and confirmed chain signals; brand alone only lowers priority');
+    check(!$targets::excluded_domain('notmetro-tr.com') && $targets::excluded_domain('shop.metro-tr.com'),'Exact domain boundary');
     $map_json=['elements'=>[['tags'=>['website'=>'https://firm.test/']]]];
     $map_response=static function($body,$type='application/json',$code=200){return ['body'=>$body,'type'=>$type,'code'=>$code];};
     check($automation::decode_openmap($map_response("\xEF\xBB\xBF".json_encode($map_json)))===$map_json,'Accept valid map JSON with BOM');
@@ -315,6 +329,20 @@ namespace {
     check(is_wp_error($review::inspect($website,$source,'contact@firm.test')),'Absent source email');
     check(is_wp_error($review::inspect($website,'https://other.test/','info@firm.test')),'Cross-domain source');
     check(!$review::url('https://127.0.0.1/'),'IP target denied');
+    $profile=static fn($count,$url='https://firm.test/')=>'<script type="application/ld+json">'.json_encode(['@type'=>'Organization','url'=>$url,'numberOfEmployees'=>$count]).'</script>';
+    check($review::company_fit($profile(['minValue'=>250]),$website)==='excluded','First-party published large employee count');
+    check($review::company_fit($profile(['maxValue'=>45]),$website)==='small','Published small enterprise signal');
+    check($review::company_fit($profile(1000,'https://unrelated.test/'),$website)==='unknown','Third-party organization is not target evidence');
+    check($review::company_fit('<p>Big brand</p>',$website)==='unknown','Unknown is not a large company');
+    $GLOBALS['site_routes']=['https://large.test/'=>['code'=>200,'type'=>'text/html','body'=>$profile(500,'https://large.test/')]];
+    $fit_error=$review::find_contact('https://large.test/',true);
+    check(is_wp_error($fit_error) && $fit_error->get_error_code()==='customer-acquisition_target_excluded','Large company excluded before contact lookup');
+    unset($GLOBALS['site_routes']);
+    check($store_retry::research_add('metro-tr.com','Test','web','https://metro-tr.com/','queued'),'Legacy target retained');
+    $store_retry::research_prune();
+    $excluded_id=hash('sha256','metro-tr.com');
+    check($store_retry::research()[$excluded_id]['reason']===$store_retry::research_reason('excluded') && !$store_retry::research_pending($automation::defaults()['targets']),'Excluded record retained but never queued');
+    $store_retry::research_remove($excluded_id);
     check(count($review::service_findings('<a href="/urunler">Ürünler</a>','commerce'))===1,'Observable catalog without cart link');
     check(!$review::service_findings('<a href="/urunler">Ürünler</a><a href="/sepet">Sepet</a>','commerce'),'Cart link prevents absence claim');
     check(!$review::service_findings('<p>bayilik</p>','software'),'Unverified internal process not asserted');
@@ -502,5 +530,47 @@ namespace {
         preg_match_all('/\bid="([^"]+)"/',$html,$ids);
         check(count($ids[1])===count(array_unique($ids[1])),'Unique field IDs');
     }
+    // Synthetic fixtures only; no real company data or network requests.
+    $dot = \Codela\Modules\CustomerAcquisition\DotImport::class;
+    $saved_research = get_option('codela_growth_research', []);
+    update_option('codela_growth_research', [], false);
+    $GLOBALS['allowed'] = true;
+    $GLOBALS['active'] = true;
+    unset($GLOBALS['existing_growth_domain']);
+    $fixture = ['name'=>'Fixture A','website'=>'https://www.fixture-a.test/','service'=>'web','finding'=>'Synthetic finding','evidence_url'=>'https://fixture-a.test/evidence','approval_ref'=>'fixture-approval-a'];
+    $fixture2 = array_merge($fixture, ['name'=>'Fixture B','website'=>'https://fixture-b.test/','approval_ref'=>'fixture-approval-b']);
+    $invalid = array_merge($fixture, ['evidence_url'=>'javascript:alert(1)']);
+    $missing = array_merge($fixture, ['approval_ref'=>'']);
+    $json = json_encode([$fixture,$fixture2,$invalid,$missing]);
+    $before_api = count($GLOBALS['api_calls']);
+    $before_mail = count($GLOBALS['sent']);
+    $preview = $dot::preview($json);
+    check(array_column($preview,'state') === ['new','new','invalid','invalid'], 'Dot preview validates links and approval references');
+    check(!$store::research(), 'Dot preview never writes candidates');
+    $token = $dot::token($preview);
+    check(is_wp_error($dot::commit($preview,['0'],$token,false)), 'Dot requires explicit confirmation');
+    check(is_wp_error($dot::commit($preview,['2'],$token,true)), 'Dot rejects invalid selection');
+    check(is_wp_error($dot::commit($preview,['0'],'wrong-token',true)), 'Dot rejects invalid nonce');
+    $GLOBALS['allowed'] = false;
+    check(is_wp_error($dot::preview($json)) && is_wp_error($dot::commit($preview,['0'],$token,true)), 'Dot rejects unauthorized users');
+    $GLOBALS['allowed'] = true;
+    $result = $dot::commit($preview,['0'],$token,true);
+    check(!is_wp_error($result) && $result['added'] === 1 && count($store::research()) === 1, 'Only explicitly selected candidate saved');
+    $id = hash('sha256','fixture-a.test');
+    $candidate = $store::research()[$id];
+    check($candidate['dot_approved'] && !$candidate['queued'] && $candidate['approved_by'] === 7 && $candidate['approval_ref'] === 'fixture-approval-a', 'Dot approval isolated from draft or mail approval');
+    check(!$store::research_pending($automation::config()['targets'],true), 'Dot excluded from automated review queue');
+    $again = $dot::preview(json_encode([array_merge($fixture,['website'=>'https://fixture-a.test/path']),$fixture2]));
+    check(array_column($again,'state') === ['duplicate','new'], 'Normalize domain and classify existing candidate');
+    $replay = $dot::commit($preview,['0'],$token,true);
+    check(!is_wp_error($replay) && $replay['added'] === 0 && count($store::research()) === 1, 'Replayed commit is idempotent');
+    check($store::research_has_domain('fixture-a.test',true), 'Dot candidate protected from automated preparation');
+    $_GET = ['growth_research'=>$id];
+    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/manage.php'; $dot_html=ob_get_clean();
+    $_GET = [];
+    check(str_contains($dot_html,'Kanıt bağlantısı') && str_contains($dot_html,'https://fixture-a.test/evidence') && str_contains($dot_html,'Dot · Aday'), 'Brain candidate detail includes evidence');
+    check(str_contains($companies_html,'Onaylı adayları aktar'), 'Native Brain import entry');
+    check(count($GLOBALS['api_calls']) === $before_api && count($GLOBALS['sent']) === $before_mail, 'Dot import makes no paid API or mail calls');
+    update_option('codela_growth_research', $saved_research, false);
     echo "Growth approval, evidence, compact settings and Brain tests passed.\n";
 }
