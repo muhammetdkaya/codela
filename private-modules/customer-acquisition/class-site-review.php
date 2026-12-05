@@ -59,10 +59,35 @@ final class SiteReview {
         return new \WP_Error( 'customer-acquisition_fetch', 'Yönlendirme sınırı aşıldı.' );
     }
 
-    public static function find_contact( string $website ) {
+    /** First-party structured data only: do not infer employee count from a brand name. */
+    public static function company_fit( string $html, string $website ): string {
+        if ( Targets::excluded_domain( self::host( $website ) ) ) { return 'excluded'; }
+        preg_match_all( '~<script\\b[^>]*\\btype\\s*=\\s*["\\x27]application/ld\\+json["\\x27][^>]*>(.*?)</script\\s*>~is', $html, $matches );
+        $fit = 'unknown';
+        foreach ( array_slice( $matches[1] ?? [], 0, 20 ) as $raw ) {
+            $data = json_decode( trim( $raw ), true, 32 );
+            if ( ! is_array( $data ) ) { continue; }
+            $nodes = array_values( $data ) === $data ? $data : array_merge( [ $data ], is_array( $data['@graph'] ?? null ) ? $data['@graph'] : [] );
+            foreach ( array_slice( $nodes, 0, 100 ) as $node ) {
+                if ( ! is_array( $node ) || ! array_intersect( (array) ( $node['@type'] ?? [] ), [ 'Organization', 'Corporation', 'LocalBusiness', 'Store', 'OnlineStore', 'ProfessionalService' ] ) ) { continue; }
+                $url = $node['url'] ?? '';
+                if ( ! is_string( $url ) || ! $url || self::host( $url ) !== self::host( $website ) ) { continue; }
+                $employees = $node['numberOfEmployees'] ?? null;
+                $minimum = is_array( $employees ) ? ( $employees['minValue'] ?? $employees['value'] ?? null ) : $employees;
+                if ( is_numeric( $minimum ) && (float) $minimum >= 250 ) { return 'excluded'; }
+                $maximum = is_array( $employees ) ? ( $employees['maxValue'] ?? $employees['value'] ?? null ) : $employees;
+                if ( is_numeric( $maximum ) && (float) $maximum > 0 && (float) $maximum < 250 ) { $fit = 'small'; }
+            }
+        }
+        return $fit;
+    }
+
+    public static function find_contact( string $website, bool $qualify = false ) {
         $final = $website;
         $html = self::fetch( $website, $final );
         if ( is_wp_error( $html ) ) { return $html; }
+        $fit = $qualify ? self::company_fit( $html, $website ) : 'unknown';
+        if ( 'excluded' === $fit ) { return new \WP_Error( 'customer-acquisition_target_excluded', 'Firma hedef kitle dışında.' ); }
         $name = self::host( $website );
         if ( preg_match( '~<title\b[^>]*>([^<]+)</title\s*>~i', $html, $m ) ) {
             $name = sanitize_text_field( html_entity_decode( $m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) ?: $name;
@@ -91,7 +116,7 @@ final class SiteReview {
             preg_match_all( '~[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,15}~', html_entity_decode( $content, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), $matches );
             foreach ( array_unique( $matches[0] ?? [] ) as $email ) {
                 $email = strtolower( $email );
-                if ( self::corporate_email( $email, $website ) ) { return [ 'email' => $email, 'source' => $url, 'name' => substr( $name, 0, 180 ) ]; }
+                if ( self::corporate_email( $email, $website ) ) { return [ 'email' => $email, 'source' => $url, 'name' => substr( $name, 0, 180 ), 'fit' => $fit ]; }
             }
         }
         return $temporary ?: new \WP_Error( 'customer-acquisition_contact', 'Doğrulanabilir kurumsal adres bulunamadı.' );

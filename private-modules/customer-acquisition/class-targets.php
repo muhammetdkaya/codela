@@ -74,6 +74,22 @@ final class Targets {
         return self::catalog()[$key]['label'] ?? 'Genel / eski kayıt';
     }
 
+    /** Explicit exclusions from the agency's target market, not a size estimate. */
+    public static function excluded_domain( string $domain ): bool {
+        $domain = strtolower( rtrim( $domain, '.' ) );
+        foreach ( [ 'metro-tr.com', 'occasion.com.tr' ] as $excluded ) {
+            if ( $domain === $excluded || str_ends_with( $domain, '.' . $excluded ) ) { return true; }
+        }
+        return false;
+    }
+
+    /** Use source tags in memory only. Brand alone does not establish a chain. */
+    public static function map_priority( array $tags ): int {
+        if ( 'yes' === ( $tags['franchise'] ?? '' ) || ( ! empty( $tags['brand:wikidata'] ) && ! empty( $tags['branch'] ) ) ) { return -1; }
+        if ( 'no' === ( $tags['franchise'] ?? '' ) || ! empty( $tags['craft'] ) ) { return 2; }
+        return empty( $tags['brand:wikidata'] ) && empty( $tags['branch'] ) ? 1 : 0;
+    }
+
     public static function score( string $key, array $findings, bool $performance, bool $specific = false ): int {
         // Evidence score, not likelihood of purchase. Hypotheses add no points.
         return min( 100, 20 + 15 * count( $findings ) + ( $performance ? 15 : 0 ) + ( $specific ? 20 : 0 ) );
