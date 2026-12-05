@@ -332,7 +332,13 @@ final class Module extends \Codela\Core\ModuleBase {
         $this->authorize( 'codela_growth_sending' );
         $enabled = '1' === self::field( 'sending_enabled' );
         $identity = self::identity();
-        if ( ! CostGuard::confirm_smtp( '1' === self::field( 'smtp_included' ) ) ) {
+        // In external-only mode enabling the single switch explicitly confirms
+        // use of the existing non-metered SMTP service. Turning it off never
+        // deletes the earlier attestation; server policy and quotas still apply.
+        $confirm = self::external_only()
+            ? ( ! $enabled || CostGuard::confirm_smtp( true ) )
+            : CostGuard::confirm_smtp( '1' === self::field( 'smtp_included' ) );
+        if ( ! $confirm ) {
             update_option( 'codela_growth_sending_enabled', 0, false );
             $this->finish( new \WP_Error( 'growth_cost_policy', 'Önce gönderen e-postasını kaydedin. Gönderim kapalı.' ) );
         }
