@@ -223,6 +223,7 @@ final class Store {
                 'finding' => $candidate['finding'], 'evidence_url' => $candidate['evidence_url'],
                 'approval_ref' => $candidate['approval_ref'], 'approved_by' => $actor,
             ];
+            if ( isset( $candidate['mail'] ) ) { $rows[$id]['mail'] = $candidate['mail']; }
             ++$added;
         }
         if ( $added && ! update_option( 'codela_growth_research', $rows, false ) ) { return new \WP_Error( 'dot_save', 'Adaylar kaydedilemedi.' ); }
