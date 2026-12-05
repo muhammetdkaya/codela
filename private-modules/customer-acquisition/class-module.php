@@ -40,11 +40,41 @@ final class Module extends \Codela\Core\ModuleBase {
         add_action( 'admin_post_codela_growth_research', [ $this, 'research' ] );
         add_action( 'admin_post_codela_growth_dot_preview', [ $this, 'dot_preview' ] );
         add_action( 'admin_post_codela_growth_dot_commit', [ $this, 'dot_commit' ] );
+        add_action( 'admin_post_codela_growth_dot_mail', [ $this, 'dot_mail' ] );
+        add_action( 'admin_post_codela_growth_external_mode', [ $this, 'external_mode' ] );
         add_action( 'admin_post_codela_growth_connection', [ $this, 'connection' ] );
     }
 
     public static function available(): bool {
         return function_exists( 'codela_is_module_active' ) && codela_is_module_active( 'customer-acquisition' ) && current_user_can( 'manage_options' );
+    }
+
+    public static function external_only(): bool {
+        return (bool) get_option( 'codela_growth_external_only', 0 );
+    }
+
+    public static function external_pilot_ready(): bool {
+        foreach ( Store::research() as $row ) { if ( ! empty( $row['dot_approved'] ) && ! empty( $row['mail'] ) ) { return true; } }
+        return false;
+    }
+
+    public function external_mode(): void {
+        $this->authorize( 'codela_growth_external_mode' );
+        $enabled = '1' === self::field( 'external_only' );
+        if ( $enabled && ! self::external_pilot_ready() ) { $this->finish( new \WP_Error( 'dot_pilot', 'Önce gerçek onaylı ve hazır e-postalı bir aday aktarın.' ) ); }
+        $owner = CostGuard::claim_discovery( 'codela_growth_discovery_lock' );
+        if ( ! $owner ) { $this->finish( new \WP_Error( 'dot_busy', 'Keşif çalışıyor; tekrar deneyin.' ) ); }
+        try {
+            update_option( 'codela_growth_external_only', $enabled ? 1 : 0, false );
+            Automation::schedule();
+            Inbox::schedule();
+        } finally { CostGuard::release_discovery( 'codela_growth_discovery_lock', $owner ); }
+        $this->finish( $enabled ? 'Dış kaynak modu etkin. Yalnızca onaylı e-posta gönderimi kullanılabilir.' : 'Önceki keşif ayarları geri yüklendi.' );
+    }
+
+    public function dot_mail(): void {
+        $this->authorize( 'codela_growth_dot_mail' );
+        $this->finish( DotImport::prepare_mail( self::field( 'research_id' ), self::field( 'dot_mail_token' ), self::field( 'basis' ), '1' === self::field( 'eligibility' ) ) );
     }
 
     public static function identity_overrides(): array {
@@ -75,7 +105,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     private function finish( $result ): void {
         set_transient( 'codela_growth_notice_' . get_current_user_id(), [ 'error' => is_wp_error( $result ), 'text' => is_wp_error( $result ) ? $result->get_error_message() : (string) $result ], 60 );
-        $sections = [ 'codela_growth_prepare' => 'companies', 'codela_growth_edit_draft' => 'companies', 'codela_growth_edit_reply' => 'companies', 'codela_growth_archive' => 'companies', 'codela_growth_settings' => 'mail', 'codela_growth_inbox' => 'mail', 'codela_growth_sending' => 'mail', 'codela_growth_discovery' => 'discovery', 'codela_growth_run' => 'discovery', 'codela_growth_defaults' => 'discovery', 'codela_growth_research' => 'companies', 'codela_growth_dot_preview' => 'companies', 'codela_growth_dot_commit' => 'companies', 'codela_growth_connection' => 'connections' ];
+        $sections = [ 'codela_growth_prepare' => 'companies', 'codela_growth_edit_draft' => 'companies', 'codela_growth_edit_reply' => 'companies', 'codela_growth_archive' => 'companies', 'codela_growth_settings' => 'mail', 'codela_growth_inbox' => 'mail', 'codela_growth_sending' => 'mail', 'codela_growth_discovery' => 'discovery', 'codela_growth_run' => 'discovery', 'codela_growth_defaults' => 'discovery', 'codela_growth_research' => 'companies', 'codela_growth_dot_preview' => 'companies', 'codela_growth_dot_commit' => 'companies', 'codela_growth_dot_mail' => 'companies', 'codela_growth_connection' => 'connections' ];
         $section = $sections[ self::field( 'action' ) ] ?? 'discovery';
         if ( 'codela_growth_run' === self::field( 'action' ) && '1' === self::field( 'growth_return_brain' ) ) { $section = 'companies'; }
         wp_safe_redirect( self::settings_url( $section ) );
@@ -91,6 +121,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public function restore_defaults(): void {
         $this->authorize( 'codela_growth_defaults' );
+        if ( self::external_only() ) { $this->finish( new \WP_Error( 'dot_external_only', 'Dış kaynak modunda bu işlem kapalı.' ) ); }
         $current = Automation::config();
         $defaults = Automation::defaults();
         // Only target queries, services and batch are reset. Preserve credentials,
@@ -110,6 +141,7 @@ final class Module extends \Codela\Core\ModuleBase {
         if ( ! is_ssl() ) { $this->finish( new \WP_Error( 'growth_api_https', 'API anahtarları yalnızca HTTPS yönetim panelinden yönetilebilir.' ) ); }
         $provider = self::field( 'provider' );
         $operation = self::field( 'operation' );
+        if ( self::external_only() && ( 'smtp' !== $provider || 'resume_cost' !== $operation ) ) { $this->finish( new \WP_Error( 'dot_external_only', 'Harici araştırma ve yapay zekâ bağlantıları kapalı.' ) ); }
         if ( 'resume_cost' === $operation ) { $this->finish( CostGuard::resume( $provider ) ); }
         if ( 'select_ai' === $operation ) {
             if ( ! in_array( $provider, [ 'gemini', 'local' ], true ) ) { $this->finish( new \WP_Error( 'growth_ai_provider', 'Geçersiz yapay zekâ sağlayıcısı.' ) ); }
@@ -177,6 +209,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public function save_preferences(): void {
         $this->authorize( 'codela_growth_preferences' );
+        if ( self::external_only() ) { $this->finish( new \WP_Error( 'dot_external_only', 'Dış kaynak modunda bu işlem kapalı.' ) ); }
         $this->finish( $this->persist_preferences() );
     }
 
@@ -217,6 +250,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public function save_discovery(): void {
         $this->authorize( 'codela_growth_discovery' );
+        if ( self::external_only() ) { $this->finish( new \WP_Error( 'dot_external_only', 'Dış kaynak modunda bu işlem kapalı.' ) ); }
         $s = self::discovery_input();
         if ( is_wp_error( $s ) ) { $this->finish( $s ); }
         update_option( 'codela_growth_discovery', $s, false );
@@ -264,6 +298,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public function run_discovery(): void {
         $this->authorize( 'codela_growth_run' );
+        if ( self::external_only() ) { $this->finish( new \WP_Error( 'dot_external_only', 'Dış kaynak modunda bu işlem kapalı.' ) ); }
         $s = Automation::config();
         if ( empty( $s['enabled'] ) || ! Automation::source_ready( $s ) || ! Store::ready() ) { $this->finish( new \WP_Error( 'customer-acquisition_disabled', 'Önce izinli keşif kaynağını ve modül ayarlarını kontrol edin.' ) ); }
         $map = 'openmap' === $s['provider'];
@@ -279,6 +314,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public function save_inbox(): void {
         $this->authorize( 'codela_growth_inbox' );
+        if ( self::external_only() ) { $this->finish( new \WP_Error( 'dot_external_only', 'Dış kaynak modunda bu işlem kapalı.' ) ); }
         $enabled = '1' === self::field( 'inbox_enabled' );
         if ( $enabled && CostGuard::status( 'imap' )['reason'] ) { $this->finish( new \WP_Error( 'growth_cost_policy', CostGuard::status( 'imap' )['reason'] ) ); }
         if ( $enabled && ! Inbox::credentials_available() ) { $this->finish( new \WP_Error( 'customer-acquisition_inbox', 'Ayrı ve doğrulanmış IMAP posta kutusu ile PHP IMAP desteği gerekli.' ) ); }
@@ -341,6 +377,7 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public function prepare(): void {
         $this->authorize( 'codela_growth_prepare' );
+        if ( self::external_only() ) { $this->finish( new \WP_Error( 'dot_external_only', 'Dış kaynak modunda bu işlem kapalı.' ) ); }
         if ( ! Store::ready() ) { $this->finish( new \WP_Error( 'customer-acquisition_db', 'Kayıt tablosu hazır değil.' ) ); }
         $identity = self::identity();
         $name = sanitize_text_field( self::field( 'company' ) );
