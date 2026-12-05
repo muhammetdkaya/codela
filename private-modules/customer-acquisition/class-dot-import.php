@@ -67,6 +67,7 @@ final class DotImport {
 
     /** Explicit administrator confirmation creates a pending draft, never a send. */
     public static function prepare_mail( string $id, string $token, string $basis, bool $confirmed ) {
+        $basis = sanitize_textarea_field( $basis );
         if ( ! self::authorized() || ! Store::ready() || ! $confirmed || ! preg_match( '/^[a-f0-9]{64}$/D', $id ) || '' === trim( $basis ) || strlen( $basis ) > 2000 ) {
             return new \WP_Error( 'dot_mail_approval', 'Güncel aday, ileti uygunluğu ve açık onay gerekli.' );
         }
