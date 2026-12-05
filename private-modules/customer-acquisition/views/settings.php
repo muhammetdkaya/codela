@@ -18,8 +18,7 @@ if ( Module::external_only() ) : ?>
                 <div class="codela-card-body cdl-flex-col">
                     <div class="cdl-list-group">
                         <div class="cdl-list-item"><div class="cdl-list-info"><strong>Gönderen</strong><span><?php echo esc_html( $identity['email'] ?: 'İletişim ayarlarında e-posta tanımlayın.' ); ?> · Mevcut WordPress SMTP</span></div></div>
-                        <?php $toggle( 'sending_enabled', $sending, 'Gönderime izin ver', 'Otomatik gönderim yok.' ); ?>
-                        <?php $toggle( 'smtp_included', CostGuard::smtp_included(), 'Posta hizmetim ek ücret almıyor', '' ); ?>
+                        <?php $toggle( 'sending_enabled', $sending, 'Gönderime izin ver', 'Ek ücret oluşturmayan mevcut SMTP üzerinden, yalnızca Brain onayıyla gönderilir.' ); ?>
                     </div>
                     <?php if ( $sending && CostGuard::status( 'smtp' )['reason'] ) : ?><p class="cdl-sub"><?php echo esc_html( CostGuard::status( 'smtp' )['reason'] ); ?></p><?php endif; ?>
                     <a href="<?php echo esc_url( Module::settings_url( 'companies' ) ); ?>">Brain · Firmalar</a>
