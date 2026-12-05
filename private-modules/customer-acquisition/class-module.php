@@ -60,16 +60,21 @@ final class Module extends \Codela\Core\ModuleBase {
 
     public function external_mode(): void {
         $this->authorize( 'codela_growth_external_mode' );
-        $enabled = '1' === self::field( 'external_only' );
-        if ( $enabled && ! self::external_pilot_ready() ) { $this->finish( new \WP_Error( 'dot_pilot', 'Önce gerçek onaylı ve hazır e-postalı bir aday aktarın.' ) ); }
+        $this->finish( self::set_external_mode( '1' === self::field( 'external_only' ) ) );
+    }
+
+    public static function set_external_mode( bool $enabled ) {
+        if ( ! self::available() || ! Store::ready() ) { return new \WP_Error( 'dot_forbidden', 'Yönetici yetkisi gerekli.' ); }
+        if ( $enabled && ! self::external_pilot_ready() ) { return new \WP_Error( 'dot_pilot', 'Önce gerçek onaylı ve hazır e-postalı bir aday aktarın.' ); }
         $owner = CostGuard::claim_discovery( 'codela_growth_discovery_lock' );
-        if ( ! $owner ) { $this->finish( new \WP_Error( 'dot_busy', 'Keşif çalışıyor; tekrar deneyin.' ) ); }
+        if ( ! $owner ) { return new \WP_Error( 'dot_busy', 'Keşif çalışıyor; tekrar deneyin.' ); }
         try {
             update_option( 'codela_growth_external_only', $enabled ? 1 : 0, false );
+            if ( self::external_only() !== $enabled ) { return new \WP_Error( 'dot_save', 'Geçiş kaydedilemedi.' ); }
             Automation::schedule();
             Inbox::schedule();
         } finally { CostGuard::release_discovery( 'codela_growth_discovery_lock', $owner ); }
-        $this->finish( $enabled ? 'Dış kaynak modu etkin. Yalnızca onaylı e-posta gönderimi kullanılabilir.' : 'Önceki keşif ayarları geri yüklendi.' );
+        return $enabled ? 'Dış kaynak modu etkin. Yalnızca onaylı e-posta gönderimi kullanılabilir.' : 'Önceki keşif ayarları geri yüklendi.';
     }
 
     public function dot_mail(): void {
