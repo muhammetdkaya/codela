@@ -8,6 +8,7 @@ use Codela\Modules\CustomerAcquisition\Inbox;
 use Codela\Modules\CustomerAcquisition\Targets;
 use Codela\Modules\CustomerAcquisition\Connections;
 use Codela\Modules\CustomerAcquisition\CostGuard;
+use Codela\Modules\CustomerAcquisition\DotImport;
 if ( ! Module::available() ) { return; }
 require __DIR__ . '/ui.php';
 ?>
@@ -32,12 +33,13 @@ $research = Store::research();
 if ( $lead_id || $research_id ) :
     $row = $lead_id ? Store::get( $lead_id ) : null;
     $item = ! $lead_id && isset( $research[$research_id] ) ? $research[$research_id] : null;
+    $excluded = $item && Store::research_reason( 'excluded' ) === ( $item['reason'] ?? '' );
 ?>
     <div class="codela-card">
         <div class="codela-card-head"><h3><?php echo esc_html( $row && 'archived' !== $row->status ? $row->company : ( $item['name'] ?? 'Firma bulunamadı' ) ); ?></h3><a class="codela-btn cdl-btn-compact" href="<?php echo esc_url( $back ); ?>">Listeye dön</a></div>
         <?php if ( $row && 'archived' !== $row->status ) : ?>
 <div class="codela-card-body cdl-settings-form cdl-flex-col">
-                        <div class="cdl-flex-row"><span class="cdl-badge cdl-badge-neutral"><?php echo esc_html( Targets::label( (string) ( $row->service ?? '' ) ) . ' · Kanıt puanı: ' . (int) $row->score . '/100' ); ?></span><a href="<?php echo esc_url( $row->source_url ); ?>" target="_blank" rel="noopener noreferrer">Kaynak sayfa</a></div>
+                        <div class="cdl-flex-row"><span class="cdl-badge cdl-badge-neutral"><?php echo esc_html( Targets::label( (string) ( $row->service ?? '' ) ) . ' · Öncelik puanı: ' . (int) $row->score . '/100' ); ?></span><a href="<?php echo esc_url( $row->source_url ); ?>" target="_blank" rel="noopener noreferrer">Kaynak sayfa</a></div>
                         <div class="cdl-field"><strong>Teknik bulgular</strong><div class="cdl-sub"><?php echo nl2br( esc_html( $row->findings ) ); ?></div></div>
                         <?php if ( 'pending' === $row->status ) : ?>
                             <form action="<?php echo esc_url( $post_url ); ?>" method="post" class="cdl-settings-form cdl-flex-col"><?php wp_nonce_field( 'codela_growth_edit_draft' ); ?><input type="hidden" name="action" value="codela_growth_edit_draft"><input type="hidden" name="lead_id" value="<?php echo esc_attr( $row->id ); ?>"><input type="hidden" name="revision" value="<?php echo esc_attr( Module::current_revision( $row ) ); ?>">
@@ -58,13 +60,24 @@ if ( $lead_id || $research_id ) :
             <div class="codela-card-body cdl-settings-form cdl-flex-col">
                 <p><?php echo esc_html( Targets::label( $item['service'] ) . ' · ' . $item['sector'] ); ?></p>
                 <?php if ( $item['website'] ) : ?><a href="<?php echo esc_url( $item['website'] ); ?>" target="_blank" rel="noopener noreferrer">Siteyi incele</a><?php else : ?><p class="cdl-sub">Web sitesi doğrulanmadı.</p><?php endif; ?>
-                <p class="cdl-sub"><?php echo esc_html( $item['reason'] ?? 'Araştırılacak' ); ?>. İleti hazırlamak için web sitesi, kurumsal e-posta ve ticari ileti uygunluğu doğrulanmalıdır.</p>
-                <button class="cdl-btn-secondary" type="button" data-cdl-dialog-open="cdl-growth-new-verified-modal">İncele ve taslak hazırla</button>
+                <?php if ( ! empty( $item['dot_approved'] ) ) : ?>
+                    <div class="cdl-field"><strong>Dot · Aday</strong><div><?php echo esc_html( $item['finding'] ); ?></div><a href="<?php echo esc_url( $item['evidence_url'] ); ?>" target="_blank" rel="noopener noreferrer">Kanıt bağlantısı</a><span class="cdl-sub">Onay referansı: <?php echo esc_html( $item['approval_ref'] ); ?></span></div>
+                <?php endif; ?>
+                <p class="cdl-sub"><?php echo esc_html( $item['reason'] ?? 'Araştırılacak' ); ?>. <?php echo esc_html( $excluded ? 'Bu kayıt korunur; otomatik teklif hazırlanmaz.' : 'İleti hazırlamak için web sitesi, kurumsal e-posta ve ticari ileti uygunluğu doğrulanmalıdır.' ); ?></p>
+                <?php if ( ! empty( $item['dot_approved'] ) && ! empty( $item['mail'] ) ) : ?>
+                    <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form cdl-flex-col">
+                        <?php wp_nonce_field( 'codela_growth_dot_mail' ); ?><input type="hidden" name="action" value="codela_growth_dot_mail"><input type="hidden" name="research_id" value="<?php echo esc_attr( $research_id ); ?>"><input type="hidden" name="dot_mail_token" value="<?php echo esc_attr( DotImport::mail_token( $research_id, $item ) ); ?>">
+                        <div class="cdl-field"><strong><?php echo esc_html( $item['mail']['recipient'] ); ?></strong><a href="<?php echo esc_url( $item['mail']['contact_url'] ); ?>" target="_blank" rel="noopener noreferrer">Kurumsal e-posta kaynağı</a><strong><?php echo esc_html( $item['mail']['subject'] ); ?></strong><div><?php echo nl2br( esc_html( $item['mail']['body'] ) ); ?></div></div>
+                        <?php $textarea( 'basis', 'Ticari ileti uygunluğu ve ret kontrolü', '', 3, true ); ?>
+                        <label><input type="checkbox" name="eligibility" value="1" required> İşletmenin statüsünü, İYS yükümlülüklerini ve ret durumunu doğruladım.</label>
+                        <button class="codela-btn" type="submit">E-postayı Brain onayına aktar</button>
+                    </form>
+                <?php elseif ( ! $excluded && ! Module::external_only() && empty( $item['dot_approved'] ) ) : ?><button class="cdl-btn-secondary" type="button" data-cdl-dialog-open="cdl-growth-new-verified-modal">İncele ve taslak hazırla</button><?php endif; ?>
                 <form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_research' ); ?><input type="hidden" name="action" value="codela_growth_research"><input type="hidden" name="research_id" value="<?php echo esc_attr( $research_id ); ?>"><button class="cdl-btn-danger-light" type="submit">Araştırma kaydını kaldır</button></form>
             </div>
         <?php else : ?><div class="cdl-record-empty">Kayıt bulunamadı.</div><?php endif; ?>
     </div>
-    <?php if ( $item ) { $popup_open( 'new-verified', 'Firma doğrulama' ); ?>
+    <?php if ( $item && ! $excluded && ! Module::external_only() && empty( $item['dot_approved'] ) ) { $popup_open( 'new-verified', 'Firma doğrulama' ); ?>
 <form action="<?php echo esc_url( $post_url ); ?>" method="post" class="cdl-settings-form cdl-flex-col"><?php wp_nonce_field( 'codela_growth_prepare' ); ?><input type="hidden" name="action" value="codela_growth_prepare">
                         <div class="cdl-grid-2"><?php $input( 'company', 'Firma adı', '', 'text', true ); $input( 'sector', 'Sektör' ); ?></div>
                         <label class="cdl-field"><span class="cdl-label">Hizmet</span><select class="cdl-select" name="service"><option value="">Genel</option><?php foreach ( Targets::catalog() as $key => $item ) : ?><option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $item['label'] ); ?></option><?php endforeach; ?></select></label>
@@ -86,9 +99,10 @@ foreach ( Store::recent() as $row ) {
 foreach ( $research as $id => $item ) {
     $domain = SiteReview::host( (string) ( $item['website'] ?? '' ) );
     if ( $domain && ( isset( $known_domains[$domain] ) || isset( $known_domains['hash:' . hash( 'sha256', $domain )] ) ) ) { continue; }
-    $entries[] = [ 'name' => $item['name'], 'subject' => Targets::label( $item['service'] ) . ' · ' . ( $item['reason'] ?? 'Araştırılacak' ), 'search' => (string) ( $item['website'] ?? '' ) . ' ' . $item['sector'], 'group' => 'research', 'status' => 'Araştırılacak', 'time' => (int) $item['at'], 'args' => [ 'growth_research' => $id ] ];
+    $excluded = Store::research_reason( 'excluded' ) === ( $item['reason'] ?? '' );
+    $entries[] = [ 'name' => $item['name'], 'subject' => Targets::label( $item['service'] ) . ' · ' . ( $item['reason'] ?? 'Araştırılacak' ), 'search' => (string) ( $item['website'] ?? '' ) . ' ' . $item['sector'], 'group' => $excluded ? 'other' : 'research', 'status' => $excluded ? 'Hedef dışı' : ( ! empty( $item['dot_approved'] ) ? 'Aday' : 'Araştırılacak' ), 'time' => (int) $item['at'], 'args' => [ 'growth_research' => $id ] ];
 }
-usort( $entries, static function ( $a, $b ) { return $b['time'] <=> $a['time']; } );
+usort( $entries, static function ( $a, $b ) { return ( ( 'Hedef dışı' === $a['status'] ) <=> ( 'Hedef dışı' === $b['status'] ) ) ?: ( $b['time'] <=> $a['time'] ); } );
 $normalize = static function ( string $value ): string { return function_exists( 'mb_strtolower' ) ? mb_strtolower( str_replace( [ 'I', 'İ' ], [ 'ı', 'i' ], $value ), 'UTF-8' ) : strtolower( $value ); };
 $matched = array_values( array_filter( $entries, static function ( $entry ) use ( $search, $normalize ) {
     return '' === $search || false !== strpos( $normalize( $entry['name'] . ' ' . $entry['subject'] . ' ' . $entry['search'] ), $normalize( $search ) );
@@ -101,10 +115,49 @@ $page = min( $page, $pages );
 <div class="cdl-record-page">
     <div class="codela-card-head"><h3>Firmalar</h3>
         <div class="cdl-record-filter-tools">
-            <form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_run' ); ?><input type="hidden" name="action" value="codela_growth_run"><input type="hidden" name="growth_return_brain" value="1"><button class="cdl-btn-secondary cdl-btn-compact" type="submit">Keşfet</button></form>
-            <button class="codela-btn cdl-btn-compact" type="button" data-cdl-dialog-open="cdl-growth-new-modal">Yeni firma</button>
+            <?php if ( ! Module::external_only() ) : ?><form method="post" action="<?php echo esc_url( $post_url ); ?>"><?php wp_nonce_field( 'codela_growth_run' ); ?><input type="hidden" name="action" value="codela_growth_run"><input type="hidden" name="growth_return_brain" value="1"><button class="cdl-btn-secondary cdl-btn-compact" type="submit">Keşfet</button></form><?php endif; ?>
+            <button class="cdl-btn-secondary cdl-btn-compact" type="button" data-cdl-dialog-open="cdl-growth-dot-import-modal">Onaylı adayları aktar</button>
+            <?php if ( ! Module::external_only() ) : ?><button class="codela-btn cdl-btn-compact" type="button" data-cdl-dialog-open="cdl-growth-new-modal">Yeni firma</button><?php endif; ?>
         </div>
     </div>
+    <?php $dot_preview = get_transient( DotImport::preview_key() ); ?>
+    <?php if ( is_array( $dot_preview ) && $dot_preview ) : ?>
+        <div class="codela-card">
+            <div class="codela-card-head"><h3>Aktarım önizlemesi</h3></div>
+            <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="codela-card-body cdl-settings-form cdl-flex-col">
+                <?php wp_nonce_field( 'codela_growth_dot_commit' ); ?>
+                <input type="hidden" name="action" value="codela_growth_dot_commit">
+                <input type="hidden" name="dot_token" value="<?php echo esc_attr( DotImport::token( $dot_preview ) ); ?>">
+                <?php foreach ( [ 'new' => 'Eklenecek', 'duplicate' => 'Zaten kayıtlı', 'invalid' => 'Geçersiz' ] as $state => $label ) : ?>
+                    <strong><?php echo esc_html( $label ); ?></strong>
+                    <?php foreach ( $dot_preview as $index => $entry ) : if ( $state !== $entry['state'] ) { continue; } ?>
+                        <div class="cdl-field">
+                            <?php if ( 'new' === $state ) : ?><label><input type="checkbox" name="dot_selected[]" value="<?php echo esc_attr( $index ); ?>"> <?php echo esc_html( $entry['name'] ); ?></label><?php else : ?><span><?php echo esc_html( $entry['name'] ); ?></span><?php endif; ?>
+                            <?php if ( isset( $entry['candidate'] ) ) : $candidate = $entry['candidate']; ?>
+                                <span class="cdl-sub"><?php echo esc_html( $candidate['website'] . ' · ' . Targets::label( $candidate['service'] ) ); ?></span>
+                                <span><?php echo esc_html( $candidate['finding'] ); ?></span>
+                                <a href="<?php echo esc_url( $candidate['evidence_url'] ); ?>" target="_blank" rel="noopener noreferrer">Kanıt bağlantısı</a>
+                                <span class="cdl-sub"><?php echo esc_html( $candidate['approval_ref'] ); ?></span>
+                                <?php if ( ! empty( $candidate['mail'] ) ) : ?><span><?php echo esc_html( $candidate['mail']['recipient'] . ' · ' . $candidate['mail']['subject'] ); ?></span><div><?php echo nl2br( esc_html( $candidate['mail']['body'] ) ); ?></div><a href="<?php echo esc_url( $candidate['mail']['contact_url'] ); ?>" target="_blank" rel="noopener noreferrer">Kurumsal e-posta kaynağı</a><?php endif; ?>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+                <label><input type="checkbox" name="dot_confirm" value="1" required> Seçili firmaları yalnızca aday olarak eklemeyi onaylıyorum.</label>
+                <button type="submit" class="codela-btn">Seçilen adayları kaydet</button>
+            </form>
+        </div>
+    <?php endif; ?>
+    <?php $popup_open( 'dot-import', 'Onaylı adayları aktar' ); ?>
+        <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form cdl-flex-col">
+            <?php wp_nonce_field( 'codela_growth_dot_preview' ); ?>
+            <input type="hidden" name="action" value="codela_growth_dot_preview">
+            <p class="cdl-sub">Dot aday listesini aktarın. Hazır e-posta varsa adayla birlikte saklanır. İleti onayı veya gönderim oluşmaz.</p>
+            <?php $textarea( 'dot_json', 'Aday listesi (JSON)', '', 7, true ); ?>
+            <span class="cdl-sub">Alanlar: name, website, service, finding, evidence_url, approval_ref. Hazır e-posta için mail: recipient, contact_url, subject, body.</span>
+            <button type="submit" class="codela-btn">Önizle</button>
+        </form>
+    <?php $popup_close(); ?>
     <div class="cdl-record-panel" data-cdl-record-panel="customer-acquisition">
         <div class="cdl-record-filters">
             <div class="cdl-record-filter-tabs"><span class="cdl-record-filter-ind" aria-hidden="true"></span>
@@ -124,7 +177,7 @@ $page = min( $page, $pages );
     <?php if ( $pages > 1 ) : ?><div class="cdl-pagination"><?php if ( $page > 1 ) : ?><a class="codela-btn cdl-btn-compact" href="<?php echo esc_url( $url( [ 'paged' => $page - 1 ] ) ); ?>">Önceki</a><?php endif; ?><?php if ( $page < $pages ) : ?><a class="codela-btn cdl-btn-compact" href="<?php echo esc_url( $url( [ 'paged' => $page + 1 ] ) ); ?>">Sonraki</a><?php endif; ?></div><?php endif; ?>
     <p class="cdl-sub">Son 100 firma ve güncel araştırma kayıtları · <a href="<?php echo esc_url( Module::settings_url() ); ?>">Ayarlar</a> · <a href="<?php echo esc_url( $brain_url ); ?>">İleti onayları</a></p>
 </div>
-<?php $popup_open( 'new', 'Yeni firma' ); ?>
+<?php if ( ! Module::external_only() ) : $popup_open( 'new', 'Yeni firma' ); ?>
     <p class="cdl-sub">Henüz doğrulanmamış firmayı araştırmaya ekleyin.</p>
 <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form cdl-flex-col"><?php wp_nonce_field( 'codela_growth_research' ); ?><input type="hidden" name="action" value="codela_growth_research">
                     <?php $input( 'research_name', 'Firma adı', '', 'text', true ); $input( 'research_sector', 'Sektör' ); ?>
@@ -140,4 +193,4 @@ $page = min( $page, $pages );
                         <label><input type="checkbox" name="eligibility" value="1" required> İşletmenin statüsünü, İYS yükümlülüklerini ve ret durumunu doğruladım.</label>
                         <div class="cdl-flex-row"><button class="codela-btn" type="submit">İncele ve taslak hazırla</button></div>
                     </form>
-<?php $popup_close(); ?>
+<?php $popup_close(); endif; ?>

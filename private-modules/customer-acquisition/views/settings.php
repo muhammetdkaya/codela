@@ -9,7 +9,36 @@ use Codela\Modules\CustomerAcquisition\Connections;
 use Codela\Modules\CustomerAcquisition\CostGuard;
 if ( ! Module::available() ) { return; }
 require __DIR__ . '/ui.php';
-?>
+if ( Module::external_only() ) : ?>
+    <div class="cdl-flex-col">
+        <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="cdl-settings-form cdl-flex-col">
+            <?php wp_nonce_field( 'codela_growth_sending' ); ?><input type="hidden" name="action" value="codela_growth_sending">
+            <div class="codela-card">
+                <?php $card_head( 'E-posta gönderimi', 'Adaylar ve hazır e-postalar dışarıdan gelir. Her gönderim Brain onayı gerektirir.', 'mail' ); ?>
+                <div class="codela-card-body cdl-flex-col">
+                    <div class="cdl-list-group">
+                        <div class="cdl-list-item"><div class="cdl-list-info"><strong>Gönderen</strong><span><?php echo esc_html( $identity['email'] ?: 'İletişim ayarlarında e-posta tanımlayın.' ); ?> · Mevcut WordPress SMTP</span></div></div>
+                        <?php $toggle( 'sending_enabled', $sending, 'Gönderime izin ver', 'Ek ücret oluşturmayan mevcut SMTP üzerinden, yalnızca Brain onayıyla gönderilir.' ); ?>
+                    </div>
+                    <?php if ( $sending && CostGuard::status( 'smtp' )['reason'] ) : ?><p class="cdl-sub"><?php echo esc_html( CostGuard::status( 'smtp' )['reason'] ); ?></p><?php endif; ?>
+                    <a href="<?php echo esc_url( Module::settings_url( 'companies' ) ); ?>">Brain · Firmalar</a>
+                </div>
+            </div>
+            <div class="codela-save-bar"><button class="codela-btn codela-btn--save" type="submit">Kaydet</button></div>
+        </form>
+        <form method="post" action="<?php echo esc_url( $post_url ); ?>">
+            <?php wp_nonce_field( 'codela_growth_external_mode' ); ?><input type="hidden" name="action" value="codela_growth_external_mode"><input type="hidden" name="external_only" value="0">
+            <button class="cdl-btn-secondary" type="submit">Geçişi geri al</button>
+        </form>
+    </div>
+<?php return; endif; ?>
+<?php if ( Module::external_pilot_ready() ) : ?>
+    <form method="post" action="<?php echo esc_url( $post_url ); ?>" class="codela-card">
+        <?php wp_nonce_field( 'codela_growth_external_mode' ); ?><input type="hidden" name="action" value="codela_growth_external_mode"><input type="hidden" name="external_only" value="1">
+        <div class="codela-card-body cdl-flex-col"><p>Onaylı hazır e-postalı aday aktarımı tamamlandı. Dış kaynak moduna geçildiğinde keşif, yapay zekâ ve yanıt takibi kapanır; geçmiş kayıtlar korunur.</p><button class="codela-btn" type="submit">Dış kaynak moduna geç</button></div>
+    </form>
+<?php endif; ?>
+
 
 <?php
 $cost = CostGuard::status( $discovery['provider'] );

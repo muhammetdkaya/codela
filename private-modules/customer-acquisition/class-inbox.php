@@ -15,7 +15,7 @@ final class Inbox {
     }
 
     public static function configured(): bool {
-        return ! empty( get_option( 'codela_growth_inbox_enabled', 0 ) ) && ! CostGuard::status( 'imap' )['reason'] && self::credentials_available();
+        return ! Module::external_only() && ! empty( get_option( 'codela_growth_inbox_enabled', 0 ) ) && ! CostGuard::status( 'imap' )['reason'] && self::credentials_available();
     }
 
     public static function credentials_available(): bool {
@@ -30,6 +30,7 @@ final class Inbox {
         if ( ! add_option( 'codela_growth_inbox_lock', time(), '', false ) ) { return; }
         $inbox = null;
         try {
+            if ( Module::external_only() ) { return; }
             $host = Automation::secret( 'CODELA_GROWTH_IMAP_HOST' );
             $user = Automation::secret( 'CODELA_GROWTH_IMAP_USER' );
             $pass = Automation::secret( 'CODELA_GROWTH_IMAP_PASS' );

@@ -12,6 +12,7 @@ on:
       - Page sections real WordPress acceptance
       - Storefront native layout acceptance
       - Native theme setup acceptance
+      - Dot import isolated WordPress acceptance
       - Publish Codela GitHub release
     types: [completed]
   workflow_dispatch:
