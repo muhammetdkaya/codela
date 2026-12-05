@@ -59,6 +59,7 @@ final class Automation {
         $owner = CostGuard::claim_discovery( 'codela_growth_discovery_lock' );
         if ( ! $owner ) { return; }
         try {
+            if ( Module::external_only() ) { return; }
             Store::research_prune();
             if ( 'openmap' === $s['provider'] ) { self::tick_openmap( $s ); return; }
             $candidates = self::discover( $s );
