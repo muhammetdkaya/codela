@@ -90,6 +90,30 @@ def output(name, value):
     with open(os.environ["GITHUB_OUTPUT"], "a") as f:
         print(name + "=" + str(value).lower(), file=f)
 
+def visual_debt(deployments, predecessor):
+    """Count each successful CSS SHA once, in actual transfer order."""
+    visual, unknown, per_file = {}, {}, {}
+    previous = predecessor
+    for run in sorted(deployments, key=lambda r: timestamp(r["updated_at"])):
+        sha = run["head_sha"]
+        if sha == previous:
+            continue
+        try:
+            if not previous:
+                unknown.setdefault(sha, run)
+            elif sha not in visual and css_only(previous, sha):
+                paths = [path for _, path in changes(previous, sha) if path.startswith(ROOT)]
+                visual[sha] = run
+                unknown.pop(sha, None)
+                for path in paths:
+                    per_file[path] = per_file.get(path, 0) + 1
+        except (subprocess.CalledProcessError, ValueError):
+            # No trustworthy comparison: do not count it as CSS, but do not lose QA debt.
+            unknown.setdefault(sha, run)
+        previous = sha
+    return visual, unknown, per_file
+
+
 def status():
     now = dt.datetime.now(dt.timezone.utc)
     baseline = None
@@ -118,32 +142,26 @@ def status():
             continue
         if transferred(run):
             deployments.append(run)
-    unique = {r["head_sha"]: r for r in sorted(deployments, key=lambda r: timestamp(r["updated_at"]))}
+    unique, unknown, per_file = visual_debt(deployments, predecessor)
     count = len(unique)
     head = os.environ["GITHUB_SHA"]
-    last_activity = timestamp(git("show", "-s", "--format=%cI", head).decode().strip())
-    oldest = min((timestamp(r["updated_at"]) for r in unique.values()), default=now)
-    due = bool(count and (count >= LIMIT or now - oldest >= MAX_AGE or baseline is None))
+    commit_at = timestamp(git("show", "-s", "--format=%cI", head).decode().strip())
+    last_transfer = max((timestamp(r["updated_at"]) for r in deployments), default=commit_at)
+    last_activity = max(commit_at, last_transfer)
+    debt = list(unique.values()) + list(unknown.values())
+    oldest = min((timestamp(r["updated_at"]) for r in debt), default=now)
+    overdue = bool(debt and now - oldest >= MAX_AGE)
+    due = bool(debt and (count >= LIMIT or overdue or baseline is None))
     idle = not active and now - last_activity >= IDLE
     force = os.environ.get("FORCE_QA") == "true"
     output("run_qa", (force or due) and idle)
     output("count", count)
-    per_file = {}
-    previous = predecessor
-    for sha in unique:
-        if previous:
-            try:
-                for _, path in changes(previous, sha):
-                    if path.startswith(ROOT):
-                        per_file[path] = per_file.get(path, 0) + 1
-            except subprocess.CalledProcessError:
-                print("::warning::Historical source unavailable; file counts are incomplete")
-        previous = sha
     print(json.dumps({"last_qa": baseline["head_sha"] if baseline else None, "pending_deployments": count,
-                      "due": due, "idle": idle, "active_deployment": active, "snapshot": head, "overdue": bool(count and now - oldest >= MAX_AGE), "file_changes": per_file}, indent=2))
+                      "due": due, "idle": idle, "active_deployment": active, "snapshot": head, "overdue": overdue, "unclassified_deployments": len(unknown), "file_changes": per_file}, indent=2))
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-        print("## Deferred QA\n\nPending successful distinct deployments: **%d / %d**\n\nDue: %s; idle: %s; snapshot: %s" % (count, LIMIT, due, idle, head), file=f)
-        print("\nDeployments since audit started (newer changes remain pending):", file=f)
+        print("## Deferred QA\n\nPending successful distinct CSS deployments: **%d / %d**\n\nDue: %s; idle: %s; snapshot: %s" % (count, LIMIT, due, idle, head), file=f)
+        print("\nUnknown deployment diffs: **%d** (retain for full audit)." % len(unknown), file=f)
+        print("\nCSS deployments since audit started (newer changes remain pending):", file=f)
         for sha in unique:
             print("- " + sha, file=f)
         print("\n### Per-file deployment count", file=f)

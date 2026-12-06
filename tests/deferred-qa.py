@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 import importlib.util, os, subprocess, tempfile, unittest
 from pathlib import Path
+import datetime as dt
+import io
+from contextlib import redirect_stdout
+from unittest.mock import patch
 spec=importlib.util.spec_from_file_location("qa",Path(__file__).resolve().parents[1]/"scripts/deferred-qa.py")
 qa=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(qa)
@@ -23,4 +27,38 @@ class Policy(unittest.TestCase):
                 p.unlink(); deleted=commit(); self.assertFalse(qa.css_only(m,deleted))
                 self.assertFalse(qa.css_only(b,b))
             finally: os.chdir(old)
+
+    def test_visual_debt_ignores_php_and_deduplicates_css(self):
+        def run(sha, hour):
+            return {"head_sha": sha, "updated_at": f"2026-12-06T{hour:02}:00:00Z"}
+        with patch.object(qa, "css_only", side_effect=lambda b, h: h in ("css", "css2")), patch.object(
+            qa, "changes", return_value=[("M", qa.ROOT + "assets/appearance.css")]
+        ):
+            visual, unknown, files = qa.visual_debt(
+                [run("php", 1), run("css", 2), run("php2", 3), run("css", 4), run("css2", 5)], "base"
+            )
+            self.assertEqual(list(visual), ["css", "css2"])
+            self.assertEqual(visual["css"]["updated_at"], "2026-12-06T02:00:00Z")
+            self.assertEqual(unknown, {})
+            self.assertEqual(files, {qa.ROOT + "assets/appearance.css": 2})
+
+    def test_new_transfer_keeps_batch_waiting_even_with_old_commit(self):
+        now = dt.datetime.now(dt.timezone.utc)
+        def run(sha, age):
+            when = (now - dt.timedelta(hours=age)).isoformat()
+            return dict(head_sha=sha, event="push", status="completed", conclusion="success",
+                        created_at=when, updated_at=when)
+        baseline = run("audit", 60)
+        runs = [run(str(i), 0.1) for i in range(10)] + [run("base", 61)]
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                  "GITHUB_SHA": "head", "GITHUB_OUTPUT": tmp + "/output",
+                  "GITHUB_STEP_SUMMARY": tmp + "/summary", "FORCE_QA": "false",
+              }), patch.object(qa, "runs", side_effect=lambda w: [baseline] if w == "deferred-qa.yml" else runs), patch.object(
+                  qa, "jobs", return_value=[{"name": "audit / validate", "conclusion": "success"}]
+              ), patch.object(qa, "transferred", return_value=True), patch.object(
+                  qa, "git", return_value=(now - dt.timedelta(hours=4)).isoformat().encode()
+              ), patch.object(qa, "css_only", return_value=True), patch.object(qa, "changes", return_value=[]), redirect_stdout(io.StringIO()):
+            qa.status()
+            self.assertEqual(Path(tmp + "/output").read_text().splitlines(), ["run_qa=false", "count=10"])
+
 if __name__=="__main__": unittest.main()
