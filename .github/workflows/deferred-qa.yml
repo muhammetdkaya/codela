@@ -24,6 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Count actual successful deployments and check idle window
         id: status
         env:
@@ -36,3 +37,31 @@ jobs:
     uses: ./.github/workflows/deploy-codela-dev.yml
     with:
       full_qa_only: true
+  validate_free_edition:
+    if: needs.ledger.outputs.run_qa == 'true'
+    needs: ledger
+    uses: ./.github/workflows/validate-free-edition.yml
+  optional_commerce_acceptance:
+    if: needs.ledger.outputs.run_qa == 'true'
+    needs: ledger
+    uses: ./.github/workflows/optional-commerce-acceptance.yml
+  page_sections:
+    if: needs.ledger.outputs.run_qa == 'true'
+    needs: ledger
+    uses: ./.github/workflows/page-sections.yml
+  theme_setup:
+    if: needs.ledger.outputs.run_qa == 'true'
+    needs: ledger
+    uses: ./.github/workflows/theme-setup.yml
+  test_module_previews:
+    if: needs.ledger.outputs.run_qa == 'true'
+    needs: ledger
+    uses: ./.github/workflows/test-module-previews.yml
+  theme_google_check:
+    if: needs.ledger.outputs.run_qa == 'true'
+    needs: ledger
+    uses: ./.github/workflows/theme-google-check.yml
+  storefront_layout:
+    if: needs.ledger.outputs.run_qa == 'true'
+    needs: ledger
+    uses: ./.github/workflows/storefront-layout.yml

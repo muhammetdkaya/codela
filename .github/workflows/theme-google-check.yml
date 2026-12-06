@@ -5,6 +5,7 @@ on:
     paths: ['tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/theme-google-check.yml']
   pull_request:
     paths: ['tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/theme-google-check.yml']
+  workflow_call:
 permissions:
   contents: read
 jobs:

@@ -56,19 +56,17 @@ jobs:
         id: visual
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
           QA_ONLY: ${{ inputs.full_qa_only }}
         run: |
-          if [ "$QA_ONLY" = "true" ]; then
+          if [ "$QA_ONLY" = "true" ] || [ "$GITHUB_EVENT_NAME" != "push" ] || [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "visual=false" >> "$GITHUB_OUTPUT"
-          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            python3 scripts/deferred-qa.py visual "$PR_BASE" "$GITHUB_SHA"
           else
             python3 scripts/deferred-qa.py visual production "$GITHUB_SHA"
           fi
       - name: Validate release-chain contracts
         if: steps.visual.outputs.visual != 'true'
         run: |
+          python3 tests/deferred-qa.py
           python3 tests/codela-release-chain.py
           python3 tests/codela-ci-feedback.py
           python3 tools/production-secret-scan.py --self-test

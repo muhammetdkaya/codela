@@ -3,6 +3,7 @@ on:
   pull_request:
     paths: ['codela-commerce-toolkit/includes/page-sections*.php', 'codela-commerce-toolkit/admin/assets/**/page-sections*', 'tools/test-page-sections*', '.github/workflows/page-sections.yml']
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:

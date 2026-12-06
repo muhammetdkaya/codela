@@ -37,10 +37,12 @@ def css_only(base, head):
     if not all(SHA.fullmatch(x or "") for x in (base, head)):
         return False
     files = changes(base, head)
+    files = [(status, path) for status, path in files
+             if not (path == "AGENTS.md" or path.startswith("docs/") or path == ".releases/github.json")]
     if not files:
         return False
     for status, path in files:
-        if status not in ("A", "M") or not path.startswith(ROOT):
+        if status not in ("A", "M") or not path.startswith(ROOT) or not re.fullmatch(r"[A-Za-z0-9_./-]+", path):
             return False
         if PurePosixPath(path).suffix != ".css" or any(part.startswith(".") for part in PurePosixPath(path).parts):
             return False
@@ -99,6 +101,7 @@ def status():
             break
     cutoff = timestamp(baseline["created_at"]) if baseline else now - dt.timedelta(days=7)
     deployments = []
+    predecessor = None
     active = False
     for run in runs(DEPLOY):
         if run["event"] not in ("push", "workflow_dispatch"):
@@ -108,12 +111,14 @@ def status():
             continue
         if timestamp(run["updated_at"]) <= cutoff:
             # Runs are ordered by creation, not completion; keep scanning the cutoff day.
-            if timestamp(run["created_at"]) < cutoff - dt.timedelta(days=1):
+            if predecessor is None and transferred(run):
+                predecessor = run["head_sha"]
+            if timestamp(run["created_at"]) < cutoff - dt.timedelta(days=7):
                 break
             continue
         if transferred(run):
             deployments.append(run)
-    unique = {r["head_sha"]: r for r in reversed(deployments)}
+    unique = {r["head_sha"]: r for r in sorted(deployments, key=lambda r: timestamp(r["updated_at"]))}
     count = len(unique)
     head = os.environ["GITHUB_SHA"]
     last_activity = timestamp(git("show", "-s", "--format=%cI", head).decode().strip())
@@ -123,13 +128,27 @@ def status():
     force = os.environ.get("FORCE_QA") == "true"
     output("run_qa", (force or due) and idle)
     output("count", count)
+    per_file = {}
+    previous = predecessor
+    for sha in unique:
+        if previous:
+            try:
+                for _, path in changes(previous, sha):
+                    if path.startswith(ROOT):
+                        per_file[path] = per_file.get(path, 0) + 1
+            except subprocess.CalledProcessError:
+                print("::warning::Historical source unavailable; file counts are incomplete")
+        previous = sha
     print(json.dumps({"last_qa": baseline["head_sha"] if baseline else None, "pending_deployments": count,
-                      "due": due, "idle": idle, "active_deployment": active, "snapshot": head}, indent=2))
+                      "due": due, "idle": idle, "active_deployment": active, "snapshot": head, "overdue": bool(count and now - oldest >= MAX_AGE), "file_changes": per_file}, indent=2))
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
         print("## Deferred QA\n\nPending successful distinct deployments: **%d / %d**\n\nDue: %s; idle: %s; snapshot: %s" % (count, LIMIT, due, idle, head), file=f)
         print("\nDeployments since audit started (newer changes remain pending):", file=f)
         for sha in unique:
             print("- " + sha, file=f)
+        print("\n### Per-file deployment count", file=f)
+        for path, n in sorted(per_file.items()):
+            print("- %s: %d" % (path, n), file=f)
 
 def main():
     command = sys.argv[1]

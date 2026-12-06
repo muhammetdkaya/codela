@@ -25,6 +25,7 @@ on:
       - 'tools/test-module-previews-ui.cjs'
       - '.github/workflows/test-module-previews.yml'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
