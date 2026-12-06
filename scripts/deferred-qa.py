@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic CSS-only release lane and read-only deferred QA ledger."""
 import datetime as dt
+from heapq import merge
 import json
 import os
 from pathlib import PurePosixPath
@@ -10,6 +11,12 @@ import sys
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 THEME = REPO.endswith("/codela-storefront")
+AUDIT = "deferred-qa.yml"
+RELAY_BRANCH = "ci/dot-deferred-qa"
+RELAY_PATHS = {".github/workflows/deferred-qa.yml", ".github/workflows/dot-deferred-qa.yml"}
+OWNER_ID = 58561893
+# Fixed setup boundary: do not age out unaudited deployments as time moves forward.
+INITIAL_CUTOFF = dt.datetime(2026, 11, 29, tzinfo=dt.timezone.utc)
 DEPLOY = "deploy.yml" if THEME else "deploy-codela-dev.yml"
 ROOT = "theme/codela-storefront/" if THEME else "codela-commerce-toolkit/"
 STEP = "Deploy Storefront only" if THEME else "Verify public mapping, then deploy only the authorized Codela directory"
@@ -59,15 +66,42 @@ def css_only(base, head):
                 return False
     return True
 
-def runs(workflow, query="", branch="main"):
+def history(endpoint, filters):
     page = 1
     while True:
-        result = api("actions/workflows/" + workflow + "/runs?per_page=100&page=" + str(page) + ("&branch=" + branch if branch else "") + query)
+        result = api(f"{endpoint}?per_page=100&page={page}{filters}")
         batch = result["workflow_runs"]
         yield from batch
         if len(batch) < 100:
             return
         page += 1
+
+
+def runs(workflow, query="", branch="main"):
+    return history(f"actions/workflows/{workflow}/runs", f"&branch={branch}{query}")
+
+
+def audit_history():
+    manual = runs(AUDIT)
+    relay = history("actions/runs", "&branch=ci%2Fdot-deferred-qa&event=push")
+    return merge(manual, relay, key=lambda run: timestamp(run["created_at"]), reverse=True)
+
+
+def exact_relay_receipt(run, snapshot):
+    if run.get("path") not in RELAY_PATHS:
+        return False
+    details = api(f"actions/runs/{run['id']}")
+    if (details.get("head_branch") != RELAY_BRANCH or details.get("event") != "push"
+            or details.get("path") != run["path"]
+            or details.get("head_sha") != run.get("head_sha")
+            or (details.get("actor") or {}).get("id") != OWNER_ID
+            or (details.get("head_repository") or {}).get("full_name") != REPO):
+        return False
+    # The Actions run belongs to the launcher, whose head is the marker, not audited code.
+    pinned = f"{REPO}/.github/workflows/{AUDIT}@{snapshot}"
+    return any(ref.get("path") == pinned and ref.get("sha") == snapshot
+               for ref in details.get("referenced_workflows") or [])
+
 
 def jobs(run):
     return api("actions/runs/" + str(run["id"]) + "/attempts/" + str(run["run_attempt"]) + "/jobs?per_page=100")["jobs"]
@@ -119,9 +153,11 @@ def verified_baseline(run_history):
         branch = run.get("head_branch")
         event = run.get("event")
         if not ((branch == "main" and event in ("schedule", "workflow_dispatch"))
-                or (branch == "ci/dot-deferred-qa" and event == "push")):
+                or (branch == RELAY_BRANCH and event == "push")):
             continue
         if run["status"] != "completed" or run["conclusion"] != "success":
+            continue
+        if branch == RELAY_BRANCH and run.get("path") not in RELAY_PATHS:
             continue
         for job in jobs(run):
             match = re.fullmatch(r"(?:audit / )?QA verified ([0-9a-f]{40})", job["name"])
@@ -129,14 +165,16 @@ def verified_baseline(run_history):
                 snapshot = match.group(1)
                 if branch == "main" and snapshot != run["head_sha"]:
                     continue
+                if branch == RELAY_BRANCH and not exact_relay_receipt(run, snapshot):
+                    continue
                 return run, snapshot
     return None, None
 
 
-def status():
-    now = dt.datetime.now(dt.timezone.utc)
-    baseline, baseline_sha = verified_baseline(runs("deferred-qa.yml", branch=""))
-    cutoff = timestamp(baseline["created_at"]) if baseline else now - dt.timedelta(days=7)
+def status(now=None):
+    now = now or dt.datetime.now(dt.timezone.utc)
+    baseline, baseline_sha = verified_baseline(audit_history())
+    cutoff = max(INITIAL_CUTOFF, timestamp(baseline["created_at"])) if baseline else INITIAL_CUTOFF
     deployments = []
     predecessor = None
     active = False

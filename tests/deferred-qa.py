@@ -53,7 +53,7 @@ class Policy(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
                   "GITHUB_SHA": "launcher", "QA_SOURCE_SHA": "head", "GITHUB_OUTPUT": tmp + "/output",
                   "GITHUB_STEP_SUMMARY": tmp + "/summary", "FORCE_QA": "false",
-              }), patch.object(qa, "runs", side_effect=lambda w, **kwargs: [baseline] if w == "deferred-qa.yml" else runs), patch.object(
+              }), patch.object(qa, "audit_history", return_value=[baseline]), patch.object(qa, "runs", return_value=runs), patch.object(
                   qa, "jobs", return_value=[{"name": "QA verified " + "a" * 40, "conclusion": "success"}]
               ), patch.object(qa, "transferred", return_value=True), patch.object(
                   qa, "git", return_value=(now - dt.timedelta(hours=4)).isoformat().encode()
@@ -67,7 +67,8 @@ class Policy(unittest.TestCase):
         proof = {"name": "audit / QA verified " + snapshot, "conclusion": "success"}
         run = dict(head_sha=marker, head_branch="ci/dot-deferred-qa", event="push",
                    status="completed", conclusion="success")
-        with patch.object(qa, "jobs", return_value=[proof]):
+        run["path"] = ".github/workflows/dot-deferred-qa.yml"
+        with patch.object(qa, "jobs", return_value=[proof]), patch.object(qa, "exact_relay_receipt", return_value=True):
             self.assertEqual(qa.verified_baseline([run]), (run, snapshot))
             self.assertEqual(qa.verified_baseline([dict(run, head_branch="main", event="schedule")]),
                              (None, None))
@@ -77,4 +78,61 @@ class Policy(unittest.TestCase):
         with patch.object(qa, "jobs", return_value=[{"name": "audit / validate", "conclusion": "success"}]):
             self.assertEqual(qa.verified_baseline([run]), (None, None))
 
+    def test_actual_caller_history_and_aged_debt_reconciliation(self):
+        snapshot, marker = "a" * 40, "b" * 40
+        now = dt.datetime(2026, 12, 16, 12, tzinfo=dt.timezone.utc)
+        path = ".github/workflows/dot-deferred-qa.yml"
+        reply = dict(id=123, path=path, head_sha=marker, head_branch=qa.RELAY_BRANCH,
+                     status="completed", conclusion="success", event="push",
+                     created_at="2026-12-07T10:00:00Z")
+        base_details = dict(reply, actor={"id": qa.OWNER_ID}, head_repository={"full_name": qa.REPO})
+        caller_pin = dict(path=f"{qa.REPO}/.github/workflows/deferred-qa.yml@{snapshot}", sha=snapshot)
+        mode = "absent"
+        def endpoint(url):
+            if url.startswith("actions/runs?"):
+                self.assertIn("branch=ci%2Fdot-deferred-qa&event=push", url)
+                return {"workflow_runs": [] if mode == "absent" else [reply]}
+            if url.startswith("actions/workflows/deferred-qa.yml/runs?"):
+                self.assertIn("&branch=main", url)
+                return {"workflow_runs": []}
+            if url == "actions/runs/123":
+                self.assertNotEqual(mode, "absent")
+                if mode == "wrong sender":
+                    return dict(base_details, actor={"id": 99}, referenced_workflows=[caller_pin])
+                if mode == "wrong workflow":
+                    return dict(base_details, referenced_workflows=[dict(caller_pin, path="different.yml")])
+                return dict(base_details, referenced_workflows=[caller_pin])
+            self.fail(f"unexpected endpoint: {url}")
+        def transfer(sha, ts):
+            return dict(head_sha=sha, created_at=ts, updated_at=ts, event="push", status="completed")
+        pipeline = [
+            transfer("later", "2026-12-07T12:00:00Z"),
+            transfer("old1", "2026-12-03T06:00:00Z"),
+            transfer("old2", "2026-12-02T06:00:00Z"),
+            transfer("baseline deployment", "2026-11-28T05:00:00Z"),
+        ]
+        real_runs = qa.runs
+        def combined_runs(w, *args, **kw):
+            return iter(pipeline) if w == qa.DEPLOY else real_runs(w, *args, **kw)
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "QA_SOURCE_SHA": snapshot, "GITHUB_OUTPUT": tmp + "/out",
+                "GITHUB_STEP_SUMMARY": tmp + "/summary", "FORCE_QA": "false",
+            }), patch.object(qa, "api", side_effect=endpoint), patch.object(
+                qa, "runs", side_effect=combined_runs
+            ), patch.object(qa, "jobs", return_value=[
+                {"name": "audit / QA verified " + snapshot, "conclusion": "success"},
+            ]), patch.object(qa, "transferred", return_value=True), patch.object(
+                qa, "git", return_value=b"2026-12-07T12:00:00Z"
+            ), patch.object(qa, "css_only", return_value=True), patch.object(
+                qa, "changes", return_value=[("M", qa.ROOT + "assets/appearance.css")]
+            ):
+            for mode, count in [("absent", 3), ("wrong sender", 3), ("wrong workflow", 3), ("valid", 1)]:
+                out = Path(tmp + "/out")
+                out.write_text("")
+                with self.subTest(mode=mode), redirect_stdout(io.StringIO()):
+                    qa.status(now=now)
+                self.assertIn(f"count={count}", out.read_text().splitlines())
+                summary = Path(tmp + "/summary").read_text().split("## Deferred QA")[-1]
+                self.assertIn("- later", summary)
+                self.assertEqual("- old1" in summary, mode != "valid")
 if __name__=="__main__": unittest.main()
