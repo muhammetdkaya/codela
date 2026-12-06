@@ -1,0 +1,14 @@
+name: Ulak deferred QA relay (no deployment)
+on:
+  push:
+    branches: [ci/dot-deferred-qa]
+    paths: ['.github/workflows/dot-deferred-qa.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.actor_id == '58561893' && github.ref == 'refs/heads/ci/dot-deferred-qa'
+    uses: muhammetdkaya/codela/.github/workflows/deferred-qa.yml@90ad33ed93fd030f4ddfe51b1e0e7e13728a6907
+    with:
+      qa_snapshot_sha: '90ad33ed93fd030f4ddfe51b1e0e7e13728a6907'
