@@ -48,17 +48,33 @@ class Policy(unittest.TestCase):
             when = (now - dt.timedelta(hours=age)).isoformat()
             return dict(head_sha=sha, event="push", status="completed", conclusion="success",
                         created_at=when, updated_at=when)
-        baseline = run("audit", 60)
+        baseline = dict(run("a" * 40, 60), head_branch="main", event="schedule")
         runs = [run(str(i), 0.1) for i in range(10)] + [run("base", 61)]
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
-                  "GITHUB_SHA": "head", "GITHUB_OUTPUT": tmp + "/output",
+                  "GITHUB_SHA": "launcher", "QA_SOURCE_SHA": "head", "GITHUB_OUTPUT": tmp + "/output",
                   "GITHUB_STEP_SUMMARY": tmp + "/summary", "FORCE_QA": "false",
-              }), patch.object(qa, "runs", side_effect=lambda w: [baseline] if w == "deferred-qa.yml" else runs), patch.object(
-                  qa, "jobs", return_value=[{"name": "audit / validate", "conclusion": "success"}]
+              }), patch.object(qa, "runs", side_effect=lambda w, **kwargs: [baseline] if w == "deferred-qa.yml" else runs), patch.object(
+                  qa, "jobs", return_value=[{"name": "QA verified " + "a" * 40, "conclusion": "success"}]
               ), patch.object(qa, "transferred", return_value=True), patch.object(
                   qa, "git", return_value=(now - dt.timedelta(hours=4)).isoformat().encode()
               ), patch.object(qa, "css_only", return_value=True), patch.object(qa, "changes", return_value=[]), redirect_stdout(io.StringIO()):
             qa.status()
             self.assertEqual(Path(tmp + "/output").read_text().splitlines(), ["run_qa=false", "count=10"])
+
+    def test_baseline_requires_matching_successful_full_audit_receipt(self):
+        snapshot = "a" * 40
+        marker = "b" * 40
+        proof = {"name": "audit / QA verified " + snapshot, "conclusion": "success"}
+        run = dict(head_sha=marker, head_branch="ci/dot-deferred-qa", event="push",
+                   status="completed", conclusion="success")
+        with patch.object(qa, "jobs", return_value=[proof]):
+            self.assertEqual(qa.verified_baseline([run]), (run, snapshot))
+            self.assertEqual(qa.verified_baseline([dict(run, head_branch="main", event="schedule")]),
+                             (None, None))
+            self.assertEqual(qa.verified_baseline([dict(run, conclusion="failure")]), (None, None))
+        with patch.object(qa, "jobs", return_value=[dict(proof, conclusion="skipped")]):
+            self.assertEqual(qa.verified_baseline([run]), (None, None))
+        with patch.object(qa, "jobs", return_value=[{"name": "audit / validate", "conclusion": "success"}]):
+            self.assertEqual(qa.verified_baseline([run]), (None, None))
 
 if __name__=="__main__": unittest.main()

@@ -4,6 +4,10 @@ on:
     paths: ['.github/workflows/storefront-layout.yml']
   workflow_dispatch:
   workflow_call:
+    inputs:
+      qa_snapshot_sha:
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -34,6 +38,8 @@ jobs:
       SF_THEME_SOURCE: 1995d17d8446b8553f2e57dd7726124901a55bf5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.qa_snapshot_sha }}
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
@@ -68,7 +74,7 @@ jobs:
           wp theme activate codela-storefront --path="$SF_WP_DIR"
           wp rewrite structure '/%postname%/' --path="$SF_WP_DIR"
           wp eval-file theme-source/tests/wordpress-layout.php --path="$SF_WP_DIR"
-          printf '{"theme_source":"%s","plugin_source":"%s"}\n' "$SF_THEME_SOURCE" "$GITHUB_SHA" > "$SF_REPORT_DIR/sources.json"
+          printf '{"theme_source":"%s","plugin_source":"%s"}\n' "$SF_THEME_SOURCE" "$(git rev-parse HEAD)" > "$SF_REPORT_DIR/sources.json"
       - name: Start local server
         env:
           PHP_CLI_SERVER_WORKERS: 4

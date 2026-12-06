@@ -4,6 +4,10 @@ on:
     paths: ['codela-commerce-toolkit/includes/page-sections*.php', 'codela-commerce-toolkit/admin/assets/**/page-sections*', 'tools/test-page-sections*', '.github/workflows/page-sections.yml']
   workflow_dispatch:
   workflow_call:
+    inputs:
+      qa_snapshot_sha:
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -32,6 +36,8 @@ jobs:
       SF_REPORT_DIR: ${{ github.workspace }}/qa/layouts
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.qa_snapshot_sha }}
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront

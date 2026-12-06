@@ -23,6 +23,10 @@ on:
   workflow_dispatch:
 
   workflow_call:
+    inputs:
+      qa_snapshot_sha:
+        type: string
+        default: ''
 permissions:
   contents: read
 
@@ -31,6 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.qa_snapshot_sha }}
       - name: Check release package and Turkish translations
         run: python3 tools/check-free-edition.py
       - name: Check all PHP syntax

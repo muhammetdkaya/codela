@@ -59,10 +59,10 @@ def css_only(base, head):
                 return False
     return True
 
-def runs(workflow, query=""):
+def runs(workflow, query="", branch="main"):
     page = 1
     while True:
-        result = api("actions/workflows/" + workflow + "/runs?branch=main&per_page=100&page=" + str(page) + query)
+        result = api("actions/workflows/" + workflow + "/runs?per_page=100&page=" + str(page) + ("&branch=" + branch if branch else "") + query)
         batch = result["workflow_runs"]
         yield from batch
         if len(batch) < 100:
@@ -114,15 +114,28 @@ def visual_debt(deployments, predecessor):
     return visual, unknown, per_file
 
 
+def verified_baseline(run_history):
+    for run in run_history:
+        branch = run.get("head_branch")
+        event = run.get("event")
+        if not ((branch == "main" and event in ("schedule", "workflow_dispatch"))
+                or (branch == "ci/dot-deferred-qa" and event == "push")):
+            continue
+        if run["status"] != "completed" or run["conclusion"] != "success":
+            continue
+        for job in jobs(run):
+            match = re.fullmatch(r"(?:audit / )?QA verified ([0-9a-f]{40})", job["name"])
+            if job["conclusion"] == "success" and match:
+                snapshot = match.group(1)
+                if branch == "main" and snapshot != run["head_sha"]:
+                    continue
+                return run, snapshot
+    return None, None
+
+
 def status():
     now = dt.datetime.now(dt.timezone.utc)
-    baseline = None
-    for run in runs("deferred-qa.yml"):
-        if run["status"] == "completed" and run["conclusion"] == "success" and any(
-            j["name"].endswith(" / validate") and j["conclusion"] == "success" for j in jobs(run)
-        ):
-            baseline = run
-            break
+    baseline, baseline_sha = verified_baseline(runs("deferred-qa.yml", branch=""))
     cutoff = timestamp(baseline["created_at"]) if baseline else now - dt.timedelta(days=7)
     deployments = []
     predecessor = None
@@ -144,7 +157,7 @@ def status():
             deployments.append(run)
     unique, unknown, per_file = visual_debt(deployments, predecessor)
     count = len(unique)
-    head = os.environ["GITHUB_SHA"]
+    head = os.environ.get("QA_SOURCE_SHA") or os.environ["GITHUB_SHA"]
     commit_at = timestamp(git("show", "-s", "--format=%cI", head).decode().strip())
     last_transfer = max((timestamp(r["updated_at"]) for r in deployments), default=commit_at)
     last_activity = max(commit_at, last_transfer)
@@ -156,7 +169,7 @@ def status():
     force = os.environ.get("FORCE_QA") == "true"
     output("run_qa", (force or due) and idle)
     output("count", count)
-    print(json.dumps({"last_qa": baseline["head_sha"] if baseline else None, "pending_deployments": count,
+    print(json.dumps({"last_qa": baseline_sha, "pending_deployments": count,
                       "due": due, "idle": idle, "active_deployment": active, "snapshot": head, "overdue": overdue, "unclassified_deployments": len(unknown), "file_changes": per_file}, indent=2))
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
         print("## Deferred QA\n\nPending successful distinct CSS deployments: **%d / %d**\n\nDue: %s; idle: %s; snapshot: %s" % (count, LIMIT, due, idle, head), file=f)

@@ -16,6 +16,10 @@ on:
       - '.github/workflows/optional-commerce-acceptance.yml'
   workflow_dispatch:
   workflow_call:
+    inputs:
+      qa_snapshot_sha:
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -38,6 +42,8 @@ jobs:
           --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.qa_snapshot_sha }}
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront

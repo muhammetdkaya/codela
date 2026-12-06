@@ -26,6 +26,10 @@ on:
       - '.github/workflows/test-module-previews.yml'
   workflow_dispatch:
   workflow_call:
+    inputs:
+      qa_snapshot_sha:
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -45,6 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.qa_snapshot_sha }}
           fetch-depth: 2
       - name: Lint PHP
         run: find codela-commerce-toolkit -type f -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-preview-lint.log

@@ -4,6 +4,10 @@ on:
     paths: ['codela-commerce-toolkit/includes/theme-*.php', 'codela-commerce-toolkit/includes/page-sections*.php', 'codela-commerce-toolkit/includes/storefront-design.php', 'codela-commerce-toolkit/admin/**', 'codela-commerce-toolkit/data/storefront-demo.json', 'tools/test-theme-setup*', 'tools/test-preset-reset-wordpress.php', '.github/workflows/theme-setup.yml']
   workflow_dispatch:
   workflow_call:
+    inputs:
+      qa_snapshot_sha:
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -33,6 +37,8 @@ jobs:
       SF_REPORT_DIR: ${{ github.workspace }}/qa/setup
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.qa_snapshot_sha }}
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
