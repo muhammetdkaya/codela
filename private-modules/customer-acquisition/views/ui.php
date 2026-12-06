@@ -2,20 +2,10 @@
 defined( 'ABSPATH' ) || exit;
 
 use Codela\Modules\CustomerAcquisition\Module;
-use Codela\Modules\CustomerAcquisition\Store;
-use Codela\Modules\CustomerAcquisition\Automation;
-use Codela\Modules\CustomerAcquisition\Inbox;
-use Codela\Modules\CustomerAcquisition\Targets;
-use Codela\Modules\CustomerAcquisition\Connections;
-use Codela\Modules\CustomerAcquisition\CostGuard;
 
 if ( ! Module::available() ) { return; }
 $identity = Module::identity();
-$discovery = Automation::config();
-$last_discovery = get_option( 'codela_growth_last_discovery', [] );
 $sending = (bool) get_option( 'codela_growth_sending_enabled', 0 );
-$polling = (bool) get_option( 'codela_growth_inbox_enabled', 0 );
-$sender_overrides = Module::identity_overrides();
 $notice = get_transient( 'codela_growth_notice_' . get_current_user_id() );
 if ( is_array( $notice ) ) { delete_transient( 'codela_growth_notice_' . get_current_user_id() ); }
 $post_url = admin_url( 'admin-post.php' );
