@@ -5,6 +5,11 @@ on:
     paths: ['tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/theme-google-check.yml']
   pull_request:
     paths: ['tools/test-theme-support.php', 'tools/test-theme-settings-browser.cjs', '.github/workflows/theme-google-check.yml']
+  workflow_call:
+    inputs:
+      qa_snapshot_sha:
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -13,6 +18,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.qa_snapshot_sha }}
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront

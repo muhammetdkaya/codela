@@ -3,6 +3,11 @@ on:
   pull_request:
     paths: ['.github/workflows/storefront-layout.yml']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      qa_snapshot_sha:
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -33,6 +38,8 @@ jobs:
       SF_THEME_SOURCE: 1995d17d8446b8553f2e57dd7726124901a55bf5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.qa_snapshot_sha }}
       - uses: actions/checkout@v4
         with:
           repository: muhammetdkaya/codela-storefront
@@ -56,14 +63,18 @@ jobs:
           wp config set WP_SITEURL http://127.0.0.1:8888 --path="$SF_WP_DIR"
           wp config set DISABLE_WP_CRON true --raw --path="$SF_WP_DIR"
           wp core install --path="$SF_WP_DIR" --url=http://127.0.0.1:8888 --title='Isolated layout acceptance' --admin_user=ci-admin --admin_password=ci-admin-local --admin_email=admin@example.test --skip-email
+          mkdir -p "$SF_WP_DIR/wp-content/mu-plugins"
+          cp tools/fixtures/woocommerce-cli-bootstrap.php "$SF_WP_DIR/wp-content/mu-plugins/codela-ci-woocommerce-cli.php"
           wp plugin install woocommerce --version="$WOO_VERSION" --activate --path="$SF_WP_DIR"
           cp -R codela-commerce-toolkit "$SF_WP_DIR/wp-content/plugins/"
           wp plugin activate codela-commerce-toolkit --path="$SF_WP_DIR"
+          wp plugin is-active codela-commerce-toolkit --path="$SF_WP_DIR"
+          wp eval 'if ( ! function_exists( "codela_is_module_active" ) ) { WP_CLI::error( "Codela did not load after activation." ); }' --path="$SF_WP_DIR"
           cp -R theme-source/theme/codela-storefront "$SF_WP_DIR/wp-content/themes/"
           wp theme activate codela-storefront --path="$SF_WP_DIR"
           wp rewrite structure '/%postname%/' --path="$SF_WP_DIR"
           wp eval-file theme-source/tests/wordpress-layout.php --path="$SF_WP_DIR"
-          printf '{"theme_source":"%s","plugin_source":"%s"}\n' "$SF_THEME_SOURCE" "$GITHUB_SHA" > "$SF_REPORT_DIR/sources.json"
+          printf '{"theme_source":"%s","plugin_source":"%s"}\n' "$SF_THEME_SOURCE" "$(git rev-parse HEAD)" > "$SF_REPORT_DIR/sources.json"
       - name: Start local server
         env:
           PHP_CLI_SERVER_WORKERS: 4

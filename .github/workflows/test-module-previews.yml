@@ -25,6 +25,11 @@ on:
       - 'tools/test-module-previews-ui.cjs'
       - '.github/workflows/test-module-previews.yml'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      qa_snapshot_sha:
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -44,6 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.qa_snapshot_sha }}
           fetch-depth: 2
       - name: Lint PHP
         run: find codela-commerce-toolkit -type f -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-preview-lint.log
@@ -54,9 +60,13 @@ jobs:
           php /tmp/wp core download --version=6.8.3 --path=/tmp/codela-wp --quiet
           php /tmp/wp config create --path=/tmp/codela-wp --dbname=codela_test --dbuser=root --dbpass=root --dbhost=127.0.0.1 --quiet
           php /tmp/wp core install --path=/tmp/codela-wp --url=http://localhost --title=Preview --admin_user=preview --admin_password=preview-test-only --admin_email=preview@example.com --skip-email --quiet
+          mkdir -p /tmp/codela-wp/wp-content/mu-plugins
+          cp tools/fixtures/woocommerce-cli-bootstrap.php /tmp/codela-wp/wp-content/mu-plugins/codela-ci-woocommerce-cli.php
           php /tmp/wp plugin install woocommerce --version=10.2.2 --activate --path=/tmp/codela-wp --quiet
           cp -R codela-commerce-toolkit /tmp/codela-wp/wp-content/plugins/
           php /tmp/wp plugin activate codela-commerce-toolkit --path=/tmp/codela-wp --quiet
+          php /tmp/wp plugin is-active codela-commerce-toolkit --path=/tmp/codela-wp
+          php /tmp/wp eval 'if ( ! defined( "CODELA_PLUGIN_DIR" ) ) { WP_CLI::error( "Codela did not load after activation." ); }' --path=/tmp/codela-wp
       - name: Check real output and preview isolation
         run: |
           php /tmp/wp eval-file "$GITHUB_WORKSPACE/tools/test-module-previews.php" --path=/tmp/codela-wp --user=preview
