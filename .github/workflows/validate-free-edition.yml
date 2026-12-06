@@ -10,6 +10,7 @@ on:
       - 'tools/test-master-switch-loader.php'
       - 'tools/fixtures/master-switch/**'
       - '.github/workflows/validate-free-edition.yml'
+      - '!codela-commerce-toolkit/**/*.css'
   pull_request:
     paths:
       - 'codela-commerce-toolkit/**'

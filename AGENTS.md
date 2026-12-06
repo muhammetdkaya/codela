@@ -1,3 +1,7 @@
+## 6 Aralık 2026 — Ertelenmiş toplu QA
+
+Yeni yayın kuralı: [docs/deferred-qa-policy.md](docs/deferred-qa-policy.md). Saf CSS canlı yayınları için test beklenmez; PHP/JS/güvenlik ve altyapı testleri korunur. Dot yalnız bakım ve hata takibini yapar.
+
 ## 6 Aralık 2026 — Müşteri Kazanımı, Dot geçişi
 
 Eklenti 1.2.65 → 1.2.67. 1.2.66 için hazırlanan firma filtreleri ve #169 içindeki onaylı aday aktarımı bu sürümde birlikte yer alır. Codela.dev ilk açılışta Dot modunu kullanır. Brain → Firmalar içinden seçilen adaylar mevcut kayıtlara eklenir. Eski keşif ayarları yalnızca yönetici açıkça geri dönerse kullanılır. Tema sürümü 0.1.467.

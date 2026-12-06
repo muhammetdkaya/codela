@@ -1,0 +1,38 @@
+name: Deferred QA (no deployment)
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Run an audit when idle even below threshold
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: codela-deferred-qa
+  cancel-in-progress: false
+jobs:
+  ledger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run_qa: ${{ steps.status.outputs.run_qa }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Count actual successful deployments and check idle window
+        id: status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_QA: ${{ inputs.force }}
+        run: python3 scripts/deferred-qa.py status
+  audit:
+    if: needs.ledger.outputs.run_qa == 'true'
+    needs: ledger
+    uses: ./.github/workflows/deploy-codela-dev.yml
+    with:
+      full_qa_only: true

@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Deterministic CSS-only release lane and read-only deferred QA ledger."""
+import datetime as dt
+import json
+import os
+from pathlib import PurePosixPath
+import re
+import subprocess
+import sys
+
+REPO = os.environ.get("GITHUB_REPOSITORY", "")
+THEME = REPO.endswith("/codela-storefront")
+DEPLOY = "deploy.yml" if THEME else "deploy-codela-dev.yml"
+ROOT = "theme/codela-storefront/" if THEME else "codela-commerce-toolkit/"
+STEP = "Deploy Storefront only" if THEME else "Verify public mapping, then deploy only the authorized Codela directory"
+SHA = re.compile("[0-9a-f]{40}")
+LIMIT = 10
+IDLE = dt.timedelta(hours=1)
+MAX_AGE = dt.timedelta(hours=48)
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+def api(path):
+    return json.loads(subprocess.check_output(["gh", "api", "repos/" + REPO + "/" + path]))
+
+def timestamp(value):
+    return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+def changes(base, head):
+    raw = git("diff", "--name-status", "--no-renames", "-z", base, head).split(b"\0")
+    if raw[-1] != b"" or len(raw[:-1]) % 2:
+        raise ValueError("Invalid diff")
+    return [(s.decode(), p.decode()) for s, p in zip(raw[0:-1:2], raw[1:-1:2])]
+
+def css_only(base, head):
+    if not all(SHA.fullmatch(x or "") for x in (base, head)):
+        return False
+    files = changes(base, head)
+    if not files:
+        return False
+    for status, path in files:
+        if status not in ("A", "M") or not path.startswith(ROOT):
+            return False
+        if PurePosixPath(path).suffix != ".css" or any(part.startswith(".") for part in PurePosixPath(path).parts):
+            return False
+        mode = git("ls-tree", head, "--", path).split(b" ", 1)[0]
+        if mode != b"100644":
+            return False
+        # Theme stylesheet begins with the WordPress metadata comment. No header edits in this lane.
+        if THEME and path == ROOT + "style.css":
+            def header(ref):
+                data = git("show", ref + ":" + path)
+                m = re.match(rb"\s*/\*.*?\*/", data, re.S)
+                return m.group() if m else None
+            if status != "M" or not header(base) or header(base) != header(head):
+                return False
+    return True
+
+def runs(workflow, query=""):
+    page = 1
+    while True:
+        result = api("actions/workflows/" + workflow + "/runs?branch=main&per_page=100&page=" + str(page) + query)
+        batch = result["workflow_runs"]
+        yield from batch
+        if len(batch) < 100:
+            return
+        page += 1
+
+def jobs(run):
+    return api("actions/runs/" + str(run["id"]) + "/attempts/" + str(run["run_attempt"]) + "/jobs?per_page=100")["jobs"]
+
+def transferred(run):
+    if run["event"] not in ("push", "workflow_dispatch") or run["status"] != "completed":
+        return False
+    for job in jobs(run):
+        if job["name"] == "deploy" and job["conclusion"] == "success":
+            return any(s["name"] == STEP and s["conclusion"] == "success" for s in job.get("steps", []))
+    return False
+
+def last_deployed():
+    for run in runs(DEPLOY):
+        if transferred(run):
+            return run["head_sha"]
+    return ""
+
+def output(name, value):
+    with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+        print(name + "=" + str(value).lower(), file=f)
+
+def status():
+    now = dt.datetime.now(dt.timezone.utc)
+    baseline = None
+    for run in runs("deferred-qa.yml"):
+        if run["status"] == "completed" and run["conclusion"] == "success" and any(
+            j["name"].endswith(" / validate") and j["conclusion"] == "success" for j in jobs(run)
+        ):
+            baseline = run
+            break
+    cutoff = timestamp(baseline["created_at"]) if baseline else now - dt.timedelta(days=7)
+    deployments = []
+    active = False
+    for run in runs(DEPLOY):
+        if run["event"] not in ("push", "workflow_dispatch"):
+            continue
+        if run["status"] != "completed":
+            active = True
+            continue
+        if timestamp(run["updated_at"]) <= cutoff:
+            # Runs are ordered by creation, not completion; keep scanning the cutoff day.
+            if timestamp(run["created_at"]) < cutoff - dt.timedelta(days=1):
+                break
+            continue
+        if transferred(run):
+            deployments.append(run)
+    unique = {r["head_sha"]: r for r in reversed(deployments)}
+    count = len(unique)
+    head = os.environ["GITHUB_SHA"]
+    last_activity = timestamp(git("show", "-s", "--format=%cI", head).decode().strip())
+    oldest = min((timestamp(r["updated_at"]) for r in unique.values()), default=now)
+    due = bool(count and (count >= LIMIT or now - oldest >= MAX_AGE or baseline is None))
+    idle = not active and now - last_activity >= IDLE
+    force = os.environ.get("FORCE_QA") == "true"
+    output("run_qa", (force or due) and idle)
+    output("count", count)
+    print(json.dumps({"last_qa": baseline["head_sha"] if baseline else None, "pending_deployments": count,
+                      "due": due, "idle": idle, "active_deployment": active, "snapshot": head}, indent=2))
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+        print("## Deferred QA\n\nPending successful distinct deployments: **%d / %d**\n\nDue: %s; idle: %s; snapshot: %s" % (count, LIMIT, due, idle, head), file=f)
+        print("\nDeployments since audit started (newer changes remain pending):", file=f)
+        for sha in unique:
+            print("- " + sha, file=f)
+
+def main():
+    command = sys.argv[1]
+    if command == "status":
+        status()
+    elif command == "visual":
+        try:
+            base = sys.argv[2]
+            head = sys.argv[3]
+            if base == "production":
+                base = last_deployed()
+                if not SHA.fullmatch(base):
+                    output("visual", False)
+                    return
+                if subprocess.call(["git", "cat-file", "-e", base + "^{commit}"], stderr=subprocess.DEVNULL):
+                    git("fetch", "--no-tags", "--depth=1", "origin", base)
+                if subprocess.call(["git", "merge-base", "--is-ancestor", base, head]):
+                    # Full history is checked out for the production comparison.
+                    output("visual", False)
+                    return
+            output("visual", css_only(base, head))
+        except (ValueError, subprocess.CalledProcessError, UnicodeError, OSError, KeyError):
+            output("visual", False)
+    else:
+        raise SystemExit("Unknown command")
+
+if __name__ == "__main__":
+    main()

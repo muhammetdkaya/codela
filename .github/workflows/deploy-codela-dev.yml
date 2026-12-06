@@ -19,21 +19,32 @@ on:
         type: string
         required: false
         default: ''
+      full_qa_only:
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      full_qa_only:
+        type: boolean
+        default: false
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: codela-dev-deployment
-  cancel-in-progress: false
+  group: ${{ inputs.full_qa_only && 'codela-plugin-audit' || (github.event_name == 'pull_request' && format('codela-plugin-pr-{0}', github.event.pull_request.number) || 'codela-dev-deployment') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   validate:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
+      visual: ${{ steps.visual.outputs.visual }}
       quick: ${{ steps.tier.outputs.quick }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
+          persist-credentials: false
       - name: Verify authorized dispatch source
         if: inputs.source_sha != ''
         env:
@@ -41,13 +52,29 @@ jobs:
         run: |
           test "$GITHUB_REF" = refs/heads/main
           test "$EXPECTED_SOURCE" = "$GITHUB_SHA"
+      - name: Identify strictly CSS-only live changes
+        id: visual
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          QA_ONLY: ${{ inputs.full_qa_only }}
+        run: |
+          if [ "$QA_ONLY" = "true" ]; then
+            echo "visual=false" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            python3 scripts/deferred-qa.py visual "$PR_BASE" "$GITHUB_SHA"
+          else
+            python3 scripts/deferred-qa.py visual production "$GITHUB_SHA"
+          fi
       - name: Validate release-chain contracts
+        if: steps.visual.outputs.visual != 'true'
         run: |
           python3 tests/codela-release-chain.py
           python3 tests/codela-ci-feedback.py
           python3 tools/production-secret-scan.py --self-test
           python3 tools/production-secret-scan.py
       - name: Classify small presentation-only changes
+        if: steps.visual.outputs.visual != 'true'
         id: tier
         shell: bash
         env:
@@ -84,7 +111,7 @@ jobs:
           done < /tmp/codela-changes
           echo 'quick=true' >> "$GITHUB_OUTPUT"
       - name: Quick admin presentation checks (no Playwright install)
-        if: steps.tier.outputs.quick == 'true'
+        if: steps.visual.outputs.visual != 'true' && steps.tier.outputs.quick == 'true'
         run: |
           python3 tools/check-free-edition.py
           php tools/test-theme-support.php
@@ -96,7 +123,7 @@ jobs:
           node --check codela-commerce-toolkit/admin/assets/js/theme-settings.js
           node tools/test-module-toggles.cjs
       - name: Validate exact source revision
-        if: steps.tier.outputs.quick != 'true'
+        if: steps.visual.outputs.visual != 'true' && steps.tier.outputs.quick != 'true'
         run: |
           python3 tools/check-free-edition.py
           find codela-commerce-toolkit private-modules -name '*.php' -type f -print0 | xargs -0 -n1 -P4 php -l > /tmp/codela-lint.log
@@ -120,7 +147,7 @@ jobs:
           php -l tools/deploy-codela-materialize.php
           python3 tools/test-deploy-materialize.py
       - name: Theme settings browser acceptance
-        if: steps.tier.outputs.quick != 'true'
+        if: steps.visual.outputs.visual != 'true' && steps.tier.outputs.quick != 'true'
         run: |
           npm install --no-save --package-lock=false playwright@1.62.1 jquery@3.7.1
           npx playwright install --with-deps chromium
@@ -129,7 +156,7 @@ jobs:
           node tools/test-header-notifications-browser.cjs
           php tools/test-header-notifications.php
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && inputs.full_qa_only != true
     needs: validate
     runs-on: ubuntu-24.04
     # Normal releases transfer only changed files; unchanged files are copied
@@ -180,7 +207,7 @@ jobs:
 
 
   layout-performance:
-    if: github.event_name != 'pull_request' && needs.validate.outputs.quick != 'true'
+    if: github.event_name != 'pull_request' && inputs.full_qa_only != true && needs.validate.outputs.visual != 'true' && needs.validate.outputs.quick != 'true'
     needs: [validate, deploy]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
