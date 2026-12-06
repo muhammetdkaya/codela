@@ -41,7 +41,6 @@ final class Module extends \Codela\Core\ModuleBase {
         add_action( 'admin_post_codela_growth_dot_preview', [ $this, 'dot_preview' ] );
         add_action( 'admin_post_codela_growth_dot_commit', [ $this, 'dot_commit' ] );
         add_action( 'admin_post_codela_growth_dot_mail', [ $this, 'dot_mail' ] );
-        add_action( 'admin_post_codela_growth_external_mode', [ $this, 'external_mode' ] );
         add_action( 'admin_post_codela_growth_connection', [ $this, 'connection' ] );
     }
 
@@ -50,30 +49,8 @@ final class Module extends \Codela\Core\ModuleBase {
     }
 
     public static function external_only(): bool {
-        // Upgrades and new installs use Dot immediately. An explicit rollback is preserved.
-        return (bool) get_option( 'codela_growth_external_only', 1 );
-    }
-
-    public function external_mode(): void {
-        $this->authorize( 'codela_growth_external_mode' );
-        $mode = self::field( 'external_only' );
-        if ( ! in_array( $mode, [ '0', '1' ], true ) ) {
-            $this->finish( new \WP_Error( 'dot_mode', 'Geçerli bir çalışma modu seçin.' ) );
-        }
-        $this->finish( self::set_external_mode( '1' === $mode ) );
-    }
-
-    public static function set_external_mode( bool $enabled ) {
-        if ( ! self::available() || ! Store::ready() ) { return new \WP_Error( 'dot_forbidden', 'Yönetici yetkisi gerekli.' ); }
-        $owner = CostGuard::claim_discovery( 'codela_growth_discovery_lock' );
-        if ( ! $owner ) { return new \WP_Error( 'dot_busy', 'Keşif çalışıyor; tekrar deneyin.' ); }
-        try {
-            update_option( 'codela_growth_external_only', $enabled ? 1 : 0, false );
-            if ( self::external_only() !== $enabled ) { return new \WP_Error( 'dot_save', 'Geçiş kaydedilemedi.' ); }
-            Automation::schedule();
-            Inbox::schedule();
-        } finally { CostGuard::release_discovery( 'codela_growth_discovery_lock', $owner ); }
-        return $enabled ? 'Dış kaynak modu etkin. Yalnızca onaylı e-posta gönderimi kullanılabilir.' : 'Önceki keşif ayarları geri yüklendi.';
+        // Dot is the sole acquisition workflow; saved legacy mode flags cannot reactivate discovery.
+        return true;
     }
 
     public function dot_mail(): void {
