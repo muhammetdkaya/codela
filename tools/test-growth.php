@@ -115,6 +115,7 @@ namespace {
     $mod=\Codela\Modules\CustomerAcquisition\Module::class;
     check($mod::external_only(), 'An upgraded site without a mode setting starts in Dot mode');
     update_option('codela_growth_external_only', 0, false);
+    check($mod::external_only(), 'Saved rollback flag cannot reactivate discovery');
     $GLOBALS['public_contact']=['email'=>'hello@site.test','street'=>'Public street','district'=>'Public district'];
     update_option('blogname','Codela',false);
     check($mod::identity()['email']==='hello@site.test' && $mod::identity()['name']==='Codela' && $mod::identity()['registration']==='','Use shared public contact, registration optional');
@@ -391,57 +392,21 @@ namespace {
     check(is_wp_error($module->action(null,'customer-acquisition_send',$payload)) && count($GLOBALS['sent'])===2,'No retry after uncertainty');
     check(\Codela\Modules\CustomerAcquisition\Inbox::opted_out('Lütfen mail atmayın.'),'Opt-out detected');
     check(!\Codela\Modules\CustomerAcquisition\Inbox::opted_out('Teklif iletebilir misiniz?'),'Positive inquiry not suppressed');
-    // Unified save: unrelated fields survive, failed validation schedules nothing,
-    // and saving preferences never approves or sends a message.
-    delete_option('codela_growth_cost_smtp'); // Isolate form tests from the preceding uncertain-send lock.
-    $save = new \ReflectionMethod($module, 'persist_preferences');
-    $defaults = \Codela\Modules\CustomerAcquisition\Automation::defaults();
-    $_POST = ['operation'=>'save','ai_provider'=>'local','discovery_provider'=>'openmap','batch'=>'2','services'=>['Custom service']];
-    foreach ($defaults['targets'] as $key=>$target) {
-        $_POST['target_enabled_'.$key]='1';
-        $_POST['target_weight_'.$key]=(string)$target['weight'];
-        $_POST['target_queries_'.$key]=['Custom '.$key];
-    }
+    delete_option('codela_growth_cost_smtp');
     $GLOBALS['scheduled']=[];
     $sent_before=count($GLOBALS['sent']);
-    check(!is_wp_error($save->invoke($module)), 'Save compact form');
-    $saved=get_option('codela_growth_discovery');
-    check($saved['services']==='Custom service' && $saved['targets']['web']['queries']==='Custom web', 'Preserve collapsed advanced fields');
-    check(!get_option('codela_growth_sending_enabled') && !get_option('codela_growth_inbox_enabled') && !$saved['enabled'], 'Unchecked switches save off');
-    $_POST['sending_enabled']='1';
-    $before=$GLOBALS['options'];
-    check(is_wp_error($save->invoke($module)) && $before===$GLOBALS['options'] && !$GLOBALS['scheduled'], 'Reject sending without cost attestation and restore all settings');
-    $_POST['smtp_included']='1';
-    $_POST['operation']='start';
-    check(!is_wp_error($save->invoke($module)), 'Save and discover uses same validation');
-    check(isset($GLOBALS['scheduled']['codela_growth_discover_now']) && get_option('codela_growth_sending_enabled')===1, 'Discovery queued after successful save');
-    check(count($GLOBALS['sent'])===$sent_before, 'Preferences never send');
-    $_POST['inbox_enabled']='1';
-    $before=$GLOBALS['options']; $scheduled=$GLOBALS['scheduled'];
-    check(is_wp_error($save->invoke($module)) && $before===$GLOBALS['options'] && $scheduled===$GLOBALS['scheduled'], 'Invalid inbox leaves complete form unchanged');
     $_POST=[];
     try { $module->save_preferences(); check(false,'Nonce must be checked'); } catch (\RuntimeException $e) { check($e->getMessage()==='nonce','Unified nonce required'); }
     $GLOBALS['allowed']=false;
     try { $module->save_preferences(); check(false,'Admin required'); } catch (\RuntimeException $e) { check($e->getMessage()==='forbidden','Unified administrator permission required'); }
     $GLOBALS['allowed']=true;
-
-    // Render the real views, including the empty Brain list and optional controls.
-    delete_option('codela_growth_discovery_lock');
-    unset($GLOBALS['scheduled']['codela_growth_discover_now']);
-    update_option('codela_growth_last_discovery',['time'=>1700000000,'message'=>'2 yeni taslak, 1 inceleme fırsatı; hiçbir ileti gönderilmedi.'],false);
     ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/settings.php'; $settings_html=ob_get_clean();
-    check(strpos($settings_html,'form="cdl-growth-discover-now"')!==false && strpos($settings_html,'id="cdl-growth-discover-now"')!==false && strpos($settings_html,'name="action" value="codela_growth_run"')!==false,'Manual discovery uses its own authenticated POST form');
-    check(strpos($settings_html,'Son keşif')!==false && strpos($settings_html,'2 yeni taslak, 1 inceleme fırsatı')!==false,'Last discovery result visible');
-    $GLOBALS['scheduled']['codela_growth_discover_now']=time()+1;
-    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/settings.php'; $queued_html=ob_get_clean();
-    check(strpos($queued_html,'Keşif sırada')!==false && strpos($queued_html,'form="cdl-growth-discover-now" disabled')!==false,'Queued discovery prevents repeat submission');
-    unset($GLOBALS['scheduled']['codela_growth_discover_now']);
-    update_option('codela_growth_discovery_lock',time(),false);
-    ob_start(); require __DIR__.'/../private-modules/customer-acquisition/views/settings.php'; $busy_html=ob_get_clean();
-    check(strpos($busy_html,'Keşif kilidi etkin')!==false && strpos($busy_html,'form="cdl-growth-discover-now" disabled')!==false,'Active discovery lock prevents repeat submission');
-    delete_option('codela_growth_discovery_lock');
-    check(strpos($settings_html,'<nav')===false && strpos($settings_html,'name="action" value="codela_growth_preferences"')!==false,'One settings page without navigation tabs');
-    check(strpos($settings_html,'codela_growth_prepare')===false && strpos($settings_html,'codela_growth_edit_draft')===false,'Company operations absent from settings');
+    check(str_contains($settings_html,'name="action" value="codela_growth_sending"') && str_contains($settings_html,'name="sending_enabled"'),'Mail-only settings');
+    foreach (['codela_growth_external_mode','Eski keşif ayarlarına dön','codela_growth_run','codela_growth_preferences','name="ai_provider"','name="inbox_enabled"','name="discovery_enabled"','name="smtp_included"'] as $removed) {
+        check(!str_contains($settings_html,$removed),'Retired settings absent: '.$removed);
+    }
+    check(!str_contains($settings_html,'<nav') && str_contains($settings_html,'codela-switch'),'Single settings screen with shared switch');
+
     $prepare_candidate=new \ReflectionMethod($automation,'prepare_candidate');
     $store=\Codela\Modules\CustomerAcquisition\Store::class;
     $candidate=['website'=>'https://candidate.test/?ref=private-token','sector'=>'İstanbul','service'=>'web'];
@@ -463,60 +428,24 @@ namespace {
     check(str_contains($research_html,'Kurumsal e-posta doğrulanamadı') && str_contains($research_html,'https://candidate.test/') && !str_contains($research_html,'private-token'),'Research detail shows reason and safe site origin');
     $store::research_remove($test_research_id);
 
-    // Replay the last successful legacy slot without rewinding normal rotation.
-    $map_config=$automation::defaults(); $map_config['enabled']=1; $map_config['batch']=2;
+    // Persisted legacy settings cannot reactivate scheduled discovery or inbox polling.
+    $map_config=$automation::defaults(); $map_config['enabled']=1;
     update_option('codela_growth_discovery',$map_config,false);
-    $first_entry=$automation::openmap_plan($map_config['targets'])[0];
-    $first_cursor='codela_growth_openmap_cursor_'.$first_entry['service'];
-    update_option('codela_growth_openmap_cursor',1,false);
-    update_option($first_cursor,1,false);
-    delete_option('codela_growth_openmap_replay_done');
-    delete_option('codela_growth_cost_openmap');
-    $first_url=$automation::OPENMAP_ENDPOINT;
-    $first_query=$automation::openmap_query($first_entry['filters'][0],0);
-    $GLOBALS['api_routes'][$first_url]=$map_response(json_encode(['elements'=>[
-        ['tags'=>['website'=>'https://queue-one.test/?private=token']],
-        ['tags'=>['website'=>'https://queue-two.test/']],
-        ['tags'=>['website'=>'https://queue-three.test/']],
-    ]]));
+    update_option('codela_growth_inbox_enabled',1,false);
+    $GLOBALS['scheduled']=[
+        $automation::HOOK=>time()+60,
+        'codela_growth_discover_now'=>time()+60,
+        \Codela\Modules\CustomerAcquisition\Inbox::HOOK=>time()+60,
+    ];
     $GLOBALS['api_calls']=[];
     $automation::tick();
-    check(count($GLOBALS['api_calls'])===1 && $GLOBALS['api_calls'][0][0]===$first_url,'Historical successful query replayed once');
-    parse_str($GLOBALS['api_calls'][0][1]['body'] ?? '',$replay_form);
-    check($replay_form===['data'=>$first_query],'Replay retains its original bounded query in the POST body');
-    check(get_option('codela_growth_openmap_cursor')===1 && get_option($first_cursor)===1 && get_option('codela_growth_openmap_replay_done')===1,'Replay preserves original cursor');
-    check(count($store::research())===3 && count($store::research_pending($map_config['targets']))===1,'All map candidates persist before bounded review');
-    check(str_contains(get_option('codela_growth_last_discovery')['message'],'3 yeni aday kaydedildi, 2 incelendi') && str_contains(get_option('codela_growth_last_discovery')['message'],'1 sırada'),'Separate durable discovery and review counters');
-    check(!str_contains(json_encode($store::research()),'private=token'),'Queue persists only site origin');
-    update_option('codela_growth_cost_openmap',['day'=>gmdate('Y-m-d'),'count'=>24,'at'=>time()],false);
-    $automation::tick();
-    check(count($GLOBALS['api_calls'])===1 && count($store::research())===3 && !$store::research_pending($map_config['targets']),'Queued review completes without map requests even when daily cap reached');
-    check($guard::status('openmap')['count']===24 && count($GLOBALS['sent'])===$sent_before,'Review preserves daily quota and never sends');
-    foreach(array_keys($store::research()) as $queued_id){$store::research_remove($queued_id);}
-    delete_option('codela_growth_cost_openmap');
-    update_option('codela_growth_openmap_cursor',0,false);
-    update_option($first_cursor,0,false);
-    $GLOBALS['api_routes'][$first_url]=$map_response('<html>runtime error: server overloaded</html>','text/html');
-    $GLOBALS['api_calls']=[];
-    $automation::tick();
-    check(count($GLOBALS['api_calls'])===1 && $guard::status('openmap')['count']===1 && get_option('codela_growth_openmap_retry_at')>time(),'HTTP 200 HTML errors trigger bounded cooldown');
-    check(get_option('codela_growth_openmap_cursor')===1 && get_option($first_cursor)===1,'Failed slot rotates instead of permanently blocking discovery');
-    $automation::tick();
-    check(count($GLOBALS['api_calls'])===1 && $guard::status('openmap')['count']===1,'Cooldown blocks repeated manual or scheduled source calls');
-    unset($GLOBALS['api_routes'][$first_url]);
-    delete_option('codela_growth_openmap_retry_at');
-    delete_option('codela_growth_cost_openmap');
-    delete_option('codela_growth_openmap_cursor');
-    delete_option('codela_growth_openmap_replay_done');
-    delete_option($first_cursor);
-    check(strpos($companies_html,'codela_growth_prepare')!==false && strpos($companies_html,'codela_growth_research')!==false,'Brain owns companies and research');
-    check(strpos($settings_html,'class="cdl-list-item cdl-settings-popup-trigger"')!==false && strpos($settings_html,'aria-controls="cdl-growth-source-modal"')!==false,'Connections use shared full-row popup trigger');
-    check(strpos($settings_html,'>Düzenle</button>')===false,'No wide edit button in connection row');
-    check((bool) preg_match('/id="cdl-growth-feed"[^>]*\bhidden\b/', $settings_html),'Unused feed fields initially hidden');
-    $shared_css=file_get_contents(__DIR__.'/../codela-commerce-toolkit/admin/assets/admin.css');
-    check(strpos($shared_css,'[data-cdl-shared-dialog] [data-cdl-dialog-choice-value][hidden]')!==false,'Shared hidden dialog choice beats flex utilities');
-    check(strpos($settings_html,'data-cdl-shared-dialog')!==false && strpos($settings_html,'<details')===false,'Settings use shared modal instead of accordions');
-    check(strpos($settings_html,'name="target_enabled_web"')!==false && strpos($settings_html,'codela-switch')!==false,'Service switches use shared styling');
+    \Codela\Modules\CustomerAcquisition\Inbox::tick();
+    $automation::schedule();
+    \Codela\Modules\CustomerAcquisition\Inbox::schedule();
+    check(!$GLOBALS['scheduled'] && !$GLOBALS['api_calls'] && count($GLOBALS['sent'])===$sent_before,'Legacy jobs retired without outbound calls');
+    check(!$automation::config()['enabled'] && get_option('codela_growth_discovery')===$map_config,'Legacy configuration inert and records preserved');
+    check(!str_contains($companies_html,'codela_growth_prepare') && str_contains($companies_html,'codela_growth_research'),'Brain retains existing research without legacy draft creation');
+
     check(strpos($companies_html,'cdl-record-panel')!==false && strpos($companies_html,'cdl-record-search')!==false,'Brain uses shared record list');
     $wpdb->row->status='pending'; $wpdb->row->score=50;
     $_GET=['growth_id'=>'1'];
