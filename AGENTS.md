@@ -1,3 +1,7 @@
+## 7 Aralık 2026 — Güncel çalışma kararları
+
+Ulak araştırma veya geliştirme yapmaz; uzman ajan görevlerini tetikler, takip eder ve sonuçları bildirir. Müşteri Kazanımı yalnız dış araştırmadan onaylı aday alır; eski keşif, sağlayıcılar ve geri dönüş #171 ile kaldırıldı. Güncel sözleşme: [docs/growth-experimental.md](docs/growth-experimental.md). Doğrudan Ulak entegrasyonu henüz uygulanmış sayılmaz. Frontend Brain ve ana sayfa kaydırması kullanıcı tarafından tamamlandı; yeni talep olmadan açık iş sayılmaz. Aşağıdaki tarihli kayıtlar geçmiş durumu anlatır ve bu güncel kararın önüne geçmez.
+
 ## 6 Aralık 2026 — Ertelenmiş toplu QA
 
 Yeni yayın kuralı: [docs/deferred-qa-policy.md](docs/deferred-qa-policy.md). Saf CSS canlı yayınları için test beklenmez; PHP/JS/güvenlik ve altyapı testleri korunur. Dot yalnız bakım ve hata takibini yapar.
