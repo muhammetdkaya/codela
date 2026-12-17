@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 17 Aralık 2026 — P1-5a Mağazam paneli tasarım notu
+
+- Bileşen: belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi.
+- Biten: [docs/2.1/magazam-paneli.md](../2.1/magazam-paneli.md). Panel WordPress yönetiminin içinde, beş başlıklı sabit menü; sipariş ve ürünün ağır ekranları WooCommerce'in kendi ekranları; Codela yalnız ana ekran, hızlı ürün ekleme, Vitrin ve Ayarlar'ı yazar. `codela_store_owner` rolü `shop_manager` yetkilerinden `unfiltered_html`, `edit_users`, `edit_theme_options`, `import`, `export` çıkarılarak kurulur. Ekran listesi, rol ve yetki tablosu, P1-5b kabul denetimleri ve kapsam dışı listesi yazıldı. Görev listesinde P1-5a `Tamam`; P1-5b Codex'e hazır.
+- Doğrulama: belge; yetki listesi WooCommerce 11.4.1 kaynağındaki `shop_manager` tanımıyla karşılaştırıldı. Kod veya CI değişikliği yok. Yayın: yok.
+- Sıradaki: P1-5b (Codex, Claude birleşmeden önce inceler); Claude için sıradaki görev yok, P1-1/P1-3/P1-4 Codex'te.
+
 ## 17 Aralık 2026 — P1-2 main'de, ajanlar kendi işini birleştirir
 
 - Bileşen: kurallar ve belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi.

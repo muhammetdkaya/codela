@@ -59,14 +59,15 @@ Güncelleme: 17 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Tek sipariş ve tek stok düşümü. Aynı ödeme bildirimi tekrar geldiğinde ikinci tahsilat yok. Tutar POS panelindekiyle eşleşiyor. Ödeme anahtarları yalnız mağaza ayarında; depoda, loglarda ve CI çıktısında yok.
 
 ### P1-5a Mağazam paneli tasarım notu (eski F01–F04)
-- Sahip: Claude · İnceleyen: Codex · Önkoşul: P0-2 · Durum: Bekliyor
+- Sahip: Claude · İnceleyen: Codex · Önkoşul: P0-2 · Durum: Tamam
 - İş: Satıcının WordPress menülerini görmeden ürün, sipariş ve temel ayarları yönettiği panelin kapsamı, ekranları ve yetki modeli. Mevcut Codela yönetim arayüzü bileşenleri esas alınır.
 - Kabul: `docs/2.1/` altında ekran listesi, rol ve yetki tablosu, kapsam dışı bırakılanlar.
 - Girdi: Eski F01 prototipi, B06/C05/C06 HTML prototipleri, R01 öncelik örneği (devir arşivi).
+- Çıktı: [magazam-paneli.md](magazam-paneli.md).
 
 ### P1-5b Mağazam paneli MVP
 - Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-5a · Durum: Bekliyor
-- İş: P1-5a'daki kapsamın uygulanması.
+- İş: [Mağazam paneli tasarım notundaki](magazam-paneli.md) kapsamın uygulanması. Rol ve yetki kodu olduğu için Claude birleşmeden önce inceler.
 - Kabul: Mağaza sahibi rolüyle girişte yalnız Mağazam görünür. Ürün ekleme ve sipariş görüntüleme WooCommerce kayıtlarını kullanır. Yönetici erişimi kaybolmaz. codela.dev'de görülebilir.
 
 ### P1-6 İç prova (P1 kapısı)
