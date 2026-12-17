@@ -54,7 +54,8 @@ Güncelleme: 17 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Bütün sonuçlar beklentiyle kuruşu kuruşuna eşleşiyor. Kupon sonrası toplamı artan Q03 ve Q59 (+29 TL) raporda ayrıca gösteriliyor.
 
 ### P1-4 Resmî POS ile deneme ödemesi (eski H01–H04)
-- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-2 ve Muhammet'in açtığı iyzico veya PayTR test hesabı · Durum: Bekliyor
+- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-2 ve Muhammet'in açtığı iyzico veya PayTR test hesabı · Durum: Engelli (test hesabı)
+- Not: Muhammet 17 Aralık 2026'da test hesabını sonraya bıraktı. Hesap açılana kadar deneme ödemesi ve P1-6 iç provası bekler; diğer P1 görevleri sürer.
 - İş: Resmî WooCommerce ödeme modülü kurulum tarifine eklenir; test hesabıyla deneme siparişi verilir.
 - Kabul: Tek sipariş ve tek stok düşümü. Aynı ödeme bildirimi tekrar geldiğinde ikinci tahsilat yok. Tutar POS panelindekiyle eşleşiyor. Ödeme anahtarları yalnız mağaza ayarında; depoda, loglarda ve CI çıktısında yok.
 
