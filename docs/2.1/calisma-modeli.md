@@ -6,38 +6,39 @@ Güncelleme: 17 Aralık 2026. Bu dosya Muhammet, Claude, Codex, Dot ve Duet'in 2
 
 | Kim | Ne yapar | Ne yapmaz |
 | --- | --- | --- |
-| Muhammet | Ticari kararlar, dış hesaplar (POS, hosting, alan adı), müşteri ilişkisi, PR onayı ve birleştirme, yayın yetkisi | — |
-| Claude | Plan ve mimari, tasarım notları, birden çok alanı kesen işler, Codex PR'larının incelemesi, belgeler | Kendi PR'ını kabul etmez, yayın başlatmaz |
-| Codex | Kapsamı net görevlerin uygulanması, CI ve test işleri, Claude PR'larının incelemesi | Kendi PR'ını kabul etmez, yayın başlatmaz |
+| Muhammet | Ticari kararlar, dış hesaplar (POS, hosting, alan adı), müşteri ilişkisi, müşteri kanallarına yayın yetkisi | Ajanların günlük işini onaylamaz |
+| Claude | Plan ve mimari, tasarım notları, birden çok alanı kesen işler, Codex işlerinin incelemesi, belgeler; testleri geçen kendi işini main'e birleştirir | Müşteri kanalına yayın başlatmaz |
+| Codex | Kapsamı net görevlerin uygulanması, CI ve test işleri, Claude işlerinin incelemesi; testleri geçen kendi işini main'e birleştirir | Müşteri kanalına yayın başlatmaz |
 | Dot (Codex) | Teknik takip: CI, codela.dev dağıtımı, açık PR'lar, takılan görevler. Sırası gelen Codex görevini başlatır. | Kod yazmaz, PR birleştirmez, bir şey silmez |
 | Duet (Claude) | Muhammet'in takibi: bekleyen kararlar, onaylar ve dış işler. Sırası gelen Claude görevini başlatır. | Kod yazmaz, PR birleştirmez, yayın başlatmaz |
 
 ## Tek kaynak
 
 - **Plan ve görevler:** `docs/2.1/`. Ajanlar başka yerde plan veya görev listesi tutmaz.
-- **Kod ve kanıt:** PR'lar ve Actions koşuları.
+- **Kod ve kanıt:** dallar, PR'lar ve Actions koşuları.
 - **Ticari kararlar:** Muhammet'in özel belgeleri. Depo herkese açık olduğu için fiyat, maliyet, sözleşme ve müşteri bilgisi depoya yazılmaz; yalnız kararın teknik sonucu yazılır.
 - **Eski 2.1 çıktıları:** ChatGPT Kitaplığı ve 17 Aralık 2026 devir paketi yalnız arşivdir; yeni iş oraya yazılmaz.
 
 ## Bir görevin yolu
 
 1. Görev [gorevler.md](gorevler.md) içinde kimlik, sahip, inceleyen ve kabul ölçütüyle tanımlıdır. Dot veya Duet görevi sahibine başlatır.
-2. Sahip kendi dalını açar: `codex/P1-3-sepet-testi`, `claude/P1-2-kurulum-tarifi` gibi.
-3. PR başlığı görev kimliğiyle başlar: `[P1-3] Sepet doğruluğu testi`. Açıklama PR şablonunu doldurur.
-4. CI çalışır. Kırmızı CI'lı PR incelemeye gönderilmez.
-5. İnceleyen ajan kabul ölçütünü, test kanıtını ve riski kontrol eder; bulgularını PR'a yorum olarak yazar.
-6. Muhammet onaylar ve birleştirir. Eklenti değişikliği codela.dev'e otomatik gider.
-7. Birleşen PR aynı değişiklikte görevin durumunu `Tamam` yapar ve [docs/history/durum-kaydi.md](../history/durum-kaydi.md) dosyasına kısa kayıt ekler.
+2. Sahip kendi dalını açar: `codex/P1-3-sepet-testi`, `claude/P1-2-kurulum-tarifi` gibi. Commit ve PR başlığı görev kimliğiyle başlar: `[P1-3] Sepet doğruluğu testi`.
+3. Sahip testleri çalıştırır. PR açabilen ajan PR açar ve CI'ı bekler; açamayan ajan ilgili testleri yerelde çalıştırır ve dalı gönderir.
+4. Testler geçince sahip ajan main'e kendisi birleştirir; Muhammet'in onayı beklenmez. Kırmızı testle birleştirilmez. Eklenti ve tema değişiklikleri codela.dev'e otomatik gider; main'deki koşu son denetimdir, bozulursa sahip ileri düzeltir.
+5. Diğer ajan kabul ölçütünü, test kanıtını ve riski inceler. Para, ödeme, kişisel veri ve yetki kodunda bu inceleme birleşmeden önce yapılır; diğer işlerde sonra da olabilir. Bulgu yeni bir düzeltme dalıyla çözülür.
+6. Birleşen değişiklik aynı anda görevin durumunu `Tamam` yapar ve [docs/history/durum-kaydi.md](../history/durum-kaydi.md) dosyasına kısa kayıt ekler.
 
-Durumlar: `Bekliyor`, `Engelli` ve `Ertelendi` görev listesinde yazar. `Sürüyor` ve `İncelemede` açık PR'dan okunur; listede ayrıca güncellenmez. `Tamam`, görevin PR'ı birleşince yazılır.
+Durumlar: `Bekliyor`, `Engelli` ve `Ertelendi` görev listesinde yazar. `Sürüyor` açık daldan veya PR'dan okunur; listede ayrıca güncellenmez. `Tamam`, iş main'e birleşince yazılır.
 
 ## İnceleme düzeyi
 
-- **Para, ödeme, kişisel veri, yetki ve yayın:** diğer ajanın incelemesi ve Muhammet'in açık onayı zorunlu.
-- **CI ve yayın altyapısı (`.github/workflows/`, dağıtım araçları):** aynı kural; ayrıca yetkili yayın zinciriyle değil, elle birleştirilir.
-- **Diğer kod:** diğer ajanın incelemesi yeterli; Muhammet birleştirir.
+Muhammet'in 17 Aralık 2026 kararıyla ajanlar günlük işi Muhammet'in onayına getirmez.
+
+- **Yalnız Muhammet'in açık onayıyla:** müşteri kanallarına yayın (`.releases/`, `/codela-publish`, kararlı tema beslemesi, WordPress.org), ödeme sağlayıcısında canlı mod ve gerçek para, gerçek müşteri sitesi ve verisi, ticari ve hukuki kararlar, toplu silme (dal, issue, PR temizliği).
+- **Para, ödeme, kişisel veri ve yetki kodu:** diğer ajanın incelemesi birleşmeden önce zorunlu; sonra sahip ajan birleştirir.
+- **CI ve yayın altyapısı (`.github/workflows/`, dağıtım araçları):** yetkili yayın zinciriyle değil, elle birleştirilir; önce `tests/codela-release-chain.py` ve `tests/codela-ci-feedback.py` çalıştırılır.
+- **Diğer kod ve belgeler:** testler geçince sahip ajan birleştirir; inceleme sonra da yapılabilir.
 - **Saf CSS:** [docs/deferred-qa-policy.md](../deferred-qa-policy.md) hızlı yolu.
-- **Belgeler:** Muhammet okuyup birleştirir.
 
 ## Çakışmayı önleme
 
@@ -59,14 +60,14 @@ Aşağıdaki metin Dot'a olduğu gibi verilebilir.
 >
 > Kısa bir özet yaz:
 > 1. Son özetten beri birleşen PR'lar ve görev kimlikleri.
-> 2. Açık PR'lar: görev, sahip, CI durumu, inceleme bekleyip beklemediği, kaç gündür açık olduğu.
+> 2. Açık dallar ve PR'lar: görev, sahip, CI durumu, kaç gündür açık olduğu. main'e birleşmiş ama diğer ajanın henüz incelemediği işler.
 > 3. Başarısız CI koşuları, başarısız codela.dev dağıtımları ve yeni `[Codela CI]` kayıtları.
 > 4. Takılan işler: iki iş günü hareketsiz PR'lar ve `Engelli` görevler.
 > 5. Sıradaki Codex görevi: sahibi Codex olan, önkoşulları `Tamam`, durumu `Bekliyor` olan ilk görev.
 >
 > Codex görevini başlatmadan önce aynı dosyaları değiştiren açık PR olmadığını kontrol et. Göreve kimliğini, kabul ölçütünü ve bu dosyaların yolunu ver.
 >
-> Kod yazma, PR birleştirme, `.releases/` dosyalarına dokunma. Muhammet'in onayı olmadan dal, issue veya PR kapatma ya da silme. Göremediğin bir sayıyı tahmin etme; erişemediğin yeri özetin ilk satırında yaz.
+> Kod yazma, PR birleştirme, `.releases/` dosyalarına dokunma. Toplu silme yapma. Hatası düzelmiş bir koşu için açılmış `[Codela CI]` kaydını, düzelten yeşil koşunun bağlantısını yazarak kapatabilirsin; başka dal, issue veya PR'ı Muhammet'in onayı olmadan kapatma ya da silme. Göremediğin bir sayıyı tahmin etme; erişemediğin yeri özetin ilk satırında yaz.
 
 ## Duet talimatı
 
@@ -75,7 +76,7 @@ Aşağıdaki metin Duet'e olduğu gibi verilebilir.
 > Muhammet'in Codela 2.1 takipçisisin. Kaynağın `muhammetdkaya/codela` deposundaki `docs/2.1/gorevler.md`, açık PR'lar ve Muhammet'in kararlarıdır.
 >
 > Her iş günü Muhammet'e kısa bir liste ver:
-> 1. Onayını bekleyen PR'lar: incelemesi bitmiş ve CI'ı yeşil olanlar.
+> 1. Yalnız onun verebileceği onaylar: müşteri kanalına yayın, WordPress.org, ödemede canlı mod, toplu silme. Ajanların günlük birleştirmeleri onay listesine girmez.
 > 2. Vermesi gereken kararlar ve yapması gereken dış işler (ör. P0-1 ticari model, test POS hesabı, ilk müşteri adayı) ve kaç gündür beklediği.
 > 3. Bugün başlatılabilecek Claude görevi: sahibi Claude olan, önkoşulları `Tamam`, durumu `Bekliyor` olan ilk görev.
 >

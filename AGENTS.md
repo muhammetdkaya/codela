@@ -30,9 +30,9 @@ Bu dosya bu depoda çalışan tüm ajanlar (Codex, Claude ve diğerleri) içindi
 ## Değişiklik akışı
 
 - Her iş ayrı dalda yapılır: `claude/<konu>`, `codex/<konu>` gibi. Bir iş tek ajana atanır; aynı dosyaları eşzamanlı değiştiren iki iş açma.
-- Kod değişiklikleri PR ile gelir ve kullanıcı onayıyla main'e girer. Mevcut çalışma zamanı CSS dosyalarındaki saf CSS değişiklikleri için [docs/deferred-qa-policy.md](docs/deferred-qa-policy.md) içindeki hızlı yol geçerlidir.
-- Yazar kendi işini kabul etmez: bir ajanın işini başka bir ajan veya kullanıcı inceler.
-- Yetkili yayın zinciri: kullanıcı yayını yetkilendirdiğinde depo sahibi hesabı PR'a `/codela-publish HEAD_SHA BASE_SHA VERSION` yazar. Ayrıntı: [docs/automatic-release.md](docs/automatic-release.md). CI/yayın güvenlik altyapısı değişiklikleri otomatik yayınlanmaz; ayrı kontrol ve manuel birleştirme gerekir.
+- Muhammet'in 17 Aralık 2026 kararı: ajanlar işlerini Muhammet'in onayına getirmez. İş dalda yapılır; testler geçince sahip ajan main'e kendisi birleştirir. main'e giren değişiklik codela.dev'e gider; codela.dev test ortamıdır, bozulursa ileri düzeltilir. Muhammet'in açık onayı yalnız müşteri kanalları (`.releases/`, `/codela-publish`, kararlı tema beslemesi, WordPress.org), gerçek para ve müşteri verisi, ticari ve hukuki kararlar ve toplu silme için gerekir. Ayrıntı: [docs/2.1/calisma-modeli.md](docs/2.1/calisma-modeli.md). Mevcut çalışma zamanı CSS dosyalarındaki saf CSS değişiklikleri için [docs/deferred-qa-policy.md](docs/deferred-qa-policy.md) içindeki hızlı yol geçerlidir.
+- Bir ajanın işini diğer ajan inceler. Para, ödeme, kişisel veri ve yetki kodunda inceleme birleşmeden önce yapılır; diğer işlerde birleşmeden sonra da olabilir ve bulgu yeni bir düzeltmeyle çözülür.
+- Yetkili yayın zinciri: kullanıcı yayını yetkilendirdiğinde depo sahibi hesabı PR'a `/codela-publish HEAD_SHA BASE_SHA VERSION` yazar. Ayrıntı: [docs/automatic-release.md](docs/automatic-release.md). CI/yayın güvenlik altyapısı değişiklikleri yetkili yayın zinciriyle otomatik yayınlanmaz; ajan, birleştirmeden önce `tests/codela-release-chain.py` ve `tests/codela-ci-feedback.py` sözleşme testlerini çalıştırır.
 - CI hatasında `Codela CI failure feedback` tarafından açılan `[Codela CI]` Issue kaydını ve Actions loglarını incele. Test veya güvenlik kontrollerini atlama. FTP/release hatasında mevcut dağıtım ve checksum durumunu doğrulamadan tekrar yayınlama. Aynı run için ayrı Issue açma.
 - Ertelenmiş toplu QA: saf CSS canlı yayınlarında uygulama testi beklenmez; PHP/JS/güvenlik ve altyapı testleri korunur. Canlı dağıtıma `[skip ci]` ekleme.
 
@@ -47,7 +47,7 @@ Bu dosya bu depoda çalışan tüm ajanlar (Codex, Claude ve diğerleri) içindi
 ## Roller
 
 - Muhammet (depo sahibi): ürün kararları, yayın onayı ve gerçek müşteri sınırları.
-- Claude ve Codex: görevleri uygular ve birbirinin PR'ını inceler. Ayrıntılı iş bölümü: [docs/2.1/calisma-modeli.md](docs/2.1/calisma-modeli.md).
+- Claude ve Codex: görevleri uygular, testleri geçen kendi işlerini main'e birleştirir ve birbirinin işini inceler. Ayrıntılı iş bölümü: [docs/2.1/calisma-modeli.md](docs/2.1/calisma-modeli.md).
 - Dot (Codex): bakım, hata ve teknik takip. Deferred QA özetini, CI'ı, codela.dev dağıtımlarını ve açık PR'ları izler; sırası gelen Codex görevini başlatır. Sayıları sıfırlamaz veya uydurmaz; kod yazmaz, PR birleştirmez.
 - Duet (Claude): Muhammet'in bekleyen karar ve onaylarını izler; sırası gelen Claude görevini başlatır. Kod yazmaz, PR birleştirmez.
 - Ulak: uzman ajan görevlerini tetikler, takip eder, sonuçları ve onay isteklerini bildirir; araştırma veya geliştirme yapmaz. Doğrudan Ulak entegrasyonu henüz uygulanmış sayılmaz.

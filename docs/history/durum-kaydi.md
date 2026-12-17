@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 17 Aralık 2026 — P1-2 main'de, ajanlar kendi işini birleştirir
+
+- Bileşen: kurallar ve belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi.
+- P1-2 (#179) main'e birleşti: fa5577d. codela.dev dağıtımı başarılı: `Deploy tested Codela to codela.dev` run 50139491792 (validate, deploy, layout-performance geçti). Yayın: yok; müşteri kanalları değişmedi.
+- Kural: Muhammet'in kararıyla ajanlar günlük işi onaya getirmez; testler geçince sahip ajan main'e kendisi birleştirir, diğer ajanın incelemesi birleştirmeyi bekletmez (para, ödeme, kişisel veri ve yetki kodunda birleşmeden önce yapılır). Muhammet'in açık onayı yalnız müşteri kanalları, gerçek para ve müşteri verisi, ticari ve hukuki kararlar ve toplu silme için gerekir. AGENTS.md ve [çalışma modeli](../2.1/calisma-modeli.md) güncellendi; codela-storefront AGENTS.md aynı kuralla güncellendi (6ee720a).
+- Kalan: P1-2'nin Codex incelemesi (birleşmeden sonra). #180 ve #181 otomatik CI kayıtları geçersiz; Dot kapatabilir.
+
 ## 17 Aralık 2026 — P1-2 mağaza kurulum tarifi v0
 
 - Bileşen: eklenti kodu, betik, CI ve belgeler. Eklenti sürümü 1.2.67 olarak kaldı (sürüm yükseltmesi ve yayın yok); tema 0.1.467 değişmedi.
