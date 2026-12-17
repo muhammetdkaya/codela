@@ -25,7 +25,7 @@ Güncelleme: 17 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 
 ### P0-4 GitHub durum temizliği
 - Sahip: Dot (liste hazırlar) · Onay: Muhammet · Uygulama: Codex · Önkoşul: P0-3 · Durum: Bekliyor
-- İş: 14 Aralık itibarıyla açık 8 PR (codela #86, #56, #27, #14; codela-storefront #304, #125, #84, #81) için kapat, güncelle veya beklet önerisi. Otomatik `[Codela CI]` kayıtlarının toplu kapatılması. Birleşmiş veya 30 günden eski dalların listesi (17 Aralık'ta codela'da 127, codela-storefront'ta 327 dal var).
+- İş: Açık PR'lar için kapat, güncelle veya beklet önerisi. 17 Aralık akşamı codela'da 4 açık PR ve 58 açık issue görünüyordu; 14 Aralık listesi codela #86, #56, #27, #14 ve codela-storefront #304, #125, #84, #81 idi. Güncel liste Dot'un ilk özetinden alınır. Otomatik `[Codela CI]` kayıtlarının toplu kapatılması. Birleşmiş veya 30 günden eski dalların listesi (17 Aralık'ta codela'da 127, codela-storefront'ta 327 dal var).
 - Kabul: Muhammet'in onayladığı liste uygulandı. Onaysız hiçbir dal, PR veya issue kapatılmadı ya da silinmedi.
 
 ### P0-5 Storefront AGENTS.md sadeleştirmesi

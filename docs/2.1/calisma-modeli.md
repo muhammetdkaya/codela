@@ -48,7 +48,7 @@ Durumlar: `Bekliyor`, `Engelli` ve `Ertelendi` görev listesinde yazar. `Sürüy
 ## Takip ritmi
 
 - **Dot, her iş günü 20.00 TSİ:** teknik özet (aşağıdaki talimat).
-- **Duet, her iş günü:** Muhammet'in karar ve onay kuyruğu (aşağıdaki talimat).
+- **Duet, hafta içi her sabah 09.00 TSİ:** Muhammet'in karar ve onay kuyruğu (aşağıdaki talimat). Duet iki depoyu da okuma erişimiyle izler.
 - **Haftada bir, Claude:** görev listesini aşama kapılarına göre gözden geçirir; gerekirse görev ekleme veya çıkarma önerisini PR olarak açar.
 
 ## Dot talimatı
