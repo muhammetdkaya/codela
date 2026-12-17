@@ -19,7 +19,8 @@ fs.mkdirSync(report,{recursive:true});
    const text=await page.locator('body').innerText();
    assert(!/Fatal error|Warning:|Notice:|Deprecated:/.test(text),name+': sayfada PHP hatası var');
    const lang=await page.evaluate(()=>document.documentElement.lang);
-   if(locale)assert.equal(lang,locale.replace('_','-'),name+': sayfa dili beklenen değil');
+   // WordPress takes <html lang> from the translation ("tr" for tr_TR), not always the full locale.
+   if(locale)assert.equal(lang.split('-')[0].toLowerCase(),locale.split('_')[0].toLowerCase(),name+': sayfa dili beklenen değil ('+lang+')');
    if(check)await check(page,text);
    assert.deepEqual(errors,[],name+': tarayıcı hatası');
    await page.screenshot({path:path.join(report,name+'.png'),fullPage:true});
@@ -37,4 +38,9 @@ fs.mkdirSync(report,{recursive:true});
   fs.writeFileSync(path.join(report,'ozet.json'),JSON.stringify(summary,null,1));
   console.log('Kurulum ekran görüntüleri hazır: '+summary.map(s=>s.name).join(', '));
  }finally{await browser.close();}
-})().catch(error=>{console.error(error);process.exit(1);});
+})().catch(error=>{
+ console.error(error);
+ // A public annotation: Actions logs need a sign-in, the run page does not.
+ if(process.env.GITHUB_ACTIONS)console.log('::error title=Kurulum ekran testi::'+String(error&&error.message||error).slice(0,900).replace(/%/g,'%25').replace(/\r?\n/g,'%0A'));
+ process.exit(1);
+});

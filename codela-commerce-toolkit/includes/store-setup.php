@@ -23,8 +23,8 @@ function codela_setup_defaults(): array {
         'woocommerce_price_thousand_sep' => [ 'label' => 'Binlik ayırıcı', 'value' => '.', 'factory' => [ ',' ] ],
         'woocommerce_price_decimal_sep' => [ 'label' => 'Ondalık ayırıcı', 'value' => ',', 'factory' => [ '.' ] ],
         'woocommerce_price_num_decimals' => [ 'label' => 'Ondalık basamak', 'value' => '2', 'factory' => [ '', '2' ] ],
-        'woocommerce_weight_unit' => [ 'label' => 'Ağırlık birimi', 'value' => 'kg', 'factory' => [ '', 'kg' ] ],
-        'woocommerce_dimension_unit' => [ 'label' => 'Ölçü birimi', 'value' => 'cm', 'factory' => [ '', 'cm' ] ],
+        'woocommerce_weight_unit' => [ 'label' => 'Ağırlık birimi', 'value' => 'kg', 'factory' => [ '', 'lbs' ] ],
+        'woocommerce_dimension_unit' => [ 'label' => 'Ölçü birimi', 'value' => 'cm', 'factory' => [ '', 'in' ] ],
         'woocommerce_allowed_countries' => [ 'label' => 'Satış yapılan ülkeler', 'value' => 'specific', 'factory' => [ '', 'all' ] ],
         'woocommerce_specific_allowed_countries' => [ 'label' => 'Satış ülkesi listesi', 'value' => [ 'TR' ], 'factory' => [ '', [] ] ],
     ];
@@ -99,11 +99,19 @@ function codela_setup_install_theme(): string {
     return 'kuruldu ' . $release['version'];
 }
 
+/** WordPress's own bundled themes (Twenty*, or the release's default such as Ipsum). */
+function codela_setup_is_bundled_theme( WP_Theme $theme ): bool {
+    $slug = $theme->get_stylesheet();
+    return ( defined( 'WP_DEFAULT_THEME' ) && WP_DEFAULT_THEME === $slug )
+        || str_starts_with( $slug, 'twenty' )
+        || 'the WordPress team' === $theme->get( 'Author' );
+}
+
 /** A merchant's own theme is replaced only on request: the recipe is for an empty WordPress. */
 function codela_setup_activate_theme( bool $replace = false ): string {
     if ( CODELA_SETUP_THEME === get_stylesheet() ) { return 'hazir'; }
     $current = get_stylesheet();
-    if ( ! $replace && ! str_starts_with( $current, 'twenty' ) ) {
+    if ( ! $replace && ! codela_setup_is_bundled_theme( wp_get_theme() ) ) {
         throw new RuntimeException( 'Bu sitede başka bir tema etkin (' . $current . '). Kurulum tarifi boş WordPress içindir; yine de geçmek için --tema-degistir ekleyin.' );
     }
     $missing = codela_theme_requirements();

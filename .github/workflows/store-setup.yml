@@ -97,7 +97,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           test "$rc" -eq 2 || { echo "Beklenen çıkış kodu 2, gelen $rc"; exit 1; }
-          wp eval-file tools/test-store-setup-wordpress.php partial 6 --path="$SITE"
+          wp eval-file tools/test-store-setup-wordpress.php partial 6 --path="$SITE" 2>&1 | tee -a "$REPORT/1-yarim.log"
       - name: Hard stop mid-run
         run: |
           wp codela kurulum --path="$SITE" > "$REPORT/2-kesilen.log" 2>&1 &
@@ -111,13 +111,13 @@ jobs:
       - name: Resume completes the store
         run: |
           scripts/codela-kur.sh --path="$SITE" --toolkit-zip="$TOOLKIT_ZIP" --woocommerce-surum=${{ matrix.woocommerce }} 2>&1 | tee "$REPORT/3-devam.log"
-          wp eval-file tools/test-store-setup-wordpress.php final --path="$SITE"
+          wp eval-file tools/test-store-setup-wordpress.php final --path="$SITE" 2>&1 | tee -a "$REPORT/3-devam.log"
           wp eval-file tools/test-store-setup-wordpress.php snapshot --path="$SITE" > "$REPORT/durum-1.json"
       - name: Second complete run changes nothing
         run: |
           scripts/codela-kur.sh --path="$SITE" --toolkit-zip="$TOOLKIT_ZIP" --woocommerce-surum=${{ matrix.woocommerce }} 2>&1 | tee "$REPORT/4-tekrar.log"
           wp eval-file tools/test-store-setup-wordpress.php snapshot --path="$SITE" > "$REPORT/durum-2.json"
-          diff -u "$REPORT/durum-1.json" "$REPORT/durum-2.json"
+          diff -u "$REPORT/durum-1.json" "$REPORT/durum-2.json" | tee -a "$REPORT/4-tekrar.log"
           if [ -f "$RUNNER_TEMP/kurulum-debug.log" ] && grep -E 'store-setup\.php|PHP Fatal' "$RUNNER_TEMP/kurulum-debug.log"; then
             echo "Kurulum sırasında PHP hatası kaydedildi."; exit 1
           fi
@@ -127,12 +127,20 @@ jobs:
           wp option update woocommerce_coming_soon no --path="$SITE"
           php -S 127.0.0.1:8896 -t "$SITE" > "$RUNNER_TEMP/kurulum-server.log" 2>&1 &
           urls=$(wp eval 'echo wp_json_encode( [ "shop" => wc_get_page_permalink( "shop" ), "product" => get_permalink( wc_get_products( [ "limit" => 1, "orderby" => "ID", "order" => "ASC", "return" => "ids" ] )[0] ) ] );' --path="$SITE")
-          npm install --no-save --package-lock=false playwright@1.62.1
-          npx playwright install --with-deps chromium
-          SETUP_BASE_URL="$SITE_URL" SETUP_URLS="$urls" SETUP_REPORT_DIR="$REPORT" SETUP_LOCALE=tr_TR node tools/test-store-setup-browser.cjs
+          echo "$urls" | tee "$REPORT/5-ekran.log"
+          npm install --no-save --package-lock=false playwright@1.62.1 >> "$REPORT/5-ekran.log" 2>&1
+          npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1 || { tail -n 30 "$RUNNER_TEMP/playwright-install.log" | tee -a "$REPORT/5-ekran.log"; exit 1; }
+          SETUP_BASE_URL="$SITE_URL" SETUP_URLS="$urls" SETUP_REPORT_DIR="$REPORT" SETUP_LOCALE=tr_TR node tools/test-store-setup-browser.cjs 2>&1 | tee -a "$REPORT/5-ekran.log"
       - name: Result summary
         if: always()
         run: |
+          # Actions logs need a GitHub sign-in; the run summary page does not.
+          if [ "${{ job.status }}" != "success" ]; then
+            for log in "$REPORT"/*.log "$RUNNER_TEMP/kurulum-debug.log"; do
+              [ -f "$log" ] || continue
+              { echo "<details><summary>$(basename "$log") — son satırlar</summary>"; echo; echo '```'; tail -n 40 "$log"; echo '```'; echo "</details>"; } >> "$GITHUB_STEP_SUMMARY"
+            done
+          fi
           wp codela kurulum --durum --format=json --path="$SITE" > "$REPORT/durum-son.json" 2>/dev/null || exit 0
           python3 - "$REPORT/durum-son.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
           import json, sys
