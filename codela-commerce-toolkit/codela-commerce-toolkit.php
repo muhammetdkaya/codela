@@ -155,6 +155,10 @@ require_once CODELA_PLUGIN_DIR . 'includes/seo.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-activation.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-preview.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-lifecycle.php';
+// Store setup recipe (`wp codela kurulum`): WP-CLI only, never on a shopper request.
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+    require_once CODELA_PLUGIN_DIR . 'includes/store-setup.php';
+}
 
 // GDPR / KVKK personal-data exporter & eraser registrations for the
 // PII-bearing custom tables (cart recovery, EFT notifications, notify logs).

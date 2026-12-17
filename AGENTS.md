@@ -15,6 +15,7 @@ Bu dosya bu depoda çalışan tüm ajanlar (Codex, Claude ve diğerleri) içindi
 - `codela-commerce-toolkit/includes/theme-support.php` — tema köprüsü.
 - `codela-commerce-toolkit/theme-package/codela-storefront/` — dondurulmuş 0.1.1 ilk kurulum yedeği; yeni tema değişikliklerini buraya yazma.
 - `tools/`, `tests/`, `scripts/` — test, paket ve dağıtım araçları. `.github/workflows/` — CI, dağıtım ve yayın.
+- `scripts/codela-kur.sh` ve `codela-commerce-toolkit/includes/store-setup.php` — mağaza kurulum tarifi (`wp codela kurulum`); ayrıntı: [docs/kurulum-tarifi.md](docs/kurulum-tarifi.md).
 - `.releases/` — yayın talepleri (aşağıya bak). `docs/` — teknik belgeler.
 
 İlgili depolar: güncel tema kaynağı `muhammetdkaya/codela-storefront` (`theme/codela-storefront/`). `muhammetdkaya/codela-site` tanıtım sitesidir; mağaza temasıyla karıştırma.
@@ -57,5 +58,5 @@ Bu dosya bu depoda çalışan tüm ajanlar (Codex, Claude ve diğerleri) içindi
 
 - Tema Codela eklentisine bağımlıdır; eklenti temadan bağımsız çalışır.
 - Tema ayarları mevcut Codela ayar sayfasında yönetilir; ortak görünüm ayarlarını yeniden oluşturma.
-- Tema yükleme, güncelleme, indirme ve etkinleştirme Codela panelindedir; yükleme otomatik etkinleştirme değildir.
+- Tema yükleme, güncelleme, indirme ve etkinleştirme Codela panelindedir; panelde yükleme otomatik etkinleştirme değildir. İstisna: kurulum tarifi (`wp codela kurulum`) açıkça çalıştırıldığında Storefront'u kurar ve etkinleştirir; etkin tema WordPress'in varsayılan teması değilse `--tema-degistir` olmadan durur.
 - Temanın kalıcı ürün ve tasarım kararları `muhammetdkaya/codela-storefront` deposundaki AGENTS.md dosyasında ("Tema için kalıcı ürün kararları") tutulur. Bu depoda kopyası tutulmaz; eski kopya güncel kararlarla çelişiyordu.

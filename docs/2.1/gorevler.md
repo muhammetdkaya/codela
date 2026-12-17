@@ -29,7 +29,7 @@ Güncelleme: 17 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Muhammet'in onayladığı liste uygulandı. Onaysız hiçbir dal, PR veya issue kapatılmadı ya da silinmedi.
 
 ### P0-5 Storefront AGENTS.md sadeleştirmesi
-- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P0-2 · Durum: Bekliyor
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P0-2 · Durum: Tamam (codela-storefront #372)
 - İş: `codela-storefront` deposundaki yaklaşık 1.700 satırlık AGENTS.md, bu depodaki gibi yalnız güncel kurallara indirilir; tarihli kayıtlar değiştirilmeden ayrı bir durum kaydına taşınır. "Tema için kalıcı ürün kararları" bölümü korunur.
 - Kabul: Arşiv eski dosyayla birebir aynı; kalıcı kararların hiçbiri kaybolmadı.
 
@@ -42,10 +42,11 @@ Güncelleme: 17 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Not: CI altyapısı değişikliğidir; elle birleştirilir.
 
 ### P1-2 Kurulum tarifi v0
-- Sahip: Claude · İnceleyen: Codex · Önkoşul: P0-2 · Durum: Bekliyor
+- Sahip: Claude · İnceleyen: Codex · Önkoşul: P0-2 · Durum: Tamam
 - İş: Tek komut (WP-CLI), boş bir WordPress'e WooCommerce, Toolkit ve Storefront'u kurar; Türkiye varsayılanlarını (TL, İstanbul saat dilimi, gerekli WooCommerce sayfaları) ve şablonu uygular. Hosting firmasından bağımsızdır. Mevcut tema demo kurucusunu ve güncelleme yolunu yeniden kullanır.
 - Kabul: CI'da temiz WordPress'te iki kez çalıştırılınca aynı sonuç, kopya içerik yok. Yarıda kesilip yeniden çalıştırılınca kaldığı yerden devam ediyor. Sonuç ekran görüntüsüyle CI'da görülebiliyor.
 - Girdi: Eski C01–C03 prototipi (devir arşivi).
+- Çıktı: [scripts/codela-kur.sh](../../scripts/codela-kur.sh), `wp codela kurulum` ve [kurulum tarifi belgesi](../kurulum-tarifi.md).
 
 ### P1-3 Sepet doğruluğu testi (eski G02–G04)
 - Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-1 · Durum: Bekliyor

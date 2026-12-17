@@ -10,6 +10,7 @@ on:
       - Page sections real WordPress acceptance
       - Storefront native layout acceptance
       - Native theme setup acceptance
+      - Store setup recipe acceptance
       - Publish Codela GitHub release
       - Codela authorized release chain
     types: [completed]
