@@ -2,9 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
-## 17 Aralık 2026 — AGENTS.md sadeleştirildi
+## 17 Aralık 2026 — AGENTS.md sadeleştirildi, 2.1 planı yeniden yapılandırıldı
 
-AGENTS.md yalnız güncel ve kalıcı kurallara indirildi. 17 Aralık 2026 öncesindeki tüm AGENTS.md içeriği aşağıya değiştirilmeden taşındı. Eklenti ve tema sürümü değişmedi; yalnız belge değişikliğidir.
+- Bileşen: belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi.
+- Biten: AGENTS.md yalnız güncel ve kalıcı kurallara indirildi; 17 Aralık 2026 öncesindeki tüm AGENTS.md içeriği aşağıya değiştirilmeden taşındı. 14 Aralık tarihli 102 kartlık 2.1 yol haritası, dört aşamalı yeni planla değiştirildi: [docs/2.1/README.md](../2.1/README.md), [görevler](../2.1/gorevler.md), [çalışma modeli](../2.1/calisma-modeli.md). PR şablonu eklendi.
+- Doğrulama: Arşivlenen içerik eski AGENTS.md ile birebir karşılaştırıldı; belge içi bağlantılar kontrol edildi. Kod veya CI değişikliği yok.
+- Yayın: Yok; belge değişikliği codela.dev dağıtımını tetiklemez.
+- Sıradaki: P0-1 ticari model kararı (Muhammet), P0-3 Dot ve Duet takibi, P1-1 ve P1-2.
 
 ---
 

@@ -4,7 +4,7 @@ Bu dosya bu depoda çalışan tüm ajanlar (Codex, Claude ve diğerleri) içindi
 
 ## Başlarken
 
-1. Bu dosyayı ve yapacağın işle ilgili belgeyi oku.
+1. Bu dosyayı ve yapacağın işle ilgili belgeyi oku. 2.1 işlerinde önce [docs/2.1/README.md](docs/2.1/README.md), [docs/2.1/gorevler.md](docs/2.1/gorevler.md) ve [docs/2.1/calisma-modeli.md](docs/2.1/calisma-modeli.md) okunur; görev kimliği olmayan 2.1 işi başlatılmaz.
 2. Güncel main'i, açık PR'ları ve ilgili kodu incele. Belgelerdeki tarihli durumun hâlâ geçerli olduğunu doğrula; tamamlanmış işi yeniden yapma, başkasının açık değişikliğinin üzerine yazma.
 3. Kullanıcıdan burada kayıtlı tercihleri yeniden anlatmasını isteme.
 
@@ -46,8 +46,10 @@ Bu dosya bu depoda çalışan tüm ajanlar (Codex, Claude ve diğerleri) içindi
 ## Roller
 
 - Muhammet (depo sahibi): ürün kararları, yayın onayı ve gerçek müşteri sınırları.
+- Claude ve Codex: görevleri uygular ve birbirinin PR'ını inceler. Ayrıntılı iş bölümü: [docs/2.1/calisma-modeli.md](docs/2.1/calisma-modeli.md).
+- Dot (Codex): bakım, hata ve teknik takip. Deferred QA özetini, CI'ı, codela.dev dağıtımlarını ve açık PR'ları izler; sırası gelen Codex görevini başlatır. Sayıları sıfırlamaz veya uydurmaz; kod yazmaz, PR birleştirmez.
+- Duet (Claude): Muhammet'in bekleyen karar ve onaylarını izler; sırası gelen Claude görevini başlatır. Kod yazmaz, PR birleştirmez.
 - Ulak: uzman ajan görevlerini tetikler, takip eder, sonuçları ve onay isteklerini bildirir; araştırma veya geliştirme yapmaz. Doğrudan Ulak entegrasyonu henüz uygulanmış sayılmaz.
-- Dot: bakım ve hata takibi. Deferred QA özetini okuyup başarısız veya geciken QA'yı ve başarısız canlı dağıtımları bildirir; sayıları sıfırlamaz veya uydurmaz.
 - Müşteri Kazanımı yalnız dış araştırmadan gelen onaylı adayları alır. Eski keşif ve sağlayıcılar #171 ile kaldırıldı; geri getirme. Sözleşme: [docs/growth-experimental.md](docs/growth-experimental.md).
 - Frontend Brain ve ana sayfa kaydırması kullanıcı tarafından tamamlandı; yeni talep olmadan açık iş sayılmaz.
 

@@ -1,0 +1,103 @@
+# Codela 2.1 görevleri
+
+Güncelleme: 17 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş akışı ve roller [calisma-modeli.md](calisma-modeli.md) dosyasındadır.
+
+**Durumlar:** `Bekliyor` (önkoşulları tamamlanınca başlatılabilir) · `Engelli` (nedeni yazılır) · `Ertelendi` (aşama kapısından önce başlatılmaz) · `Tamam` (PR birleşti). `Sürüyor` ve `İncelemede` durumları listeye yazılmaz; açık PR'dan okunur.
+
+**Kurallar:** PR başlığı görev kimliğiyle başlar (`[P1-3] …`). Görevin PR'ı birleşince aynı değişiklik bu dosyada durumu `Tamam` yapar. Görev eklemek, çıkarmak veya kabul ölçütünü değiştirmek ayrı bir belge PR'ıyla olur.
+
+## P0 — Karar ve düzen
+
+### P0-1 Ticari model kararı
+- Sahip: Muhammet · Destek: Claude · Önkoşul: yok · Durum: Bekliyor
+- İş: Hosting modeli (satıcıya ait hesap, Codela'ya ait hesap veya Codela'nın kendi altyapısı), fiyat ve konum, hedef müşteri, mevcut müşterilerin pilottaki yeri.
+- Kabul: Karar Muhammet'in özel belgesinde yazılı. Depoya yalnız teknik sonucu yazılır (README "Ticari kararlar").
+
+### P0-2 Plan ve çalışma düzeni depoda
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: yok · Durum: Tamam
+- İş: AGENTS.md sadeleştirilir; `docs/2.1/` altında plan, görevler ve çalışma modeli; PR şablonu.
+- Kabul: Dosyalar main'de; Codex ve Claude sonraki görevlerini bu dosyalardan alır.
+
+### P0-3 Dot ve Duet takibi
+- Sahip: Muhammet · Destek: Claude · Önkoşul: P0-2 · Durum: Bekliyor
+- İş: [calisma-modeli.md](calisma-modeli.md) içindeki Dot ve Duet talimatları tanımlanır.
+- Kabul: İlk Dot özeti ve ilk Duet listesi geldi; ikisi de bu dosyadaki durumlarla tutarlı.
+
+### P0-4 GitHub durum temizliği
+- Sahip: Dot (liste hazırlar) · Onay: Muhammet · Uygulama: Codex · Önkoşul: P0-3 · Durum: Bekliyor
+- İş: 14 Aralık itibarıyla açık 8 PR (codela #86, #56, #27, #14; codela-storefront #304, #125, #84, #81) için kapat, güncelle veya beklet önerisi. Otomatik `[Codela CI]` kayıtlarının toplu kapatılması. Birleşmiş veya 30 günden eski dalların listesi (17 Aralık'ta codela'da 127, codela-storefront'ta 327 dal var).
+- Kabul: Muhammet'in onayladığı liste uygulandı. Onaysız hiçbir dal, PR veya issue kapatılmadı ya da silinmedi.
+
+## P1 — Kurulum ve panel
+
+### P1-1 Uyumluluk (eski B02)
+- Sahip: Codex · İnceleyen: Claude · Önkoşul: P0-2 · Durum: Bekliyor
+- İş: Toolkit 1.2.67 ve Storefront 0.1.467 gerçek WordPress/WooCommerce matrisinde, desteklenen en düşük ve güncel sürüm çiftinde sınanır. `storefront-integration.yml` bugün yalnız kendi dosyaları değişince çalışıyor; eklenti değişikliklerinde de çalışacak veya elle tetiklenebilecek hale gelir. Toolkit'in en düşük sürüm beyanı (WordPress 5.9, WooCommerce 6.0) sınanan aralığa çekilir; Storefront'un WordPress 6.5 şartıyla çelişki kalmaz.
+- Kabul: İki uçta CI yeşil. Eklenti başlığı, readme ve CI matrisi aynı aralığı söylüyor. Desteklenmeyen WordPress'te tema kurulumu açık bir mesajla reddediliyor ve eklenti çalışmaya devam ediyor.
+- Not: CI altyapısı değişikliğidir; elle birleştirilir.
+
+### P1-2 Kurulum tarifi v0
+- Sahip: Claude · İnceleyen: Codex · Önkoşul: P0-2 · Durum: Bekliyor
+- İş: Tek komut (WP-CLI), boş bir WordPress'e WooCommerce, Toolkit ve Storefront'u kurar; Türkiye varsayılanlarını (TL, İstanbul saat dilimi, gerekli WooCommerce sayfaları) ve şablonu uygular. Hosting firmasından bağımsızdır. Mevcut tema demo kurucusunu ve güncelleme yolunu yeniden kullanır.
+- Kabul: CI'da temiz WordPress'te iki kez çalıştırılınca aynı sonuç, kopya içerik yok. Yarıda kesilip yeniden çalıştırılınca kaldığı yerden devam ediyor. Sonuç ekran görüntüsüyle CI'da görülebiliyor.
+- Girdi: Eski C01–C03 prototipi (devir arşivi).
+
+### P1-3 Sepet doğruluğu testi (eski G02–G04)
+- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-1 · Durum: Bekliyor
+- İş: G02'nin 77 sepeti, gerçek WooCommerce kasasında üç durumda karşılaştırılır: kuponsuz, ücretsiz kargo eşiği kupondan önce, eşik kupondan sonra (231 sonuç). 1.500 TL eşik, 129 TL kargo, 100 TL kupon. G02 CSV dosyaları test verisi olarak depoya eklenir.
+- Kabul: Bütün sonuçlar beklentiyle kuruşu kuruşuna eşleşiyor. Kupon sonrası toplamı artan Q03 ve Q59 (+29 TL) raporda ayrıca gösteriliyor.
+
+### P1-4 Resmî POS ile deneme ödemesi (eski H01–H04)
+- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-2 ve Muhammet'in açtığı iyzico veya PayTR test hesabı · Durum: Bekliyor
+- İş: Resmî WooCommerce ödeme modülü kurulum tarifine eklenir; test hesabıyla deneme siparişi verilir.
+- Kabul: Tek sipariş ve tek stok düşümü. Aynı ödeme bildirimi tekrar geldiğinde ikinci tahsilat yok. Tutar POS panelindekiyle eşleşiyor. Ödeme anahtarları yalnız mağaza ayarında; depoda, loglarda ve CI çıktısında yok.
+
+### P1-5a Mağazam paneli tasarım notu (eski F01–F04)
+- Sahip: Claude · İnceleyen: Codex · Önkoşul: P0-2 · Durum: Bekliyor
+- İş: Satıcının WordPress menülerini görmeden ürün, sipariş ve temel ayarları yönettiği panelin kapsamı, ekranları ve yetki modeli. Mevcut Codela yönetim arayüzü bileşenleri esas alınır.
+- Kabul: `docs/2.1/` altında ekran listesi, rol ve yetki tablosu, kapsam dışı bırakılanlar.
+- Girdi: Eski F01 prototipi, B06/C05/C06 HTML prototipleri, R01 öncelik örneği (devir arşivi).
+
+### P1-5b Mağazam paneli MVP
+- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-5a · Durum: Bekliyor
+- İş: P1-5a'daki kapsamın uygulanması.
+- Kabul: Mağaza sahibi rolüyle girişte yalnız Mağazam görünür. Ürün ekleme ve sipariş görüntüleme WooCommerce kayıtlarını kullanır. Yönetici erişimi kaybolmaz. codela.dev'de görülebilir.
+
+### P1-6 İç prova (P1 kapısı)
+- Sahip: Muhammet · Rapor: Dot · Önkoşul: P1-1, P1-2, P1-3, P1-4, P1-5b · Durum: Bekliyor
+- İş: Kurulum tarifiyle sıfırdan mağaza; panelden ürün ekleme; deneme siparişi.
+- Kabul: README'deki P1 kapısı.
+
+## P2 — İlk müşteri
+
+### P2-1 İlk müşteri ve hukuki hazırlık
+- Sahip: Muhammet · Destek: Duet · Önkoşul: P0-1 · Durum: Bekliyor
+- İş: Aday işletme, sözleşme, KVKK görüşü, mesafeli satış ve iade metinleri.
+- Kabul: Muhammet'in özel belgesinde kayıtlı. Depoya kişisel veya ticari bilgi yazılmaz.
+
+### P2-2 Canlı mağazanın kurulması
+- Sahip: Claude · İnceleyen: Codex · Onay: Muhammet · Önkoşul: P1-6, P2-1 · Durum: Bekliyor
+- İş: Seçilen hosting'de kurulum tarifiyle canlı mağaza; canlı POS bağlantısı Muhammet ve satıcı tarafından yapılır.
+- Kabul: Mağaza açık, deneme ürünü kaldırıldı, canlı POS satıcının hesabına bağlı.
+
+### P2-3 Yedek, izleme ve güncelleme rutini
+- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-2 · Durum: Bekliyor
+- İş: Günlük yedek, kesinti bildirimi, eklenti ve tema güncelleme adımları.
+- Kabul: Yedekten ayrı bir ortama geri dönüş bir kez denendi ve süresi yazıldı. Kesinti bildirimi deneme ile doğrulandı.
+
+### P2-4 İlk gerçek sipariş (P2 kapısı)
+- Sahip: Muhammet · Rapor: Dot ve Duet · Önkoşul: P2-2, P2-3 · Durum: Bekliyor
+- Kabul: README'deki P2 kapısı.
+
+## P3 — Otomasyon
+
+Bu görevler P2 kapısından sonra ayrıntılandırılır; o zamana kadar yalnız tasarım notu yazılabilir.
+
+| Kimlik | Görev | Eski kartlar | Durum |
+| --- | --- | --- | --- |
+| P3-1 | Kayıt ve Codela aboneliği ödemesi | L04, L05 | Ertelendi |
+| P3-2 | Seçilen hosting firmasında API ile site açma | N05, N06, P01–P06 | Ertelendi |
+| P3-3 | Kendi hostingiyle gelen satıcı | B01, B03, E01–E06, M01–M06 | Ertelendi |
+| P3-4 | e-Fatura ve kargo | J01–J06 | Ertelendi |
+| P3-5 | SVN yazma koruması ve WordPress.org'da 2.1 | A05, B04, S01–S04 | Ertelendi |
+| P3-6 | Brain ajanları ve uzaktan işlem | R02–R06 | Ertelendi |
