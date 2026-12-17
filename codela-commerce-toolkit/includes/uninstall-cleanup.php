@@ -377,6 +377,9 @@ if ( ! function_exists( 'codela_cleanup_current_site_data' ) ) {
             delete_site_option( $option );
         }
 
+        // Mağazam owner role; users who held it keep their account but lose its capabilities.
+        remove_role( 'codela_store_owner' );
+
         $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'codela\\_%' ESCAPE '\\\\'" );
         // Versions prior to the canonical option namespace used a leading
         // underscore for the invoice mutation mutex. These options contain no

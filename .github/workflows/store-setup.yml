@@ -1,12 +1,18 @@
 name: Store setup recipe acceptance
 # 2.1 P1-2: the one-command recipe on an empty WordPress. Interrupted, hard-stopped
 # and repeated runs must end in the same store with no copies; screenshots are uploaded.
+# 2.1 P1-5b: on that store, the owner's Mağazam panel and the administrator's access.
 on:
   pull_request:
     paths:
       - 'scripts/codela-kur.sh'
       - 'codela-commerce-toolkit/codela-commerce-toolkit.php'
       - 'codela-commerce-toolkit/includes/store-setup.php'
+      - 'codela-commerce-toolkit/includes/store-panel.php'
+      - 'codela-commerce-toolkit/admin/assets/css/store-panel.css'
+      - 'codela-commerce-toolkit/admin/assets/js/store-panel.js'
+      - 'codela-commerce-toolkit/languages/codela-store-panel-tr_TR.l10n.php'
+      - 'tools/test-store-panel*'
       - 'codela-commerce-toolkit/includes/theme-*.php'
       - 'codela-commerce-toolkit/data/storefront-demo.json'
       - 'tools/test-store-setup*'
@@ -17,6 +23,11 @@ on:
       - 'scripts/codela-kur.sh'
       - 'codela-commerce-toolkit/codela-commerce-toolkit.php'
       - 'codela-commerce-toolkit/includes/store-setup.php'
+      - 'codela-commerce-toolkit/includes/store-panel.php'
+      - 'codela-commerce-toolkit/admin/assets/css/store-panel.css'
+      - 'codela-commerce-toolkit/admin/assets/js/store-panel.js'
+      - 'codela-commerce-toolkit/languages/codela-store-panel-tr_TR.l10n.php'
+      - 'tools/test-store-panel*'
       - 'codela-commerce-toolkit/includes/theme-*.php'
       - 'codela-commerce-toolkit/data/storefront-demo.json'
       - 'tools/test-store-setup*'
@@ -131,6 +142,25 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.62.1 >> "$REPORT/5-ekran.log" 2>&1
           npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1 || { tail -n 30 "$RUNNER_TEMP/playwright-install.log" | tee -a "$REPORT/5-ekran.log"; exit 1; }
           SETUP_BASE_URL="$SITE_URL" SETUP_URLS="$urls" SETUP_REPORT_DIR="$REPORT" SETUP_LOCALE=tr_TR node tools/test-store-setup-browser.cjs 2>&1 | tee -a "$REPORT/5-ekran.log"
+      - name: Store owner panel (Mağazam)
+        run: |
+          mkdir -p "$REPORT/magazam"
+          curl -s -o /dev/null --max-time 5 "$SITE_URL/" || { php -S 127.0.0.1:8896 -t "$SITE" >> "$RUNNER_TEMP/kurulum-server.log" 2>&1 & sleep 2; }
+          wp eval-file tools/test-store-panel-wordpress.php role-lifecycle --path="$SITE"
+          owner_pass="ci-magaza-$(openssl rand -hex 12)"
+          wp user create magaza magaza@example.test --role=codela_store_owner --user_pass="$owner_pass" --path="$SITE"
+          wp eval-file tools/test-store-panel-wordpress.php roles magaza --path="$SITE" 2>&1 | tee "$REPORT/6-magazam.log"
+          prep=$(wp eval-file tools/test-store-panel-wordpress.php prepare --path="$SITE" 2>/dev/null | tail -n 1)
+          order_url=$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])["order"])' "$prep")
+          # Exercise "Launch store" where this WooCommerce has the coming soon feature.
+          wp option update woocommerce_coming_soon yes --path="$SITE"
+          SETUP_BASE_URL="$SITE_URL" OWNER_EMAIL=magaza@example.test OWNER_PASS="$owner_pass" ADMIN_USER=ci-admin ADMIN_PASS=ci-kurulum-admin \
+            ORDER_URL="$order_url" SETUP_REPORT_DIR="$REPORT/magazam" node tools/test-store-panel-browser.cjs 2>&1 | tee -a "$REPORT/6-magazam.log"
+          wp eval-file tools/test-store-panel-wordpress.php product "Kurulum Testi Vazo" 1250.5 --path="$SITE" 2>&1 | tee -a "$REPORT/6-magazam.log"
+          wp eval-file tools/test-store-panel-wordpress.php demo --path="$SITE" 2>&1 | tee -a "$REPORT/6-magazam.log"
+          if [ -f "$RUNNER_TEMP/kurulum-debug.log" ] && grep -E 'store-panel\.php|PHP Fatal' "$RUNNER_TEMP/kurulum-debug.log"; then
+            echo "Mağazam sırasında PHP hatası kaydedildi."; exit 1
+          fi
       - name: Result summary
         if: always()
         run: |
