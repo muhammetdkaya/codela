@@ -46,7 +46,7 @@ Mağaza sahibinin sol menüsü yalnız şunlardan oluşur. Profil ve çıkış �
 
 Mağaza sahibi için ayrıca:
 
-- Girişten sonra ve WordPress Başlangıç ekranına gidildiğinde Mağazam açılır. WooCommerce'in Ana sayfa ve Analiz ekranları (React tabanlı, ağır) Mağazam'a yönlendirilir.
+- Girişten sonra (Storefront'un Hesabım giriş formu dahil) ve WordPress Başlangıç ekranına gidildiğinde Mağazam açılır. WooCommerce'in Ana sayfa ve Analiz ekranları (React tabanlı, ağır) Mağazam'a yönlendirilir.
 - WooCommerce ayarlarında yalnız Genel, Ürünler, Kargo, Ödemeler, Hesaplar ve gizlilik, E-postalar sekmeleri görünür. Gelişmiş (REST API anahtarları, webhook'lar, HPOS gibi özellik anahtarları) ve Entegrasyon sekmeleri gizlenir ve adresle açılmaz.
 - Mağazam'ın kendi ekranlarında başka eklentilerin yönetim bildirimleri gösterilmez; Codela'nın kendi işlem sonuçları gösterilir.
 - Üst çubukta mağaza adı (mağazayı görüntüle), Mağazam ve hesap menüsü kalır; WordPress logosu, güncellemeler, yorumlar, "yeni" menüsü ve özelleştirici kaldırılır.
@@ -67,7 +67,7 @@ Mağaza sahibi için ayrıca:
 | Kargo | Türkiye'yi kapsayan bir kargo bölgesinde en az bir yöntem var | WooCommerce › Kargo |
 | Yayına al | Mağaza "yakında" modunda değil | "Mağazayı yayına al" |
 
-"Örnek ürünleri kaldır" yalnız şablonun oluşturduğu ve sonradan değiştirilmemiş ürünleri çöpe taşır (C06 ilkesi). Mağaza sahibinin düzenlediği şablon ürünleri korunur ve listede ayrıca gösterilir. Kalıcı silme yapılmaz.
+"Örnek ürünleri kaldır" yalnız şablonun oluşturduğu ve sonradan değiştirilmemiş ürünleri çöpe taşır (C06 ilkesi). Değişmemiş sayılması için adı, kısa açıklaması ve (basit üründe) fiyatı şablonun yazdığıyla aynı olmalıdır; satış ve stok hareketi değişiklik sayılmaz. Mağaza sahibinin düzenlediği şablon ürünleri korunur ve listede ayrıca gösterilir. Kalıcı silme yapılmaz.
 
 "Mağazayı yayına al" ödeme veya ilk ürün adımı eksikse uyarı gösterir ama engellemez. Geri almak için aynı yerde "Yakında moduna al" bulunur.
 
@@ -76,7 +76,8 @@ Mağaza sahibi için ayrıca:
 1. Hazırlanmayı bekleyen siparişler (WooCommerce "işleniyor") → filtreli sipariş listesi
 2. Ödemesi beklenen siparişler ("beklemede", ör. havale) → filtreli sipariş listesi
 3. Stoğu tükenen, sonra stoğu azalan ürünler → filtreli ürün listesi
-4. İlk eksik kurulum adımı (mağaza yayında değilse)
+
+Eksik kurulum adımları aynı ekrandaki kendi kartında durduğu için burada tekrar edilmez.
 
 Codela Brain'in görevleri v0'da buraya bağlanmaz; ajanlarla öncelik üretimi P3-6'dadır.
 
