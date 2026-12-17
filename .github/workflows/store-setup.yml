@@ -1,0 +1,156 @@
+name: Store setup recipe acceptance
+# 2.1 P1-2: the one-command recipe on an empty WordPress. Interrupted, hard-stopped
+# and repeated runs must end in the same store with no copies; screenshots are uploaded.
+on:
+  pull_request:
+    paths:
+      - 'scripts/codela-kur.sh'
+      - 'codela-commerce-toolkit/codela-commerce-toolkit.php'
+      - 'codela-commerce-toolkit/includes/store-setup.php'
+      - 'codela-commerce-toolkit/includes/theme-*.php'
+      - 'codela-commerce-toolkit/data/storefront-demo.json'
+      - 'tools/test-store-setup*'
+      - '.github/workflows/store-setup.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/codela-kur.sh'
+      - 'codela-commerce-toolkit/codela-commerce-toolkit.php'
+      - 'codela-commerce-toolkit/includes/store-setup.php'
+      - 'codela-commerce-toolkit/includes/theme-*.php'
+      - 'codela-commerce-toolkit/data/storefront-demo.json'
+      - 'tools/test-store-setup*'
+      - '.github/workflows/store-setup.yml'
+  schedule:
+    # Weekly: the stable Storefront feed and the latest WordPress/WooCommerce move on their own.
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: store-setup-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  recipe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wordpress: '6.5.5'
+            woocommerce: '9.0.2'
+          - wordpress: latest
+            woocommerce: ''
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-kurulum-local
+          MARIADB_DATABASE: kurulum_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      SITE: /tmp/kurulum-wp
+      SITE_URL: http://127.0.0.1:8896
+      REPORT: qa/kurulum
+      TOOLKIT_ZIP: /tmp/codela-commerce-toolkit.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, mbstring, zip
+          tools: wp-cli
+          coverage: none
+      - name: Verify WP-CLI and recover missing installation
+        run: |
+          if command -v wp >/dev/null 2>&1 && wp --info; then
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/codela-wp-cli"
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 15 --max-time 90 \
+            https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+            --output "$RUNNER_TEMP/codela-wp-cli/wp"
+          php "$RUNNER_TEMP/codela-wp-cli/wp" --info
+          chmod +x "$RUNNER_TEMP/codela-wp-cli/wp"
+          echo "$RUNNER_TEMP/codela-wp-cli" >> "$GITHUB_PATH"
+      - name: Empty English WordPress, no plugins
+        run: |
+          mkdir -p "$REPORT"
+          wp core download --path="$SITE" --version=${{ matrix.wordpress }}
+          wp config create --path="$SITE" --dbname=kurulum_ci --dbuser=root --dbpass=ci-kurulum-local --dbhost=127.0.0.1:3306
+          wp config set WP_HOME "$SITE_URL" --path="$SITE"
+          wp config set WP_SITEURL "$SITE_URL" --path="$SITE"
+          wp config set DISABLE_WP_CRON true --raw --path="$SITE"
+          wp config set WP_DEBUG true --raw --path="$SITE"
+          wp config set WP_DEBUG_DISPLAY false --raw --path="$SITE"
+          wp config set WP_DEBUG_LOG "$RUNNER_TEMP/kurulum-debug.log" --path="$SITE"
+          wp core install --path="$SITE" --url="$SITE_URL" --title='Kurulum CI' --admin_user=ci-admin --admin_password=ci-kurulum-admin --admin_email=admin@example.test --skip-email
+          git archive --format=zip --output="$TOOLKIT_ZIP" HEAD codela-commerce-toolkit
+      - name: Interrupted run stops at the step limit
+        run: |
+          set +e
+          scripts/codela-kur.sh --path="$SITE" --toolkit-zip="$TOOLKIT_ZIP" --woocommerce-surum=${{ matrix.woocommerce }} --en-fazla-adim=6 2>&1 | tee "$REPORT/1-yarim.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" -eq 2 || { echo "Beklenen çıkış kodu 2, gelen $rc"; exit 1; }
+          wp eval-file tools/test-store-setup-wordpress.php partial 6 --path="$SITE"
+      - name: Hard stop mid-run
+        run: |
+          wp codela kurulum --path="$SITE" > "$REPORT/2-kesilen.log" 2>&1 &
+          pid=$!
+          for _ in $(seq 1 240); do grep -q '· 12/' "$REPORT/2-kesilen.log" && break; sleep 0.25; done
+          kill -9 "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          tail -n 3 "$REPORT/2-kesilen.log"
+          # A killed process keeps its 5-minute demo lease. Expire it instead of waiting.
+          wp eval '$lock = get_option( "codela_storefront_demo_lock" ); if ( is_array( $lock ) ) { $lock["expires"] = time() - 1; update_option( "codela_storefront_demo_lock", $lock, false ); }' --path="$SITE"
+      - name: Resume completes the store
+        run: |
+          scripts/codela-kur.sh --path="$SITE" --toolkit-zip="$TOOLKIT_ZIP" --woocommerce-surum=${{ matrix.woocommerce }} 2>&1 | tee "$REPORT/3-devam.log"
+          wp eval-file tools/test-store-setup-wordpress.php final --path="$SITE"
+          wp eval-file tools/test-store-setup-wordpress.php snapshot --path="$SITE" > "$REPORT/durum-1.json"
+      - name: Second complete run changes nothing
+        run: |
+          scripts/codela-kur.sh --path="$SITE" --toolkit-zip="$TOOLKIT_ZIP" --woocommerce-surum=${{ matrix.woocommerce }} 2>&1 | tee "$REPORT/4-tekrar.log"
+          wp eval-file tools/test-store-setup-wordpress.php snapshot --path="$SITE" > "$REPORT/durum-2.json"
+          diff -u "$REPORT/durum-1.json" "$REPORT/durum-2.json"
+          if [ -f "$RUNNER_TEMP/kurulum-debug.log" ] && grep -E 'store-setup\.php|PHP Fatal' "$RUNNER_TEMP/kurulum-debug.log"; then
+            echo "Kurulum sırasında PHP hatası kaydedildi."; exit 1
+          fi
+      - name: Visitor screenshots
+        run: |
+          # Screenshots only: the recipe itself leaves WooCommerce's store visibility as it is.
+          wp option update woocommerce_coming_soon no --path="$SITE"
+          php -S 127.0.0.1:8896 -t "$SITE" > "$RUNNER_TEMP/kurulum-server.log" 2>&1 &
+          urls=$(wp eval 'echo wp_json_encode( [ "shop" => wc_get_page_permalink( "shop" ), "product" => get_permalink( wc_get_products( [ "limit" => 1, "orderby" => "ID", "order" => "ASC", "return" => "ids" ] )[0] ) ] );' --path="$SITE")
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+          SETUP_BASE_URL="$SITE_URL" SETUP_URLS="$urls" SETUP_REPORT_DIR="$REPORT" SETUP_LOCALE=tr_TR node tools/test-store-setup-browser.cjs
+      - name: Result summary
+        if: always()
+        run: |
+          wp codela kurulum --durum --format=json --path="$SITE" > "$REPORT/durum-son.json" 2>/dev/null || exit 0
+          python3 - "$REPORT/durum-son.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          s = d.get('sablon') or {}
+          print(f"### Kurulum tarifi — WordPress {d['wordpress']}, WooCommerce {d['woocommerce'] or '—'}, Codela {d['codela']}\n")
+          print(f"Sonuç: **{'tamam' if d['tamam'] else 'eksik'}** · Storefront {d['storefront']['surum'] or '—'} · dil {d['dil']} · şablon {s.get('tamamlanan', 0)}/{s.get('toplam', '—')}\n")
+          print("| Ayar | Değer | Durum |\n|---|---|---|")
+          for row in d['varsayilanlar'].values():
+              value = ','.join(row['deger']) if isinstance(row['deger'], list) else row['deger']
+              print(f"| {row['ayar']} | `{value}` | {row['durum']} |")
+          print("\nEkran görüntüleri bu koşunun `kurulum-*` dosyasında.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kurulum-wp-${{ matrix.wordpress }}
+          path: |
+            qa/kurulum/
+            ${{ runner.temp }}/kurulum-debug.log
+          if-no-files-found: ignore

@@ -1,0 +1,40 @@
+// P1-2 store setup recipe: the finished store, seen by a visitor, with screenshots.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const base=process.env.SETUP_BASE_URL||'http://127.0.0.1:8896';
+const urls=JSON.parse(process.env.SETUP_URLS||'{}');
+const report=process.env.SETUP_REPORT_DIR||'qa/kurulum';
+const locale=process.env.SETUP_LOCALE||'';
+fs.mkdirSync(report,{recursive:true});
+(async()=>{
+ const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']}:{});
+ const summary=[];
+ try{
+  const visit=async(name,url,viewport,check)=>{
+   const context=await browser.newContext(viewport.width<600?{viewport,isMobile:true,hasTouch:true}:{viewport});
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   const response=await page.goto(url,{waitUntil:'networkidle'});
+   assert.equal(response.status(),200,name+': '+url+' HTTP '+response.status());
+   const text=await page.locator('body').innerText();
+   assert(!/Fatal error|Warning:|Notice:|Deprecated:/.test(text),name+': sayfada PHP hatası var');
+   const lang=await page.evaluate(()=>document.documentElement.lang);
+   if(locale)assert.equal(lang,locale.replace('_','-'),name+': sayfa dili beklenen değil');
+   if(check)await check(page,text);
+   assert.deepEqual(errors,[],name+': tarayıcı hatası');
+   await page.screenshot({path:path.join(report,name+'.png'),fullPage:true});
+   summary.push({name,url,lang,title:await page.title()});
+   await context.close();
+  };
+  const desktop={width:1280,height:900},mobile={width:390,height:844};
+  await visit('ana-sayfa-masaustu',base+'/',desktop);
+  await visit('ana-sayfa-mobil',base+'/',mobile);
+  await visit('magaza-mobil',urls.shop,mobile,async(page,text)=>assert(text.includes('₺'),'Mağaza sayfasında TL fiyat yok'));
+  await visit('urun-mobil',urls.product,mobile,async(page,text)=>{
+   assert(text.includes('₺'),'Ürün sayfasında TL fiyat yok');
+   assert(await page.locator('form.cart').count()>0,'Ürün sayfasında sepete ekleme formu yok');
+  });
+  fs.writeFileSync(path.join(report,'ozet.json'),JSON.stringify(summary,null,1));
+  console.log('Kurulum ekran görüntüleri hazır: '+summary.map(s=>s.name).join(', '));
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exit(1);});

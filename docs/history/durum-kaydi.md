@@ -2,6 +2,16 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 17 Aralık 2026 — P1-2 mağaza kurulum tarifi v0
+
+- Bileşen: eklenti kodu, betik, CI ve belgeler. Eklenti sürümü 1.2.67 olarak kaldı (sürüm yükseltmesi ve yayın yok); tema 0.1.467 değişmedi.
+- Biten: `scripts/codela-kur.sh` ve WP-CLI komutu `wp codela kurulum` (`includes/store-setup.php`, yalnız WP-CLI'da yüklenir). Boş WordPress'e Türkçe dil, WooCommerce, Toolkit, Türkiye varsayılanları, kararlı beslemeden doğrulanmış Storefront ve başlangıç şablonu kurar; yeniden çalıştırma güvenli, yarıda kalan kurulum kaldığı yerden sürer. Yeni CI: `.github/workflows/store-setup.yml`. Belge: [docs/kurulum-tarifi.md](../kurulum-tarifi.md). P0-5 (codela-storefront #372) ve P1-2 görev listesinde `Tamam`.
+- Doğrulama (yerel): WordPress 6.5.5 + WooCommerce 9.0.2, SQLite üzerinde; adım sınırında durma ve devam, şablon ortasında üç kez zorla sonlandırma ve devam, başka isteğin kilidini bekleme, ikinci tam çalıştırmada durum farkı olmaması, kopya içerik olmaması, ziyaretçi ekran görüntüleri (TL fiyat `2.490,00 ₺`). Türkçe dil paketi ve MariaDB yerelde denenmedi (indirme adresi kapalı); bunlar CI'da. Mevcut çevrimdışı testler (free edition, tema ayarları, ana anahtar yükleyici, gizli bilgi taraması) geçti.
+- Doğrulama (GitHub): PR'daki `Store setup recipe acceptance` koşusu; sonuç birleştirmeden önce PR'da görülür.
+- Yayın: Yok. Birleşince eklenti dosyaları codela.dev'e otomatik dağıtılır. Kurulum komutunu içeren ilk GitHub sürümü ayrı onay ister.
+- Kalan: Toolkit GitHub sürümü (Muhammet onayı), panelden "Mağaza aç" (P1-5), ödeme yöntemi (P1-4).
+- Sıradaki: P1-5a tasarım notu (Claude); Codex için P1-1 ve P1-3.
+
 ## 17 Aralık 2026 — AGENTS.md sadeleştirildi, 2.1 planı yeniden yapılandırıldı
 
 - Bileşen: belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi.
