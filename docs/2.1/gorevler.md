@@ -97,9 +97,10 @@ Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Not: Ücretsiz kargo eşiği kuruluyorsa eşik kupondan önce hesaplanır (WooCommerce ücretsiz kargo ayarında "Apply minimum order rule before coupon discount" açık; Muhammet'in 18 Aralık kararı, P1-3 bulgusu).
 
 ### P2-3 Yedek, izleme ve güncelleme rutini
-- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-2 · Durum: Bekliyor
+- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-2 · Durum: Tamam
 - İş: Günlük yedek, kesinti bildirimi, eklenti ve tema güncelleme adımları.
 - Kabul: Yedekten ayrı bir ortama geri dönüş bir kez denendi ve süresi yazıldı. Kesinti bildirimi deneme ile doğrulandı.
+- Çıktı: [Müşteri hesabında yedek, izleme ve güncelleme rutini](yedek-izleme.md). [Sentetik WordPress provasında](https://github.com/muhammetdkaya/codela/actions/runs/50203099111/job/154829064336) geri dönüş 5,290 saniye sürdü. Yerel HTTP alıcısı kesinti ve düzelme bildirimlerini aldı.
 
 ### P2-4 İlk gerçek sipariş (P2 kapısı)
 - Sahip: Muhammet · Rapor: Dot ve Duet · Önkoşul: P2-2, P2-3 · Durum: Bekliyor

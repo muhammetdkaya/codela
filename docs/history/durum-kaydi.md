@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 18 Aralık 2026 — P2-3 geri dönüş ve bildirim provası, P1-2 düzeltmesi
+
+- Toolkit 1.2.67 ve Storefront 0.1.467 değişmedi. Müşteri yayını, müşteri hesabına erişim veya gerçek ödeme yok.
+- [P2-3 provasında](https://github.com/muhammetdkaya/codela/actions/runs/50203099111/job/154829064336) WordPress 6.5.5 ve WooCommerce 9.0.2 mağazası ayrı dizine ve veritabanına 5,290 saniyede geri yüklendi. İlk bildirimi reddeden yerel HTTP alıcısı sonraki denemede kesintiyi, ardından düzelmeyi birer kez kaydetti. Yayın ve CI geri bildirim sözleşmeleri 8 + 4 geçti. [Rutin](../2.1/yedek-izleme.md) müşteri hesabında uygulanır. P2-2 sırasında gerçek alıcı ve uzak yedek ayrıca doğrulanacak.
+- [P1-2 #188](https://github.com/muhammetdkaya/codela/pull/188) 6b5d946. MyISAM bildirimi benzetimi, gerçek InnoDB geri alma, yabancı alt kayıt ve değişmiş SKU koruması [iki uçta geçti](https://github.com/muhammetdkaya/codela/actions/runs/50203448655). Gerçek MyISAM dönüşümü yapılmadı. WooCommerce kancalarının dış etkileri SQL ile geri alınamaz.
+- Storefront [#373](https://github.com/muhammetdkaya/codela-storefront/pull/373) 1c9773c. İş akışının kendi jetonu herkese açık Toolkit sürümünü okudu. 11 yayın ve 4 CI sözleşmesi geçti, elle birleştirildi. Kararlı besleme değişmedi.
+
 ## 18 Aralık 2026 — P1-1 ve P1-3 incelemesi, P0-4 listesi
 
 - Toolkit 1.2.67 ve Storefront 0.1.467 değişmedi. Müşteri yayını yok. [11. koşunun](https://github.com/muhammetdkaya/codela/actions/runs/50199085997) üç işi de geçti. Bash pipefail etkin. Destek dışı WordPress 6.4.5 denetimi etkinleştirme reddini, önceden etkin eklentinin yüklenmesini, tarifin reddini, para birimi ve tema durumunu sınar. Bütün seçeneklerin karşılaştırması yapılmıyor.
