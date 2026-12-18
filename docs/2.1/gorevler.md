@@ -78,9 +78,10 @@ Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Çıktı: `includes/store-panel.php` (rol `codela_store_owner`, Mağazam, hızlı ürün, Vitrin, Ayarlar). codela.dev'de görmek için: Kullanıcılar → Yeni ekle → rol "Mağaza sahibi" (İngilizce yönetimde "Store owner"); yönetici menüde Mağazam'ı da görür. Codex incelemesi tamamlandı. [#185](https://github.com/muhammetdkaya/codela/pull/185) panel yetkisini, 403 yanıtlarını, rol kaldırmayı, giriş hedefini ve fiyat ayrıştırmayı düzeltti.
 
 ### P1-6 İç prova (P1 kapısı)
-- Sahip: Muhammet · Rapor: Dot · Önkoşul: P1-1, P1-2, P1-3, P1-5b · Durum: Bekliyor
+- Sahip: Muhammet · Rapor: Dot · Önkoşul: P1-1, P1-2, P1-3, P1-5b · Durum: Tamam
 - İş: Kurulum tarifiyle sıfırdan mağaza; panelden ürün ekleme; havale/EFT veya kapıda ödemeyle deneme siparişi (P1-4 ertelendiği için kartla ödeme denenmez).
 - Kabul: README'deki P1 kapısı.
+- Çıktı: [18 Aralık kapıda ödeme provası](https://github.com/muhammetdkaya/codela/actions/runs/50208205166) iki temiz mağazada geçti. Her mağazada tek sipariş, tek stok düşümü ve tek tamamlanma kaydı doğrulandı. Teslim tekrarında ödeme zamanı değişmedi. P1-4 ve gerçek POS tahsilatı bu provaya dahil değil.
 
 ## P2 — İlk müşteri
 
