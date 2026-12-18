@@ -2,6 +2,16 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 18 Aralık 2026 — Muhammet'in kararları
+
+- Bileşen: belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Yayın: yok.
+- P0-1 Tamam (teknik sonuç): hosting, alan adı ve POS hesapları satıcı adına açılır ve satıcıda kalır; bedelleri satıcı ilgili firmaya öder. P1–P2'de Codela tahsilat altyapısı yok.
+- P1-4 Ertelendi: POS deneme ödemesi şimdilik yapılmıyor. P1-6 iç provası havale/EFT veya kapıda ödemeyle yapılacak; önkoşullardan P1-4 çıkarıldı.
+- Ücretsiz kargo eşiği kupondan önce hesaplanır (P1-3 bulgusu); P2-2 kurulumuna not edildi.
+- P2-1 için örnek hukuki metinler özel bir Claude belgesinde hazırlandı; avukat kontrolü bekliyor. Depoya metin konmadı.
+- Codex'e devir metni Muhammet'e verildi: P1-5b (öncelikli, yetki kodu), P1-1, P1-3 ve P1-2 düzeltmesinin incelemesi; P2-3 başlatılabilir.
+- Sıradaki: P1-6 iç prova (Muhammet), P2-1 avukat kontrolü ve aday işletme (Muhammet), P2-3 (Codex).
+
 ## 18 Aralık 2026 — Gece: P1-5b, P1-1 ve P1-3 main'de
 
 - Bileşen: eklenti kodu, test araçları, CI ve belgeler. Eklenti sürümü 1.2.67 olarak kaldı (sürüm yükseltmesi ve yayın yok); tema 0.1.467 değişmedi. Üç görev 17 Aralık gecesi Muhammet'in onayıyla Codex'ten Claude'a geçti; testler geçince birleşti, Codex incelemesi birleşmeden sonra.

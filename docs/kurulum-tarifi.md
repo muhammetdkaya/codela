@@ -88,7 +88,7 @@ CART_BASE_URL=http://127.0.0.1:8896 CART_WP_PATH=/yol/wordpress node tools/test-
 
 `CART_ONLY=Q03,Q59` bir alt küme çalıştırır; `CART_KEEP=1` test siparişlerini bırakır. Test verisi: [tests/fixtures/g02](../tests/fixtures/g02/README.md).
 
-Bulgu: Eşik kupondan sonra hesaplanan mağazada ürün toplamı 1.500–1.599 TL arasındaki sepetlerde 100 TL kupon müşteriye 29 TL fazladan ödetir. Mağazanın hangi kuralı kullanacağı bir ürün kararıdır; testin konusu WooCommerce'in iki kuralı da beklenen gibi uygulamasıdır.
+Bulgu: Eşik kupondan sonra hesaplanan mağazada ürün toplamı 1.500–1.599 TL arasındaki sepetlerde 100 TL kupon müşteriye 29 TL fazladan ödetir. Karar (Muhammet, 18 Aralık 2026): Codela mağazalarında ücretsiz kargo eşiği kupondan önce hesaplanır ("Apply minimum order rule before coupon discount" açık). Test iki kuralı da sınamaya devam eder.
 
 ## Bilinen durum
 

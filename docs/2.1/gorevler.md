@@ -9,9 +9,10 @@ Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 ## P0 — Karar ve düzen
 
 ### P0-1 Ticari model kararı
-- Sahip: Muhammet · Destek: Claude · Önkoşul: yok · Durum: Bekliyor
+- Sahip: Muhammet · Destek: Claude · Önkoşul: yok · Durum: Tamam
 - İş: Hosting modeli (satıcıya ait hesap, Codela'ya ait hesap veya Codela'nın kendi altyapısı), fiyat ve konum, hedef müşteri, mevcut müşterilerin pilottaki yeri.
 - Kabul: Karar Muhammet'in özel belgesinde yazılı. Depoya yalnız teknik sonucu yazılır (README "Ticari kararlar").
+- Teknik sonuç (Muhammet, 18 Aralık 2026): hosting, alan adı ve ödeme (POS) hesapları satıcı adına açılır ve satıcıda kalır; bedellerini satıcı ilgili firmaya doğrudan öder. P1–P2'de Codela'nın tahsilat altyapısı gerekmez (P3-1 ertelendi).
 
 ### P0-2 Plan ve çalışma düzeni depoda
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: yok · Durum: Tamam
@@ -56,8 +57,8 @@ Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Çıktı: [tools/test-cart-accuracy.cjs](../../tools/test-cart-accuracy.cjs), [G02 test verisi](../../tests/fixtures/g02/README.md); CI'da kurulum tarifinin mağazasında iki uçta çalışır. Ayrıntı: [kurulum tarifi belgesi](../kurulum-tarifi.md#sepet-doğruluğu-testi-p1-3).
 
 ### P1-4 Resmî POS ile deneme ödemesi (eski H01–H04)
-- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-2 ve Muhammet'in açtığı iyzico veya PayTR test hesabı · Durum: Engelli (test hesabı)
-- Not: Muhammet 17 Aralık 2026'da test hesabını sonraya bıraktı. Hesap açılana kadar deneme ödemesi ve P1-6 iç provası bekler; diğer P1 görevleri sürer.
+- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-2 ve Muhammet'in açtığı iyzico veya PayTR test hesabı · Durum: Ertelendi
+- Not: Muhammet 18 Aralık 2026'da bu görevi şimdilik atladı. POS sözleşmesini satıcı kendi adına yapar; ilk canlı mağazada (P2-2) satıcının POS'u satıcı ve Muhammet tarafından bağlanır. P1-6 iç provası POS beklemeden havale/EFT veya kapıda ödemeyle yapılır.
 - İş: Resmî WooCommerce ödeme modülü kurulum tarifine eklenir; test hesabıyla deneme siparişi verilir.
 - Kabul: Tek sipariş ve tek stok düşümü. Aynı ödeme bildirimi tekrar geldiğinde ikinci tahsilat yok. Tutar POS panelindekiyle eşleşiyor. Ödeme anahtarları yalnız mağaza ayarında; depoda, loglarda ve CI çıktısında yok.
 
@@ -76,8 +77,8 @@ Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Çıktı: `includes/store-panel.php` (rol `codela_store_owner`, Mağazam, hızlı ürün, Vitrin, Ayarlar). codela.dev'de görmek için: Kullanıcılar → Yeni ekle → rol "Mağaza sahibi" (İngilizce yönetimde "Store owner"); yönetici menüde Mağazam'ı da görür. Codex incelemesi bekliyor.
 
 ### P1-6 İç prova (P1 kapısı)
-- Sahip: Muhammet · Rapor: Dot · Önkoşul: P1-1, P1-2, P1-3, P1-4, P1-5b · Durum: Bekliyor
-- İş: Kurulum tarifiyle sıfırdan mağaza; panelden ürün ekleme; deneme siparişi.
+- Sahip: Muhammet · Rapor: Dot · Önkoşul: P1-1, P1-2, P1-3, P1-5b · Durum: Bekliyor
+- İş: Kurulum tarifiyle sıfırdan mağaza; panelden ürün ekleme; havale/EFT veya kapıda ödemeyle deneme siparişi (P1-4 ertelendiği için kartla ödeme denenmez).
 - Kabul: README'deki P1 kapısı.
 
 ## P2 — İlk müşteri
@@ -86,11 +87,13 @@ Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sahip: Muhammet · Destek: Duet · Önkoşul: P0-1 · Durum: Bekliyor
 - İş: Aday işletme, sözleşme, KVKK görüşü, mesafeli satış ve iade metinleri.
 - Kabul: Muhammet'in özel belgesinde kayıtlı. Depoya kişisel veya ticari bilgi yazılmaz.
+- Not (18 Aralık 2026): Claude, Muhammet'in isteğiyle örnek metinleri özel bir Claude belgesinde hazırladı (hizmet sözleşmesi, ön bilgilendirme formu, mesafeli satış sözleşmesi, cayma ve iade politikası, KVKK aydınlatma metni, çerez ve ileti onayı). Yayından önce avukat kontrolü gerekir.
 
 ### P2-2 Canlı mağazanın kurulması
 - Sahip: Claude · İnceleyen: Codex · Onay: Muhammet · Önkoşul: P1-6, P2-1 · Durum: Bekliyor
 - İş: Seçilen hosting'de kurulum tarifiyle canlı mağaza; canlı POS bağlantısı Muhammet ve satıcı tarafından yapılır.
 - Kabul: Mağaza açık, deneme ürünü kaldırıldı, canlı POS satıcının hesabına bağlı.
+- Not: Ücretsiz kargo eşiği kuruluyorsa eşik kupondan önce hesaplanır (WooCommerce ücretsiz kargo ayarında "Apply minimum order rule before coupon discount" açık; Muhammet'in 18 Aralık kararı, P1-3 bulgusu).
 
 ### P2-3 Yedek, izleme ve güncelleme rutini
 - Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-2 · Durum: Bekliyor
