@@ -1,6 +1,6 @@
 # Codela 2.1 görevleri
 
-Güncelleme: 17 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş akışı ve roller [calisma-modeli.md](calisma-modeli.md) dosyasındadır.
+Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş akışı ve roller [calisma-modeli.md](calisma-modeli.md) dosyasındadır.
 
 **Durumlar:** `Bekliyor` (önkoşulları tamamlanınca başlatılabilir) · `Engelli` (nedeni yazılır) · `Ertelendi` (aşama kapısından önce başlatılmaz) · `Tamam` (PR birleşti). `Sürüyor` ve `İncelemede` durumları listeye yazılmaz; açık PR'dan okunur.
 
@@ -36,10 +36,11 @@ Güncelleme: 17 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 ## P1 — Kurulum ve panel
 
 ### P1-1 Uyumluluk (eski B02)
-- Sahip: Claude (17 Aralık gecesi Codex'ten devralındı) · İnceleyen: Codex · Önkoşul: P0-2 · Durum: Bekliyor
+- Sahip: Claude (17 Aralık gecesi Codex'ten devralındı) · İnceleyen: Codex · Önkoşul: P0-2 · Durum: Tamam
 - İş: Toolkit 1.2.67 ve Storefront 0.1.467 gerçek WordPress/WooCommerce matrisinde, desteklenen en düşük ve güncel sürüm çiftinde sınanır. `storefront-integration.yml` bugün yalnız kendi dosyaları değişince çalışıyor; eklenti değişikliklerinde de çalışacak veya elle tetiklenebilecek hale gelir. Toolkit'in en düşük sürüm beyanı (WordPress 5.9, WooCommerce 6.0) sınanan aralığa çekilir; Storefront'un WordPress 6.5 şartıyla çelişki kalmaz.
 - Kabul: İki uçta CI yeşil. Eklenti başlığı, readme ve CI matrisi aynı aralığı söylüyor. Desteklenmeyen WordPress'te tema kurulumu açık bir mesajla reddediliyor ve eklenti çalışmaya devam ediyor.
 - Not: CI altyapısı değişikliğidir; elle birleştirilir.
+- Çıktı: desteklenen aralık WordPress 6.5+ ve WooCommerce 9.0+; `store-setup.yml` her Toolkit değişikliğinde iki uçta ve WordPress 6.4.5'te çalışır. Ayrıntı: [kurulum tarifi belgesi](../kurulum-tarifi.md#desteklenen-sürümler-p1-1).
 
 ### P1-2 Kurulum tarifi v0
 - Sahip: Claude · İnceleyen: Codex · Önkoşul: P0-2 · Durum: Tamam
@@ -49,9 +50,10 @@ Güncelleme: 17 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Çıktı: [scripts/codela-kur.sh](../../scripts/codela-kur.sh), `wp codela kurulum` ve [kurulum tarifi belgesi](../kurulum-tarifi.md).
 
 ### P1-3 Sepet doğruluğu testi (eski G02–G04)
-- Sahip: Claude (17 Aralık gecesi Codex'ten devralındı) · İnceleyen: Codex · Önkoşul: P1-1 · Durum: Bekliyor
+- Sahip: Claude (17 Aralık gecesi Codex'ten devralındı) · İnceleyen: Codex · Önkoşul: P1-1 · Durum: Tamam
 - İş: G02'nin 77 sepeti, gerçek WooCommerce kasasında üç durumda karşılaştırılır: kuponsuz, ücretsiz kargo eşiği kupondan önce, eşik kupondan sonra (231 sonuç). 1.500 TL eşik, 129 TL kargo, 100 TL kupon. G02 CSV dosyaları test verisi olarak depoya eklenir.
 - Kabul: Bütün sonuçlar beklentiyle kuruşu kuruşuna eşleşiyor. Kupon sonrası toplamı artan Q03 ve Q59 (+29 TL) raporda ayrıca gösteriliyor.
+- Çıktı: [tools/test-cart-accuracy.cjs](../../tools/test-cart-accuracy.cjs), [G02 test verisi](../../tests/fixtures/g02/README.md); CI'da kurulum tarifinin mağazasında iki uçta çalışır. Ayrıntı: [kurulum tarifi belgesi](../kurulum-tarifi.md#sepet-doğruluğu-testi-p1-3).
 
 ### P1-4 Resmî POS ile deneme ödemesi (eski H01–H04)
 - Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-2 ve Muhammet'in açtığı iyzico veya PayTR test hesabı · Durum: Engelli (test hesabı)
@@ -67,10 +69,11 @@ Güncelleme: 17 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Çıktı: [magazam-paneli.md](magazam-paneli.md).
 
 ### P1-5b Mağazam paneli MVP
-- Sahip: Claude (17 Aralık gecesi Codex'ten devralındı) · İnceleyen: Codex · Önkoşul: P1-5a · Durum: Bekliyor
+- Sahip: Claude (17 Aralık gecesi Codex'ten devralındı) · İnceleyen: Codex · Önkoşul: P1-5a · Durum: Tamam
 - Not: Muhammet'in kararıyla testler geçince birleşir; Codex incelemesi birleşmeden sonra, müşteri sürümünden önce yapılır.
 - İş: [Mağazam paneli tasarım notundaki](magazam-paneli.md) kapsamın uygulanması. Rol ve yetki kodu olduğu için Claude birleşmeden önce inceler.
 - Kabul: Mağaza sahibi rolüyle girişte yalnız Mağazam görünür. Ürün ekleme ve sipariş görüntüleme WooCommerce kayıtlarını kullanır. Yönetici erişimi kaybolmaz. codela.dev'de görülebilir.
+- Çıktı: `includes/store-panel.php` (rol `codela_store_owner`, Mağazam, hızlı ürün, Vitrin, Ayarlar). codela.dev'de görmek için: Kullanıcılar → Yeni ekle → rol "Mağaza sahibi" (İngilizce yönetimde "Store owner"); yönetici menüde Mağazam'ı da görür. Codex incelemesi bekliyor.
 
 ### P1-6 İç prova (P1 kapısı)
 - Sahip: Muhammet · Rapor: Dot · Önkoşul: P1-1, P1-2, P1-3, P1-4, P1-5b · Durum: Bekliyor
