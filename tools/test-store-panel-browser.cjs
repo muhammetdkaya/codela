@@ -33,8 +33,7 @@ async function login(context,who,viaAccount){
 }
 const refused=async(page,url)=>{
  const response=await page.goto(base+url,{waitUntil:'domcontentloaded'});
- const error=await page.locator('body#error-page').count();
- assert(error>0||response.status()>=400,'Mağaza sahibi şu ekranı açabildi: '+url);
+ assert.equal(response.status(),403,'Mağaza sahibi şu ekranı açabildi: '+url);
 };
 (async()=>{
  const browser=await chromium.launch(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']}:{});
@@ -50,7 +49,11 @@ const refused=async(page,url)=>{
     assert.equal(links.length,5,'Sol menüde beş başlık yok: '+links.join(' | '));
     for(const part of ['page=codela-magazam','post_type=product','page=codela-magazam-vitrin','page=codela-magazam-ayarlar'])assert(links.some(h=>h.includes(part)),'Menüde yok: '+part);
     assert(links.some(h=>h.includes('wc-orders')||h.includes('post_type=shop_order')),'Menüde Siparişler yok');
-    for(const url of ['/wp-admin/plugins.php','/wp-admin/themes.php','/wp-admin/site-editor.php','/wp-admin/options-general.php','/wp-admin/user-new.php','/wp-admin/admin.php?page=codela-commerce-toolkit','/wp-admin/admin.php?page=wc-settings&tab=advanced','/wp-admin/admin.php?page=wc-status'])await refused(page,url);
+    for(const url of ['/wp-admin/plugins.php','/wp-admin/themes.php','/wp-admin/site-editor.php','/wp-admin/options-general.php','/wp-admin/user-new.php','/wp-admin/admin.php?page=codela-commerce-toolkit','/wp-admin/admin.php?page=wc-settings&tab=advanced','/wp-admin/admin.php?page=wc-settings&tab=integration','/wp-admin/admin.php?page=wc-status'])await refused(page,url);
+    for(const action of ['product','settings','storefront','visibility','remove_demo']){
+     const denied=await context.request.post(base+'/wp-admin/admin-post.php',{form:{action:'codela_store_'+action,_wpnonce:'invalid'},maxRedirects:0});
+     assert.equal(denied.status(),403,action+' geçersiz nonce ile reddedilmedi');
+    }
     // Quick add product.
     await page.goto(base+'/wp-admin/admin.php?page=codela-magazam-urun',{waitUntil:'networkidle'});
     await shot(page,'hizli-urun-'+label);

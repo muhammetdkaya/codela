@@ -67,7 +67,8 @@ final class StorePanel {
 		}
 		add_action( 'admin_menu', [ self::class, 'register_pages' ], 20 );
 		add_action( 'admin_menu', [ self::class, 'trim_owner_menu' ], PHP_INT_MAX - 1 );
-		add_action( 'admin_init', [ self::class, 'guard_owner_admin' ], 1 );
+		// Refuse before WooCommerce resolves a hidden settings tab as a missing page.
+		add_action( 'init', [ self::class, 'guard_owner_admin' ], 0 );
 		add_action( 'admin_bar_menu', [ self::class, 'trim_admin_bar' ], 999 );
 		add_action( 'admin_enqueue_scripts', [ self::class, 'enqueue' ] );
 		add_action( 'in_admin_header', [ self::class, 'quiet_notices' ], 1 );
@@ -104,7 +105,8 @@ final class StorePanel {
 			return;
 		}
 		$hash = md5( (string) wp_json_encode( $caps ) );
-		if ( get_role( self::ROLE ) && get_option( self::ROLE_OPTION ) === $hash ) {
+		$role = get_role( self::ROLE );
+		if ( $role && $role->capabilities === $caps && get_option( self::ROLE_OPTION ) === $hash ) {
 			return;
 		}
 		remove_role( self::ROLE );
@@ -159,23 +161,32 @@ final class StorePanel {
 	 * Runs after the theme's own redirects; a specific requested page is kept.
 	 */
 	public static function login_redirect( $redirect_to, $requested, $user ) {
-		return $user instanceof \WP_User && self::is_owner( $user ) && self::is_default_destination( (string) $redirect_to, (string) $requested )
+		return $user instanceof \WP_User && self::is_owner( $user ) && self::is_default_destination( (string) ( $requested ?: $redirect_to ) )
 			? self::url() : $redirect_to;
 	}
 
 	public static function woocommerce_login_redirect( $redirect, $user ) {
-		return $user instanceof \WP_User && self::is_owner( $user ) && self::is_default_destination( (string) $redirect, '' )
+		return $user instanceof \WP_User && self::is_owner( $user ) && self::is_default_destination( (string) $redirect )
 			? self::url() : $redirect;
 	}
 
-	private static function is_default_destination( string $redirect, string $requested ): bool {
-		$path      = untrailingslashit( (string) wp_parse_url( $redirect, PHP_URL_PATH ) );
-		$dashboard = untrailingslashit( (string) wp_parse_url( admin_url(), PHP_URL_PATH ) );
-		if ( '' === $requested || $path === $dashboard || $path === $dashboard . '/index.php' ) {
+	private static function is_default_destination( string $url ): bool {
+		// Storefront decorates the default account URL with a one-time login flag.
+		$url = remove_query_arg( 'sf_quick_auth', $url );
+		if ( '' === $url ) {
 			return true;
 		}
-		$account = function_exists( 'wc_get_page_permalink' ) ? untrailingslashit( (string) wp_parse_url( (string) wc_get_page_permalink( 'myaccount' ), PHP_URL_PATH ) ) : '';
-		return '' !== $account && 0 === strpos( $path, $account );
+		$defaults = [ admin_url(), admin_url( 'index.php' ), home_url( '/' ) ];
+		if ( function_exists( 'wc_get_page_permalink' ) ) {
+			$defaults[] = wc_get_page_permalink( 'myaccount' );
+		}
+		// Compare the full target, including page_id on plain permalinks.
+		foreach ( $defaults as $default ) {
+			if ( $default && untrailingslashit( $url ) === untrailingslashit( $default ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** /magazam/ opens the panel unless a real page owns that address. */
@@ -202,7 +213,8 @@ final class StorePanel {
 			exit;
 		}
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		if ( in_array( $page, self::REFUSED_PAGES, true ) || ( 'wc-settings' === $page && in_array( $tab, self::BLOCKED_SETTINGS_TABS, true ) ) ) {
+		$blocked = [ 'plugins.php', 'themes.php', 'site-editor.php', 'options-general.php', 'user-new.php', 'import.php', 'export.php', 'customize.php' ];
+		if ( in_array( $pagenow, $blocked, true ) || in_array( $page, self::REFUSED_PAGES, true ) || ( 'wc-settings' === $page && in_array( $tab, self::BLOCKED_SETTINGS_TABS, true ) ) ) {
 			wp_die( esc_html__( 'This screen is managed by your Codela administrator.', 'codela-commerce-toolkit' ), '', [ 'response' => 403, 'back_link' => true ] );
 		}
 	}
@@ -235,7 +247,9 @@ final class StorePanel {
 			add_submenu_page( self::PAGE, $settings, $settings, self::CAP, self::PAGE_SETTINGS, [ self::class, 'render_settings' ] );
 		}
 		$quick = __( 'Quick add product', 'codela-commerce-toolkit' );
-		add_submenu_page( 'edit.php?post_type=product', $quick, __( 'Quick add', 'codela-commerce-toolkit' ), 'edit_products', self::PAGE_PRODUCT, [ self::class, 'render_product' ], 2 );
+		if ( current_user_can( self::CAP ) ) {
+			add_submenu_page( 'edit.php?post_type=product', $quick, __( 'Quick add', 'codela-commerce-toolkit' ), 'edit_products', self::PAGE_PRODUCT, [ self::class, 'render_product' ], 2 );
+		}
 	}
 
 	/** Five headings for the owner: My store, Orders, Products, Storefront, Settings. */
@@ -424,6 +438,8 @@ final class StorePanel {
 			$item      = $items[ substr( $marker, $pos + 9 ) ] ?? null;
 			$product   = wc_get_product( $id );
 			$untouched = $product && is_array( $item )
+				&& $marker === codela_theme_demo_key( 'product', (string) $item['key'] )
+				&& get_post_meta( $id, '_codela_demo_ready', true )
 				&& $product->get_name() === (string) ( $item['name'] ?? '' )
 				&& trim( (string) $product->get_short_description() ) === trim( (string) ( $item['short_description'] ?? '' ) )
 				&& ( ! $product->is_type( 'simple' ) || ! isset( $item['price'] ) || (float) $product->get_regular_price() === (float) $item['price'] );
@@ -554,7 +570,7 @@ final class StorePanel {
 	}
 
 	private static function require_cap( string $cap ): void {
-		if ( ! current_user_can( $cap ) || ! self::woo() ) {
+		if ( ! current_user_can( self::CAP ) || ! current_user_can( $cap ) || ! self::woo() ) {
 			wp_die( esc_html__( 'You are not allowed to open this screen.', 'codela-commerce-toolkit' ), '', [ 'response' => 403 ] );
 		}
 	}
@@ -606,7 +622,7 @@ final class StorePanel {
 			foreach ( $steps as $key => $step ) {
 				echo '<li class="cdl-store__row"><span>' . esc_html( $step[0] ) . ' <span class="cdl-store__state' . ( $step[1] ? ' cdl-store__state--done' : '' ) . '">'
 					. esc_html( $step[1] ? __( 'Done', 'codela-commerce-toolkit' ) : __( 'To do', 'codela-commerce-toolkit' ) ) . '</span></span>';
-				if ( 'demo' === $key && $data['demo']['removable'] ) {
+				if ( 'demo' === $key && $data['demo']['removable'] && EMPTY_TRASH_DAYS && current_user_can( 'delete_products' ) ) {
 					/* translators: %d: product count */
 					echo self::post_form( 'remove_demo', '', sprintf( _n( 'Remove %d sample product', 'Remove %d sample products', count( $data['demo']['removable'] ), 'codela-commerce-toolkit' ), count( $data['demo']['removable'] ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 				} elseif ( 'demo' === $key && $data['demo']['kept'] ) {
@@ -683,7 +699,7 @@ final class StorePanel {
 		echo '<input type="hidden" name="action" value="codela_store_product">';
 		wp_nonce_field( 'codela_store_product' );
 		echo '<p class="cdl-store__field"><label for="cdl-name">' . esc_html__( 'Product name', 'codela-commerce-toolkit' ) . '</label><input type="text" id="cdl-name" name="name" required maxlength="200"></p>';
-		echo '<div class="cdl-store__pair"><p class="cdl-store__field"><label for="cdl-price">' . esc_html__( 'Price (TL)', 'codela-commerce-toolkit' ) . '</label><input type="text" id="cdl-price" name="price" inputmode="decimal" required placeholder="1.250,00"></p>';
+		echo '<div class="cdl-store__pair"><p class="cdl-store__field"><label for="cdl-price">' . esc_html__( 'Price (TL)', 'codela-commerce-toolkit' ) . '</label><input type="text" id="cdl-price" name="price" inputmode="decimal" required placeholder="' . esc_attr( number_format( 1250, wc_get_price_decimals(), wc_get_price_decimal_separator(), wc_get_price_thousand_separator() ) ) . '"></p>';
 		echo '<p class="cdl-store__field"><label for="cdl-sale">' . esc_html__( 'Sale price (optional)', 'codela-commerce-toolkit' ) . '</label><input type="text" id="cdl-sale" name="sale_price" inputmode="decimal"></p></div>';
 		echo '<p class="cdl-store__field"><label for="cdl-stock">' . esc_html__( 'Stock quantity (leave empty to not track stock)', 'codela-commerce-toolkit' ) . '</label><input type="number" id="cdl-stock" name="stock" min="0" step="1"></p>';
 		echo '<div class="cdl-store__pair"><p class="cdl-store__field"><label for="cdl-cat">' . esc_html__( 'Category', 'codela-commerce-toolkit' ) . '</label><select id="cdl-cat" name="category"><option value="0">' . esc_html__( 'No category', 'codela-commerce-toolkit' ) . '</option>';
@@ -778,7 +794,7 @@ final class StorePanel {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'codela-commerce-toolkit' ), '', [ 'response' => 403 ] );
 		}
 		check_admin_referer( 'codela_store_' . $action );
-		if ( ! current_user_can( $cap ) ) {
+		if ( ! current_user_can( self::CAP ) || ! current_user_can( $cap ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'codela-commerce-toolkit' ), '', [ 'response' => 403 ] );
 		}
 	}
@@ -797,19 +813,28 @@ final class StorePanel {
 	 * Returns '' for empty input and null for invalid input.
 	 */
 	public static function parse_price( string $raw ): ?string {
-		$raw = str_replace( [ ' ', "\u{00A0}", '₺', 'TL', 'tl' ], '', trim( $raw ) );
+		$raw = trim( str_replace( "\u{00A0}", ' ', $raw ) );
 		if ( '' === $raw ) {
 			return '';
 		}
-		if ( ',' === wc_get_price_decimal_separator() ) {
-			$raw = str_replace( [ '.', ',' ], [ '', '.' ], $raw );
-		} else {
-			$raw = str_replace( ',', '', $raw );
+		$decimal   = wc_get_price_decimal_separator();
+		$thousands = str_replace( "\u{00A0}", ' ', wc_get_price_thousand_separator() );
+		$precision = wc_get_price_decimals();
+		$integer   = '[0-9]+';
+		if ( '' !== $thousands && $thousands !== $decimal ) {
+			$integer .= '|[1-9][0-9]{0,2}(?:' . preg_quote( $thousands, '/' ) . '[0-9]{3})+';
 		}
-		if ( ! preg_match( '/^\d+(\.\d+)?$/', $raw ) ) {
+		$fraction = $precision ? '(?:' . preg_quote( $decimal, '/' ) . '([0-9]{1,' . $precision . '}))?' : '';
+		// Validate grouping before stripping separators. Never turn 12.50 into 1250.
+		if ( ! preg_match( '/^(?:₺ *)?(' . $integer . ')' . $fraction . '(?: *(?:TL|₺))?$/iD', $raw, $parts ) ) {
 			return null;
 		}
-		return wc_format_decimal( $raw, wc_get_price_decimals() );
+		$whole = str_replace( $thousands, '', $parts[1] );
+		// Leave room for cents in WooCommerce's decimal formatting.
+		if ( strlen( ltrim( $whole, '0' ) ) + $precision > 15 ) {
+			return null;
+		}
+		return wc_format_decimal( $whole . '.' . ( $parts[2] ?? '0' ), $precision );
 	}
 
 	public static function handle_product(): void {
@@ -916,9 +941,13 @@ final class StorePanel {
 
 	public static function handle_remove_demo(): void {
 		self::verify( 'remove_demo', 'delete_products' );
+		// With trash disabled WordPress permanently deletes instead. Never do that here.
+		if ( ! EMPTY_TRASH_DAYS ) {
+			self::back( self::PAGE, 'failed' );
+		}
 		foreach ( self::demo_products()['removable'] as $id ) {
-			if ( current_user_can( 'delete_post', $id ) ) {
-				wp_trash_post( $id );
+			if ( ! current_user_can( 'delete_post', $id ) || ! wp_trash_post( $id ) ) {
+				self::back( self::PAGE, 'failed' );
 			}
 		}
 		self::back( self::PAGE, 'demo_removed' );

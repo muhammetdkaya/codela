@@ -36,6 +36,50 @@ if ( 'roles' === $mode ) {
 		$expect( ! user_can( $owner, $cap ), 'Mağaza sahibi şu yetkiye sahip: ' . $cap );
 	}
 	$expect( ! user_can( $owner, 'edit_user', $admins[0]->ID ), 'Mağaza sahibi yöneticiyi düzenleyebiliyor.' );
+	foreach ( [ [ '1.250,50 TL', '1250.50' ], [ '₺ 0,05', '0.05' ], [ '0', '0.00' ], [ '', '' ], [ '12.50', null ], [ '1.2.3', null ], [ '1,234', null ], [ '1TL2', null ], [ '1 2', null ], [ '-1', null ], [ '9999999999999999,99', null ] ] as [ $raw, $expected ] ) {
+		$expect( StorePanel::parse_price( $raw ) === $expected, 'Fiyat ayrıştırma: ' . $raw );
+	}
+	$account = wc_get_page_permalink( 'myaccount' );
+	$expect( StorePanel::url() === StorePanel::woocommerce_login_redirect( $account, $owner ), 'Hesap girişi paneli açmıyor.' );
+	$expect( StorePanel::url() === StorePanel::woocommerce_login_redirect( add_query_arg( 'sf_quick_auth', 'probe', $account ), $owner ), 'Hızlı giriş paneli açmıyor.' );
+	foreach ( [ wc_get_checkout_url(), admin_url( 'edit.php?post_type=product' ), wc_get_account_endpoint_url( 'orders' ) ] as $target ) {
+		$expect( $target === StorePanel::woocommerce_login_redirect( $target, $owner ), 'WooCommerce giriş hedefi değişti.' );
+		$expect( $target === StorePanel::login_redirect( $target, $target, $owner ), 'WordPress giriş hedefi değişti.' );
+	}
+	$expect( $account === StorePanel::woocommerce_login_redirect( $account, $admins[0] ), 'Yönetici yönlendirildi.' );
+	// Give a real owner the product permissions but temporarily mask panel access.
+	$previous = get_current_user_id();
+	$method = $_SERVER['REQUEST_METHOD'] ?? null;
+	$request = $_REQUEST;
+	wp_set_current_user( $owner->ID );
+	$mask = static function ( $caps ) { unset( $caps[ StorePanel::CAP ] ); return $caps; };
+	$die = static function () {
+		return static function ( $message, $title, $args ) { throw new RuntimeException( 'panel-denied', (int) ( $args['response'] ?? 0 ) ); };
+	};
+	add_filter( 'user_has_cap', $mask, PHP_INT_MAX );
+	add_filter( 'wp_die_handler', $die, PHP_INT_MAX );
+	try {
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		foreach ( [ 'product' => 'edit_products', 'remove_demo' => 'delete_products' ] as $action => $cap ) {
+			$expect( current_user_can( $cap ) && ! current_user_can( StorePanel::CAP ), 'Yetki testi önkoşulu sağlanamadı.' );
+			$_REQUEST['_wpnonce'] = wp_create_nonce( 'codela_store_' . $action );
+			$denied = false;
+			try {
+				$verify = new ReflectionMethod( StorePanel::class, 'verify' );
+				if ( PHP_VERSION_ID < 80100 ) { $verify->setAccessible( true ); }
+				$verify->invoke( null, $action, $cap );
+			} catch ( RuntimeException $error ) {
+				$denied = 'panel-denied' === $error->getMessage() && 403 === $error->getCode();
+			}
+			$expect( $denied, 'Panel yetkisi olmadan işlem kabul edildi: ' . $action );
+		}
+	} finally {
+		remove_filter( 'user_has_cap', $mask, PHP_INT_MAX );
+		remove_filter( 'wp_die_handler', $die, PHP_INT_MAX );
+		wp_set_current_user( $previous );
+		$_REQUEST = $request;
+		$_SERVER['REQUEST_METHOD'] = $method;
+	}
 	WP_CLI::success( 'Rol yetkileri doğru; yönetici etkilenmedi.' );
 	return;
 }
@@ -43,6 +87,14 @@ if ( 'roles' === $mode ) {
 if ( 'prepare' === $mode ) {
 	$products = wc_get_products( [ 'limit' => 2, 'status' => 'publish', 'orderby' => 'ID', 'order' => 'ASC', 'type' => 'simple' ] );
 	$expect( count( $products ) >= 2, 'Şablon ürünleri yok.' );
+	$probe_id = $products[0]->get_id();
+	$original_key = get_post_meta( $probe_id, '_codela_demo_key', true );
+	try {
+		update_post_meta( $probe_id, '_codela_demo_key', 'old:' . $original_key );
+		$expect( in_array( $probe_id, StorePanel::demo_products()['kept'], true ), 'Başka sürümün ürünü korunmadı.' );
+	} finally {
+		update_post_meta( $probe_id, '_codela_demo_key', $original_key );
+	}
 	$order = wc_create_order( [ 'status' => 'processing' ] );
 	$order->add_product( $products[0], 1 );
 	$order->set_address( [ 'first_name' => 'Deneme', 'last_name' => 'Müşteri', 'email' => 'deneme@example.test', 'country' => 'TR', 'state' => 'TR34' ], 'billing' );
@@ -79,7 +131,14 @@ if ( 'demo' === $mode ) {
 }
 
 if ( 'role-lifecycle' === $mode ) {
-	StorePanel::remove_role();
+	get_role( StorePanel::ROLE )->add_cap( 'edit_users' );
+	StorePanel::maybe_sync_role();
+	$expect( ! get_role( StorePanel::ROLE )->has_cap( 'edit_users' ), 'Rol sapması onarılmadı.' );
+	// Exercise the real uninstall callback without enabling the destructive cleanup.
+	add_filter( 'pre_option_codela_settings', '__return_empty_array', PHP_INT_MAX );
+	try { codela_uninstall_cleanup(); }
+	finally { remove_filter( 'pre_option_codela_settings', '__return_empty_array', PHP_INT_MAX ); }
+	$expect( false === get_option( StorePanel::ROLE_OPTION ), 'Rol özeti silinmedi.' );
 	$expect( null === get_role( StorePanel::ROLE ), 'Rol silinmedi.' );
 	StorePanel::maybe_sync_role();
 	$expect( get_role( StorePanel::ROLE ) instanceof WP_Role, 'Rol yeniden kurulmadı.' );
