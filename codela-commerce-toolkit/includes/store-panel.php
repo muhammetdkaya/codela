@@ -67,7 +67,8 @@ final class StorePanel {
 		}
 		add_action( 'admin_menu', [ self::class, 'register_pages' ], 20 );
 		add_action( 'admin_menu', [ self::class, 'trim_owner_menu' ], PHP_INT_MAX - 1 );
-		add_action( 'admin_init', [ self::class, 'guard_owner_admin' ], 1 );
+		// Refuse before WooCommerce resolves a hidden settings tab as a missing page.
+		add_action( 'init', [ self::class, 'guard_owner_admin' ], 0 );
 		add_action( 'admin_bar_menu', [ self::class, 'trim_admin_bar' ], 999 );
 		add_action( 'admin_enqueue_scripts', [ self::class, 'enqueue' ] );
 		add_action( 'in_admin_header', [ self::class, 'quiet_notices' ], 1 );

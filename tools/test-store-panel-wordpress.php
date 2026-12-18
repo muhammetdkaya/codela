@@ -65,7 +65,9 @@ if ( 'roles' === $mode ) {
 			$_REQUEST['_wpnonce'] = wp_create_nonce( 'codela_store_' . $action );
 			$denied = false;
 			try {
-				( new ReflectionMethod( StorePanel::class, 'verify' ) )->invoke( null, $action, $cap );
+				$verify = new ReflectionMethod( StorePanel::class, 'verify' );
+				if ( PHP_VERSION_ID < 80100 ) { $verify->setAccessible( true ); }
+				$verify->invoke( null, $action, $cap );
 			} catch ( RuntimeException $error ) {
 				$denied = 'panel-denied' === $error->getMessage() && 403 === $error->getCode();
 			}
@@ -124,7 +126,11 @@ if ( 'role-lifecycle' === $mode ) {
 	get_role( StorePanel::ROLE )->add_cap( 'edit_users' );
 	StorePanel::maybe_sync_role();
 	$expect( ! get_role( StorePanel::ROLE )->has_cap( 'edit_users' ), 'Rol sapması onarılmadı.' );
-	StorePanel::remove_role();
+	// Exercise the real uninstall callback without enabling the destructive cleanup.
+	add_filter( 'pre_option_codela_settings', '__return_empty_array', PHP_INT_MAX );
+	try { codela_uninstall_cleanup(); }
+	finally { remove_filter( 'pre_option_codela_settings', '__return_empty_array', PHP_INT_MAX ); }
+	$expect( false === get_option( StorePanel::ROLE_OPTION ), 'Rol özeti silinmedi.' );
 	$expect( null === get_role( StorePanel::ROLE ), 'Rol silinmedi.' );
 	StorePanel::maybe_sync_role();
 	$expect( get_role( StorePanel::ROLE ) instanceof WP_Role, 'Rol yeniden kurulmadı.' );

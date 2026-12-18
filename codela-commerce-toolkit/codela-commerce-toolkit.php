@@ -220,6 +220,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/client-portal/bootstrap.php';
 register_activation_hook( CODELA_PLUGIN_FILE, function() {
     require_once CODELA_PLUGIN_DIR . 'core/class-activator.php';
     Codela\Core\Activator::activate();
+    Codela\Includes\StorePanel::maybe_sync_role();
     if ( class_exists( '\\Codela\\Identity\\IdentityAudit' ) ) {
         \Codela\Identity\IdentityAudit::install_schema();
     }
@@ -301,6 +302,8 @@ add_action( 'init', function() {
 
 // Preserve the uninstall-data preference without depending on a license SDK.
 function codela_uninstall_cleanup() {
+    // Access must expire even when the store keeps its settings and records.
+    Codela\Includes\StorePanel::remove_role();
     $settings = get_option( 'codela_settings', [] );
     if ( empty( $settings['uninstall_data'] ) ) return;
     require_once CODELA_PLUGIN_DIR . 'includes/uninstall-cleanup.php';
