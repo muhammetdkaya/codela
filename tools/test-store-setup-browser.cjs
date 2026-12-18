@@ -30,9 +30,11 @@ fs.mkdirSync(report,{recursive:true});
   const desktop={width:1280,height:900},mobile={width:390,height:844};
   await visit('ana-sayfa-masaustu',base+'/',desktop);
   await visit('ana-sayfa-mobil',base+'/',mobile);
-  await visit('magaza-mobil',urls.shop,mobile,async(page,text)=>assert(text.includes('₺'),'Mağaza sayfasında TL fiyat yok'));
-  await visit('urun-mobil',urls.product,mobile,async(page,text)=>{
-   assert(text.includes('₺'),'Ürün sayfasında TL fiyat yok');
+  // Product grids can finish painting after network idle; wait for a price before reading it.
+  const priced=async(page)=>{await page.locator('.woocommerce-Price-amount').first().waitFor({timeout:20000}).catch(()=>{});return page.locator('body').innerText();};
+  await visit('magaza-mobil',urls.shop,mobile,async(page)=>assert((await priced(page)).includes('₺'),'Mağaza sayfasında TL fiyat yok'));
+  await visit('urun-mobil',urls.product,mobile,async(page)=>{
+   assert((await priced(page)).includes('₺'),'Ürün sayfasında TL fiyat yok');
    assert(await page.locator('form.cart').count()>0,'Ürün sayfasında sepete ekleme formu yok');
   });
   fs.writeFileSync(path.join(report,'ozet.json'),JSON.stringify(summary,null,1));
