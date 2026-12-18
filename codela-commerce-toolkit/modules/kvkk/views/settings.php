@@ -10,7 +10,7 @@ if ( ! function_exists( 'codela_kvkk_is_tr_region' ) ) {
 if ( ! function_exists( 'codela_kvkk_default_distance_sales_text' ) ) {
     function codela_kvkk_default_distance_sales_text(): string {
         if ( codela_kvkk_is_tr_region() ) {
-            return "MESAFELİ SATIŞ SÖZLEŞMESİ\n\nMadde 1 - Taraflar\n\nSatıcı Bilgileri:\n{{seller_information}}\n\nAlıcı Bilgileri:\n{{buyer_information}}\n\nMadde 2 - Konu\nİşbu sözleşme, aşağıda belirtilen ürün/hizmetin satışına ilişkin olarak 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği kapsamında tarafların hak ve yükümlülüklerini düzenler.\n\nMadde 3 - Ürünler\n{{products}}\n\nMadde 4 - Toplam Tutar\n{{order_total}}\n\nMadde 5 - Cayma Hakkı\nAlıcı, sözleşmenin kurulduğu tarihten itibaren 14 gün içinde herhangi bir gerekçe göstermeksizin cayma hakkını kullanabilir.\n\nTarih: {{date}}";
+            return codela_kvkk_tr_distance_sales_text();
         }
         return "DISTANCE SALES AGREEMENT\n\nArticle 1 - Parties\n\nSeller Information:\n{{seller_information}}\n\nBuyer Information:\n{{buyer_information}}\n\nArticle 2 - Subject\nThis agreement regulates the rights and obligations of the parties regarding the sale of the product/service specified below, within the scope of the Consumer Protection Law and the Distance Contracts Regulation.\n\nArticle 3 - Products\n{{products}}\n\nArticle 4 - Total Amount\n{{order_total}}\n\nArticle 5 - Right of Withdrawal\nThe buyer may exercise the right of withdrawal within 14 days from the date the contract is established, without giving any reason.\n\nDate: {{date}}";
     }
@@ -19,7 +19,7 @@ if ( ! function_exists( 'codela_kvkk_default_distance_sales_text' ) ) {
 if ( ! function_exists( 'codela_kvkk_default_pre_information_text' ) ) {
     function codela_kvkk_default_pre_information_text(): string {
         if ( codela_kvkk_is_tr_region() ) {
-            return "ÖN BİLGİLENDİRME FORMU\n\nSatıcı Bilgileri:\n{{seller_information}}\n\nAlıcı Bilgileri:\n{{buyer_information}}\n\nSipariş Özeti:\n{{products}}\n\nGenel Toplam: {{order_total}}\n\nTarih: {{date}}\n\nBu form, mesafeli satış sözleşmesinin ayrılmaz bir parçasıdır.";
+            return codela_kvkk_tr_pre_information_text();
         }
         return "PRE-INFORMATION FORM\n\nSeller Information:\n{{seller_information}}\n\nBuyer Information:\n{{buyer_information}}\n\nOrder Summary:\n{{products}}\n\nGrand Total: {{order_total}}\n\nDate: {{date}}\n\nThis form is an integral part of the distance sales agreement.";
     }
@@ -226,6 +226,11 @@ if ( empty( trim( $s['mesafeli_satis'] ) ) || codela_kvkk_looks_like_mojibake_de
 }
 if ( empty( trim( $s['on_bilgilendirme'] ) ) || codela_kvkk_looks_like_mojibake_default_text( (string) $s['on_bilgilendirme'] ) ) {
     $s['on_bilgilendirme'] = codela_kvkk_default_pre_information_text();
+}
+if ( codela_kvkk_is_tr_region() && function_exists( 'codela_kvkk_migrate_legacy_default_text' ) ) {
+    foreach ( [ 'mesafeli_satis', 'on_bilgilendirme' ] as $codela_kvkk_kind ) {
+        $s[ $codela_kvkk_kind ] = codela_kvkk_migrate_legacy_default_text( (string) $s[ $codela_kvkk_kind ], $codela_kvkk_kind, 'codela_kvkk_upgrade_legacy_seller_information_template' );
+    }
 }
 $s['mesafeli_satis'] = codela_kvkk_upgrade_legacy_seller_information_template( (string) $s['mesafeli_satis'] );
 $s['on_bilgilendirme'] = codela_kvkk_upgrade_legacy_seller_information_template( (string) $s['on_bilgilendirme'] );

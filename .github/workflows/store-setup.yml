@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - 'tools/test-cart-accuracy*'
+      - 'tools/test-kvkk-default-texts.php'
       - 'tests/fixtures/g02/**'
       - 'scripts/codela-kur.sh'
       - 'codela-commerce-toolkit/**'
@@ -24,6 +25,7 @@ on:
     branches: [main]
     paths:
       - 'tools/test-cart-accuracy*'
+      - 'tools/test-kvkk-default-texts.php'
       - 'tests/fixtures/g02/**'
       - 'scripts/codela-kur.sh'
       - 'codela-commerce-toolkit/**'
@@ -198,6 +200,9 @@ jobs:
           if [ -f "$RUNNER_TEMP/kurulum-debug.log" ] && grep -E 'store-panel\.php|PHP Fatal' "$RUNNER_TEMP/kurulum-debug.log"; then
             echo "Mağazam sırasında PHP hatası kaydedildi."; exit 1
           fi
+      - name: Turkish contract texts (P2-1)
+        run: |
+          wp eval-file tools/test-kvkk-default-texts.php --path="$SITE" 2>&1 | tee "$REPORT/8-sozlesme.log"
       - name: Result summary
         if: always()
         run: |
