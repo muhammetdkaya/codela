@@ -112,14 +112,19 @@ jobs:
           wp eval-file tools/test-store-setup-wordpress.php partial 6 --path="$SITE" 2>&1 | tee -a "$REPORT/1-yarim.log"
       - name: Hard stop mid-run
         run: |
-          wp codela kurulum --path="$SITE" > "$REPORT/2-kesilen.log" 2>&1 &
-          pid=$!
-          for _ in $(seq 1 240); do grep -q '· 12/' "$REPORT/2-kesilen.log" && break; sleep 0.25; done
-          kill -9 "$pid" 2>/dev/null || true
-          wait "$pid" 2>/dev/null || true
-          tail -n 3 "$REPORT/2-kesilen.log"
-          # A killed process keeps its 5-minute demo lease. Expire it instead of waiting.
-          wp eval '$lock = get_option( "codela_storefront_demo_lock" ); if ( is_array( $lock ) ) { $lock["expires"] = time() - 1; update_option( "codela_storefront_demo_lock", $lock, false ); }' --path="$SITE"
+          # Two hard stops: in the categories, then inside the product steps, where a
+          # killed WooCommerce save once left a published sample product without a price.
+          for at in 12 21; do
+            wp codela kurulum --path="$SITE" > "$REPORT/2-kesilen-$at.log" 2>&1 &
+            pid=$!
+            for _ in $(seq 1 1200); do grep -q "· $at/" "$REPORT/2-kesilen-$at.log" && break; sleep 0.05; done
+            sleep 0.15
+            kill -9 "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            tail -n 3 "$REPORT/2-kesilen-$at.log"
+            # A killed process keeps its 5-minute demo lease. Expire it instead of waiting.
+            wp eval '$lock = get_option( "codela_storefront_demo_lock" ); if ( is_array( $lock ) ) { $lock["expires"] = time() - 1; update_option( "codela_storefront_demo_lock", $lock, false ); }' --path="$SITE"
+          done
       - name: Resume completes the store
         run: |
           scripts/codela-kur.sh --path="$SITE" --toolkit-zip="$TOOLKIT_ZIP" --woocommerce-surum=${{ matrix.woocommerce }} 2>&1 | tee "$REPORT/3-devam.log"
