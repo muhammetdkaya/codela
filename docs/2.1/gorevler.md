@@ -95,6 +95,7 @@ Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sahip: Claude · İnceleyen: Codex · Onay: Muhammet · Önkoşul: P1-6, P2-1 · Durum: Bekliyor
 - İş: Seçilen hosting'de kurulum tarifiyle canlı mağaza; canlı POS bağlantısı Muhammet ve satıcı tarafından yapılır.
 - Kabul: Mağaza açık, deneme ürünü kaldırıldı, canlı POS satıcının hesabına bağlı.
+- Not: Canlı mağazada Codela bölgesi Türkiye seçilir, KVKK modülü açılır ve satıcı bilgileri doldurulur; aksi halde ödeme sayfasında mesafeli satış sözleşmesi ve ön bilgilendirme onayı görünmez (kurulum tarifi bunları henüz yapmıyor).
 - Not: Ücretsiz kargo eşiği kuruluyorsa eşik kupondan önce hesaplanır (WooCommerce ücretsiz kargo ayarında "Apply minimum order rule before coupon discount" açık; Muhammet'in 18 Aralık kararı, P1-3 bulgusu).
 
 ### P2-3 Yedek, izleme ve güncelleme rutini
