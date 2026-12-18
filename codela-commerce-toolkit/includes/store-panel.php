@@ -170,6 +170,8 @@ final class StorePanel {
 	}
 
 	private static function is_default_destination( string $url ): bool {
+		// Storefront decorates the default account URL with a one-time login flag.
+		$url = remove_query_arg( 'sf_quick_auth', $url );
 		if ( '' === $url ) {
 			return true;
 		}

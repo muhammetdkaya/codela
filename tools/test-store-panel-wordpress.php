@@ -41,6 +41,7 @@ if ( 'roles' === $mode ) {
 	}
 	$account = wc_get_page_permalink( 'myaccount' );
 	$expect( StorePanel::url() === StorePanel::woocommerce_login_redirect( $account, $owner ), 'Hesap girişi paneli açmıyor.' );
+	$expect( StorePanel::url() === StorePanel::woocommerce_login_redirect( add_query_arg( 'sf_quick_auth', 'probe', $account ), $owner ), 'Hızlı giriş paneli açmıyor.' );
 	foreach ( [ wc_get_checkout_url(), admin_url( 'edit.php?post_type=product' ), wc_get_account_endpoint_url( 'orders' ) ] as $target ) {
 		$expect( $target === StorePanel::woocommerce_login_redirect( $target, $owner ), 'WooCommerce giriş hedefi değişti.' );
 		$expect( $target === StorePanel::login_redirect( $target, $target, $owner ), 'WordPress giriş hedefi değişti.' );
