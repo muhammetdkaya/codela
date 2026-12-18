@@ -54,6 +54,39 @@ $expect( count( $term_keys ) === count( array_unique( $term_keys ) ), 'Aynı kat
 $manifest = codela_theme_demo_manifest();
 $state = get_option( CODELA_DEMO_STATE, [] );
 if ( 'partial' === $mode ) {
+    // Simulate engine reporting without modifying any site tables.
+    $myisam = static function( $query ) {
+        return str_contains( $query, 'SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES' )
+            ? str_replace( 'TABLE_NAME, ENGINE FROM', "TABLE_NAME, 'MyISAM' AS ENGINE FROM", $query ) : $query;
+    };
+    add_filter( 'query', $myisam );
+    $blocked = false;
+    try { codela_theme_demo_check_storage(); }
+    catch ( RuntimeException $e ) { $blocked = str_contains( $e->getMessage(), 'InnoDB' ); }
+    finally { remove_filter( 'query', $myisam ); }
+    $expect( $blocked, 'MyISAM bildirimi reddedilmedi.' );
+    $rolled_back = false;
+    try {
+        codela_theme_demo_insert( static function() use ( $wpdb ) {
+            $wpdb->insert( $wpdb->postmeta, [ 'post_id' => 0, 'meta_key' => '_codela_rollback_probe', 'meta_value' => '1' ] );
+            if ( ! $wpdb->insert_id ) { throw new RuntimeException( 'insert failed' ); }
+            throw new RuntimeException( 'rollback probe' );
+        } );
+    } catch ( RuntimeException $e ) { $rolled_back = 'rollback probe' === $e->getMessage(); }
+    $expect( $rolled_back && ! $wpdb->get_var( "SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_key = '_codela_rollback_probe'" ), 'Çekirdek tablo geri alınmadı.' );
+    // A foreign variation must stop the legacy cleanup before any cascade.
+    $probe = [ 'key' => 'guard-probe', 'name' => 'Guard probe' ];
+    $parent = wp_insert_post( [ 'post_type' => 'product', 'post_title' => $probe['name'], 'post_status' => 'draft', 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'product', $probe['key'] ) ] ] );
+    $expect( $parent > 0, 'Taslak oluşturulamadı.' );
+    $child = wp_insert_post( [ 'post_type' => 'product_variation', 'post_title' => 'Foreign', 'post_parent' => $parent, 'post_status' => 'draft' ] );
+    $expect( $child > 0, 'Varyasyon oluşturulamadı.' );
+    $protected = false;
+    try { codela_theme_demo_discard_product( $parent, $probe ); }
+    catch ( RuntimeException $e ) { $protected = str_contains( $e->getMessage(), 'bağlı başka kayıt' ); }
+    $expect( $protected && get_post( $parent ) && get_post( $child ), 'Yabancı varyasyon korunmadı.' );
+    wp_delete_post( $child, true );
+    codela_theme_demo_discard_product( $parent, $probe );
+    $expect( ! get_post( $parent ), 'Yalnız şablona ait taslak temizlenmedi.' );
     $limit = (int) ( $args[1] ?? 0 );
     $expect( $limit > 0 && empty( $state['done'] ) && $limit === (int) $state['cursor'], 'Yarım kalan kurulum beklenen adımda durmadı.' );
     $expect( '' === (string) ( $state['error'] ?? '' ), 'Yarım kalan kurulumda hata kaydı var.' );

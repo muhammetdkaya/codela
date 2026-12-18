@@ -35,23 +35,38 @@ function codela_theme_demo_post( string $type, string $key, string $post_type ):
     if ( count( $ids ) > 1 ) { throw new RuntimeException( 'Bu demo kaydı birden fazla bulundu: ' . $key ); }
     return (int) ( $ids[0] ?? 0 );
 }
-/**
- * Creates a record together with its _codela_demo_key marker in one database
- * transaction. wp_insert_post() writes the post before its meta; a run killed in
- * between used to leave an unmarked copy the next run could not find. InnoDB and
- * SQLite roll back the unfinished transaction; other engines behave as before.
- */
+// START TRANSACTION alone succeeds even for MyISAM. Never convert a customer's tables.
+function codela_theme_demo_check_storage(): void {
+    global $wpdb;
+    if ( defined( 'DB_ENGINE' ) && 'sqlite' === DB_ENGINE ) { return; }
+    $tables = [ $wpdb->posts, $wpdb->postmeta, $wpdb->terms, $wpdb->termmeta, $wpdb->term_taxonomy, $wpdb->term_relationships, $wpdb->prefix . 'wc_product_meta_lookup' ];
+    $slots = implode( ',', array_fill( 0, count( $tables ), '%s' ) );
+    $rows = $wpdb->get_results( $wpdb->prepare( "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ($slots)", $tables ) );
+    if ( ! is_array( $rows ) || count( $rows ) !== count( $tables ) ) {
+        throw new RuntimeException( 'Şablon tablolarının işlem desteği doğrulanamadı.' );
+    }
+    foreach ( $rows as $row ) {
+        if ( 'innodb' !== strtolower( (string) $row->ENGINE ) ) {
+            throw new RuntimeException( 'Şablon için InnoDB gerekiyor. Tablo değiştirilmedi: ' . $row->TABLE_NAME );
+        }
+    }
+}
+
 function codela_theme_demo_insert( callable $insert ): int {
     global $wpdb;
-    $wpdb->query( 'START TRANSACTION' );
+    if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+        throw new RuntimeException( 'Şablon işlemi başlatılamadı.' );
+    }
     try {
         $id = (int) codela_theme_demo_error( $insert() );
+        if ( false === $wpdb->query( 'COMMIT' ) ) {
+            throw new RuntimeException( 'Şablon işlemi doğrulanamadı.' );
+        }
+        return $id;
     } catch ( Throwable $error ) {
         $wpdb->query( 'ROLLBACK' );
         throw $error;
     }
-    $wpdb->query( 'COMMIT' );
-    return $id;
 }
 function codela_theme_demo_error( $result ) {
     if ( is_wp_error( $result ) ) { throw new RuntimeException( $result->get_error_message() ); }
@@ -81,9 +96,12 @@ function codela_theme_demo_category( array $item, array $state ): int {
         if ( $marker !== get_term_meta( $term->term_id, '_codela_demo_key', true ) ) { throw new RuntimeException( 'Kategori adresi başka içerikte kullanılıyor: ' . $slug ); }
         return (int) $term->term_id;
     }
-    $result = codela_theme_demo_error( wp_insert_term( $item['name'], 'product_cat', [ 'slug' => $slug ] ) ); $id = (int) $result['term_id'];
-    update_term_meta( $id, '_codela_demo_key', $marker ); update_term_meta( $id, 'thumbnail_id', $state['media'][ $item['image'] ] );
-    return $id;
+    return codela_theme_demo_insert( static function() use ( $item, $state, $slug, $marker ) {
+        $result = codela_theme_demo_error( wp_insert_term( $item['name'], 'product_cat', [ 'slug' => $slug ] ) ); $id = (int) $result['term_id'];
+        codela_theme_demo_error( update_term_meta( $id, '_codela_demo_key', $marker ) );
+        codela_theme_demo_error( update_term_meta( $id, 'thumbnail_id', $state['media'][ $item['image'] ] ) );
+        return $id;
+    } );
 }
 /**
  * A sample product an earlier run left unfinished. WooCommerce writes derived data
@@ -92,21 +110,48 @@ function codela_theme_demo_category( array $item, array $state ): int {
  * Only Codela's own marked, never-finished sample records are removed here.
  */
 function codela_theme_demo_discard_product( int $id, array $item ): void {
+    global $wpdb;
+    $post = get_post( $id );
+    if ( ! $post || 'product' !== $post->post_type || 'draft' !== $post->post_status ||
+        $post->post_title !== $item['name'] || get_post_meta( $id, '_codela_demo_ready', true ) ||
+        codela_theme_demo_key( 'product', $item['key'] ) !== get_post_meta( $id, '_codela_demo_key', true ) ) {
+        throw new RuntimeException( 'Yarım ürün taslak değil veya değiştirilmiş. Kayıt korundu: ' . $item['key'] );
+    }
+    // WooCommerce cascades deletion. Check every child (even trash) before any delete hook.
+    $allowed = [];
     foreach ( $item['variations'] ?? [] as $variant ) {
-        $child_id = codela_theme_demo_post( 'variation', $item['key'] . '-' . $variant['key'], 'product_variation' );
-        if ( $child_id ) { wp_delete_post( $child_id, true ); }
+        $allowed[] = codela_theme_demo_key( 'variation', $item['key'] . '-' . $variant['key'] );
+    }
+    $children = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_type FROM {$wpdb->posts} WHERE post_parent = %d", $id ) );
+    if ( ! is_array( $children ) || $wpdb->last_error ) { throw new RuntimeException( 'Ürün bağlantıları okunamadı.' ); }
+    foreach ( $children as $child ) {
+        $key = get_post_meta( $child->ID, '_codela_demo_key', true );
+        if ( 'product_variation' !== $child->post_type || ! in_array( $key, $allowed, true ) ) {
+            throw new RuntimeException( 'Ürüne bağlı başka kayıt var. Kayıtlar korundu: ' . $item['key'] );
+        }
     }
     $product = wc_get_product( $id );
-    if ( $product ) { $product->delete( true ); } else { wp_delete_post( $id, true ); }
+    if ( ! $product ) { throw new RuntimeException( 'Yarım ürün okunamadı. Kayıt korundu.' ); }
+    foreach ( $children as $child ) {
+        $variation = wc_get_product( $child->ID );
+        if ( ! $variation || ! $variation->delete( true ) ) { throw new RuntimeException( 'Yarım varyasyon temizlenemedi.' ); }
+    }
+    $product->delete( true );
     if ( get_post( $id ) ) { throw new RuntimeException( 'Yarım kalan örnek ürün temizlenemedi: ' . $item['key'] ); }
 }
 function codela_theme_demo_product( array $item, array $state ): int {
     $id = codela_theme_demo_post( 'product', $item['key'], 'product' );
     if ( $id && get_post_meta( $id, '_codela_demo_ready', true ) ) { return $id; }
+    // One commit through the ready marker, without nested START TRANSACTION calls.
+    return codela_theme_demo_insert( static function() use ( $item, $state, $id ) {
+        return codela_theme_demo_build_product( $item, $state, $id );
+    } );
+}
+function codela_theme_demo_build_product( array $item, array $state, int $id ): int {
     if ( $id ) { codela_theme_demo_discard_product( $id, $item ); $id = 0; }
     $sku_id = wc_get_product_id_by_sku( $item['sku'] );
     if ( $sku_id && $sku_id !== $id ) { throw new RuntimeException( 'Örnek ürün kodu zaten kullanılıyor: ' . $item['sku'] ); }
-    if ( ! $id ) { $id = codela_theme_demo_insert( static function() use ( $item ) { return wp_insert_post( [ 'post_type' => 'product', 'post_status' => 'draft', 'post_title' => $item['name'], 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'product', $item['key'] ) ] ], true ); } ); }
+    if ( ! $id ) { $id = (int) codela_theme_demo_error( wp_insert_post( [ 'post_type' => 'product', 'post_status' => 'draft', 'post_title' => $item['name'], 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'product', $item['key'] ) ] ], true ) ); }
     $product = empty( $item['variations'] ) ? new WC_Product_Simple( $id ) : new WC_Product_Variable( $id );
     $product->set_name( $item['name'] ); $product->set_sku( $item['sku'] ); $product->set_description( wp_kses_post( $item['description'] ) );
     $product->set_short_description( $item['short_description'] ); $product->set_category_ids( [ $state['category'][ $item['category'] ] ] );
@@ -121,13 +166,15 @@ function codela_theme_demo_product( array $item, array $state ): int {
     codela_theme_demo_error( $product->save() );
     foreach ( $item['variations'] ?? [] as $variant ) {
         $key = $item['key'] . '-' . $variant['key']; $child_id = codela_theme_demo_post( 'variation', $key, 'product_variation' );
-        if ( ! $child_id ) { $child_id = codela_theme_demo_insert( static function() use ( $item, $variant, $id, $key ) { return wp_insert_post( [ 'post_type' => 'product_variation', 'post_parent' => $id, 'post_status' => 'draft', 'post_title' => $item['name'] . ' — ' . $variant['name'], 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'variation', $key ) ] ], true ); } ); }
+        if ( $child_id ) { throw new RuntimeException( 'Varyasyon başka bir kayda bağlı. Kayıt korundu: ' . $key ); }
+        if ( ! $child_id ) { $child_id = (int) codela_theme_demo_error( wp_insert_post( [ 'post_type' => 'product_variation', 'post_parent' => $id, 'post_status' => 'draft', 'post_title' => $item['name'] . ' — ' . $variant['name'], 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'variation', $key ) ] ], true ) ); }
         $child = new WC_Product_Variation( $child_id ); $child->set_parent_id( $id ); $child->set_attributes( [ 'boyut' => $variant['name'] ] ); $child->set_regular_price( $variant['price'] );
         $child->set_manage_stock( true ); $child->set_stock_quantity( $item['stock'] ); $child->set_status( 'publish' ); codela_theme_demo_error( $child->save() );
     }
     $product->set_status( 'publish' ); codela_theme_demo_error( $product->save() );
     if ( ! empty( $item['variations'] ) ) { WC_Product_Variable::sync( $id ); }
-    update_post_meta( $id, '_codela_demo_ready', 1 ); return $id;
+    codela_theme_demo_error( update_post_meta( $id, '_codela_demo_ready', 1 ) );
+    return $id;
 }
 function codela_theme_demo_section( string $type, string $key, array $data ): array {
     $clean = codela_sections_clean( $type, array_merge( [ 'id' => 'demo-' . $key, 'schemaVersion' => 1, 'enabled' => true ], $data ) ); codela_theme_demo_error( $clean );
@@ -236,6 +283,7 @@ function codela_theme_demo_step( bool $configure ): array {
     $token = codela_theme_demo_lock();
     try {
         $errors = codela_theme_demo_requirements(); if ( $errors ) { throw new RuntimeException( implode( ' ', $errors ) ); }
+        codela_theme_demo_check_storage();
         $state = get_option( CODELA_DEMO_STATE, [] ); $demo = codela_theme_demo_manifest();
         if ( ! $state ) {
             $locations = get_theme_mod( 'nav_menu_locations', [] );
