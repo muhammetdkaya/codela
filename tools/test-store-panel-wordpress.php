@@ -87,6 +87,14 @@ if ( 'roles' === $mode ) {
 if ( 'prepare' === $mode ) {
 	$products = wc_get_products( [ 'limit' => 2, 'status' => 'publish', 'orderby' => 'ID', 'order' => 'ASC', 'type' => 'simple' ] );
 	$expect( count( $products ) >= 2, 'Şablon ürünleri yok.' );
+	$probe_id = $products[0]->get_id();
+	$original_key = get_post_meta( $probe_id, '_codela_demo_key', true );
+	try {
+		update_post_meta( $probe_id, '_codela_demo_key', 'old:' . $original_key );
+		$expect( in_array( $probe_id, StorePanel::demo_products()['kept'], true ), 'Başka sürümün ürünü korunmadı.' );
+	} finally {
+		update_post_meta( $probe_id, '_codela_demo_key', $original_key );
+	}
 	$order = wc_create_order( [ 'status' => 'processing' ] );
 	$order->add_product( $products[0], 1 );
 	$order->set_address( [ 'first_name' => 'Deneme', 'last_name' => 'Müşteri', 'email' => 'deneme@example.test', 'country' => 'TR', 'state' => 'TR34' ], 'billing' );

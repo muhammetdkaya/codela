@@ -438,6 +438,8 @@ final class StorePanel {
 			$item      = $items[ substr( $marker, $pos + 9 ) ] ?? null;
 			$product   = wc_get_product( $id );
 			$untouched = $product && is_array( $item )
+				&& $marker === codela_theme_demo_key( 'product', (string) $item['key'] )
+				&& get_post_meta( $id, '_codela_demo_ready', true )
 				&& $product->get_name() === (string) ( $item['name'] ?? '' )
 				&& trim( (string) $product->get_short_description() ) === trim( (string) ( $item['short_description'] ?? '' ) )
 				&& ( ! $product->is_type( 'simple' ) || ! isset( $item['price'] ) || (float) $product->get_regular_price() === (float) $item['price'] );
@@ -620,7 +622,7 @@ final class StorePanel {
 			foreach ( $steps as $key => $step ) {
 				echo '<li class="cdl-store__row"><span>' . esc_html( $step[0] ) . ' <span class="cdl-store__state' . ( $step[1] ? ' cdl-store__state--done' : '' ) . '">'
 					. esc_html( $step[1] ? __( 'Done', 'codela-commerce-toolkit' ) : __( 'To do', 'codela-commerce-toolkit' ) ) . '</span></span>';
-				if ( 'demo' === $key && $data['demo']['removable'] ) {
+				if ( 'demo' === $key && $data['demo']['removable'] && EMPTY_TRASH_DAYS && current_user_can( 'delete_products' ) ) {
 					/* translators: %d: product count */
 					echo self::post_form( 'remove_demo', '', sprintf( _n( 'Remove %d sample product', 'Remove %d sample products', count( $data['demo']['removable'] ), 'codela-commerce-toolkit' ), count( $data['demo']['removable'] ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 				} elseif ( 'demo' === $key && $data['demo']['kept'] ) {
@@ -939,9 +941,13 @@ final class StorePanel {
 
 	public static function handle_remove_demo(): void {
 		self::verify( 'remove_demo', 'delete_products' );
+		// With trash disabled WordPress permanently deletes instead. Never do that here.
+		if ( ! EMPTY_TRASH_DAYS ) {
+			self::back( self::PAGE, 'failed' );
+		}
 		foreach ( self::demo_products()['removable'] as $id ) {
-			if ( current_user_can( 'delete_post', $id ) ) {
-				wp_trash_post( $id );
+			if ( ! current_user_can( 'delete_post', $id ) || ! wp_trash_post( $id ) ) {
+				self::back( self::PAGE, 'failed' );
 			}
 		}
 		self::back( self::PAGE, 'demo_removed' );
