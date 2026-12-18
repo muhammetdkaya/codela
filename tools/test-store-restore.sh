@@ -10,8 +10,10 @@ copy="$work/restore"
 snapshot() {
   wp --path="$1" eval 'echo wp_json_encode([get_bloginfo("name"), get_option("woocommerce_currency"), get_stylesheet(), CODELA_VERSION, WC_VERSION, wp_count_posts("product")->publish, get_option(CODELA_DEMO_STATE)["done"]]);'
 }
+echo "P2-3: source snapshot and backup"
 before=$(snapshot "$SITE")
 backup=$(bash scripts/store-backup.sh backup "$SITE" "$work/backups")
+echo "P2-3: isolated extraction and database creation"
 start=$(date +%s%N)
 bash scripts/store-backup.sh unpack "$backup" "$copy"
 # The source config and credentials never travel in the backup. No network salts.
@@ -22,6 +24,7 @@ wp --path="$copy" config set WP_HOME http://127.0.0.1:8898
 wp --path="$copy" config set WP_SITEURL http://127.0.0.1:8898
 [[ $(wp --path="$copy" config get DB_NAME) == kurulum_restore ]]
 wp --path="$copy" db create
+echo "P2-3: database import and validation"
 wp --path="$copy" db import "$backup/store.sql"
 [[ $(wp --path="$copy" db query 'SELECT DATABASE()' --skip-column-names) == kurulum_restore ]]
 [[ $(snapshot "$copy") == "$before" ]]

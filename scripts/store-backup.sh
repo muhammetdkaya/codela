@@ -16,7 +16,7 @@ case "$1" in
     trap '[[ -z "$stage" ]] || rm -rf -- "$stage"' EXIT
     # Symlinked content needs its own inventory and backup policy.
     [[ -z $(find "$site" -type l -print -quit) ]] || fail 'Sembolik bağlantı bulundu. Bağlı verileri ayrıca planlayın.'
-    wp --path="$site" db export "$stage/store.sql" --single-transaction --skip-lock-tables --no-tablespaces --quiet
+    wp --path="$site" db export "$stage/store.sql" --single-transaction --skip-lock-tables --quiet
     [[ -s "$stage/store.sql" ]] || fail 'SQL dökümü boş.'
     tar -C "$site" --exclude='./wp-config.php' --exclude='.env*' --exclude='.git' --exclude='./wp-content/cache' -czf "$stage/site.tar.gz" .
     (cd "$stage" && sha256sum store.sql site.tar.gz > SHA256SUMS)
