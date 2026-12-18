@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 18 Aralık 2026 — P1-5b incelemesi ve eksik form koruması
+
+- Toolkit 1.2.67 ve Storefront 0.1.467 değişmedi. [#185](https://github.com/muhammetdkaya/codela/pull/185) 792a721. Mağazam yetkisi ve işlem yetkisi birlikte aranır. Giriş hedefi, işlem nonce kontrolleri, yasak ekranlarda 403, yöneticinin erişimi ve TR fiyat biçimi [iki sürüm çiftinde geçti](https://github.com/muhammetdkaya/codela/actions/runs/50204010510). Kaldırma denemesi gerçek geri çağrıyı veri temizliği kapalıyken çalıştırdı. Eklenti dosyaları silinmedi. Çöp kutusu kapalıyken kalıcı silme engeli kaynakta kontrol edildi.
+- P2-3 [#189](https://github.com/muhammetdkaya/codela/pull/189) cc31f51. [İkinci geri yükleme](https://github.com/muhammetdkaya/codela/actions/runs/50204294196/job/154832879074) 4,905 saniye sürdü. Kesinti ve düzelme alındı. [#185 dağıtımında](https://github.com/muhammetdkaya/codela/actions/runs/50204990968) yeni test araçları nedeniyle kaynak denetimi FTP öncesinde durdu.
+- P1-5b devamı. Eksik logo alanı logoyu kaldırabiliyor, tanımsız görünürlük değeri mağazayı kapatabiliyordu. Geçerli nonce ile hatalı form denemeleri eklendi. Yeni kaynak doğrulaması ve codela.dev sonucu Actions üzerinden izlenir. Müşteri yayını yok.
+
 ## 18 Aralık 2026 — P2-3 geri dönüş ve bildirim provası, P1-2 düzeltmesi
 
 - Toolkit 1.2.67 ve Storefront 0.1.467 değişmedi. Müşteri yayını, müşteri hesabına erişim veya gerçek ödeme yok.

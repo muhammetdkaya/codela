@@ -88,6 +88,19 @@ const refused=async(page,url)=>{
    for(const [slug,name] of [['codela-magazam-vitrin','vitrin'],['codela-magazam-ayarlar','ayarlar']]){
     await page.goto(base+'/wp-admin/admin.php?page='+slug,{waitUntil:'networkidle'});
     assert.equal(await page.locator('body#error-page').count(),0,name+' açılmadı');
+    if(label==='masaustu'){
+     const action=name==='vitrin'?'codela_store_storefront':'codela_store_visibility';
+     const form=page.locator('form:has(input[name=action][value="'+action+'"])').first();
+     if(name==='vitrin'||await form.count()){
+      const _wpnonce=await form.locator('input[name=_wpnonce]').inputValue();
+      const invalid=name==='vitrin'?[{accent:'#123456'},{logo_id:'',accent:'bad'},{logo_id:'-1',accent:'#123456'}]:[{},{visibility:'bad'}];
+      for(const fields of invalid){
+       const result=await context.request.post(base+'/wp-admin/admin-post.php',{form:{action,_wpnonce,...fields},maxRedirects:0});
+       assert.equal(result.status(),302);
+       assert.match(new URL(result.headers().location,base).searchParams.get('codela_notice'),/^invalid(_logo)?$/);
+      }
+     }
+    }
     await shot(page,name+'-'+label);
    }
    await context.close();
