@@ -14,6 +14,10 @@ on:
       - 'scripts/codela-kur.sh'
       - 'codela-commerce-toolkit/**'
       - 'tools/test-store-setup*'
+      - 'scripts/store-backup.sh'
+      - 'scripts/store-monitor.py'
+      - 'tools/test-store-monitor.py'
+      - 'tools/test-store-restore.sh'
       - 'tools/test-store-panel*'
       - '.github/workflows/store-setup.yml'
   push:
@@ -24,6 +28,10 @@ on:
       - 'scripts/codela-kur.sh'
       - 'codela-commerce-toolkit/**'
       - 'tools/test-store-setup*'
+      - 'scripts/store-backup.sh'
+      - 'scripts/store-monitor.py'
+      - 'tools/test-store-monitor.py'
+      - 'tools/test-store-restore.sh'
       - 'tools/test-store-panel*'
       - '.github/workflows/store-setup.yml'
   schedule:
@@ -138,6 +146,13 @@ jobs:
           if [ -f "$RUNNER_TEMP/kurulum-debug.log" ] && grep -E 'store-setup\.php|PHP Fatal' "$RUNNER_TEMP/kurulum-debug.log"; then
             echo "Kurulum sırasında PHP hatası kaydedildi."; exit 1
           fi
+      - name: P2-3 contracts, isolated restore and outage delivery
+        if: matrix.wordpress == '6.5.5'
+        run: |
+          python3 tests/codela-release-chain.py
+          python3 tests/codela-ci-feedback.py
+          python3 tools/test-store-monitor.py
+          bash tools/test-store-restore.sh
       - name: Visitor screenshots
         run: |
           # Screenshots only: the recipe itself leaves WooCommerce's store visibility as it is.
