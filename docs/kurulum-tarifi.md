@@ -49,6 +49,8 @@ Durumu değiştirmeden görmek için: `wp codela kurulum --durum` veya `--durum 
 ## Gerekenler
 
 - WordPress 6.5+, PHP 8.0+, WooCommerce 9.0+ (tarif kurar), WP-CLI 2.x, bash, curl, sha256sum.
+- MySQL/MariaDB üzerinde şablonun yazdığı yazı, meta, terim, ilişki ve WooCommerce ürün arama tablolarında InnoDB gerekir. Motor doğrulanamazsa veya MyISAM bulunursa tarif durur. Tabloları kendiliğinden dönüştürmez. SQLite uyarlaması ayrı bir yoldur.
+- Ürün, varyasyonları ve tamamlanma işareti birlikte kaydedilir. Önceki sürümden yarım kalmış ürün yayımlanmışsa, adı değişmişse veya yabancı alt kayıt içeriyorsa önce yedek alıp elle inceleyin. WooCommerce silme kancalarının dış etkileri, önbellek ve diskteki görseller SQL geri almasına dahil değildir.
 - Sunucudan `wordpress.org`, `github.com` ve `raw.githubusercontent.com` adreslerine HTTPS erişimi.
 - Apache sunucularda standart WordPress `.htaccess` kuralları (hosting kurulumları genelde ekler). Nginx için ek ayar gerekmez.
 
