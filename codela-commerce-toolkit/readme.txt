@@ -1,8 +1,8 @@
 === Codela – Checkout, Shipping & Notifications for WooCommerce ===
 Contributors: codela
 Tags: woocommerce, checkout, shipment tracking, whatsapp, abandoned cart
-Requires at least: 5.9
-Tested up to: 7.1
+Requires at least: 6.5
+Tested up to: 7.2
 Stable tag: 1.2.67
 Requires PHP: 8.0
 License: GPLv2 or later

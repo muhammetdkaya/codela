@@ -9,10 +9,10 @@
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       codela-commerce-toolkit
  * Domain Path:       /languages
- * Requires at least: 5.9
+ * Requires at least: 6.5
  * Requires PHP:      8.0
- * WC requires at least: 6.0
- * WC tested up to: 11.0
+ * WC requires at least: 9.0
+ * WC tested up to: 11.4
  *
  */
 

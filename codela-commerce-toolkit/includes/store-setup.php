@@ -233,6 +233,9 @@ if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'WP_CLI' ) ) {
             if ( isset( $assoc['durum'] ) ) { self::status( $assoc['format'] ?? 'table' ); return; }
             if ( is_multisite() ) { WP_CLI::error( 'Kurulum tarifi şu anda tek site içindir.' ); }
             if ( ! defined( 'WC_VERSION' ) || version_compare( WC_VERSION, '9.0', '<' ) ) { WP_CLI::error( 'WooCommerce 9.0 veya üstü etkin olmalı.' ); }
+            // Refuse before changing any setting when Storefront cannot run on this site.
+            $missing = codela_theme_requirements();
+            if ( $missing ) { WP_CLI::error( 'Bu site Codela Storefront için uygun değil: ' . implode( ' ', $missing ) ); }
             if ( ! get_current_user_id() ) {
                 $admins = get_users( [ 'role' => 'administrator', 'number' => 1, 'orderby' => 'ID', 'fields' => 'ID' ] );
                 if ( ! $admins ) { WP_CLI::error( 'Sitede yönetici hesabı yok.' ); }

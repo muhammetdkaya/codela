@@ -2,35 +2,24 @@ name: Store setup recipe acceptance
 # 2.1 P1-2: the one-command recipe on an empty WordPress. Interrupted, hard-stopped
 # and repeated runs must end in the same store with no copies; screenshots are uploaded.
 # 2.1 P1-5b: on that store, the owner's Mağazam panel and the administrator's access.
+# 2.1 P1-1: this is the Toolkit + Storefront compatibility matrix. It runs on every
+# Toolkit change at both ends of the supported range (lowest pair and latest), and
+# shows that an unsupported WordPress refuses the theme while the Toolkit keeps running.
 on:
   pull_request:
     paths:
       - 'scripts/codela-kur.sh'
-      - 'codela-commerce-toolkit/codela-commerce-toolkit.php'
-      - 'codela-commerce-toolkit/includes/store-setup.php'
-      - 'codela-commerce-toolkit/includes/store-panel.php'
-      - 'codela-commerce-toolkit/admin/assets/css/store-panel.css'
-      - 'codela-commerce-toolkit/admin/assets/js/store-panel.js'
-      - 'codela-commerce-toolkit/languages/codela-store-panel-tr_TR.l10n.php'
-      - 'tools/test-store-panel*'
-      - 'codela-commerce-toolkit/includes/theme-*.php'
-      - 'codela-commerce-toolkit/data/storefront-demo.json'
+      - 'codela-commerce-toolkit/**'
       - 'tools/test-store-setup*'
+      - 'tools/test-store-panel*'
       - '.github/workflows/store-setup.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/codela-kur.sh'
-      - 'codela-commerce-toolkit/codela-commerce-toolkit.php'
-      - 'codela-commerce-toolkit/includes/store-setup.php'
-      - 'codela-commerce-toolkit/includes/store-panel.php'
-      - 'codela-commerce-toolkit/admin/assets/css/store-panel.css'
-      - 'codela-commerce-toolkit/admin/assets/js/store-panel.js'
-      - 'codela-commerce-toolkit/languages/codela-store-panel-tr_TR.l10n.php'
-      - 'tools/test-store-panel*'
-      - 'codela-commerce-toolkit/includes/theme-*.php'
-      - 'codela-commerce-toolkit/data/storefront-demo.json'
+      - 'codela-commerce-toolkit/**'
       - 'tools/test-store-setup*'
+      - 'tools/test-store-panel*'
       - '.github/workflows/store-setup.yml'
   schedule:
     # Weekly: the stable Storefront feed and the latest WordPress/WooCommerce move on their own.
@@ -192,3 +181,73 @@ jobs:
             qa/kurulum/
             ${{ runner.temp }}/kurulum-debug.log
           if-no-files-found: ignore
+  unsupported-wordpress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-kurulum-local
+          MARIADB_DATABASE: kurulum_eski
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      SITE: /tmp/kurulum-eski
+      SITE_URL: http://127.0.0.1:8897
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, mbstring, zip
+          tools: wp-cli
+          coverage: none
+      - name: WordPress 6.4 with WooCommerce 9.0.2
+        run: |
+          wp core download --path="$SITE" --version=6.4.5
+          wp config create --path="$SITE" --dbname=kurulum_eski --dbuser=root --dbpass=ci-kurulum-local --dbhost=127.0.0.1:3306
+          wp config set DISABLE_WP_CRON true --raw --path="$SITE"
+          wp core install --path="$SITE" --url="$SITE_URL" --title='Eski WordPress CI' --admin_user=ci-admin --admin_password=ci-kurulum-admin --admin_email=admin@example.test --skip-email
+          wp plugin install woocommerce --version=9.0.2 --activate --path="$SITE"
+          git archive --format=zip --output=/tmp/codela-commerce-toolkit.zip HEAD codela-commerce-toolkit
+      - name: WordPress refuses to install or activate the Toolkit below the supported range
+        run: |
+          set +e
+          wp plugin install /tmp/codela-commerce-toolkit.zip --path="$SITE" > /tmp/install.log 2>&1
+          install_rc=$?
+          set -e
+          cat /tmp/install.log
+          test "$install_rc" -ne 0 && grep -q '6.5' /tmp/install.log || { echo "::error title=Uyumluluk::Toolkit WordPress 6.4 üzerine kuruldu"; exit 1; }
+          # Files already on the server (an older install, FTP): activation is refused too.
+          unzip -q /tmp/codela-commerce-toolkit.zip -d "$SITE/wp-content/plugins"
+          set +e
+          wp plugin activate codela-commerce-toolkit --path="$SITE" > /tmp/activate.log 2>&1
+          activate_rc=$?
+          set -e
+          cat /tmp/activate.log
+          test "$activate_rc" -ne 0 || { echo "::error title=Uyumluluk::Toolkit WordPress 6.4 üzerinde etkinleşti"; exit 1; }
+      - name: An already active Toolkit keeps running and refuses the theme clearly
+        run: |
+          # A site that had the Toolkit active before the minimum was raised.
+          wp option update active_plugins '["woocommerce/woocommerce.php","codela-commerce-toolkit/codela-commerce-toolkit.php"]' --format=json --path="$SITE"
+          version=$(wp eval 'echo defined( "CODELA_VERSION" ) ? CODELA_VERSION : "";' --path="$SITE")
+          test -n "$version" || { echo "::error title=Uyumluluk::Toolkit yüklenmedi"; exit 1; }
+          set +e
+          wp codela kurulum --path="$SITE" > /tmp/kurulum.log 2>&1
+          rc=$?
+          set -e
+          cat /tmp/kurulum.log
+          test "$rc" -eq 1 && grep -q '6.5' /tmp/kurulum.log || { echo "::error title=Uyumluluk::Tema kurulumu açık bir mesajla reddedilmedi"; exit 1; }
+          # Refused before touching any setting.
+          test "$(wp option get woocommerce_currency --path="$SITE")" != "TRY"
+          test "$(wp eval 'echo wp_get_theme( "codela-storefront" )->exists() ? "var" : "yok";' --path="$SITE")" = "yok"
+          wp eval 'foreach ( codela_theme_requirements() as $message ) { echo $message, "\n"; }' --path="$SITE" | tee /tmp/requirements.log
+          grep -q '6.5' /tmp/requirements.log
+          php -S 127.0.0.1:8897 -t "$SITE" > /tmp/eski-server.log 2>&1 &
+          sleep 2
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/")
+          test "$code" = "200" || { echo "::error title=Uyumluluk::Site açılmadı: $code"; exit 1; }
+          echo "Toolkit $version WordPress 6.4.5 üzerinde çalışıyor; tema kurulumu açık mesajla reddedildi."
