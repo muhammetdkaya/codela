@@ -60,6 +60,36 @@ Hosting ve alan adı satın alma, SSL, ödeme yöntemi (P1-4), KDV/vergi ayarlar
 
 `.github/workflows/store-setup.yml` boş bir İngilizce WordPress'te (6.5.5 + WooCommerce 9.0.2 ve en güncel sürümler) şunları dener: adım sınırında duran kurulum, şablon ortasında zorla sonlandırılan süreç, kaldığı yerden devam, ikinci tam çalıştırmanın hiçbir şeyi değiştirmemesi, kopya içerik olmaması ve PHP hata kaydı. Sonunda ziyaretçi gözünden ana sayfa, mağaza ve ürün sayfasının ekran görüntülerini alır (Türkçe sayfa dili, TL fiyat, sepete ekleme formu). Görüntüler koşunun `kurulum-wp-*` dosyasındadır. İş akışı haftada bir de çalışır; kararlı tema beslemesi ve WordPress/WooCommerce sürümleri değiştikçe tarifin bozulmadığını gösterir.
 
+## Desteklenen sürümler (P1-1)
+
+Toolkit ve Storefront birlikte **WordPress 6.5+ ve WooCommerce 9.0+** ister; eklenti başlığı, readme ve CI matrisi aynı aralığı söyler. CI iki ucu sınar: en düşük çift WordPress 6.5.5 + WooCommerce 9.0.2, en güncel çift o günün son sürümleri. Her Toolkit değişikliğinde ve haftada bir çalışır.
+
+Daha eski WordPress'te (CI'da 6.4.5): WordPress eklentiyi kurmaz ve etkinleştirmez. Sürüm şartı yükseltilmeden önce zaten etkin olan Toolkit çalışmaya devam eder, site açılır; `wp codela kurulum` hiçbir ayarı değiştirmeden "WordPress 6.5 or later is required." mesajıyla durur ve Storefront kurulmaz.
+
+Eski `storefront-integration.yml` iş akışı Storefront 0.1.114'e sabitlenmiş bir codela.dev beslemesini sınıyor; güncel eşleşmeyi bu iş akışı (kararlı Storefront beslemesi + güncel Toolkit) sınar.
+
+## Sepet doğruluğu testi (P1-3)
+
+Kurulum tarifiyle açılan aynı mağazada G02'nin 77 sepeti gerçek WooCommerce kasasından üç durumda geçirilir; 231 sonuç. Kurallar: 1.500 TL ücretsiz kargo eşiği, 129 TL sabit kargo, 100 TL sepet kuponu, vergi kapalı.
+
+| Durum | Ücretsiz kargo eşiği neye bakar |
+|---|---|
+| Kuponsuz | Ürün toplamı |
+| Eşik kupondan önce | İndirimden önceki ürün toplamı (WooCommerce: "Apply minimum order rule before coupon discount" açık) |
+| Eşik kupondan sonra | İndirimden sonraki tutar (aynı seçenek kapalı) |
+
+Her sepet yeni bir misafir sepetidir: Store API ile ürünler, kupon, Türkiye adresi, kargo seçimi ve kapıda ödeme siparişi. Sepet ve sipariş tutarları (ürün, indirim, kargo, toplam) beklentiyle kuruşu kuruşuna aynı olmalı; ücretsiz kargo yalnız hak edildiğinde sunulmalı. Eşik kupondan sonra hesaplanınca kuponla toplamı artan sepetler (G02'nin işaretlediği Q03 ve Q59, +29 TL) raporda ayrıca gösterilir ve beklenenle aynı olmalı.
+
+Test kendi eklediklerini (kargo bölgesi, kupon, kapıda ödeme ayarı, yükseltilen stok, sahte adresli siparişler) sonunda geri alır. Rapor koşu özetinde ve `kurulum-wp-*/sepet/` içinde (`sepet-dogrulugu.md`, `.csv`, `.json`). Yerel deneme:
+
+```
+CART_BASE_URL=http://127.0.0.1:8896 CART_WP_PATH=/yol/wordpress node tools/test-cart-accuracy.cjs
+```
+
+`CART_ONLY=Q03,Q59` bir alt küme çalıştırır; `CART_KEEP=1` test siparişlerini bırakır. Test verisi: [tests/fixtures/g02](../tests/fixtures/g02/README.md).
+
+Bulgu: Eşik kupondan sonra hesaplanan mağazada ürün toplamı 1.500–1.599 TL arasındaki sepetlerde 100 TL kupon müşteriye 29 TL fazladan ödetir. Mağazanın hangi kuralı kullanacağı bir ürün kararıdır; testin konusu WooCommerce'in iki kuralı da beklenen gibi uygulamasıdır.
+
 ## Bilinen durum
 
 - Kurulum komutunu içeren ilk Toolkit sürümü henüz GitHub'da yayımlanmadı. O sürüm yayımlanana kadar tarif `--toolkit-zip` ile kullanılır. Sürüm yayını Muhammet'in açık talebiyle olur.

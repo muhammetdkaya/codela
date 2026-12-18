@@ -5,9 +5,12 @@ name: Store setup recipe acceptance
 # 2.1 P1-1: this is the Toolkit + Storefront compatibility matrix. It runs on every
 # Toolkit change at both ends of the supported range (lowest pair and latest), and
 # shows that an unsupported WordPress refuses the theme while the Toolkit keeps running.
+# 2.1 P1-3: on the same store, G02's 77 baskets × 3 cases through the real checkout.
 on:
   pull_request:
     paths:
+      - 'tools/test-cart-accuracy*'
+      - 'tests/fixtures/g02/**'
       - 'scripts/codela-kur.sh'
       - 'codela-commerce-toolkit/**'
       - 'tools/test-store-setup*'
@@ -16,6 +19,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/test-cart-accuracy*'
+      - 'tests/fixtures/g02/**'
       - 'scripts/codela-kur.sh'
       - 'codela-commerce-toolkit/**'
       - 'tools/test-store-setup*'
@@ -27,13 +32,17 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+defaults:
+  run:
+    # bash -eo pipefail: a failing command piped into tee fails the step.
+    shell: bash
 concurrency:
   group: store-setup-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   recipe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -131,6 +140,22 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.62.1 >> "$REPORT/5-ekran.log" 2>&1
           npx playwright install --with-deps chromium > "$RUNNER_TEMP/playwright-install.log" 2>&1 || { tail -n 30 "$RUNNER_TEMP/playwright-install.log" | tee -a "$REPORT/5-ekran.log"; exit 1; }
           SETUP_BASE_URL="$SITE_URL" SETUP_URLS="$urls" SETUP_REPORT_DIR="$REPORT" SETUP_LOCALE=tr_TR node tools/test-store-setup-browser.cjs 2>&1 | tee -a "$REPORT/5-ekran.log"
+      - name: Cart accuracy (G02, 231 results)
+        run: |
+          mkdir -p "$REPORT/sepet"
+          curl -s -o /dev/null --max-time 5 "$SITE_URL/" || { php -S 127.0.0.1:8896 -t "$SITE" >> "$RUNNER_TEMP/kurulum-server.log" 2>&1 & sleep 2; }
+          wp option update woocommerce_coming_soon no --path="$SITE"
+          set +e
+          CART_BASE_URL="$SITE_URL" CART_WP_PATH="$SITE" CART_REPORT_DIR="$REPORT/sepet" node tools/test-cart-accuracy.cjs > "$REPORT/7-sepet.log" 2>&1
+          rc=$?
+          set -e
+          cat "$REPORT/7-sepet.log"
+          [ -f "$REPORT/sepet/sepet-dogrulugu.md" ] && cat "$REPORT/sepet/sepet-dogrulugu.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ]; then
+            # Actions logs need a sign-in; annotations are public.
+            echo "::error title=Sepet doğruluğu::$(grep -E 'Sepet doğruluğu|EŞLEŞMEDİ|Error' "$REPORT/7-sepet.log" | tail -n 6 | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')"
+            exit 1
+          fi
       - name: Store owner panel (Mağazam)
         run: |
           mkdir -p "$REPORT/magazam"
@@ -155,6 +180,9 @@ jobs:
         run: |
           # Actions logs need a GitHub sign-in; the run summary page does not.
           if [ "${{ job.status }}" != "success" ]; then
+            # The newest log's tail as a public annotation: the step that failed wrote it last.
+            last=$(ls -t "$REPORT"/*.log 2>/dev/null | head -n 1)
+            [ -n "$last" ] && echo "::error title=Son günlük $(basename "$last")::$(tail -n 12 "$last" | cut -c1-200 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
             for log in "$REPORT"/*.log "$RUNNER_TEMP/kurulum-debug.log"; do
               [ -f "$log" ] || continue
               { echo "<details><summary>$(basename "$log") — son satırlar</summary>"; echo; echo '```'; tail -n 40 "$log"; echo '```'; echo "</details>"; } >> "$GITHUB_STEP_SUMMARY"
@@ -220,7 +248,10 @@ jobs:
           install_rc=$?
           set -e
           cat /tmp/install.log
-          test "$install_rc" -ne 0 && grep -q '6.5' /tmp/install.log || { echo "::error title=Uyumluluk::Toolkit WordPress 6.4 üzerine kuruldu"; exit 1; }
+          if [ "$install_rc" -eq 0 ] || ! grep -q '6.5' /tmp/install.log; then
+            echo "::error title=Uyumluluk::Toolkit WordPress 6.4 üzerine kuruldu (çıkış $install_rc): $(tr '\n' ' ' < /tmp/install.log | cut -c1-700 | sed 's/%/%25/g')"
+            exit 1
+          fi
           # Files already on the server (an older install, FTP): activation is refused too.
           unzip -q /tmp/codela-commerce-toolkit.zip -d "$SITE/wp-content/plugins"
           set +e
@@ -228,7 +259,7 @@ jobs:
           activate_rc=$?
           set -e
           cat /tmp/activate.log
-          test "$activate_rc" -ne 0 || { echo "::error title=Uyumluluk::Toolkit WordPress 6.4 üzerinde etkinleşti"; exit 1; }
+          test "$activate_rc" -ne 0 || { echo "::error title=Uyumluluk::Toolkit WordPress 6.4 üzerinde etkinleşti: $(tr '\n' ' ' < /tmp/activate.log | cut -c1-700 | sed 's/%/%25/g')"; exit 1; }
       - name: An already active Toolkit keeps running and refuses the theme clearly
         run: |
           # A site that had the Toolkit active before the minimum was raised.
@@ -240,7 +271,7 @@ jobs:
           rc=$?
           set -e
           cat /tmp/kurulum.log
-          test "$rc" -eq 1 && grep -q '6.5' /tmp/kurulum.log || { echo "::error title=Uyumluluk::Tema kurulumu açık bir mesajla reddedilmedi"; exit 1; }
+          test "$rc" -eq 1 && grep -q '6.5' /tmp/kurulum.log || { echo "::error title=Uyumluluk::Tema kurulumu açık bir mesajla reddedilmedi (çıkış $rc): $(tr '\n' ' ' < /tmp/kurulum.log | cut -c1-700 | sed 's/%/%25/g')"; exit 1; }
           # Refused before touching any setting.
           test "$(wp option get woocommerce_currency --path="$SITE")" != "TRY"
           test "$(wp eval 'echo wp_get_theme( "codela-storefront" )->exists() ? "var" : "yok";' --path="$SITE")" = "yok"
