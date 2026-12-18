@@ -241,25 +241,21 @@ jobs:
           wp core install --path="$SITE" --url="$SITE_URL" --title='Eski WordPress CI' --admin_user=ci-admin --admin_password=ci-kurulum-admin --admin_email=admin@example.test --skip-email
           wp plugin install woocommerce --version=9.0.2 --activate --path="$SITE"
           git archive --format=zip --output=/tmp/codela-commerce-toolkit.zip HEAD codela-commerce-toolkit
-      - name: WordPress refuses to install or activate the Toolkit below the supported range
+      - name: WordPress refuses to activate the Toolkit below the supported range
         run: |
-          set +e
-          wp plugin install /tmp/codela-commerce-toolkit.zip --path="$SITE" > /tmp/install.log 2>&1
-          install_rc=$?
-          set -e
-          cat /tmp/install.log
-          if [ "$install_rc" -eq 0 ] || ! grep -q '6.5' /tmp/install.log; then
-            echo "::error title=Uyumluluk::Toolkit WordPress 6.4 üzerine kuruldu (çıkış $install_rc): $(tr '\n' ' ' < /tmp/install.log | cut -c1-700 | sed 's/%/%25/g')"
-            exit 1
-          fi
-          # Files already on the server (an older install, FTP): activation is refused too.
-          unzip -q /tmp/codela-commerce-toolkit.zip -d "$SITE/wp-content/plugins"
+          # Files already on the server (an older install, FTP, a host's one-click copy).
+          # WP-CLI's ZIP install does not apply WordPress's upload version check on every
+          # WP-CLI release, so the test starts from the files and checks activation.
+          unzip -o -q /tmp/codela-commerce-toolkit.zip -d "$SITE/wp-content/plugins"
           set +e
           wp plugin activate codela-commerce-toolkit --path="$SITE" > /tmp/activate.log 2>&1
           activate_rc=$?
           set -e
           cat /tmp/activate.log
-          test "$activate_rc" -ne 0 || { echo "::error title=Uyumluluk::Toolkit WordPress 6.4 üzerinde etkinleşti: $(tr '\n' ' ' < /tmp/activate.log | cut -c1-700 | sed 's/%/%25/g')"; exit 1; }
+          if [ "$activate_rc" -eq 0 ] || ! grep -q '6.5' /tmp/activate.log; then
+            echo "::error title=Uyumluluk::Toolkit WordPress 6.4 üzerinde etkinleşti veya mesaj 6.5 demiyor (çıkış $activate_rc): $(tr '\n' ' ' < /tmp/activate.log | cut -c1-700 | sed 's/%/%25/g')"
+            exit 1
+          fi
       - name: An already active Toolkit keeps running and refuses the theme clearly
         run: |
           # A site that had the Toolkit active before the minimum was raised.
