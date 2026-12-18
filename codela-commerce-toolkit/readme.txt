@@ -150,7 +150,7 @@ Connect repeated tasks in a visual flow. Start from order, notification, support
 
 = Requirements and compatibility =
 
-* WordPress 5.9 or later, PHP 8.0 or later, WooCommerce.
+* WordPress 6.5 or later, PHP 8.0 or later, WooCommerce 9.0 or later.
 * Compatible with WooCommerce High-Performance Order Storage (HPOS).
 * Cart and checkout components work with classic and block-based pages.
 * Includes English and Turkish interfaces.
