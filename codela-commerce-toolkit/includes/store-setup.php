@@ -243,6 +243,7 @@ if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'WP_CLI' ) ) {
             }
             $log = static function( string $message ) { WP_CLI::log( $message ); };
             try {
+                codela_theme_demo_check_storage();
                 foreach ( codela_setup_apply_defaults() as $option => $result ) {
                     if ( 'hazir' !== $result ) { $log( codela_setup_defaults()[ $option ]['label'] . ': ' . $result ); }
                 }

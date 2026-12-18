@@ -47,3 +47,11 @@ HTTP 200 ve metin birlikte aranır. Kesintide down, düzelmede up olayı JSON PO
 Haftalık olarak çekirdek, eklenti ve tema güncellemelerini gözden geçirin. Acil güvenlik düzeltmelerini aynı gün değerlendirin. Önce sürümleri ve son siparişi kaydedip yeni yedek alın. Ayrı kopyada bağımlılık sırasına göre WordPress, WooCommerce, Toolkit ve Storefront uyumunu kontrol edin. Her bileşeni tek tek sınayın. Storefront için Codela tema panelini kullanın. Yönetici ve mağaza sahibi girişi, ürün, sepet, kargo, kasa ve sentetik havale veya kapıda ödeme siparişinde tek stok düşümü doğrulanmalı.
 
 Yalnız müşteriyle kararlaştırılan bakım aralığında ve yetkiyle aynı sürümleri uygulayın. Sonuçları ve bildirimleri izleyin. Hata halinde ilerlemeyi durdurun. Şema değişmediyse doğrulanmış önceki dosyalara dönün. Şema değiştiyse sipariş alımını durdurup güncel veriyi koruyun. Yedek sonrasındaki ödeme, sipariş ve stok farklarını uzlaştırmadan eski veritabanını üretime yüklemeyin.
+
+## 18 Aralık 2026 deneme kaydı
+
+[GitHub Actions çıktısı](https://github.com/muhammetdkaya/codela/actions/runs/50203099111/job/154829064336) · WordPress 6.5.5, WooCommerce 9.0.2 ve MariaDB 10.11 üzerinde sentetik mağaza.
+
+- Geri dönüş **5,290 saniye** sürdü. Ölçüm yerel yedeğin bütünlük kontrolünden başladı ve ayrı dizine açma, yeni yapılandırma, ayrı veritabanı oluşturma, içe aktarma, mağaza doğrulaması ve kaynak yalıtımı denetimiyle bitti. Yedek alma ve uzak depodan indirme bu süreye dahil değil.
+- Kurulum denetimi 10 ürün, 10 görsel kaydı, TL, Türkiye ayarları ve etkin tema ile tamamlandı. Kopyada oluşturulan deneme seçeneği kaynakta bulunmadı. Bu ölçüm gerçek mağazanın kurtarma süresi için taahhüt oluşturmaz.
+- Yerel HTTP alıcısı ilk bildirim denemesinde 503 verdi. Devam eden kesintide sonraki denemeyi kabul etti. Kesinti boyunca bir down, iyileşmede bir up kaydetti. Harici alıcıya mesaj gönderilmedi. Müşteri ortamında özel depo, zamanlayıcı ve gerçek alıcı kurulumu P2-2 sırasında doğrulanır.

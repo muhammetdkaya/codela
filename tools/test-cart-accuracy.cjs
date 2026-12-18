@@ -33,7 +33,7 @@ const SCENARIOS=[
   {id:'esik-once',label:'Eşik kupondan önce',coupon:true,threshold:'once'},
   {id:'esik-sonra',label:'Eşik kupondan sonra',coupon:true,threshold:'sonra'},
 ];
-const EMAIL='g02-sepet@example.test';
+const EMAIL='g02-'+crypto.randomBytes(12).toString('hex')+'@example.test';
 const SHIP_TO={first_name:'Deneme',last_name:'Sepet',company:'',address_1:'Deneme Sokak 1',address_2:'',city:'İstanbul',state:'TR34',postcode:'34000',country:'TR'};
 const BILL_TO={...SHIP_TO,email:EMAIL,phone:'5550000000'};
 
@@ -126,7 +126,8 @@ async function main(){
   if(catalog.length!==11||baskets.length!==77||new Set(baskets.map(b=>b.codes.slice().sort().join('+'))).size!==77) throw new Error('G02 sözleşmesi 11 seçenek ve 77 benzersiz sepet bekliyor.');
   const run=ONLY.size?baskets.filter(b=>ONLY.has(b.id)):baskets;
 
-  const ctx=JSON.parse(wp('hazirla',path.join(FIXTURES,FILES.catalog[0])));
+  if(!run.length||(ONLY.size&&run.length!==ONLY.size)) throw new Error('Bilinmeyen CART_ONLY sepet kimliği.');
+  const ctx=JSON.parse(wp('hazirla',path.join(FIXTURES,FILES.catalog[0]),EMAIL,BASE));
   const results=[];
   try{
     for(const c of catalog){
@@ -147,6 +148,7 @@ async function main(){
       console.log(`${scenario.label}: ${done.length} sepet, ${done.filter(r=>r.error).length} hata, ${((Date.now()-started)/1000).toFixed(0)} sn.`);
     }
     const ids=results.filter(r=>r.orderId).map(r=>r.orderId);
+    if(new Set(ids).size!==ids.length) throw new Error('Aynı sipariş birden çok sepette kullanıldı.');
     const orders={};
     for(let i=0;i<ids.length;i+=80) Object.assign(orders,JSON.parse(wp('siparisler',ids.slice(i,i+80).join(','))));
     for(const row of results){

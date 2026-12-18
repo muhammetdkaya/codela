@@ -49,6 +49,8 @@ Durumu değiştirmeden görmek için: `wp codela kurulum --durum` veya `--durum 
 ## Gerekenler
 
 - WordPress 6.5+, PHP 8.0+, WooCommerce 9.0+ (tarif kurar), WP-CLI 2.x, bash, curl, sha256sum.
+- MySQL/MariaDB üzerinde şablonun yazdığı yazı, meta, terim, ilişki ve WooCommerce ürün arama tablolarında InnoDB gerekir. Motor doğrulanamazsa veya MyISAM bulunursa tarif durur. Tabloları kendiliğinden dönüştürmez. SQLite uyarlaması ayrı bir yoldur.
+- Ürün, varyasyonları ve tamamlanma işareti birlikte kaydedilir. Önceki sürümden yarım kalmış ürün yayımlanmışsa, adı değişmişse veya yabancı alt kayıt içeriyorsa önce yedek alıp elle inceleyin. WooCommerce silme kancalarının dış etkileri, önbellek ve diskteki görseller SQL geri almasına dahil değildir.
 - Sunucudan `wordpress.org`, `github.com` ve `raw.githubusercontent.com` adreslerine HTTPS erişimi.
 - Apache sunucularda standart WordPress `.htaccess` kuralları (hosting kurulumları genelde ekler). Nginx için ek ayar gerekmez.
 
@@ -88,7 +90,7 @@ CART_BASE_URL=http://127.0.0.1:8896 CART_WP_PATH=/yol/wordpress node tools/test-
 
 `CART_ONLY=Q03,Q59` bir alt küme çalıştırır; `CART_KEEP=1` test siparişlerini bırakır. Test verisi: [tests/fixtures/g02](../tests/fixtures/g02/README.md).
 
-Bulgu: Eşik kupondan sonra hesaplanan mağazada ürün toplamı 1.500–1.599 TL arasındaki sepetlerde 100 TL kupon müşteriye 29 TL fazladan ödetir. Mağazanın hangi kuralı kullanacağı bir ürün kararıdır; testin konusu WooCommerce'in iki kuralı da beklenen gibi uygulamasıdır.
+Bulgu: Eşik kupondan sonra hesaplanan mağazada ürün toplamı 1.500–1.599 TL arasındaki sepetlerde 100 TL kupon müşteriye 29 TL fazladan ödetir. Karar (Muhammet, 18 Aralık 2026): Codela mağazalarında ücretsiz kargo eşiği kupondan önce hesaplanır ("Apply minimum order rule before coupon discount" açık). Test iki kuralı da sınamaya devam eder.
 
 ## Bilinen durum
 

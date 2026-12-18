@@ -2,6 +2,29 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 18 Aralık 2026 — P2-3 geri dönüş ve bildirim provası, P1-2 düzeltmesi
+
+- Toolkit 1.2.67 ve Storefront 0.1.467 değişmedi. Müşteri yayını, müşteri hesabına erişim veya gerçek ödeme yok.
+- [P2-3 provasında](https://github.com/muhammetdkaya/codela/actions/runs/50203099111/job/154829064336) WordPress 6.5.5 ve WooCommerce 9.0.2 mağazası ayrı dizine ve veritabanına 5,290 saniyede geri yüklendi. İlk bildirimi reddeden yerel HTTP alıcısı sonraki denemede kesintiyi, ardından düzelmeyi birer kez kaydetti. Yayın ve CI geri bildirim sözleşmeleri 8 + 4 geçti. [Rutin](../2.1/yedek-izleme.md) müşteri hesabında uygulanır. P2-2 sırasında gerçek alıcı ve uzak yedek ayrıca doğrulanacak.
+- [P1-2 #188](https://github.com/muhammetdkaya/codela/pull/188) 6b5d946. MyISAM bildirimi benzetimi, gerçek InnoDB geri alma, yabancı alt kayıt ve değişmiş SKU koruması [iki uçta geçti](https://github.com/muhammetdkaya/codela/actions/runs/50203448655). Gerçek MyISAM dönüşümü yapılmadı. WooCommerce kancalarının dış etkileri SQL ile geri alınamaz.
+- Storefront [#373](https://github.com/muhammetdkaya/codela-storefront/pull/373) 1c9773c. İş akışının kendi jetonu herkese açık Toolkit sürümünü okudu. 11 yayın ve 4 CI sözleşmesi geçti, elle birleştirildi. Kararlı besleme değişmedi.
+
+## 18 Aralık 2026 — P1-1 ve P1-3 incelemesi, P0-4 listesi
+
+- Toolkit 1.2.67 ve Storefront 0.1.467 değişmedi. Müşteri yayını yok. [11. koşunun](https://github.com/muhammetdkaya/codela/actions/runs/50199085997) üç işi de geçti. Bash pipefail etkin. Destek dışı WordPress 6.4.5 denetimi etkinleştirme reddini, önceden etkin eklentinin yüklenmesini, tarifin reddini, para birimi ve tema durumunu sınar. Bütün seçeneklerin karşılaştırması yapılmıyor.
+- [#186](https://github.com/muhammetdkaya/codela/pull/186) gereksinim metnindeki eski WordPress 5.9 ifadesini 6.5 ve WooCommerce 9.0 ile eşleştirdi. [PR koşusu](https://github.com/muhammetdkaya/codela/actions/runs/50202208612) geçti. Eski entegrasyonun 0.1.114 sabitlemesi P0-4'e eklendi.
+- [#187](https://github.com/muhammetdkaya/codela/pull/187) G02 denemesini yerel mağazayla ve temizliği tek koşuyla sınırladı. [İki sürüm çiftinde](https://github.com/muhammetdkaya/codela/actions/runs/50202301679) ayrı ayrı 231/231 eşleşme var. Eşik kupondan sonra hesaplandığında Q03 ve Q59 toplamları 29 TL artıyor. Önce hesaplandığında artış yok. Gerçek tahsilat denenmedi.
+
+## 18 Aralık 2026 — Muhammet'in kararları
+
+- Bileşen: belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Yayın: yok.
+- P0-1 Tamam (teknik sonuç): hosting, alan adı ve POS hesapları satıcı adına açılır ve satıcıda kalır; bedelleri satıcı ilgili firmaya öder. P1–P2'de Codela tahsilat altyapısı yok.
+- P1-4 Ertelendi: POS deneme ödemesi şimdilik yapılmıyor. P1-6 iç provası havale/EFT veya kapıda ödemeyle yapılacak; önkoşullardan P1-4 çıkarıldı.
+- Ücretsiz kargo eşiği kupondan önce hesaplanır (P1-3 bulgusu); P2-2 kurulumuna not edildi.
+- P2-1 için örnek hukuki metinler özel bir Claude belgesinde hazırlandı; avukat kontrolü bekliyor. Depoya metin konmadı.
+- Codex'e devir metni Muhammet'e verildi: P1-5b (öncelikli, yetki kodu), P1-1, P1-3 ve P1-2 düzeltmesinin incelemesi; P2-3 başlatılabilir.
+- Sıradaki: P1-6 iç prova (Muhammet), P2-1 avukat kontrolü ve aday işletme (Muhammet), P2-3 (Codex).
+
 ## 18 Aralık 2026 — Gece: P1-5b, P1-1 ve P1-3 main'de
 
 - Bileşen: eklenti kodu, test araçları, CI ve belgeler. Eklenti sürümü 1.2.67 olarak kaldı (sürüm yükseltmesi ve yayın yok); tema 0.1.467 değişmedi. Üç görev 17 Aralık gecesi Muhammet'in onayıyla Codex'ten Claude'a geçti; testler geçince birleşti, Codex incelemesi birleşmeden sonra.
