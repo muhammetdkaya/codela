@@ -85,6 +85,12 @@ if ( 'partial' === $mode ) {
     catch ( RuntimeException $e ) { $protected = str_contains( $e->getMessage(), 'bağlı başka kayıt' ); }
     $expect( $protected && get_post( $parent ) && get_post( $child ), 'Yabancı varyasyon korunmadı.' );
     wp_delete_post( $child, true );
+    update_post_meta( $parent, '_sku', 'edited-probe' );
+    $protected = false;
+    try { codela_theme_demo_discard_product( $parent, $probe ); }
+    catch ( RuntimeException $e ) { $protected = str_contains( $e->getMessage(), 'farklı ürün bilgisi' ); }
+    $expect( $protected && get_post( $parent ), 'SKU değişikliği korunmadı.' );
+    delete_post_meta( $parent, '_sku' );
     codela_theme_demo_discard_product( $parent, $probe );
     $expect( ! get_post( $parent ), 'Yalnız şablona ait taslak temizlenmedi.' );
     $limit = (int) ( $args[1] ?? 0 );

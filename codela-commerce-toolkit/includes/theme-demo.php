@@ -117,18 +117,32 @@ function codela_theme_demo_discard_product( int $id, array $item ): void {
         codela_theme_demo_key( 'product', $item['key'] ) !== get_post_meta( $id, '_codela_demo_key', true ) ) {
         throw new RuntimeException( 'Yarım ürün taslak değil veya değiştirilmiş. Kayıt korundu: ' . $item['key'] );
     }
+    $sku = (string) get_post_meta( $id, '_sku', true );
+    $price = (string) get_post_meta( $id, '_regular_price', true );
+    if ( ( '' !== $sku && $sku !== ( $item['sku'] ?? '' ) ) ||
+        ( '' !== $post->post_content && $post->post_content !== wp_kses_post( $item['description'] ?? '' ) ) ||
+        ( '' !== $post->post_excerpt && $post->post_excerpt !== ( $item['short_description'] ?? '' ) ) ||
+        ( '' !== $price && ( ! isset( $item['price'] ) || (float) $price !== (float) $item['price'] ) ) ||
+        '' !== (string) get_post_meta( $id, '_sale_price', true ) ) {
+        throw new RuntimeException( 'Taslakta farklı ürün bilgisi var. Kayıt korundu: ' . $item['key'] );
+    }
     // WooCommerce cascades deletion. Check every child (even trash) before any delete hook.
     $allowed = [];
     foreach ( $item['variations'] ?? [] as $variant ) {
-        $allowed[] = codela_theme_demo_key( 'variation', $item['key'] . '-' . $variant['key'] );
+        $allowed[ codela_theme_demo_key( 'variation', $item['key'] . '-' . $variant['key'] ) ] = $variant['price'];
     }
     $children = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_type FROM {$wpdb->posts} WHERE post_parent = %d", $id ) );
     if ( ! is_array( $children ) || $wpdb->last_error ) { throw new RuntimeException( 'Ürün bağlantıları okunamadı.' ); }
     foreach ( $children as $child ) {
         $key = get_post_meta( $child->ID, '_codela_demo_key', true );
-        if ( 'product_variation' !== $child->post_type || ! in_array( $key, $allowed, true ) ) {
+        $price = (string) get_post_meta( $child->ID, '_regular_price', true );
+        if ( 'product_variation' !== $child->post_type || ! isset( $allowed[ $key ] ) ||
+            ( '' !== $price && (float) $price !== (float) $allowed[ $key ] ) ||
+            '' !== (string) get_post_meta( $child->ID, '_sku', true ) ||
+            '' !== (string) get_post_meta( $child->ID, '_sale_price', true ) ) {
             throw new RuntimeException( 'Ürüne bağlı başka kayıt var. Kayıtlar korundu: ' . $item['key'] );
         }
+        unset( $allowed[ $key ] );
     }
     $product = wc_get_product( $id );
     if ( ! $product ) { throw new RuntimeException( 'Yarım ürün okunamadı. Kayıt korundu.' ); }
