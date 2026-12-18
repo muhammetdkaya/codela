@@ -31,10 +31,16 @@ fs.mkdirSync(report,{recursive:true});
   await visit('ana-sayfa-masaustu',base+'/',desktop);
   await visit('ana-sayfa-mobil',base+'/',mobile);
   // Product grids can finish painting after network idle; wait for a price before reading it.
-  const priced=async(page)=>{await page.locator('.woocommerce-Price-amount').first().waitFor({timeout:20000}).catch(()=>{});return page.locator('body').innerText();};
-  await visit('magaza-mobil',urls.shop,mobile,async(page)=>assert((await priced(page)).includes('₺'),'Mağaza sayfasında TL fiyat yok'));
+  const priced=async(page,message)=>{
+   await page.locator('.woocommerce-Price-amount').first().waitFor({timeout:20000}).catch(()=>{});
+   if((await page.locator('body').innerText()).includes('₺'))return;
+   // Say why: no price element, a hidden one, or a price without the TL sign.
+   const seen=await page.evaluate(()=>{const all=[...document.querySelectorAll('.woocommerce-Price-amount')];return{count:all.length,visible:all.filter(e=>e.offsetParent!==null).length,inSource:document.body.textContent.includes('₺'),first:(all[0]||{}).outerHTML||'',template:document.body.className};});
+   throw new Error(message+' — '+JSON.stringify(seen).slice(0,700));
+  };
+  await visit('magaza-mobil',urls.shop,mobile,async(page)=>priced(page,'Mağaza sayfasında TL fiyat yok'));
   await visit('urun-mobil',urls.product,mobile,async(page)=>{
-   assert((await priced(page)).includes('₺'),'Ürün sayfasında TL fiyat yok');
+   await priced(page,'Ürün sayfasında TL fiyat yok');
    assert(await page.locator('form.cart').count()>0,'Ürün sayfasında sepete ekleme formu yok');
   });
   fs.writeFileSync(path.join(report,'ozet.json'),JSON.stringify(summary,null,1));
