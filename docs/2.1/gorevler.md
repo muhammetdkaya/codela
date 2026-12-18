@@ -73,9 +73,9 @@ Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 ### P1-5b Mağazam paneli MVP
 - Sahip: Claude (17 Aralık gecesi Codex'ten devralındı) · İnceleyen: Codex · Önkoşul: P1-5a · Durum: Tamam
 - Not: Muhammet'in kararıyla testler geçince birleşir; Codex incelemesi birleşmeden sonra, müşteri sürümünden önce yapılır.
-- İş: [Mağazam paneli tasarım notundaki](magazam-paneli.md) kapsamın uygulanması. Rol ve yetki kodu olduğu için Claude birleşmeden önce inceler.
+- İş: [Mağazam paneli tasarım notundaki](magazam-paneli.md) kapsamın uygulanması. İlk uygulamayı Claude yaptı, Codex birleşme sonrasında inceledi.
 - Kabul: Mağaza sahibi rolüyle girişte yalnız Mağazam görünür. Ürün ekleme ve sipariş görüntüleme WooCommerce kayıtlarını kullanır. Yönetici erişimi kaybolmaz. codela.dev'de görülebilir.
-- Çıktı: `includes/store-panel.php` (rol `codela_store_owner`, Mağazam, hızlı ürün, Vitrin, Ayarlar). codela.dev'de görmek için: Kullanıcılar → Yeni ekle → rol "Mağaza sahibi" (İngilizce yönetimde "Store owner"); yönetici menüde Mağazam'ı da görür. Codex incelemesi bekliyor.
+- Çıktı: `includes/store-panel.php` (rol `codela_store_owner`, Mağazam, hızlı ürün, Vitrin, Ayarlar). codela.dev'de görmek için: Kullanıcılar → Yeni ekle → rol "Mağaza sahibi" (İngilizce yönetimde "Store owner"); yönetici menüde Mağazam'ı da görür. Codex incelemesi tamamlandı. [#185](https://github.com/muhammetdkaya/codela/pull/185) panel yetkisini, 403 yanıtlarını, rol kaldırmayı, giriş hedefini ve fiyat ayrıştırmayı düzeltti.
 
 ### P1-6 İç prova (P1 kapısı)
 - Sahip: Muhammet · Rapor: Dot · Önkoşul: P1-1, P1-2, P1-3, P1-5b · Durum: Bekliyor

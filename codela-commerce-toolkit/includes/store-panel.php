@@ -886,22 +886,30 @@ final class StorePanel {
 
 	public static function handle_storefront(): void {
 		self::verify( 'storefront', self::CAP );
-		$logo = absint( self::field( 'logo_id' ) );
-		if ( $logo && ! wp_attachment_is_image( $logo ) ) {
+		// A deliberate empty value removes the logo. A missing field must not.
+		if ( ! isset( $_POST['logo_id'], $_POST['accent'] ) || ! is_string( $_POST['logo_id'] ) || ! is_string( $_POST['accent'] ) ) {
+			self::back( self::PAGE_STOREFRONT, 'invalid' );
+		}
+		$raw    = self::field( 'logo_id' );
+		$logo   = absint( $raw );
+		$accent = sanitize_hex_color( self::field( 'accent' ) );
+		if ( ! $accent ) {
+			self::back( self::PAGE_STOREFRONT, 'invalid' );
+		}
+		if ( '' !== $raw && ( (string) $logo !== $raw || ! wp_attachment_is_image( $logo ) ) ) {
 			self::back( self::PAGE_STOREFRONT, 'invalid_logo' );
 		}
-		if ( $logo ) {
-			set_theme_mod( 'custom_logo', $logo );
-		} else {
-			remove_theme_mod( 'custom_logo' );
-		}
-		$accent = sanitize_hex_color( self::field( 'accent' ) );
-		if ( $accent && class_exists( __NAMESPACE__ . '\\StoreAppearance' ) && strtolower( $accent ) !== strtolower( StoreAppearance::get_accent_color() ) ) {
+		if ( class_exists( __NAMESPACE__ . '\\StoreAppearance' ) && strtolower( $accent ) !== strtolower( StoreAppearance::get_accent_color() ) ) {
 			$settings                 = StoreAppearance::get_settings();
 			$settings['accent_color'] = $accent;
 			if ( ! StoreAppearance::save_settings( $settings ) ) {
 				self::back( self::PAGE_STOREFRONT, 'failed' );
 			}
+		}
+		if ( $logo ) {
+			set_theme_mod( 'custom_logo', $logo );
+		} else {
+			remove_theme_mod( 'custom_logo' );
 		}
 		self::back( self::PAGE_STOREFRONT, 'saved' );
 	}
@@ -932,7 +940,11 @@ final class StorePanel {
 		if ( ! self::coming_soon_supported() ) {
 			self::back( self::PAGE, 'failed' );
 		}
-		$launch = 'launch' === self::field( 'visibility' );
+		$visibility = isset( $_POST['visibility'] ) && is_string( $_POST['visibility'] ) ? self::field( 'visibility' ) : '';
+		if ( ! in_array( $visibility, [ 'launch', 'soon' ], true ) ) {
+			self::back( self::PAGE, 'invalid' );
+		}
+		$launch = 'launch' === $visibility;
 		update_option( 'woocommerce_coming_soon', $launch ? 'no' : 'yes' );
 		$referer = wp_get_referer();
 		$page    = $referer && false !== strpos( $referer, self::PAGE_SETTINGS ) ? self::PAGE_SETTINGS : self::PAGE;
