@@ -76,7 +76,10 @@ jobs:
           coverage: none
       - name: Verify WP-CLI and recover missing installation
         run: |
-          if command -v wp >/dev/null 2>&1 && wp --info; then
+          # A broken install can exit 0 without output; require the version line.
+          info=$(command -v wp >/dev/null 2>&1 && wp --info 2>&1 || true)
+          echo "$info"
+          if grep -q 'WP-CLI version' <<< "$info"; then
             exit 0
           fi
           mkdir -p "$RUNNER_TEMP/codela-wp-cli"
@@ -233,6 +236,21 @@ jobs:
           extensions: mysqli, gd, mbstring, zip
           tools: wp-cli
           coverage: none
+      - name: Verify WP-CLI and recover missing installation
+        run: |
+          # A broken install can exit 0 without output; require the version line.
+          info=$(command -v wp >/dev/null 2>&1 && wp --info 2>&1 || true)
+          echo "$info"
+          if grep -q 'WP-CLI version' <<< "$info"; then
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/codela-wp-cli"
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 15 --max-time 90 \
+            https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+            --output "$RUNNER_TEMP/codela-wp-cli/wp"
+          php "$RUNNER_TEMP/codela-wp-cli/wp" --info
+          chmod +x "$RUNNER_TEMP/codela-wp-cli/wp"
+          echo "$RUNNER_TEMP/codela-wp-cli" >> "$GITHUB_PATH"
       - name: WordPress 6.4 with WooCommerce 9.0.2
         run: |
           wp core download --path="$SITE" --version=6.4.5
@@ -240,6 +258,9 @@ jobs:
           wp config set DISABLE_WP_CRON true --raw --path="$SITE"
           wp core install --path="$SITE" --url="$SITE_URL" --title='Eski WordPress CI' --admin_user=ci-admin --admin_password=ci-kurulum-admin --admin_email=admin@example.test --skip-email
           wp plugin install woocommerce --version=9.0.2 --activate --path="$SITE"
+          # A silent WP-CLI would pass every refusal check below; prove it works first.
+          test "$(wp core version --path="$SITE")" = "6.4.5" || { echo "::error title=Uyumluluk::WP-CLI WordPress 6.4.5 sürümünü okuyamadı: $(wp core version --path="$SITE" 2>&1 | head -c 300)"; exit 1; }
+          wp plugin is-active woocommerce --path="$SITE"
           git archive --format=zip --output=/tmp/codela-commerce-toolkit.zip HEAD codela-commerce-toolkit
       - name: WordPress refuses to activate the Toolkit below the supported range
         run: |
