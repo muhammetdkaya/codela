@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 18 Aralık 2026 — P1-1 ve P1-3 incelemesi, P0-4 listesi
+
+- Toolkit 1.2.67 ve Storefront 0.1.467 değişmedi. Müşteri yayını yok. [11. koşunun](https://github.com/muhammetdkaya/codela/actions/runs/50199085997) üç işi de geçti. Bash pipefail etkin. Destek dışı WordPress 6.4.5 denetimi etkinleştirme reddini, önceden etkin eklentinin yüklenmesini, tarifin reddini, para birimi ve tema durumunu sınar. Bütün seçeneklerin karşılaştırması yapılmıyor.
+- [#186](https://github.com/muhammetdkaya/codela/pull/186) gereksinim metnindeki eski WordPress 5.9 ifadesini 6.5 ve WooCommerce 9.0 ile eşleştirdi. [PR koşusu](https://github.com/muhammetdkaya/codela/actions/runs/50202208612) geçti. Eski entegrasyonun 0.1.114 sabitlemesi P0-4'e eklendi.
+- [#187](https://github.com/muhammetdkaya/codela/pull/187) G02 denemesini yerel mağazayla ve temizliği tek koşuyla sınırladı. [İki sürüm çiftinde](https://github.com/muhammetdkaya/codela/actions/runs/50202301679) ayrı ayrı 231/231 eşleşme var. Eşik kupondan sonra hesaplandığında Q03 ve Q59 toplamları 29 TL artıyor. Önce hesaplandığında artış yok. Gerçek tahsilat denenmedi.
+
 ## 18 Aralık 2026 — Muhammet'in kararları
 
 - Bileşen: belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Yayın: yok.
