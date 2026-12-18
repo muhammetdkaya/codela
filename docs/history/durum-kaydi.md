@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 18 Aralık 2026 — P2-1: avukat incelemesi yapılmayacak
+
+- Bileşen: belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Yayın: yok.
+- Muhammet'in kararı: P2-1'de avukat incelemesi yapılmayacak. Örnek metinler resmî kaynaklarla (Mesafeli Sözleşmeler Yönetmeliği, KVKK rehberleri) karşılaştırılarak kullanılır; hukuki sorumluluk satıcıdadır.
+- Bulgu: Toolkit'in KVKK modülündeki Türkçe varsayılan mesafeli satış ve ön bilgilendirme metinleri eksik. Cayma süresi teslim yerine "sözleşmenin kurulduğu tarihten" başlatılıyor; ön bilgilendirmede cayma koşulları, iade kargo firması, teslimat süresi ve uyuşmazlık yolu yok (Yönetmelik md. 5; 1 Ocak 2026 değişiklikleri). Düzeltme hukuki metin değişikliği olduğu için Muhammet'in onayını bekliyor.
+
 ## 18 Aralık 2026 — P1-6 kapıda ödeme iç provası
 
 - Toolkit 1.2.67 ve Storefront 0.1.467 değişmedi. Kaynak ccf4270. [Deneme kodu](https://github.com/muhammetdkaya/codela/tree/8daae99ae05972cadf423ec4b5fd15a3886c5d90/tests/p1-6) ve yalnız prova dalında çalışan [Actions koşusu](https://github.com/muhammetdkaya/codela/actions/runs/50208205166) iki bağımsız WordPress kurulumunu sıfırdan hazırladı. Müşteri verisi ve gerçek ödeme yok. Müşteri kanallarına ve codela.dev'e dağıtım yapılmadı.

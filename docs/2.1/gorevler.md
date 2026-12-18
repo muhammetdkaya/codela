@@ -89,7 +89,7 @@ Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sahip: Muhammet · Destek: Duet · Önkoşul: P0-1 · Durum: Bekliyor
 - İş: Aday işletme, sözleşme, KVKK görüşü, mesafeli satış ve iade metinleri.
 - Kabul: Muhammet'in özel belgesinde kayıtlı. Depoya kişisel veya ticari bilgi yazılmaz.
-- Not (18 Aralık 2026): Claude, Muhammet'in isteğiyle örnek metinleri özel bir Claude belgesinde hazırladı (hizmet sözleşmesi, ön bilgilendirme formu, mesafeli satış sözleşmesi, cayma ve iade politikası, KVKK aydınlatma metni, çerez ve ileti onayı). Yayından önce avukat kontrolü gerekir.
+- Not (18 Aralık 2026): Claude, Muhammet'in isteğiyle örnek metinleri özel bir Claude belgesinde hazırladı (hizmet sözleşmesi, ön bilgilendirme formu, mesafeli satış sözleşmesi, cayma ve iade politikası, KVKK aydınlatma metni, çerez ve ileti onayı). Muhammet'in 18 Aralık kararı: avukat incelemesi yapılmayacak; metinler resmî kaynaklarla karşılaştırılarak kullanılır, hukuki sorumluluk satıcıdadır.
 
 ### P2-2 Canlı mağazanın kurulması
 - Sahip: Claude · İnceleyen: Codex · Onay: Muhammet · Önkoşul: P1-6, P2-1 · Durum: Bekliyor
