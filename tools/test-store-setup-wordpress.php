@@ -71,6 +71,22 @@ $expect( (int) $state['menu']['main'] === $snapshot['primary_menu'], 'Ana menü 
 foreach ( $snapshot['woo_pages'] as $key => $id ) {
     $expect( $id > 0 && 'publish' === get_post_status( $id ), 'WooCommerce sayfası eksik: ' . $key );
 }
-$product = wc_get_product( $state['product'][ $manifest['products'][0]['key'] ] ?? 0 );
-$expect( $product && false !== strpos( html_entity_decode( wp_strip_all_tags( wc_price( (float) $product->get_price() ) ) ), '₺' ), 'Ürün fiyatı TL olarak gösterilmiyor.' );
+// Every sample product must be complete, also after a run killed inside a product step:
+// published, with its category, image and price, and a shown price in TL.
+foreach ( $manifest['products'] as $item ) {
+    $product = wc_get_product( codela_theme_demo_post( 'product', $item['key'], 'product' ) );
+    $expect( $product && 'publish' === $product->get_status(), 'Şablon ürünü eksik veya yayında değil: ' . $item['key'] );
+    $expect( (bool) $product->get_category_ids() && $product->get_image_id(), 'Şablon ürününün kategorisi veya görseli yok: ' . $item['key'] );
+    $prices = [ $item['price'] ];
+    if ( ! empty( $item['variations'] ) ) {
+        $prices = [];
+        foreach ( $item['variations'] as $variant ) {
+            $child = wc_get_product( codela_theme_demo_post( 'variation', $item['key'] . '-' . $variant['key'], 'product_variation' ) );
+            $expect( $child && 'publish' === $child->get_status() && (string) $variant['price'] === (string) (float) $child->get_price(), 'Şablon varyasyonunun fiyatı yok: ' . $item['key'] . '-' . $variant['key'] );
+            $prices[] = $variant['price'];
+        }
+    }
+    $expect( '' !== (string) $product->get_price() && (string) min( $prices ) === (string) (float) $product->get_price(), 'Şablon ürününün fiyatı yok veya yanlış: ' . $item['key'] . ' [' . $product->get_price() . ']' );
+    $expect( false !== strpos( html_entity_decode( wp_strip_all_tags( $product->get_price_html() ) ), '₺' ), 'Ürün fiyatı TL olarak gösterilmiyor: ' . $item['key'] );
+}
 WP_CLI::success( 'Kurulum tamam: ' . count( $manifest['products'] ) . ' ürün, ' . count( $manifest['images'] ) . ' görsel, Türkiye varsayılanları ve kopya içerik yok.' );
