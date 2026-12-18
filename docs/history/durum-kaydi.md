@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 18 Aralık 2026 — P1-5b ve P2-3 son doğrulama
+
+- [#193](https://github.com/muhammetdkaya/codela/pull/193) 31021b6. Toolkit 1.2.67 ve Storefront 0.1.467 sürüm numaraları korundu. [codela.dev dağıtımı](https://github.com/muhammetdkaya/codela/actions/runs/50206322206) bu kaynakta tamamlandı. 1.033 dosya doğrulandı, dağıtım sonrası performans denetimi geçti. Storefront 1c9773c için [main koşusu](https://github.com/muhammetdkaya/codela-storefront/actions/runs/50203905724) da geçti. Müşteri yayını yapılmadı.
+- [Son kurulum matrisi](https://github.com/muhammetdkaya/codela/actions/runs/50206322234) WordPress 6.5.5 ve WooCommerce 9.0.2 ile WordPress 7.2 ve WooCommerce 11.4.1 çiftlerinde geçti. Her birinde 231/231 sepet sonucu eşleşti ve 231 deneme siparişi kaldırıldı. Mağazam rolü, 403 yanıtları, girişler, hatalı form yönlendirmeleri ve yönetici erişimi doğrulandı. WordPress 6.4.5 ret denemesi geçti.
+- [P2-3 son denemesi](https://github.com/muhammetdkaya/codela/actions/runs/50206322234/job/154839575665) ayrı dizin ve veritabanında 3,725 saniye sürdü. Yerel alıcı kesinti ve düzelme olaylarını aldı. Müşteri hesabında zamanlayıcı veya bildirim kurulmadı. Sıradaki P1-6 iç provasında havale/EFT veya kapıda ödeme kullanılacak. P1-4 ertelendi.
+
 ## 18 Aralık 2026 — P1-5b incelemesi ve eksik form koruması
 
 - Toolkit 1.2.67 ve Storefront 0.1.467 değişmedi. [#185](https://github.com/muhammetdkaya/codela/pull/185) 792a721. Mağazam yetkisi ve işlem yetkisi birlikte aranır. Giriş hedefi, işlem nonce kontrolleri, yasak ekranlarda 403, yöneticinin erişimi ve TR fiyat biçimi [iki sürüm çiftinde geçti](https://github.com/muhammetdkaya/codela/actions/runs/50204010510). Kaldırma denemesi gerçek geri çağrıyı veri temizliği kapalıyken çalıştırdı. Eklenti dosyaları silinmedi. Çöp kutusu kapalıyken kalıcı silme engeli kaynakta kontrol edildi.
