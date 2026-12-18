@@ -1,5 +1,6 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
+require_once dirname( __DIR__, 2 ) . '/modules/kvkk/default-texts.php';
 
 return [
     'region_code' => 'TR',
@@ -50,8 +51,8 @@ return [
             'comm_sms_label'   => json_decode( '"SMS ile kampanya, f\u0131rsat ve al\u0131\u015fveri\u015f hat\u0131rlatmalar\u0131 almak istiyorum."' ),
             'comm_wa_label'    => json_decode( '"WhatsApp ile kampanya, f\u0131rsat ve al\u0131\u015fveri\u015f hat\u0131rlatmalar\u0131 almak istiyorum."' ),
             'comm_consent_template' => json_decode( '"{{shop_name}} ma\u011fazas\u0131n\u0131n ileti\u015fim bilgilerimi kullanarak bana {{channels}} \u00fczerinden {{purpose}} g\u00f6ndermesini kabul ediyorum."' ),
-            'mesafeli_satis'   => json_decode( '"MESAFEL\u0130 SATI\u015e S\u00d6ZLE\u015eMES\u0130\n\nMadde 1 - Taraflar\nSat\u0131c\u0131: {{shop_name}}\nAl\u0131c\u0131: {{full_name}} ({{email}})\n\nMadde 2 - Konu\n\u0130\u015fbu s\u00f6zle\u015fme, a\u015fa\u011f\u0131da belirtilen \u00fcr\u00fcn\/hizmetin sat\u0131\u015f\u0131na ili\u015fkin olarak 6502 say\u0131l\u0131 T\u00fcketicinin Korunmas\u0131 Hakk\u0131nda Kanun ve Mesafeli S\u00f6zle\u015fmeler Y\u00f6netmeli\u011fi kapsam\u0131nda taraflar\u0131n hak ve y\u00fck\u00fcml\u00fcl\u00fcklerini d\u00fczenler.\n\nMadde 3 - \u00dcr\u00fcnler\n{{products}}\n\nMadde 4 - Toplam Tutar\n{{order_total}}\n\nMadde 5 - Cayma Hakk\u0131\nAl\u0131c\u0131, s\u00f6zle\u015fmenin kuruldu\u011fu tarihten itibaren 14 g\u00fcn i\u00e7inde herhangi bir gerek\u00e7e g\u00f6stermeksizin cayma hakk\u0131n\u0131 kullanabilir.\n\nTarih: {{date}}"' ),
-            'on_bilgilendirme' => json_decode( '"\u00d6N B\u0130LG\u0130LEND\u0130RME FORMU\n\nSat\u0131c\u0131 Bilgileri: {{shop_name}}\nAl\u0131c\u0131: {{full_name}}\nAdres: {{billing_address}}\nTelefon: {{phone}}\nE-posta: {{email}}\n\nSipari\u015f \u00d6zeti:\n{{products}}\n\nGenel Toplam: {{order_total}}\n\nTarih: {{date}}\n\nBu form, mesafeli sat\u0131\u015f s\u00f6zle\u015fmesinin ayr\u0131lmaz bir par\u00e7as\u0131d\u0131r."' ),
+            'mesafeli_satis'   => codela_kvkk_tr_distance_sales_text(),
+            'on_bilgilendirme' => codela_kvkk_tr_pre_information_text(),
         ],
         'taksit' => [
             'title' => 'Ödeme Planları',
