@@ -2,6 +2,18 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 18 Aralık 2026 — P1-6 kapıda ödeme iç provası
+
+- Toolkit 1.2.67 ve Storefront 0.1.467 değişmedi. Kaynak ccf4270. [Deneme kodu](https://github.com/muhammetdkaya/codela/tree/8daae99ae05972cadf423ec4b5fd15a3886c5d90/tests/p1-6) ve yalnız prova dalında çalışan [Actions koşusu](https://github.com/muhammetdkaya/codela/actions/runs/50208205166) iki bağımsız WordPress kurulumunu sıfırdan hazırladı. Müşteri verisi ve gerçek ödeme yok. Müşteri kanallarına ve codela.dev'e dağıtım yapılmadı.
+- Mağaza sahibi Chromium ile Mağazam'dan 10 stoklu bir ürün ekledi. Misafir ürün sayfası açıldı. Kasa işlemi WooCommerce Store API ile yapıldı. Ürün 600 TL, kargo 50 TL, sipariş toplamı 650 TL. Sahip siparişi WooCommerce ekranında açtı. Kapıda teslim, sipariş durumu tamamlandı olarak ayarlanarak canlandırıldı. Aynı durum ikinci kez uygulandı ve sonuç ayrı bir işlemde tekrar okundu.
+
+| Ortam | Ürün | Sipariş | Sipariş sayısı | Stok | Stok düşümü / tamamlanma olayı |
+|---|---:|---:|---|---|---|
+| [WordPress 6.5.5 ve WooCommerce 9.0.2](https://github.com/muhammetdkaya/codela/actions/runs/50208205166/job/154845872474) | 42 | 43 | 0 → 1 → 1 | 10 → 9 → 9 | 1 / 1 |
+| [WordPress 7.2 ve WooCommerce 11.4.1](https://github.com/muhammetdkaya/codela/actions/runs/50208205166/job/154845872855) | 43 | 44 | 0 → 1 → 1 | 10 → 9 → 9 | 1 / 1 |
+
+- Her iki sipariş işleniyor durumunda başladı. Teslimle kaydedilen ödeme zamanı ikinci çağrı ve son okumada değişmedi. Ekran görüntüleri ve JSON kayıtları koşu çıktılarında 14 gün saklanır. Gerçek nakit tahsilatı, kart işlemi, POS bildirimi tekrarı ve kasa ekranının elle kullanımı sınanmadı. P1-4 ertelenmiş durumda. P2-2 için P2-1 ve Muhammet'in onayı beklenir.
+
 ## 18 Aralık 2026 — P1-5b ve P2-3 son doğrulama
 
 - [#193](https://github.com/muhammetdkaya/codela/pull/193) 31021b6. Toolkit 1.2.67 ve Storefront 0.1.467 sürüm numaraları korundu. [codela.dev dağıtımı](https://github.com/muhammetdkaya/codela/actions/runs/50206322206) bu kaynakta tamamlandı. 1.033 dosya doğrulandı, dağıtım sonrası performans denetimi geçti. Storefront 1c9773c için [main koşusu](https://github.com/muhammetdkaya/codela-storefront/actions/runs/50203905724) da geçti. Müşteri yayını yapılmadı.
