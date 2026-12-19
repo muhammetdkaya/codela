@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 19 Aralık 2026 — P1-7 ve P1-8 görevleri eklendi
+
+- Bileşen: belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Yayın: yok.
+- Muhammet'in kararıyla [görev listesine](../2.1/gorevler.md) iki görev eklendi. P1-7 mükerrer ayarları tek kaynağa indirir (Claude). P1-8 ayar değişikliği kaydını ekler (Codex). İkisi de mağaza uygulamasının ayar haritasından çıktı ve P1 kapısına dahil değil.
+- Kod değişmedi, uygulama testi gerekmedi. Sıradaki iş: P1-7. Tamamlanma ölçütü görevin kabul maddeleridir.
+
 ## 18 Aralık 2026 — P2-1: avukat incelemesi yapılmayacak
 
 - Bileşen: belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Yayın: yok.

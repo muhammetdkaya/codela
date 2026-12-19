@@ -1,6 +1,6 @@
 # Codela 2.1 görevleri
 
-Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş akışı ve roller [calisma-modeli.md](calisma-modeli.md) dosyasındadır.
+Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş akışı ve roller [calisma-modeli.md](calisma-modeli.md) dosyasındadır.
 
 **Durumlar:** `Bekliyor` (önkoşulları tamamlanınca başlatılabilir) · `Engelli` (nedeni yazılır) · `Ertelendi` (aşama kapısından önce başlatılmaz) · `Tamam` (PR birleşti). `Sürüyor` ve `İncelemede` durumları listeye yazılmaz; açık PR'dan okunur.
 
@@ -82,6 +82,22 @@ Güncelleme: 18 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - İş: Kurulum tarifiyle sıfırdan mağaza; panelden ürün ekleme; havale/EFT veya kapıda ödemeyle deneme siparişi (P1-4 ertelendiği için kartla ödeme denenmez).
 - Kabul: README'deki P1 kapısı.
 - Çıktı: [18 Aralık kapıda ödeme provası](https://github.com/muhammetdkaya/codela/actions/runs/50208205166) iki temiz mağazada geçti. Her mağazada tek sipariş, tek stok düşümü ve tek tamamlanma kaydı doğrulandı. Teslim tekrarında ödeme zamanı değişmedi. P1-4 ve gerçek POS tahsilatı bu provaya dahil değil.
+
+### P1-7 Mükerrer ayarları tek kaynağa indirme
+- Sahip: Claude · İnceleyen: Codex (kişisel veri: birleşmeden önce) · Önkoşul: P0-2 · Durum: Bekliyor
+- Not: Muhammet'in 19 Aralık 2026 kararı. Mağaza uygulamasının (front Codela) ayar haritasından çıktı; P1 kapısına dahil değil.
+- İş: Eklentide iki yerde tutulan üç bilgi tek kaynağa indirilir:
+  1. Mağaza sahibinin bildirim telefonu: Bildirim Merkezi WhatsApp ve SMS `admin_phone`.
+  2. Satıcı yasal bilgileri: KVKK modülü `seller_*` alanları ile Teklif ve PDF `company_name`, `company_tax`, `company_address`.
+  3. Mağazanın WhatsApp numarası: tema iletişim bilgisi `whatsapp` ile WhatsApp düğmesi `phone`.
+- Eski alanlar bir kez yeni kaynağa taşınır. Modüller yeni kaynaktan okur. WP ekranları aynı kaynağı düzenler.
+- Kabul: Bir ekranda değişen değer diğer modülde aynen görünür. Sözleşme PDF'i ile teklif PDF'i aynı satıcı bilgisini gösterir. Taşıma iki kez çalışınca sonuç aynıdır. İki eski değer farklıysa taşıma birini sessizce seçmez; WP'de hangisinin kalacağını sorar ve o zamana kadar mevcut davranışı korur. Testlerde gerçek telefon, adres veya vergi numarası yoktur.
+
+### P1-8 Ayar değişikliği kaydı
+- Sahip: Codex · İnceleyen: Claude (kişisel veri: birleşmeden önce) · Önkoşul: P0-2 · Durum: Bekliyor
+- Not: Muhammet'in 19 Aralık 2026 kararı. Mağaza uygulamasındaki Ayarlar › Değişiklik geçmişi bu kaydı okur; P1 kapısına dahil değil.
+- İş: Codela modül, genel ve tema ayarı kaydedilince bir kayıt tutulur: zaman, kullanıcı, modül ve ayar adı, eski ve yeni değer. Kayıt WP'de okunur.
+- Kabul: API anahtarı, token, parola ve şifreleme anahtarının değeri kayda yazılmaz, yalnız "değişti" yazılır. Telefon, e-posta, adres ve vergi numarası maskelenir. Kayıt yazılamazsa ayar yine kaydedilir. Kaydın sınırlı bir saklama süresi vardır ve bu süre belgede yazılıdır. Gizli değerlerin kayıtta, logda ve CI çıktısında olmadığı testle gösterilir.
 
 ## P2 — İlk müşteri
 
