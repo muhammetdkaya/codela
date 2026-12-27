@@ -7,6 +7,7 @@
  * order waits for can be taken, and that prices and stock are written as WooCommerce's.
  */
 use Codela\Includes\StoreApp;
+use Codela\Includes\StoreAppReports;
 use Codela\Includes\StorePanel;
 
 if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
@@ -55,6 +56,9 @@ $path = 'orders/' . $order->get_id();
 $private = [ [ 'GET', 'settings' ], [ 'GET', 'storefront' ], [ 'POST', 'settings/store' ], [ 'POST', 'settings/contact' ], [ 'POST', 'settings/notices' ], [ 'POST', 'storefront/look' ], [ 'GET', 'modules' ], [ 'POST', 'modules/growth' ], [ 'GET', 'payment' ], [ 'POST', 'payment/turn' ], [ 'POST', 'payment/accounts' ], [ 'GET', 'shipping' ], [ 'POST', 'shipping' ], [ 'POST', 'settings/seller' ] ];
 $routes = [ ...$private, [ 'GET', 'home' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
 $valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X', 'on' => true, 'method' => 'wire', 'mode' => 'free' ];
+$private = [ [ 'GET', 'settings' ], [ 'GET', 'storefront' ], [ 'POST', 'settings/store' ], [ 'POST', 'settings/contact' ], [ 'POST', 'settings/notices' ], [ 'POST', 'storefront/look' ] ];
+$routes = [ ...$private, [ 'GET', 'home' ], [ 'GET', 'reports' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
+$valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X' ];
 wp_set_current_user( 0 );
 foreach ( $routes as [ $method, $route ] ) {
 	$expect( 401 === $call( $method, $route, 'POST' === $method ? $valid : [] )[0], 'Ziyaretçiye açık: ' . $method . ' ' . $route );
@@ -100,6 +104,36 @@ $shelf = $call( 'GET', 'home' )[1]['products'];
 [ $status, $made ] = $call( 'POST', 'products', [ 'name' => 'Yeni & taze', 'price' => '50', 'visible' => false ] );
 $expect( 201 === $status && 'Yeni & taze' === $made['name'] && false === $made['visible'], 'Yeni ürün eklenmedi.' );
 $expect( [ 'all' => $shelf['all'] + 1, 'live' => $shelf['live'] ] === $call( 'GET', 'home' )[1]['products'], 'Panel satışa kapalı ürünü yanlış saydı.' );
+
+// Raporlar: the money that has arrived, returns taken off, each sale under the place it came from.
+$report = static fn( string $period ) => $call( 'GET', 'reports', [ 'period' => $period ] )[1];
+$sum    = static fn( array $list, string $kind, string $name ) => array_sum( array_column( array_filter( $list, static fn( $row ) => $kind === $row['kind'] && $name === $row['name'] ), 'total' ) );
+$was    = $report( 'week' );
+$extra  = [];
+foreach ( [ 'processing' => 3, 'on-hold' => 1, 'cancelled' => 1 ] as $status => $quantity ) {
+	$sale = wc_create_order();
+	$sale->add_product( $saved, $quantity, [ 'subtotal' => 100 * $quantity, 'total' => 100 * $quantity ] );
+	$sale->update_meta_data( '_wc_order_attribution_source_type', 'utm' );
+	$sale->update_meta_data( '_wc_order_attribution_utm_source', 'l.instagram.com' );
+	$sale->update_meta_data( '_wc_order_attribution_utm_medium', 'cpc' );
+	$sale->calculate_totals( false );
+	$sale->set_status( $status );
+	$sale->save();
+	$extra[ $status ] = $sale;
+}
+$line = array_key_first( $extra['processing']->get_items() );
+wc_create_refund( [ 'order_id' => $extra['processing']->get_id(), 'amount' => 100, 'line_items' => [ $line => [ 'qty' => 1, 'refund_total' => 100, 'refund_tax' => [] ] ] ] );
+$now = $report( 'week' );
+$expect( 200.0 === round( $now['total'] - $was['total'], 2 ) && 2 === $now['count'] - $was['count'] && 2.0 === (float) ( $now['units'] - $was['units'] ), 'Rapor satışı yanlış topladı.' );
+$expect( 1 === $now['waiting']['count'] - $was['waiting']['count'] && 100.0 === round( $now['waiting']['total'] - $was['waiting']['total'], 2 ), 'Ödeme bekleyen sipariş yanlış sayıldı.' );
+$expect( 200.0 === round( $sum( $now['sources'], 'ad', 'Instagram' ) - $sum( $was['sources'], 'ad', 'Instagram' ), 2 ), 'Satışın geldiği yer yanlış.' );
+$expect( 7 === count( $now['days'] ) && 30 === count( $report( 'month' )['days'] ) && wp_date( 'Y-m-d' ) === end( $now['days'] )['date'], 'Rapor günleri yanlış.' );
+$today = $report( 'day' );
+$expect( abs( $today['total'] - array_sum( array_column( $today['today'], 1 ) ) ) < 0.01, 'Panel ile rapor bugünü farklı topladı.' );
+$expect( [ 'site', 'Google' ] === StoreAppReports::source( [ 'source_type' => 'organic', 'utm_source' => 'google' ] ) && [ 'direct', '' ] === StoreAppReports::source( [ 'source_type' => 'typein', 'utm_source' => '(direct)' ] ) && [ 'unknown', '' ] === StoreAppReports::source( [] ), 'Kaynak adı yanlış.' );
+foreach ( $extra as $sale ) {
+	$sale->delete( true );
+}
 
 // Ayarlar and Vitrin: the same records WordPress and WooCommerce read, and wrong input changes nothing.
 $names   = [ 'blogname', 'woocommerce_store_address', 'woocommerce_store_city', 'woocommerce_store_postcode', 'woocommerce_default_country', 'woocommerce_email_from_address', 'woocommerce_coming_soon', 'codela_public_contact', 'woocommerce_notify_low_stock' ];
@@ -194,4 +228,4 @@ $order->delete( true );
 $product->delete( true );
 wc_get_product( $made['id'] )->delete( true );
 update_option( 'codela_settings', $settings );
-WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat, stok, ayarlar, vitrin, modüller, ödeme ve kargo doğru.' );
+WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat, stok, raporlar, ayarlar, vitrin, modüller, ödeme ve kargo doğru.' );

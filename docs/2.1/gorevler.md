@@ -121,6 +121,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Anahtar wp-admin ile aynı kayıttır (`codela_active_modules`). Üst modül kapalıyken alt modül açılmaz, üst modül kapanınca alt seçimler korunur.
 - Not: Modüllerin mağaza sahibine açılması yetki değişikliğidir; P1-11 dalındadır ve onunla birlikte incelenir.
 
+### P1-14 Mağaza uygulaması: Raporlar
+- Sahip: Claude · İnceleyen: Codex (panel müşteriye açılmadan önce) · Önkoşul: P1-9 · Durum: Tamam
+- Sonuç: Mağaza sahibi bugünün, 7 ve 30 günün satışını, en çok satan ürünlerini ve satışın nereden geldiğini uygulamada görür.
+- Kabul: Tutarlar siparişleri tek tek toplayan ayrı hesapla aynıdır; iade düşülür, ödeme bekleyen ayrı görünür. Ziyaretçi ve müşteri okuyamaz.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık

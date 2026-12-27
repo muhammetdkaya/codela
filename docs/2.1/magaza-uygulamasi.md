@@ -22,6 +22,14 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Ücretsiz kargo sınırı kupondan önceki tutara göre hesaplanır (Muhammet, 18 Aralık 2026) ve sınır aşılınca ücretli seçenek gösterilmez.
 - Mağaza sahibi yalnız açılınca çalışan modülleri görür. Anahtar, oran veya hukuki metin isteyenler (KVKK, taksit, bildirimler, otomasyon, CSV) site yöneticisindedir.
 
+### Raporlar (P1-14)
+
+- Satış, parası gelen siparişlerin tutarıdır; iade düşülür, iptal sayılmaz. Panel'deki bugün ile Raporlar'daki bugün aynı hesaptır.
+- Rakamlar siparişlerin kendisinden okunur. WooCommerce Analytics tabloları arka planda sonradan dolduğu ve kapatılabildiği için kullanılmaz. Sonuç 5 dakika saklanır, sipariş değişince silinir.
+- Karşılaştırma aynı uzunluktaki önceki dönemin aynı saatine kadardır.
+- Satışın geldiği yer WooCommerce'in sipariş kaynağı kaydıdır. Kayıt yoksa "Bilinmeyen" yazılır ve sona konur.
+- Ziyaret ve dönüşüm sayılmadığı için gösterilmez; kârlılık ürün maliyeti istendiğinde eklenir.
+
 ## Dosyalar
 
 | Dosya | İş |
@@ -33,7 +41,9 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin |
 | `store-app/assets/app.js` | Hangi adres hangi sayfa, geçişler, dokunuşlar |
-| `store-app/assets/{home,orders,products,settings,storefront,modules,money}.js` | Ekranlar |
+| `store-app/assets/{home,orders,products,settings,storefront,modules,money,reports}.js` | Ekranlar |
+| `includes/store-app-reports.php` | Raporlar: satış, en çok satanlar, satışın geldiği yer |
+| `store-app/assets/chart.js` | Günün ve günlerin satış grafiği (Panel ve Raporlar) |
 | `store-app/assets/{ui,api,icons,dock,photo}.js` | Ortak bileşenler, istekler, simgeler, alt menü, fotoğraf gönderme |
 | `store-app/assets/{shell,app}.css` | Temadan gelen çubuklar; uygulamanın kendi görünümü |
 
@@ -51,7 +61,8 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 2a | Ayarlar ve Vitrin (P1-10) | codela.dev'de |
 | 2b | Ödeme yöntemleri, kargo ücreti, satıcı bilgileri; Modüller'in mağaza sahibine açılması (P1-11) | Dalda; para ve yetki kodu olduğu için Codex incelemesi birleşmeden önce. O zamana kadar bu satırlar WooCommerce ekranlarını açar |
 | 2c | Modüller (P1-12) | codela.dev'de; şimdilik yalnız site yöneticisi görür |
-| 2d | Mesajlar, Müşteriler, Raporlar, Kampanyalar | Sırada |
+| 2d | Raporlar (P1-14) | codela.dev'de |
+| 2e | Kampanyalar | Sırada |
 | 3 | Codela Merkez: üyelik, deneme, alan adı, hosting | Hosting firmasının iznini bekler |
 
 İlk parçada bilerek olmayanlar: Brain'le konuşma, bildirimler, iade, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.

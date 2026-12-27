@@ -768,7 +768,8 @@ class Module extends \Codela\Core\ModuleBase {
 
             $attachment_id = wp_insert_attachment(
                 [
-                    'post_mime_type' => $upload['type'],
+                    // WordPress leaves the type empty when its own test is off; the check above found it.
+                    'post_mime_type' => $file_check['type'],
                     'post_title'     => sanitize_file_name( pathinfo( $single_file['name'], PATHINFO_FILENAME ) ),
                     'post_content'   => '',
                     'post_status'    => 'private',
@@ -843,7 +844,8 @@ class Module extends \Codela\Core\ModuleBase {
             exit;
         }
 
-        $mime = (string) get_post_mime_type( $attachment_id );
+        // Photos stored before 27 December 2026 have no type of their own; the file's content tells it.
+        $mime = (string) get_post_mime_type( $attachment_id ) ?: (string) wp_get_image_mime( $file );
         if ( ! in_array( $mime, [ 'image/jpeg', 'image/png', 'image/gif', 'image/webp' ], true ) ) {
             status_header( 403 );
             exit;
