@@ -1,5 +1,6 @@
 /** Panel: today's sales, drawn order by order, and what is waiting for the owner. */
 import { boot } from 'codela-panel/api';
+import * as own from 'codela-panel/own';
 import { esc, icon, money, tap, title, blank, cover, ghosts } from 'codela-panel/ui';
 import { sum, change, hours, readable } from 'codela-panel/chart';
 
@@ -33,11 +34,14 @@ export const home = {
 	ghost: () => '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ),
 	view( data ) {
 		const total = sum( data.today ), before = sum( data.yesterday.filter( o => o[ 0 ] <= data.now ) ), jobs = data.jobs.map( job ).filter( Boolean );
-		const top = ( boot.note ? note( boot.note ) : '' ) + ( data.orders
+		// What the store's host puts first (a store on its way to its own address) stands in place of its note and the first day.
+		const first = own.first?.( data ) || '';
+		const top = ( first || ( boot.note ? note( boot.note ) : '' ) ) + ( data.orders
 			? tap( { act: 'open:raporlar:gun', cls: 'sales', extra: { 'aria-label': `Bugün ${ data.count } sipariş, ${ money( total ) }. Raporları aç` } }, `<small data-sub>Bugün · ${ data.count } sipariş${ icon( 'next', 14 ) }</small><strong data-total>${ money( total ) }</strong><span data-delta>${ change( total, before ) }</span>` ) + hours( data )
-			: firstDay( data.products, data.cover ) );
+			: first ? '' : firstDay( data.products, data.cover ) ) + ( own.last?.( data ) || '' );
 		if ( ! data.orders && ! jobs.length ) return top;
 		return top + `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) );
 	},
-	ready: readable,
+	act: ( data, name ) => own.act?.( data, name ),
+	ready( screen, data ) { readable( screen ); return own.ready?.( screen, data ); },
 };

@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-23 “Mağazamı aç” ekranları
+
+- Yapılan: panelde Mağazanı aç, Alan adı, Hosting, ödeme yerine örnek sayfa ve “Mağazan kuruluyor”. Dört hazırlık adımı gerçek ayarlardan okunur. Yalnız ekibin deneme mağazalarında görünür.
+- Eklenti: panel, mağazayı çalıştıranın kendi sayfalarını alabilir (`codela_store_app_page`, `codela_store_app_home`). Deneme sayfası da eklentiden Merkez'e taşındı; müşteri paketinde artık yok.
+- Yerelde denendi: 320, 393 ve 1280 piksel, koyu görünüm, dört adımın gerçekten tamamlanması. `tools/test-merkez-trials.py` 960 kontrol geçti. Olmayan: gerçek ödeme, alan adı sorgusu, hostinge taşıma.
+
 ## 27 Aralık 2026 — P1-22 Dört hazır mağaza
 
 - Yapılan: “Vitrinine ne koyalım?” adımı; Giyim, Kozmetik ve Diğer için altışar ürün, kategoriler ve sayfa yazıları. Eklentinin örnek kurucusu içeriği artık `codela_theme_demo_manifest` filtresiyle dışarıdan alabilir; müşteri sitelerindeki şablon değişmedi.

@@ -865,13 +865,14 @@ final class StoreAppApi {
 			}
 		}
 		$orders = (int) array_sum( array_map( 'wc_orders_count', [ 'processing', 'on-hold', 'completed', 'shipped' ] ) );
-		return self::hours() + self::newborn( $orders ) + [
+		/** Whoever runs the store for its owner may add what its own part of the page needs. */
+		return (array) apply_filters( 'codela_store_app_home', self::hours() + self::newborn( $orders ) + [
 			'count'     => $day['count'],
 			'orders'    => $orders,
 			'products'  => self::shelf(),
 			'waiting'   => StoreAppPeople::waiting(),
 			'jobs'      => $jobs,
 			'ready'     => (int) wc_orders_count( 'processing' ),
-		];
+		] );
 	}
 }

@@ -85,9 +85,10 @@ final class StoreApp {
 				[ 'response' => 403, 'link_url' => esc_url( home_url( '/' ) ), 'link_text' => esc_html__( 'Back to the store', 'codela-commerce-toolkit' ) ]
 			);
 		}
-		/** Whoever runs the store for its owner may add a `note` (text, sub, warn, to) and the owner's `account` address; `to` names the page of store-app/assets/trial.js, which asks panel/link. */
+		/** Whoever runs the store for its owner may add a `note` (text, sub, warn, to) and the owner's `account` address; `to` names a page it brings itself. */
 		$boot = (array) apply_filters( 'codela_store_app_boot', self::boot_data() );
-		self::page( [
+		/** They may also bring pages: their own module in place of store-app/assets/own.js, and its styles. */
+		self::page( (array) apply_filters( 'codela_store_app_page', [
 			'boot'    => $boot,
 			'modules' => self::modules(),
 			'entry'   => self::asset( 'app.js' ),
@@ -101,7 +102,7 @@ final class StoreApp {
 				'vitrin'      => [ 'Vitrin', 'brush' ],
 				'ayarlar'     => [ 'Ayarlar', 'settings' ],
 			],
-		] );
+		] ) );
 	}
 
 	/** Print a panel's document and stop. The parts are described in store-app/shell.php. */
@@ -136,7 +137,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'trial' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'own' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;

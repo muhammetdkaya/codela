@@ -185,6 +185,45 @@ expect(wp('return count(get_posts(["post_type"=>"product","title"=>"Kendi ürün
 expect(wp(f'return [$wpdb->get_var("SELECT COUNT(*) FROM {table}users"), $wpdb->get_var("SELECT COUNT(*) FROM {table}usermeta WHERE meta_value LIKE \'%administrator%\'")];') == ['1', '0'], 'mağazada yönetici hesabı var')
 expect(wp(f'$n = 0; foreach ($wpdb->get_col("SHOW TABLES LIKE \'{table}%\'") as $t) {{ foreach ($wpdb->get_results("SELECT * FROM `$t`", ARRAY_A) as $row) {{ $n += (int) (false !== strpos(implode(" ", $row), "deneme/ornek/")); }} }} return $n;') == 0, 'örneğin adresi kopyada kaldı')
 
+# “Mağazamı aç”: şimdilik yalnız Codela ekibinin mağazasında. Seçimler ve dört hazırlık adımı gerçektir, ödeme ve taşıma örnektir.
+status, page, _ = owner.go(STORE + '/panel/')
+own = re.search(r'"codela-panel.{0,2}own":"([^"]+)"', page)
+expect(own and '/deneme/rules/panel.js?v=' in own[1].replace('\\/', '/') and '/deneme/rules/panel.css?v=' in page, 'panel kendi sayfalarını almadı', own and own[1])
+for name, words in {'panel.js': 'export const routes', 'panel.css': '.go-view'}.items():
+    status, text, _ = visitor.go(f'{URL}/deneme/rules/{name}')
+    expect(status == 200 and words in text, 'panel dosyası açılmadı: ' + name, status)
+for name in ('trial.php', 'plan.php', 'visitor.php'):
+    expect(visitor.go(f'{URL}/deneme/rules/{name}')[0] == 404, 'kural dosyası dışarıdan açıldı: ' + name)
+expect('plan' not in json.loads(call('home')[1]) and call('plan')[0] == 403 and call('plan', {'host': 'pro'})[0] == 403, '“Mağazamı aç” üyeye göründü')
+chief = Browser()
+chief.go(wp(f'return Trials::pass({other["id"]});'))
+_, plan = rest(OTHER, chief)
+first = json.loads(plan('plan')[1])
+expect([first[k] for k in ('link', 'domain', 'host', 'since')] == ['new', 'isikbutik.com', 'start', 0] and first['packs']['start']['first'] < first['packs']['start']['next'], 'ilk seçim yanlış', first)
+expect(json.loads(plan('home')[1])['plan'] == {'since': 0}, 'panelde “Mağazamı aç” yok')
+for link, written, kept in (('own', 'https://www.Isik.com.tr/urunler?a=1', 'isik.com.tr'), ('new', ' isikshop ', 'isikshop.com')):
+    expect(json.loads(plan('plan', {'link': link, 'domain': written})[1])['domain'] == kept, 'alan adı yanlış okundu: ' + written)
+for link, written in (('new', 'ışık butik'), ('own', 'isikshop'), ('new', 'isik..com'), ('own', '"><b>.com'), ('own', '')):
+    expect(plan('plan', {'link': link, 'domain': written})[0] == 400, 'bozuk alan adı kaydedildi: ' + written)
+expect(plan('plan', {'host': 'bedava'})[0] == 400 and plan('plan', {'stage': 'bitti'})[0] == 400, 'olmayan seçim kaydedildi')
+expect(json.loads(plan('plan', {'host': 'own'})[1])['domain'] == 'isikshop.com', 'hosting seçimi alan adını değiştirdi')
+expect(json.loads(plan('plan', {'stage': 'go'})[1])['since'] > time.time() - 60 and plan('plan', {'host': 'pro'})[0] == 409, 'yoldaki mağazanın seçimi değişti')
+needs = lambda: json.loads(plan('home')[1])['plan']['needs']
+expect(needs() == {'product': False, 'draft': 0, 'seller': False, 'shipping': False, 'payment': False}, 'örnekler hazırlık sayıldı', needs())
+draft = json.loads(plan('products', {'name': 'İlk ürünüm', 'price': '50', 'visible': False})[1])['id']
+expect(needs()['draft'] == draft and not needs()['product'], 'yarım kalan ürün tamamlanmaya çağrılmadı')
+wp(f'$wpdb->update("cdt{other["id"]}_posts", ["post_status" => "publish"], ["ID" => {draft}]); return true;')
+plan('settings/seller', {'legal_name': 'Işık Yılmaz', 'address': 'Örnek Sokak 1'})
+plan('shipping', {'mode': 'fixed', 'fee': '79,90', 'limit': ''})
+plan('payment/turn', {'method': 'door', 'on': True})
+expect(needs() == {'product': True, 'draft': 0, 'seller': True, 'shipping': True, 'payment': True}, 'tamamlanan adımlar görülmedi', needs())
+door = os.path.join(SITE, 'deneme', OTHER.rsplit('/', 1)[1], 'store.php')
+kept = open(door).read()
+open(door, 'w').write(re.sub(r'"ends":\d+', f'"ends":{int(time.time()) - 60}', kept))
+expect(json.loads(plan('plan', {'stage': 'choose'})[1]).get('since') == 0 and plan(f'products/{draft}', {'price': '1'})[0] == 403, 'süresi dolan mağaza açılış seçimini yapamadı')
+expect(rest(OTHER, chief)[0]['note'].get('to') == 'magaza-ac', 'süresi dolan mağaza açmaya yollanmadı')
+open(door, 'w').write(kept)
+
 # Görme linki: sahibi açar ve kapatır; açan gezer, “Ben alırım” der, başka bir şey yapamaz.
 def ask(who, item, shop=STORE):
     return who.go(shop + '/wp-json/codela/v1/trial/want', {'product': item}, {'Content-Type': 'application/json'})[0]

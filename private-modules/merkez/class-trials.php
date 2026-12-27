@@ -184,7 +184,7 @@ final class Trials {
 				'# Codela Merkez writes this file. No <IfModule>: LiteSpeed carries out both sides of it.',
 				'RewriteEngine On',
 				'RewriteBase /' . self::DIR . '/',
-				'RewriteRule ^index\.php$ - [L]',
+				'RewriteRule ^(?:index\.php|rules/panel\.(?:js|css))$ - [L]',
 				'RewriteCond %{REQUEST_FILENAME} -f',
 				'RewriteRule ^[a-z0-9-]+/files/(?!woocommerce_uploads/|wc-logs/)[^.][^/]*(?:/[^./][^/]*)*\.(?:jpe?g|png|gif|webp|avif|ico|css|woff2?|mp4)$ - [L,NC]',
 				'RewriteRule ^ index.php [L]',
@@ -192,6 +192,9 @@ final class Trials {
 			] ),
 			'database.php'      => $own( 'database.php' ),
 			'rules/visitor.php' => $own( 'visitor.php' ),
+			'rules/plan.php'    => $own( 'plan.php' ),
+			'rules/panel.js'    => $own( 'panel.js' ),
+			'rules/panel.css'   => $own( 'panel.css' ),
 			'rules/trial.php'   => $own( 'rules.php' ),
 			'build.php'         => $own( 'build.php' ),
 			'index.php'         => $own( 'door.php' ),
@@ -204,7 +207,7 @@ final class Trials {
 		if ( ! array_filter( $settings['samples'] ) ) {
 			return;
 		}
-		$now = md5( ( defined( 'CODELA_BUILD' ) ? CODELA_BUILD : CODELA_VERSION ) . implode( '|', array_map( 'filemtime', array_merge( [ __FILE__ ], (array) glob( __DIR__ . '/trial/*.php' ) ) ) ) );
+		$now = md5( ( defined( 'CODELA_BUILD' ) ? CODELA_BUILD : CODELA_VERSION ) . implode( '|', array_map( 'filemtime', array_merge( [ __FILE__ ], (array) glob( __DIR__ . '/trial/*.*' ) ) ) ) );
 		if ( $now === $settings['files'] ) {
 			return;
 		}
@@ -499,6 +502,10 @@ final class Trials {
 		$store = $trial ? self::store( $trial['slug'] ) : null;
 		if ( ! $store || 'open' !== $store['state'] || (int) $store['id'] !== $id || ! get_current_user_id() || Shops::owner( $id ) !== get_current_user_id() ) {
 			return '';
+		}
+		// "Mağazamı aç" is only for the Codela team until it really moves a store (trial/plan.php).
+		if ( Module::team() !== ! empty( $store['team'] ) ) {
+			self::write_store( $trial['slug'], [ 'team' => Module::team() ] + $store );
 		}
 		$until = time() + MINUTE_IN_SECONDS;
 		$once  = bin2hex( random_bytes( 16 ) );
