@@ -2,13 +2,31 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
-## 27 Aralık 2026 — P1-15 Kampanyalar (dalda)
+## 27 Aralık 2026 — P1-11, P1-13 ve P1-15 main'de
 
-- Dal: `claude/P1-15-kampanyalar`. İndirim kodu olduğu için Codex incelemesini bekler.
+- Muhammet'in kararı: üç parça Codex incelemesi beklenmeden codela.dev'e konur. Panel müşteri mağazalarında kapalı gelir. Codex incelemesi panel müşteriye açılmadan önce yapılır; panel o zamana kadar müşteriye açılmaz.
+- Bulunan (eski sürüm testinde): WooCommerce 9.0.2 kuponun kapalı durumunu kaydetmiyor, kapatılan kupon indirim vermeye devam ediyordu. Birleşmeden önce düzeldi.
+
+## 27 Aralık 2026 — P1-15 Kampanyalar
+
 - Yapılan: `/panel/kampanyalar/`, yeni kupon ve kupon sayfası. Yayında ürün yokken menüde görünmez.
 - Yan düzeltme: ücretsiz kargo çubuğu, kupon kargoyu ücretsiz yaptığında "şu kadar daha ekle" demiyor.
 - Yerelde denendi: kupon panelden açıldı, üç adımlı gerçek ödeme sayfasında kullanıldı (769 ₺ → 690 ₺, kargo ücretsiz); en az sepet, kapalı kupon ve Türkçe klavye denendi.
 - Denenmeyen: gerçek telefon, Safari'de tarih alanı.
+
+## 27 Aralık 2026 — P1-13 Mesajlar ve Müşteriler
+
+- Yapılan: `/panel/mesajlar/`, `/panel/musteriler/`; Panel'de "cevap bekliyor" satırı ve menüde sayı; siparişten müşteriye geçiş.
+- Bulunan: E-posta modülü kapalıyken Codela'nın müşteri e-postaları sessizce gitmiyordu. Panel artık söylüyor ve tek dokunuşla açıyor.
+- Yerelde denendi (WordPress 7.1.3, WooCommerce 11.2.1, Chromium): müşteri sitedeki formdan iki istek gönderdi (biri fotoğraflı iade), sahip panelden cevapladı ve karara bağladı, müşteri cevabı sipariş sayfasında gördü. Müşteri listesi WooCommerce'in yeni ve eski sipariş kayıt düzeninde aynı sonucu verdi. 320, 393 ve 1280 piksel, açık ve koyu tema.
+- Denenmeyen: gerçek telefon, Safari, gerçek e-posta, binlerce müşterili mağaza.
+
+## 27 Aralık 2026 — P1-11 ödeme, kargo ve satıcı bilgileri
+
+- Yapılan: havale hesapları ve kapıda ödeme, kargo ücreti ve ücretsiz kargo sınırı, sözleşmedeki satıcı bilgileri; Modüller'in mağaza sahibine açılması. Kurallar: [magaza-uygulamasi.md](../2.1/magaza-uygulamasi.md).
+- Bulunan ve düzelen: ücretsiz kargo sınırı aşılınca sepette önce ücretli kargo seçili geliyordu. Uygulamadan kaydedilince ücretsiz kargo önce gelir ve ücretli seçenek gizlenir.
+- Yerelde denendi (WordPress 7.1.3, WooCommerce 11.2.1, Chromium): 26 adım gerçek dokunuşla; sonuç sepet hesabından, ödeme sayfasından ve sözleşme metninden okundu. Hiç kargo bölgesi olmayan, İstanbul'a ayrı ücretli ve formüllü mağazalar ayrıca denendi.
+- Denenmeyen: gerçek telefon, Safari, gerçek e-posta.
 
 ## 27 Aralık 2026 — P1-14 Raporlar
 
@@ -588,6 +606,7 @@ Tema **0.1.106→0.1.107 canlı**, eklenti **1.1.1 runtime ve frozen0.1.1 deği�
 **Performans:** [38902533700](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38902533700) cold mobil lab bütçesi başarısız: home14240ms/ürün15836ms, CLS0/0.02130; secondary median232507byte (106 ile aynı). İlk isteğe kadar zoom orijinali eklenmez; bütün büyük PNG'lerin başlangıçta indirilmesi regresyonu geri gelmedi. Önceki ağır PNG cold-LCP işi ayrı açık; tüm gate'ler geçti denmez.
 
 **Kalan/sıradaki:** kullanıcıdan yeni istek gelmedikçe popup/3 önizlemeyi tekrar uygulama; bu işin kod/yayın/otomatik işlevsel kabulü tamam. Fiziksel Safari/GPU/toolbar/native yenileme ve gerçek harici gateway ayrıca kontrol edilmedi. Pinch motoru eklenmedi; bu sürüm aynı görselde dokunma/tıklama zoom'u sağlar. Kullanıcıdan tekrar uygulama izni isteme; kod/yayın/canlı işlevsel uygulama tamamdır.
+
 ## Storefront0.1.107 — 16 Ekim2026 / inline zoom ve üç önizleme kabulü hazırlanıyor
 
 Tema106→107; eklenti1.1.1 runtime/frozen0.1.1 değişmedi. Kullanıcı ayrı popup'ın kaldırılmasını ve aynı anda3 küçük görsel gösterilmesini onayladı. Product PhotoSwipe desteği ve flag kapalı; Woo'nun mevcut jQuery Zoom plugin'i ilk istek üzerine orijinal fotoğrafta açılır. Yeni zoom motoru/dialog yok. Tekrar tıklama, Escape ve doğal scroll kapatır; Enter/Space/aria-pressed, native form/variation ve106 sabit galeri geometrisi korunur. Native zoom handle modern wc-zoom veya eski zoom kaydından seçilir. Üç görünür thumbnail seçili fotoğrafla ilerler; bütün fotoğraflar ve toplam sayacı korunur. Doğru oranlı cold preview defer değişmedi; zoom orijinalleri başlangıçta indirilmez.

@@ -72,6 +72,8 @@ final class StoreAppApi {
 		self::route( 'photos', 'POST', 'photo', 'upload_files' );
 		StoreAppSettings::register();
 		StoreAppModules::register();
+		StoreAppMoney::register();
+		StoreAppPeople::register();
 		StoreAppReports::register();
 		StoreAppCoupons::register();
 	}
@@ -167,7 +169,7 @@ final class StoreAppApi {
 		return '' !== $name ? $name : trim( $order->get_formatted_shipping_full_name() );
 	}
 
-	private static function order_row( \WC_Order $order ): array {
+	public static function order_row( \WC_Order $order ): array {
 		$items           = $order->get_items();
 		$first           = reset( $items );
 		[ $state, $own ] = self::state( $order );
@@ -180,6 +182,7 @@ final class StoreAppApi {
 			'state'  => $state,
 			'label'  => $own,
 			'image'  => $first instanceof \WC_Order_Item_Product ? self::image( $first->get_product() ) : '',
+			'goods'  => $first ? self::text( $first->get_name() ) . ( count( $items ) > 1 ? ' +' . ( count( $items ) - 1 ) : '' ) : '',
 		];
 	}
 
@@ -843,6 +846,10 @@ final class StoreAppApi {
 				$jobs[] = [ 'kind' => $kind, 'count' => $count, 'orders' => array_map( static fn( $id ) => wc_get_order( $id )->get_order_number(), $ids( [ $status ] ) ) ];
 			}
 		}
+		$reply = StoreAppPeople::job();
+		if ( $reply ) {
+			$jobs[] = $reply;
+		}
 		$low = self::low_ids();
 		if ( $low ) {
 			foreach ( wc_get_products( [ 'include' => $low, 'status' => 'publish', 'limit' => 5, 'orderby' => 'date' ] ) as $product ) {
@@ -854,6 +861,7 @@ final class StoreAppApi {
 			'count'     => $day['count'],
 			'orders'    => (int) array_sum( array_map( 'wc_orders_count', [ 'processing', 'on-hold', 'completed', 'shipped' ] ) ),
 			'products'  => self::shelf(),
+			'waiting'   => StoreAppPeople::waiting(),
 			'jobs'      => $jobs,
 			'ready'     => (int) wc_orders_count( 'processing' ),
 		];

@@ -20,6 +20,8 @@ $codela_paths = [
 	'home'     => 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
 	'bag'      => 'M4 7.5h16l1 12q0 2-2 2H5q-2 0-2-2zM8 10V6a4 4 0 018 0v4',
 	'box'      => 'M3 7 12 2l9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+	'inbox'    => 'M2 13 5 5q.5-1 1.5-1h11q1 0 1.5 1l3 8v6q0 2-2 2H4q-2 0-2-2zM2 13h5.5l1.5 3h6l1.5-3H22',
+	'people'   => 'M2 20v-1a7 5 0 0 1 14 0v1M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 4a4 4 0 0 1 0 7m1 4q4 1 4 5',
 	'tag'      => 'M3 3h9l9 9a1.3 1.3 0 0 1 0 2l-7 7a1.3 1.3 0 0 1-2 0l-9-9ZM7 7a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0',
 	'monitor'  => 'M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M8 21h8m-4-4v4',
 	'brush'    => 'm9 12 8.6-9a2.2 2.2 0 0 1 3.2 3L12 15M9 12c-7-1-3 6-7 8 6 2 11-1 10-5z',
@@ -57,8 +59,8 @@ wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => StoreApp::mo
 		<?php endforeach; ?>
 		<hr>
 	</div>
-	<?php foreach ( [ 'raporlar' => [ 'Raporlar', 'monitor', ! $codela_boot['sold'] ], 'kampanyalar' => [ 'Kampanyalar', 'tag', ! $codela_boot['selling'] ], 'vitrin' => [ 'Vitrin', 'brush', false ], 'ayarlar' => [ 'Ayarlar', 'settings', false ] ] as $codela_path => [ $codela_label, $codela_glyph, $codela_hidden ] ) : ?>
-	<a class="menu-line" href="<?php echo esc_url( StoreApp::url( $codela_path ) ); ?>" data-to="<?php echo esc_attr( $codela_path ); ?>"<?php echo $codela_hidden ? ' hidden' : ''; ?>><?php echo $codela_icon( $codela_paths[ $codela_glyph ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $codela_label ); ?></span></a>
+	<?php foreach ( [ 'mesajlar' => [ 'Mesajlar', 'inbox', ! $codela_boot['support'] ], 'musteriler' => [ 'Müşteriler', 'people', ! $codela_boot['sold'] ], 'raporlar' => [ 'Raporlar', 'monitor', ! $codela_boot['sold'] ], 'kampanyalar' => [ 'Kampanyalar', 'tag', ! $codela_boot['selling'] ], 'vitrin' => [ 'Vitrin', 'brush', false ], 'ayarlar' => [ 'Ayarlar', 'settings', false ] ] as $codela_path => [ $codela_label, $codela_glyph, $codela_hidden ] ) : ?>
+	<a class="menu-line" href="<?php echo esc_url( StoreApp::url( $codela_path ) ); ?>" data-to="<?php echo esc_attr( $codela_path ); ?>"<?php echo $codela_hidden ? ' hidden' : ''; ?>><?php echo $codela_icon( $codela_paths[ $codela_glyph ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $codela_label ); ?></span><?php echo 'mesajlar' === $codela_path ? '<span class="count" data-waiting hidden></span>' : ''; ?></a>
 	<?php endforeach; ?>
 </nav>
 <div id="page">

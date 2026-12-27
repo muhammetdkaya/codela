@@ -14,6 +14,21 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### Para ile ilgili kurallar (P1-11)
+
+- Havale ve kapıda ödeme buradan açılır. Başka eklentilerin ödeme yöntemleri listelenir, değiştirilmez; kendi ayar sayfaları açılır.
+- Hesabı olmayan mağazada havale açılmaz; havale açıkken son hesap silinmez. IBAN denetim rakamlarıyla kontrol edilir. Her hesap değişikliği site yöneticisinin e-postasına bildirilir, IBAN'ın yalnız son dört hanesi yazılır.
+- Kargo üç seçenektir: belirli tutardan sonra ücretsiz, her siparişte aynı ücret, hep ücretsiz. Türkiye'ye hizmet eden WooCommerce bölgesinin iki yöntemi (sabit ücret, ücretsiz kargo) değişir. Bölgeye, ürüne, formüle veya firmaya bağlı bir kurulum "özel" sayılır ve değiştirilmez.
+- Ücretsiz kargo sınırı kupondan önceki tutara göre hesaplanır (Muhammet, 18 Aralık 2026) ve sınır aşılınca ücretli seçenek gösterilmez.
+- Mağaza sahibi yalnız açılınca çalışan modülleri görür. Anahtar, oran veya hukuki metin isteyenler (KVKK, taksit, bildirimler, otomasyon, CSV) site yöneticisindedir.
+
+### Mesajlar ve Müşteriler (P1-13)
+
+- Mesajlar, Destek kutusu modülünün talepleridir; modül kapalıyken menüde yoktur. Cevap ve karar modülün kendi yolundan geçer (`send_admin_reply`, `apply_ticket_status_change`): kayıt, otomasyon ve müşteriye haber wp-admin'deki gibidir.
+- Karar (onay, ret, çözüldü) ekranda görülen konuşma için verilir. Müşteri o sırada yeni bir şey yazdıysa işlem yapılmaz, yeni mesaj gösterilir.
+- Codela'nın bütün e-postaları "E-posta" modülünden geçer; o kapalıyken destek cevabı, sepet hatırlatma, yorum isteme ve benzerleri kimseye ulaşmaz. Panelden böyle bir modül açılınca e-posta da açılır; açık değilse Mesajlar'da ve modülün sayfasında tek dokunuşluk uyarı görünür.
+- Müşteriler siparişlerden okunur: aynı e-postayla verilen siparişler tek kişidir, üyelik gerekmez. Yalnız ödenmemiş veya iptal siparişi olan kişi listelenmez. Müşteri sayfasının adresinde sipariş numarası vardır; e-posta adrese ve kayıtlara yazılmaz.
+
 ### Raporlar (P1-14)
 
 - Satış, parası gelen siparişlerin tutarıdır; iade düşülür, iptal sayılmaz. Panel'deki bugün ile Raporlar'daki bugün aynı hesaptır.
@@ -28,6 +43,7 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Kod İngilizce harf ve rakamdan oluşur. Müşteri Türkçe klavyeyle ı, İ veya ş yazsa da kupon bulunur.
 - Son gün dahildir: kupon o günün gece yarısında biter. (wp-admin'deki tarih o günün başında biter.)
 - Ücretsiz kargo kuponu, belirli tutardan sonra açılan ücretsiz kargoyu tutar dolmadan açar. Mağazada ücretsiz kargo yoksa bu seçenek görünmez; sonradan kapanırsa kupon "Çalışmıyor" diye gösterilir.
+- WooCommerce 9.0 kuponun kapalı durumunu kaydetmez; uygulama durumu ayrıca yazar ve kod önbelleğini temizler.
 - Kullanılmış kupon silinmez, kapatılır. Sepet hatırlatmanın kişiye özel açtığı kuponlar (CR-…) listelenmez.
 - Sepet kuralı, hediye çeki ve toplu duyuru henüz yok: arkalarında çalışan bir modül yok.
 
@@ -39,11 +55,13 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-api.php` | `codela/v1/panel/*` veri kapıları: siparişler, ürünler, gün özeti |
 | `includes/store-app-settings.php` | Ayarlar ve Vitrin'in veri kapıları |
 | `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
-| `includes/store-app-reports.php` | Raporlar: satış, en çok satanlar, satışın geldiği yer |
-| `includes/store-app-coupons.php` | Kampanyalar: kupon kodları |
+| `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
+| `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin |
 | `store-app/assets/app.js` | Hangi adres hangi sayfa, geçişler, dokunuşlar |
-| `store-app/assets/{home,orders,products,settings,storefront,modules,reports,campaigns}.js` | Ekranlar |
+| `store-app/assets/{home,orders,products,settings,storefront,modules,money,people,reports,campaigns}.js` | Ekranlar |
+| `includes/store-app-reports.php` | Raporlar: satış, en çok satanlar, satışın geldiği yer |
+| `includes/store-app-coupons.php` | Kampanyalar: kupon kodları |
 | `store-app/assets/chart.js` | Günün ve günlerin satış grafiği (Panel ve Raporlar) |
 | `store-app/assets/{ui,api,icons,dock,photo}.js` | Ortak bileşenler, istekler, simgeler, alt menü, fotoğraf gönderme |
 | `store-app/assets/{shell,app}.css` | Temadan gelen çubuklar; uygulamanın kendi görünümü |
@@ -60,10 +78,11 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 |---|---|---|
 | 1 | Panel, Siparişler, Ürünler (P1-9) | codela.dev'de, kapalı gelir |
 | 2a | Ayarlar ve Vitrin (P1-10) | codela.dev'de |
-| 2b | Ödeme yöntemleri, kargo ücreti, satıcı bilgileri (P1-11) | Sırada; para kodu olduğu için Codex incelemesi birleşmeden önce. O zamana kadar bu satırlar WooCommerce ekranlarını açar |
-| 2c | Modüller (P1-12) | codela.dev'de; şimdilik yalnız site yöneticisi görür |
-| 2d | Raporlar (P1-14) | codela.dev'de |
-| 2e | Kampanyalar: kuponlar (P1-15) | Dalda; indirim kodu olduğu için Codex incelemesi birleşmeden önce |
+| 2b | Ödeme yöntemleri, kargo ücreti, satıcı bilgileri; Modüller'in mağaza sahibine açılması (P1-11) | codela.dev'de |
+| 2c | Modüller (P1-12) | codela.dev'de |
+| 2d | Mesajlar, Müşteriler (P1-13) | codela.dev'de |
+| 2e | Raporlar (P1-14) | codela.dev'de |
+| 2f | Kampanyalar: kuponlar (P1-15) | codela.dev'de |
 | 3 | Codela Merkez: üyelik, deneme, alan adı, hosting | Hosting firmasının iznini bekler |
 
 İlk parçada bilerek olmayanlar: Brain'le konuşma, bildirimler, iade, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.

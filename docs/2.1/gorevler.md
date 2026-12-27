@@ -111,7 +111,7 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Her değişiklik WordPress ve WooCommerce kaydından ve ziyaretçinin gördüğü sayfadan okunur; hatalı girdi hiçbir şeyi değiştirmez; yetkisiz istek reddedilir; sayfanın bölüm dışındaki içeriği aynen kalır.
 
 ### P1-11 Mağaza uygulaması: Ödeme yöntemleri, kargo ücreti, satıcı bilgileri
-- Sahip: Claude · İnceleyen: Codex (para: birleşmeden önce) · Önkoşul: P1-10 · Durum: Bekliyor
+- Sahip: Claude · İnceleyen: Codex (panel müşteriye açılmadan önce) · Önkoşul: P1-10 · Durum: Tamam
 - Sonuç: Havale hesapları, kapıda ödeme, kargo ücreti ve ücretsiz kargo sınırı ile sözleşmedeki satıcı bilgileri uygulamadan yönetilir.
 - Kabul: Kayıtlar WooCommerce'in kendi ayarlarıdır; ödeme sayfasında ve sepette doğru görünür; başka eklentinin ödeme yöntemi bozulmaz.
 
@@ -119,7 +119,12 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sahip: Claude · İnceleyen: Codex (P1-9 ile birlikte, müşteri yayınından önce) · Önkoşul: P1-10 · Durum: Tamam
 - Sonuç: Site yöneticisi modülleri uygulamada, müşterinin anlayacağı adlarla görür, açar ve kapatır. Modülün ayrıntılı ayarları wp-admin'de açılır.
 - Kabul: Anahtar wp-admin ile aynı kayıttır (`codela_active_modules`). Üst modül kapalıyken alt modül açılmaz, üst modül kapanınca alt seçimler korunur.
-- Kalan: Mağaza sahibine hangi modüllerin açılacağı yetki değişikliğidir; P1-11 ile birlikte Codex incelemesinden sonra.
+- Not: Modüllerin mağaza sahibine açılması yetki değişikliğidir; P1-11 dalındadır ve onunla birlikte incelenir.
+
+### P1-13 Mağaza uygulaması: Mesajlar ve Müşteriler
+- Sahip: Claude · İnceleyen: Codex (panel müşteriye açılmadan önce) · Önkoşul: P1-11 · Durum: Tamam
+- Sonuç: Mağaza sahibi müşterinin mesajını, iade ve değişim isteğini uygulamada okur, cevaplar ve karara bağlar; müşterilerini siparişleriyle görür, tek dokunuşla arar veya yazar.
+- Kabul: Müşterinin sitedeki formundan gelen mesaj panelde görünür, cevap müşterinin sipariş sayfasında ve e-postasında görünür. Eski ekrandan karar verilemez. Ziyaretçi ve müşteri hiçbir kaydı okuyamaz.
 
 ### P1-14 Mağaza uygulaması: Raporlar
 - Sahip: Claude · İnceleyen: Codex (panel müşteriye açılmadan önce) · Önkoşul: P1-9 · Durum: Tamam
@@ -127,7 +132,7 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Tutarlar siparişleri tek tek toplayan ayrı hesapla aynıdır; iade düşülür, ödeme bekleyen ayrı görünür. Ziyaretçi ve müşteri okuyamaz.
 
 ### P1-15 Mağaza uygulaması: Kampanyalar
-- Sahip: Claude · İnceleyen: Codex (indirim: birleşmeden önce) · Önkoşul: P1-14 · Durum: Bekliyor
+- Sahip: Claude · İnceleyen: Codex (panel müşteriye açılmadan önce) · Önkoşul: P1-14 · Durum: Tamam
 - Sonuç: Mağaza sahibi yüzde, tutar veya ücretsiz kargo kuponu açar, sınır koyar, kapatır ve kodu kopyalar.
 - Kabul: Kupon gerçek ödeme sayfasında yazılan indirimi verir; sınırı dolan, süresi biten ve kapatılan kupon geçmez. Yanlış alan hiçbir şeyi değiştirmez.
 

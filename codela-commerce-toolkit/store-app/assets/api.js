@@ -2,7 +2,7 @@
 export const boot = JSON.parse( document.getElementById( 'codela-panel-data' ).textContent );
 
 const words = {
-	changed: 'Sipariş az önce değişti. Güncel hali açıldı.',
+	changed: 'Az önce değişti. Güncel hali açıldı.',
 	paid: 'Ödemesi alınan sipariş buradan iptal edilmez.',
 	missing: 'Bu kayıt bulunamadı.',
 	forbidden: 'Bunun için yetkin yok.',
@@ -16,13 +16,19 @@ const words = {
 	category: 'Kategori kaydedilemedi.',
 	carrier: 'Kargo firmasını seç.',
 	photo: 'Fotoğraf yüklenemedi. JPG, PNG veya WebP dene.',
-	empty: 'Notunu yaz.',
+	empty: 'Önce yazını yaz.',
 	store: 'Mağazanın adını yaz.',
 	address: 'Adresini yaz ve ilini seç.',
 	email: 'E-posta adresini kontrol et.',
 	phone: 'Telefonu 0532 000 00 00 gibi yaz.',
 	color: 'Renk kaydedilemedi.',
 	parent: 'Önce üstteki modülü aç.',
+	iban: 'IBAN’ı kontrol et: TR ile başlar, 26 karakterdir.',
+	account: 'Hesap sahibini ve bankayı yaz.',
+	noiban: 'Önce para gelecek hesabını ekle.',
+	lastiban: 'Son hesabı silmek için önce havaleyi kapat.',
+	fee: 'Tutarı 79,90 gibi yaz.',
+	custom: 'Kargo ayarın özel kurulmuş, WordPress’te düzenlenir.',
 	section: 'Kaydedilemedi. Yazıyı kısaltıp yeniden dene.',
 	couponcode: 'Kodu harf ve rakamla yaz, en az 3 karakter. Örneğin BAHAR20.',
 	taken: 'Bu kod başka bir kuponda var.',
@@ -53,7 +59,7 @@ async function send( path, options = {} ) {
 		location.reload();
 		return new Promise( () => {} );
 	}
-	throw new PanelError( String( data?.code || '' ).replace( 'panel_', '' ) );
+	throw new PanelError( String( data?.code || '' ).replace( /^(panel|rest)_/, '' ) );
 }
 
 const seen = new Map();

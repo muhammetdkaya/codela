@@ -279,12 +279,23 @@ final class StoreAppCoupons {
 	}
 
 	private static function save( \WC_Coupon $coupon ): \WC_Coupon {
+		$status = (string) $coupon->get_status();
 		$coupon->save();
+		// WooCommerce 9.0 keeps the old status without a word: a coupon switched off would go on giving its discount.
+		if ( get_post_status( $coupon->get_id() ) !== $status ) {
+			wp_update_post( [ 'ID' => $coupon->get_id(), 'post_status' => $status ] );
+		}
+		self::forget();
 		// A coupon that is on needs the box where its code is typed.
-		if ( 'publish' === $coupon->get_status() && ! wc_coupons_enabled() ) {
+		if ( 'publish' === $status && ! wc_coupons_enabled() ) {
 			update_option( 'woocommerce_enable_coupons', 'yes' );
 		}
 		return new \WC_Coupon( $coupon->get_id() );
+	}
+
+	/** WooCommerce remembers which code leads to which coupon; a code that was switched off or renamed must not stay there. */
+	private static function forget(): void {
+		\WC_Cache_Helper::invalidate_cache_group( 'coupons' );
 	}
 
 	public static function create( \WP_REST_Request $request ) {
@@ -317,6 +328,8 @@ final class StoreAppCoupons {
 		if ( $coupon->get_usage_count() > 0 ) {
 			return StoreAppApi::fail( 'used', 409 );
 		}
-		return [ 'removed' => (bool) wp_trash_post( $coupon->get_id() ) ];
+		$removed = (bool) wp_trash_post( $coupon->get_id() );
+		self::forget();
+		return [ 'removed' => $removed ];
 	}
 }

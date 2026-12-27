@@ -113,7 +113,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'chart', 'reports', 'campaigns' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;
@@ -139,6 +139,8 @@ final class StoreApp {
 			'comma'    => wc_get_price_decimal_separator(),
 			'timezone' => wp_timezone_string(),
 			'ready'    => (int) wc_orders_count( 'processing' ),
+			'waiting'  => StoreAppPeople::waiting(),
+			'support'  => StoreAppPeople::support_on(),
 			'sold'     => self::sold(),
 			'selling'  => (bool) ( wp_count_posts( 'product' )->publish ?? 0 ),
 			'can'      => [

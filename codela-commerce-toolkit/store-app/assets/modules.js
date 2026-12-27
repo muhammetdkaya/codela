@@ -35,7 +35,7 @@ const words = {
 	whatsapp: [ 'WhatsApp', 'WhatsApp Business hesabınla', 'message' ],
 	sms: [ 'SMS', 'Kısa mesaj firmanla', 'sms' ],
 	email: [ 'E-posta', 'E-postaların ulaştığını denetler', 'mail' ],
-	helpdesk: [ 'Destek kutusu', 'Müşteri mesajı ve iade isteği', 'lifebuoy', 'Müşteri hesabından siparişiyle ilgili sana yazar, iade ve değişim ister.' ],
+	helpdesk: [ 'Destek kutusu', 'Müşteri mesajı ve iade isteği', 'lifebuoy', 'Müşteri hesabından siparişiyle ilgili sana yazar, iade ve değişim ister. Hepsi menüde Mesajlar’da toplanır.' ],
 	'store-appearance': [ 'Hesabım sayfası', 'Hesabım ve ürün galerisi', 'template', 'Müşterinin hesap sayfasını ve ürün fotoğraflarını sadeleştirir.' ],
 	fraud: [ 'Sipariş koruması', 'Şüpheli siparişi ayırır', 'alert', 'Basit kurallarla riskli siparişi bulur ve sen bakana kadar bekletir.' ],
 	kvkk: [ 'Yasal metinler', 'Sözleşme, KVKK, ileti izni', 'shield', 'Ödeme sayfasında satış sözleşmesini ve ön bilgilendirmeyi sorar, onayı saklar.' ],
@@ -55,10 +55,14 @@ export const modules = { tab: 'ayarlar', back: 'ayarlar', load, ghost: () => tit
 	},
 };
 
+/** A module that writes to people, while Codela's e-mails are off. */
+export const muteRow = () => group( [ tap( { act: 'mail', cls: 'row' }, icon( 'mail', 21 ) + '<span class="grow">E-postalar kapalı, kimseye gitmiyor</span>' + val( 'Aç', 'warn' ) ) ], 'mute' );
+export const openMail = () => post( 'modules/mail', {} ).then( data => { remember( 'modules', data ); forget( 'messages' ); toast( 'E-postalar açıldı' ); return 'stay'; } );
 const turn = ( slug, on, name ) => post( 'modules/' + slug, { on } ).then( data => {
 	remember( 'modules', data );
 	// Orders and settings show what the modules add.
 	forget( 'orders' ); forget( 'settings' ); forget( 'home' );
+	if ( slug === 'helpdesk' ) document.querySelector( '#drawer [data-to=mesajlar]' ).hidden = ! on;
 	toast( name + ( on ? ' açıldı' : ' kapandı' ) );
 	return 'stay';
 } );
@@ -72,10 +76,12 @@ export const module = { tab: 'ayarlar', back: 'ayarlar/moduller', load, ghost: (
 			return `<div class="duo${ k.on ? '' : ' dim' }">${ k.on && k.settings ? tap( { href: k.settings, cls: 'grow kid' }, text ) : `<span class="grow kid">${ text }</span>` }${ tap( { act: 'turn:' + k.slug, extra: { role: 'switch', 'aria-checked': String( k.on ), 'aria-label': x.name } }, '<span class="switch"></span>' ) }</div>`;
 		};
 		const kids = m.kids.length ? group( m.kids.map( kid ), 'kids' ) : '';
+		const mute = [ m, ...m.kids ].some( x => x.mute ) ? muteRow() : '';
 		if ( ! m.on ) return title( w.name, w.about ) + `<div class="cta open">${ tap( { act: 'turn:' + m.slug, cls: 'primary' }, icon( 'plus', 19 ) + 'Etkinleştir' ) }</div>` + kids;
-		return title( w.name, m.kids.length ? '' : w.about ) + kids + group( [ m.settings && row( { href: m.settings }, 'sliders', 'Ayarları' ), tap( { act: 'turn:' + m.slug, cls: 'row danger' }, icon( 'x', 21 ) + '<span class="grow">Modülü kapat</span>' ) ] ) + ( slug === 'kvkk' ? hint( 'Kapatırsan ödeme sayfasında sözleşme onayı sorulmaz.' ) : '' );
+		return title( w.name, m.kids.length ? '' : w.about ) + mute + kids + group( [ m.settings && row( { href: m.settings }, 'sliders', 'Ayarları' ), tap( { act: 'turn:' + m.slug, cls: 'row danger' }, icon( 'x', 21 ) + '<span class="grow">Modülü kapat</span>' ) ] ) + ( slug === 'kvkk' ? hint( 'Kapatırsan ödeme sayfasında sözleşme onayı sorulmaz.' ) : '' );
 	},
 	act( { rows }, name, slug ) {
+		if ( name === 'mail' ) return openMail();
 		const m = rows.flatMap( x => [ x, ...x.kids ] ).find( x => x.slug === slug );
 		return name === 'turn' && m ? turn( slug, ! m.on, say( m ).name ) : null;
 	},

@@ -89,9 +89,8 @@ final class StoreAppSettings {
 			'payment'  => array_map( [ StoreAppApi::class, 'text' ], StorePanel::enabled_gateways() ),
 			'shipping' => array_map( [ StoreAppApi::class, 'text' ], StorePanel::turkey_shipping_methods() ),
 			'user'     => [ 'name' => $user->display_name, 'email' => $user->user_email, 'admin' => $admin ],
+			'seller'   => StoreAppMoney::seller(),
 			'links'    => array_filter( [
-				'payment'  => admin_url( 'admin.php?page=wc-settings&tab=checkout' ),
-				'shipping' => admin_url( 'admin.php?page=wc-settings&tab=shipping' ),
 				'codela'   => $admin ? admin_url( 'admin.php?page=codela-commerce-toolkit' ) : '',
 				'woo'      => $admin ? admin_url( 'admin.php?page=wc-settings' ) : '',
 				'wp'       => $admin ? admin_url() : '',
