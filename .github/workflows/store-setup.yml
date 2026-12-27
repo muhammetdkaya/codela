@@ -11,6 +11,7 @@ on:
     paths:
       - 'tools/test-cart-accuracy*'
       - 'tools/test-kvkk-default-texts.php'
+      - 'tools/test-checkout-member*'
       - 'tests/fixtures/g02/**'
       - 'scripts/codela-kur.sh'
       - 'codela-commerce-toolkit/**'
@@ -27,6 +28,7 @@ on:
     paths:
       - 'tools/test-cart-accuracy*'
       - 'tools/test-kvkk-default-texts.php'
+      - 'tools/test-checkout-member*'
       - 'tests/fixtures/g02/**'
       - 'scripts/codela-kur.sh'
       - 'codela-commerce-toolkit/**'
@@ -183,6 +185,14 @@ jobs:
             echo "::error title=Sepet doğruluğu::$(grep -E 'Sepet doğruluğu|EŞLEŞMEDİ|Error' "$REPORT/7-sepet.log" | tail -n 6 | tr '\n' ' ' | cut -c1-900 | sed 's/%/%25/g')"
             exit 1
           fi
+      - name: Checkout of a member without a saved address
+        run: |
+          curl -s -o /dev/null --max-time 5 "$SITE_URL/" || { php -S 127.0.0.1:8896 -t "$SITE" >> "$RUNNER_TEMP/kurulum-server.log" 2>&1 & sleep 2; }
+          member_pass="ci-uye-$(openssl rand -hex 12)"
+          set -- $(wp eval-file tools/test-checkout-member-wordpress.php prepare ci-uye "$member_pass" --path="$SITE" 2>/dev/null | tail -n 1)
+          CHECKOUT_BASE_URL="$SITE_URL" CHECKOUT_LOGIN=ci-uye CHECKOUT_PASS="$member_pass" CHECKOUT_PRODUCT="$1" CHECKOUT_PATH="$2" \
+            node tools/test-checkout-member-browser.cjs 2>&1 | tee "$REPORT/7-uye-kasasi.log"
+          wp eval-file tools/test-checkout-member-wordpress.php restore ci-uye --path="$SITE" 2>&1 | tee -a "$REPORT/7-uye-kasasi.log"
       - name: Store owner panel (Mağazam)
         run: |
           mkdir -p "$REPORT/magazam"

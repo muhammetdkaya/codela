@@ -141,6 +141,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Müşteri codela.dev/merkez adresinde mağazasını, hostingini, alan adını ve destek yazışmalarını görür; Codela ekibi bütün mağazaları aynı yerden yönetir. Bilgileri ekip elle yazar. Tasarım: [merkez.md](merkez.md).
 - Kabul: Müşteri yalnız kendi mağazasını görür ve hiçbir bilgiyi değiştiremez. Ziyaretçi ve başka üye hiçbir kaydı okuyamaz. Destek mesajının içeriği e-postaya yazılmaz.
 
+### P1-18 Kayıtlı adresi olmayan üyenin kasası
+- Sahip: Claude · Önkoşul: yok · Durum: Tamam
+- Sorun: Klasik kasada giriş yapmış ama kayıtlı adresi olmayan müşteri “Siparişi onayla”ya basınca hiçbir şey olmuyordu. Kayıtlı adresleri denetleyen kod, seçilecek adres yokken de siparişi durduruyordu. 1.2.67 sürümünde de vardır.
+- Kabul: Kayıtlı adresi olmayan üye sipariş verir; kayıtlı adresi eksik olan yine durdurulur. Test eski kodda düşer, yeni kodda geçer.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık

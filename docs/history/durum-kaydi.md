@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-18 Kayıtlı adresi olmayan üyenin kasası
+
+- Hata: klasik kasada, giriş yapmış ve kayıtlı adresi olmayan müşterinin siparişi tarayıcıda sessizce duruyordu. Misafir ve kayıtlı adresi olan üye etkilenmez. 1.2.67 müşteri sürümünde de vardır; yeni sürüm Muhammet'in onayını bekler.
+- Düzeltme: kayıtlı adres denetimi yalnız kayıtlı adres kutusu olan kasada çalışır.
+- Doğrulama: `tools/test-checkout-member-browser.cjs` eski kodda “Sipariş hiç gönderilmedi” ile düştü, yeni kodda sipariş alındı. Test `store-setup.yml` içinde iki WooCommerce sürümünde çalışır.
+
 ## 27 Aralık 2026 — İnceleme beklenmez
 
 - Muhammet'in kararı: hiçbir iş Codex incelemesini beklemez. Müşteri kanalına yayın, gerçek para ve gerçek müşteri verisi yine Muhammet'in açık onayını ister.
