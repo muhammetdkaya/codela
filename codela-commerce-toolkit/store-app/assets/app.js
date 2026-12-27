@@ -15,6 +15,7 @@ import * as P from 'codela-panel/products';
 import * as S from 'codela-panel/settings';
 import * as V from 'codela-panel/storefront';
 import * as M from 'codela-panel/modules';
+import * as R from 'codela-panel/reports';
 
 const THEME = 'codela.panel.theme', dark = matchMedia( '(prefers-color-scheme: dark)' );
 const readTheme = () => { try { return localStorage.getItem( THEME ) || 'system'; } catch { return 'system'; } };
@@ -34,6 +35,7 @@ const routes = [
 	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ],
 	[ 'urunler', P.products ], [ 'urunler/yeni', P.newProduct ], [ 'urunler/:id', P.product ], [ 'urunler/:id/fiyat', P.price ], [ 'urunler/:id/stok', P.stock ],
 	[ 'urunler/:id/bilgi', P.about ], [ 'urunler/:id/kategori', P.category ], [ 'urunler/:id/kod', P.code ], [ 'urunler/:id/agirlik', P.weight ], [ 'urunler/:id/foto', P.photos ],
+	[ 'raporlar', R.reports ], [ 'raporlar/urunler', R.best ], [ 'raporlar/kaynak', R.origin ],
 	[ 'vitrin', V.storefront ], [ 'vitrin/logo', V.logo ], [ 'vitrin/renk', V.colour ], [ 'vitrin/menu', V.look ],
 	[ 'vitrin/sayfa/:id', V.sections ], [ 'vitrin/sayfa/:id/:n', V.section ], [ 'vitrin/sayfa/:id/:n/:m', V.item ],
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
@@ -107,7 +109,10 @@ function draw( focus ) {
 	document.title = ( screen.querySelector( 'h1' )?.textContent || 'Panel' ) + ' · ' + boot.store;
 	if ( focus ) screen.querySelector( 'h1' )?.focus( { preventScroll: true } );
 	if ( data !== null || ! page.load ) Promise.resolve( page.ready?.( screen, data, params ) ).catch( complain );
-	if ( here.path === '' && data ) badge( data.ready );
+	if ( here.path === '' && data ) {
+		badge( data.ready );
+		if ( data.orders ) drawer.querySelector( '[data-to=raporlar]' ).hidden = false; // The first order came while the app was open.
+	}
 }
 const badge = n => document.querySelectorAll( '[data-ready]' ).forEach( el => { el.textContent = n || ''; el.hidden = ! n; } );
 

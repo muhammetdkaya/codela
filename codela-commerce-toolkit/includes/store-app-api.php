@@ -72,6 +72,7 @@ final class StoreAppApi {
 		self::route( 'photos', 'POST', 'photo', 'upload_files' );
 		StoreAppSettings::register();
 		StoreAppModules::register();
+		StoreAppReports::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */
@@ -183,6 +184,16 @@ final class StoreAppApi {
 
 	private static function listed_statuses(): array {
 		return array_values( array_diff( array_keys( wc_get_order_statuses() ), [ 'wc-checkout-draft' ] ) );
+	}
+
+	/** Orders that stand: everything but the closed ones. */
+	public static function live_statuses(): array {
+		return array_values( array_diff( array_map( static fn( string $status ): string => substr( $status, 3 ), self::listed_statuses() ), self::ORDER_FILTERS['closed'] ) );
+	}
+
+	/** Money that has not arrived is not a sale yet. */
+	public static function paid_statuses(): array {
+		return array_values( array_diff( self::live_statuses(), self::ORDER_FILTERS['wait'] ) );
 	}
 
 	public static function orders( \WP_REST_Request $request ): array {
@@ -762,6 +773,7 @@ final class StoreAppApi {
 
 	public static function flush_day(): void {
 		delete_transient( self::DAY_CACHE );
+		StoreAppReports::flush();
 	}
 
 	/** Today and yesterday, order by order: the chart is drawn from the same numbers as the total. */
@@ -781,18 +793,18 @@ final class StoreAppApi {
 			'order'        => 'ASC',
 		] );
 		$data      = [ 'date' => $today->format( 'Y-m-d' ), 'count' => 0, 'today' => [], 'yesterday' => [] ];
+		$live      = self::live_statuses();
+		$paid      = self::paid_statuses();
 		foreach ( $orders as $order ) {
 			if ( ! $order->get_date_created() ) {
 				continue;
 			}
 			$at     = $order->get_date_created()->getTimestamp();
 			$is_now = $at >= $today->getTimestamp();
-			$dead   = in_array( $order->get_status(), [ 'cancelled', 'failed', 'refunded', 'trash' ], true );
-			if ( $is_now && ! $dead ) {
+			if ( $is_now && in_array( $order->get_status(), $live, true ) ) {
 				++$data['count'];
 			}
-			// Money that has not arrived is not a sale yet.
-			if ( $dead || in_array( $order->get_status(), [ 'on-hold', 'pending' ], true ) ) {
+			if ( ! in_array( $order->get_status(), $paid, true ) ) {
 				continue;
 			}
 			$value = (float) $order->get_total() - (float) $order->get_total_refunded();
@@ -801,6 +813,16 @@ final class StoreAppApi {
 		}
 		set_transient( self::DAY_CACHE, $data, 5 * MINUTE_IN_SECONDS );
 		return $data;
+	}
+
+	/** Today's and yesterday's sales hour by hour, and what time it is now. */
+	public static function hours(): array {
+		$day = self::day();
+		return [
+			'today'     => $day['today'],
+			'yesterday' => $day['yesterday'],
+			'now'       => round( ( time() - ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp() ) / HOUR_IN_SECONDS, 3 ),
+		];
 	}
 
 	/** How many products there are and how many of them customers can see: the first day's one step depends on it. */
@@ -827,11 +849,8 @@ final class StoreAppApi {
 				$jobs[] = [ 'kind' => 'stock', 'product' => $product->get_id(), 'name' => self::text( $product->get_name() ), 'left' => (int) self::stock( $product ), 'options' => $short, 'count' => count( $low ) ];
 			}
 		}
-		return [
+		return self::hours() + [
 			'count'     => $day['count'],
-			'today'     => $day['today'],
-			'yesterday' => $day['yesterday'],
-			'now'       => round( ( time() - ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp() ) / HOUR_IN_SECONDS, 3 ),
 			'orders'    => (int) array_sum( array_map( 'wc_orders_count', [ 'processing', 'on-hold', 'completed', 'shipped' ] ) ),
 			'products'  => self::shelf(),
 			'jobs'      => $jobs,

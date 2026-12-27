@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-14 Raporlar
+
+- Yapılan: `/panel/raporlar/`, en çok satanlar ve satışın geldiği yer sayfaları. İlk siparişten önce menüde görünmez. Yalnız okur; kayıt değiştirmez, müşteri bilgisi göstermez.
+- Yerelde denendi: 114 örnek sipariş siparişleri tek tek açan ayrı bir hesapla karşılaştırıldı; bugün, 7 ve 30 gün, WooCommerce'in yeni ve eski sipariş kayıt düzeninde aynı sonucu verdi. 30 günde 10.251 siparişli denemede ilk açılış 3,8 saniye, sonraki 5 dakika anında.
+- Denenmeyen: gerçek telefon, Safari.
+
 ## 27 Aralık 2026 — Destek fotoğrafları ve e-posta satırları
 
 - Bulunan (P1-13 denemesinde): müşterinin destek talebine eklediği fotoğraf, dosya türü boş kaydedildiği için ne müşteride ne yöneticide açılıyordu (403). Yeni fotoğraflar türüyle kaydedilir; eskilerin türü dosyanın içeriğinden okunur. Kimin görebileceği değişmedi.
