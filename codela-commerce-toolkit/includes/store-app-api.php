@@ -801,6 +801,13 @@ final class StoreAppApi {
 		return $data;
 	}
 
+	/** How many products there are and how many of them customers can see: the first day's one step depends on it. */
+	private static function shelf(): array {
+		$count = (array) wp_count_posts( 'product' );
+		$sum   = static fn( array $statuses ): int => (int) array_sum( array_map( static fn( $status ) => (int) ( $count[ $status ] ?? 0 ), $statuses ) );
+		return [ 'all' => $sum( [ 'publish', 'draft', 'pending', 'private', 'future' ] ), 'live' => $sum( [ 'publish' ] ) ];
+	}
+
 	public static function home(): array {
 		$day  = self::day();
 		$jobs = [];
@@ -824,6 +831,7 @@ final class StoreAppApi {
 			'yesterday' => $day['yesterday'],
 			'now'       => round( ( time() - ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp() ) / HOUR_IN_SECONDS, 3 ),
 			'orders'    => (int) array_sum( array_map( 'wc_orders_count', [ 'processing', 'on-hold', 'completed', 'shipped' ] ) ),
+			'products'  => self::shelf(),
 			'jobs'      => $jobs,
 			'ready'     => (int) wc_orders_count( 'processing' ),
 		];

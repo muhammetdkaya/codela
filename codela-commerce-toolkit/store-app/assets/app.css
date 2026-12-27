@@ -49,10 +49,14 @@ h1,h2,h3,p,dl,dd{margin:0}
   #screen{padding:8px 20px calc(104px + var(--safe));max-width:620px;margin:auto}
   .wide{display:none}
   .menu-line{min-height:50px;font-size:17px}
-  .menu-open{overflow:hidden}
   .menu-open #drawer{visibility:visible;transform:none;transition-delay:0s}
-  .menu-open #page{transform:translateX(var(--rail));border-radius:24px;overflow:hidden;height:100dvh}
-  .menu-open #dim{display:block;position:fixed;inset:0;z-index:40;width:100%;background:#0005}
+  .menu-open #page{transform:translateX(var(--rail));border-radius:24px}
+  /* While the page is aside it stands still where it was read; app.js gives the place back. */
+  .menu-held{overflow:hidden}
+  .menu-held #page{overflow:hidden;height:100dvh}
+  .menu-held #screen{position:relative;top:calc(-1 * var(--held,0px))}
+  /* Not fixed: Safari paints the strip behind its toolbar with the colour of a fixed layer at the edge. */
+  .menu-open #dim{display:block;position:absolute;inset:0;z-index:40;width:100%;background:#0005}
   .has-cta #screen{padding-bottom:calc(120px + var(--safe))}
 }
 @media(max-width:360px){#screen{padding-inline:14px}}

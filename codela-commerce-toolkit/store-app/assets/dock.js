@@ -167,6 +167,8 @@ export function createDock( dock, { go, current } ) {
 
 	return {
 		mark,
+		/** The page was put back where it was: that jump is not reading. */
+		settle() { last = { y: window.scrollY, distance: 0 }; },
 		/** A new page starts with the menu in view and its own scroll position. */
 		reset( hidden ) {
 			dock.hidden = hidden;

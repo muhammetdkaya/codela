@@ -2,6 +2,14 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-9 telefon denemesinden ilk düzeltmeler
+
+- Muhammet uygulamayı codela.dev'de iPhone Safari'de açtı; uygulama çalışıyor.
+- Ürünü olmayan mağazaya "Mağazan hazır, bekleyen iş yok" deniyordu. Panel ilk siparişe kadar sıradaki tek işi gösteriyor: ilk ürünü ekle, satışa kapalı ürünü yayına al, sonra mağazaya bak.
+- Menü açıkken Safari araç çubuğunun arkasında koyu şerit kalıyordu; karartma katmanı sabit konumdan çıkarıldı. Safari'de henüz doğrulanmadı.
+- Kaydırılmış sayfada menüyü açıp kapatmak veya uygulamaya geri dönmek listeyi başa alıyordu; yer korunuyor.
+- Yerelde boş mağaza ve dolu mağaza ile denendi (Chromium, 393 piksel).
+
 ## 27 Aralık 2026 — P1-9 mağaza uygulaması, ilk parça
 
 - Bileşen: Toolkit 1.2.67 (sürüm değişmedi), tema 0.1.467 değişmedi. PR #197 ile main'e birleşti; codela.dev'e otomatik dağıtımla gider. Müşteri kanalına yayın yok.
