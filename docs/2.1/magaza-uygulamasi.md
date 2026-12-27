@@ -14,6 +14,14 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### Raporlar (P1-14)
+
+- Satış, parası gelen siparişlerin tutarıdır; iade düşülür, iptal sayılmaz. Panel'deki bugün ile Raporlar'daki bugün aynı hesaptır.
+- Rakamlar siparişlerin kendisinden okunur. WooCommerce Analytics tabloları arka planda sonradan dolduğu ve kapatılabildiği için kullanılmaz. Sonuç 5 dakika saklanır, sipariş değişince silinir.
+- Karşılaştırma aynı uzunluktaki önceki dönemin aynı saatine kadardır.
+- Satışın geldiği yer WooCommerce'in sipariş kaynağı kaydıdır. Kayıt yoksa "Bilinmeyen" yazılır ve sona konur.
+- Ziyaret ve dönüşüm sayılmadığı için gösterilmez; kârlılık ürün maliyeti istendiğinde eklenir.
+
 ## Dosyalar
 
 | Dosya | İş |
@@ -22,9 +30,11 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-api.php` | `codela/v1/panel/*` veri kapıları: siparişler, ürünler, gün özeti |
 | `includes/store-app-settings.php` | Ayarlar ve Vitrin'in veri kapıları |
 | `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
+| `includes/store-app-reports.php` | Raporlar: satış, en çok satanlar, satışın geldiği yer |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin |
 | `store-app/assets/app.js` | Hangi adres hangi sayfa, geçişler, dokunuşlar |
-| `store-app/assets/{home,orders,products,settings,storefront,modules}.js` | Ekranlar |
+| `store-app/assets/{home,orders,products,settings,storefront,modules,reports}.js` | Ekranlar |
+| `store-app/assets/chart.js` | Günün ve günlerin satış grafiği (Panel ve Raporlar) |
 | `store-app/assets/{ui,api,icons,dock,photo}.js` | Ortak bileşenler, istekler, simgeler, alt menü, fotoğraf gönderme |
 | `store-app/assets/{shell,app}.css` | Temadan gelen çubuklar; uygulamanın kendi görünümü |
 
@@ -42,7 +52,8 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 2a | Ayarlar ve Vitrin (P1-10) | codela.dev'de |
 | 2b | Ödeme yöntemleri, kargo ücreti, satıcı bilgileri (P1-11) | Sırada; para kodu olduğu için Codex incelemesi birleşmeden önce. O zamana kadar bu satırlar WooCommerce ekranlarını açar |
 | 2c | Modüller (P1-12) | codela.dev'de; şimdilik yalnız site yöneticisi görür |
-| 2d | Mesajlar, Müşteriler, Raporlar, Kampanyalar | Sırada |
+| 2d | Raporlar (P1-14) | codela.dev'de |
+| 2e | Kampanyalar | Sırada |
 | 3 | Codela Merkez: üyelik, deneme, alan adı, hosting | Hosting firmasının iznini bekler |
 
 İlk parçada bilerek olmayanlar: Brain'le konuşma, bildirimler, iade, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.

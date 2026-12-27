@@ -20,6 +20,7 @@ $codela_paths = [
 	'home'     => 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
 	'bag'      => 'M4 7.5h16l1 12q0 2-2 2H5q-2 0-2-2zM8 10V6a4 4 0 018 0v4',
 	'box'      => 'M3 7 12 2l9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+	'monitor'  => 'M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M8 21h8m-4-4v4',
 	'brush'    => 'm9 12 8.6-9a2.2 2.2 0 0 1 3.2 3L12 15M9 12c-7-1-3 6-7 8 6 2 11-1 10-5z',
 	'settings' => 'M4 5h4m4 0h8M4 12h9m4 0h3M4 19h2m4 0h10M8 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m5 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m-7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
 ];
@@ -55,8 +56,8 @@ wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => StoreApp::mo
 		<?php endforeach; ?>
 		<hr>
 	</div>
-	<?php foreach ( [ 'vitrin' => [ 'Vitrin', 'brush' ], 'ayarlar' => [ 'Ayarlar', 'settings' ] ] as $codela_path => [ $codela_label, $codela_glyph ] ) : ?>
-	<a class="menu-line" href="<?php echo esc_url( StoreApp::url( $codela_path ) ); ?>" data-to="<?php echo esc_attr( $codela_path ); ?>"><?php echo $codela_icon( $codela_paths[ $codela_glyph ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $codela_label ); ?></span></a>
+	<?php foreach ( [ 'raporlar' => [ 'Raporlar', 'monitor', ! $codela_boot['sold'] ], 'vitrin' => [ 'Vitrin', 'brush', false ], 'ayarlar' => [ 'Ayarlar', 'settings', false ] ] as $codela_path => [ $codela_label, $codela_glyph, $codela_hidden ] ) : ?>
+	<a class="menu-line" href="<?php echo esc_url( StoreApp::url( $codela_path ) ); ?>" data-to="<?php echo esc_attr( $codela_path ); ?>"<?php echo $codela_hidden ? ' hidden' : ''; ?>><?php echo $codela_icon( $codela_paths[ $codela_glyph ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $codela_label ); ?></span></a>
 	<?php endforeach; ?>
 </nav>
 <div id="page">
