@@ -99,6 +99,12 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - İş: Codela modül, genel ve tema ayarı kaydedilince bir kayıt tutulur: zaman, kullanıcı, modül ve ayar adı, eski ve yeni değer. Kayıt WP'de okunur.
 - Kabul: API anahtarı, token, parola ve şifreleme anahtarının değeri kayda yazılmaz, yalnız "değişti" yazılır. Telefon, e-posta, adres ve vergi numarası maskelenir. Kayıt yazılamazsa ayar yine kaydedilir. Kaydın sınırlı bir saklama süresi vardır ve bu süre belgede yazılıdır. Gizli değerlerin kayıtta, logda ve CI çıktısında olmadığı testle gösterilir.
 
+### P1-9 Mağaza uygulaması, ilk parça: Panel, Siparişler, Ürünler
+- Sahip: Claude · İnceleyen: Codex (kişisel veri ve yetki; Muhammet'in 27 Aralık 2026 kararıyla birleşmeden sonra, müşteri yayınından önce) · Önkoşul: P1-5b · Durum: Tamam
+- Not: Muhammet'in 27 Aralık 2026 kararı: prototip (0.1.73) gerçeğe çevrilir; header ve alt menü temadan gelir. P1 kapısına dahil değil.
+- İş: Mağaza sahibi `/panel/` adresinde günün satışını görür, siparişi ödeme onayından teslime kadar yürütür, ürün ekler ve düzenler. Ayrıntı: [magaza-uygulamasi.md](magaza-uygulamasi.md).
+- Kabul: Kapalı gelir; kapalıyken wp-admin'deki Mağazam değişmez. Ziyaretçi ve müşteri hiçbir veriye ulaşamaz. Her değişiklik WooCommerce kaydında aynen görünür. `tools/test-store-app-wordpress.php` desteklenen iki uçta geçer.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık

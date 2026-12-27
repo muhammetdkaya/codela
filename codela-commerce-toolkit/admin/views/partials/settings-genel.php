@@ -100,6 +100,19 @@ if ( ! in_array( $brain_email_min, [ 'warning', 'critical' ], true ) ) {
                     </label>
                 </div>
 
+                <?php if ( class_exists( 'WooCommerce' ) ) : ?>
+                <input type="hidden" name="store_app_present" value="1">
+                <div class="cdl-list-item">
+                    <div class="cdl-list-info">
+                        <strong><?php esc_html_e( 'Store app (Preview)', 'codela-commerce-toolkit' ); ?></strong>
+                        <span><?php esc_html_e( 'The store owner manages orders and products at /panel/, without WordPress administration.', 'codela-commerce-toolkit' ); ?></span>
+                        <?php if ( \Codela\Includes\StoreApp::active() ) : ?>
+                            <a href="<?php echo esc_url( \Codela\Includes\StoreApp::url() ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open the store app', 'codela-commerce-toolkit' ); ?></a>
+                        <?php endif; ?>
+                    </div>
+                    <label class="codela-switch"><input type="checkbox" name="store_app_enabled" value="1" <?php checked( \Codela\Includes\StoreApp::enabled() ); ?>><span class="codela-slider"></span></label>
+                </div>
+                <?php endif; ?>
                 <?php if ( function_exists( 'codela_brain_shell_enabled' ) ) : ?>
                 <input type="hidden" name="standalone_brain_present" value="1">
                 <div class="cdl-list-item">

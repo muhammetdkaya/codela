@@ -157,6 +157,10 @@ require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-preview.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-lifecycle.php';
 // Mağazam: the store owner's simplified panel and role (docs/2.1/magazam-paneli.md).
 require_once CODELA_PLUGIN_DIR . 'includes/store-panel.php';
+// Store app: the same owner's panel on the site itself, at /panel/ (docs/2.1/magaza-uygulamasi.md). Opt-in.
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-api.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app.php';
+\Codela\Includes\StoreApp::boot();
 // Store setup recipe (`wp codela kurulum`): WP-CLI only, never on a shopper request.
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
     require_once CODELA_PLUGIN_DIR . 'includes/store-setup.php';

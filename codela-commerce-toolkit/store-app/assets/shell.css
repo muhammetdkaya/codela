@@ -1,0 +1,138 @@
+/* Header and bottom menu of the store app.
+   These are Codela Storefront's own floating controls (tokens.css, components.css,
+   navigation.css in the theme, 0.1.467): same glass, sizes, motion and class names,
+   so the shop and its panel feel like one place. Glass and thumb adapted there from
+   Framework7 (MIT, see NOTICE.txt). Added here: dark colours, three slots, the
+   header's title-free layout. A visual change in the theme's bars belongs here too. */
+.sf-shell{
+  --sf-ui-glass-surface:rgba(255,255,255,.75);
+  --sf-ui-glass-opaque:#f7f7f9;
+  --sf-ui-glass-shadow:inset -1px -1px 0 -.5px rgba(255,255,255,.78),inset 1px 1px 0 -.5px rgba(255,255,255,.82),inset 0 0 0 .5px rgba(0,0,0,.10),0 4px 16px rgba(0,0,0,.10);
+  --sf-ui-glass-control-shadow:inset -1px -1px 0 -.5px rgba(255,255,255,.72),inset 1px 1px 0 -.5px rgba(255,255,255,.78),inset 0 0 0 .5px rgba(0,0,0,.085),0 2px 10px rgba(0,0,0,.075);
+  --sf-ui-glass-thumb-shadow:inset -1px -1px 0 -.5px rgba(255,255,255,.55),inset 1px 1px 0 -.5px rgba(255,255,255,.65),inset 0 0 0 .5px rgba(255,255,255,.40),0 1px 5px rgba(0,0,0,.035);
+  --sf-ui-glass-ink:#1c1c1e;
+  --sf-ui-nav-selection:rgba(0,0,0,.10);
+  --sf-ui-nav-selection-pressed:rgba(0,0,0,.05);
+  --sf-ui-glass-blur:16px;
+  --sf-ui-glass-saturation:180%;
+  --sf-ui-hit:44px;
+  --sf-ui-icon:24px;
+  --sf-ui-pill:999px;
+  --sf-ui-bottom-bar-height:58px;
+  --sf-ui-bottom-bar-control-height:48px;
+  --sf-ui-bottom-bar-padding:4px;
+  --sf-ui-bottom-bar-max-width:430px;
+  --sf-ui-bottom-bar-inset:16px;
+  --sf-ui-bottom-bar-gap:4px;
+  --sf-ui-motion-press:140ms;
+  --sf-ui-motion-engage:100ms;
+  --sf-ui-motion-release:220ms;
+  --sf-ui-motion-dock:480ms;
+  --sf-ui-scale-icon:1.04;
+  --sf-ui-ease-press:cubic-bezier(.2,.8,.2,1);
+  --sf-ui-ease-release:cubic-bezier(.22,1.35,.36,1);
+  --sf-ui-ease-dock:cubic-bezier(.32,0,.24,1);
+}
+:root[data-theme=dark] .sf-shell{
+  --sf-ui-glass-surface:rgba(44,45,51,.72);
+  --sf-ui-glass-opaque:#26272c;
+  --sf-ui-glass-shadow:inset -1px -1px 0 -.5px rgba(255,255,255,.10),inset 1px 1px 0 -.5px rgba(255,255,255,.18),inset 0 0 0 .5px rgba(255,255,255,.12),0 6px 20px rgba(0,0,0,.34);
+  --sf-ui-glass-control-shadow:inset -1px -1px 0 -.5px rgba(255,255,255,.10),inset 1px 1px 0 -.5px rgba(255,255,255,.18),inset 0 0 0 .5px rgba(255,255,255,.12),0 2px 12px rgba(0,0,0,.28);
+  --sf-ui-glass-thumb-shadow:inset 1px 1px 0 -.5px rgba(255,255,255,.14),0 1px 5px rgba(0,0,0,.2);
+  --sf-ui-glass-ink:#f5f5f6;
+  --sf-ui-nav-selection:rgba(255,255,255,.15);
+  --sf-ui-nav-selection-pressed:rgba(255,255,255,.09);
+}
+
+/* One glass surface for every floating control. */
+.sf-shell .sf-ui-surface,.sf-shell .sf-dock-surface,.sf-shell .sf-ui-icon-button--soft{
+  border:1px solid transparent;border-radius:var(--sf-ui-pill);
+  background:var(--sf-ui-glass-surface);color:var(--sf-ui-glass-ink);
+  box-shadow:var(--sf-ui-glass-shadow);
+  -webkit-backdrop-filter:blur(var(--sf-ui-glass-blur)) saturate(var(--sf-ui-glass-saturation));
+  backdrop-filter:blur(var(--sf-ui-glass-blur)) saturate(var(--sf-ui-glass-saturation));
+}
+.sf-shell .sf-ui-icon-button--soft{box-shadow:var(--sf-ui-glass-control-shadow)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .sf-shell .sf-ui-surface,.sf-shell .sf-dock-surface,.sf-shell .sf-ui-icon-button--soft{background:var(--sf-ui-glass-opaque)}
+}
+.sf-shell .sf-ui-icon-button{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;position:relative;
+  width:var(--sf-ui-hit);height:var(--sf-ui-hit);padding:0;margin:0;border-radius:var(--sf-ui-pill);
+  color:var(--sf-ui-glass-ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:transform var(--sf-ui-motion-release) var(--sf-ui-ease-release);
+}
+.sf-shell .sf-ui-icon-button:active{transform:scale(var(--sf-ui-scale-icon));transition-duration:var(--sf-ui-motion-engage)}
+.sf-shell .sf-ui-icon-button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+
+/* Header: transparent, only its controls float. */
+.sf-shell .sf-header{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  height:calc(68px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 20px 0;pointer-events:none;
+}
+.sf-shell .sf-header>*{pointer-events:auto}
+.sf-shell .sf-header::before{content:'';position:absolute;inset:0 0 -14px;z-index:-1;pointer-events:none;background:linear-gradient(var(--base) 58%,transparent)}
+.sf-shell .sf-actions{display:flex;align-items:center;gap:8px}
+.sf-shell .sf-menu-mark{display:block;position:relative;width:20px;height:20px;flex:none}
+.sf-shell .sf-menu-mark>span{position:absolute;top:9px;left:0;width:20px;height:2px;border-radius:2px;background:currentColor;transition:transform 280ms cubic-bezier(.22,.8,.25,1)}
+.sf-shell .sf-menu-mark>span:first-child{transform:translateY(-4px)}
+.sf-shell .sf-menu-mark>span:last-child{transform:translateY(4px)}
+.sf-shell [aria-expanded=true] .sf-menu-mark>span:first-child{transform:rotate(45deg)}
+.sf-shell [aria-expanded=true] .sf-menu-mark>span:last-child{transform:rotate(-45deg)}
+
+/* Bottom menu. */
+.sf-mobile-dock{display:none}
+@media(max-width:800px){
+  .sf-mobile-dock{
+    --sf-dock-bottom:calc(var(--sf-ui-bottom-bar-gap) + max(env(safe-area-inset-bottom,0px),8px));
+    --sf-dock-travel:0px;--sf-dock-scale:1;
+    display:block;position:fixed;z-index:30;left:var(--sf-ui-bottom-bar-inset);right:var(--sf-ui-bottom-bar-inset);bottom:var(--sf-dock-bottom);
+    max-width:var(--sf-ui-bottom-bar-max-width);margin:0 auto;min-height:var(--sf-ui-bottom-bar-height);border-radius:999px;
+    color:var(--sf-ui-glass-ink);isolation:isolate;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  }
+  .sf-mobile-dock[hidden]{display:none}
+  .sf-dock-surface{
+    display:grid;grid-template-columns:repeat(var(--sf-dock-slots,3),minmax(0,1fr));position:relative;isolation:isolate;
+    min-height:var(--sf-ui-bottom-bar-height);padding:var(--sf-ui-bottom-bar-padding);transform-origin:50% 100%;
+    transform:translate3d(0,var(--sf-dock-travel),0) scale(var(--sf-dock-scale));
+    transition:transform var(--sf-ui-motion-dock) var(--sf-ui-ease-dock),opacity 100ms ease;
+  }
+  .sf-dock-surface::before,.sf-dock-surface::after{
+    content:'';position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/var(--sf-dock-slots,3));border-radius:999px;
+    background:var(--sf-ui-nav-selection);opacity:0;z-index:-1;pointer-events:none;
+    transform:translate3d(calc(var(--sf-dock-index,0)*100%),0,0) scale(var(--sf-dock-press-scale,1));
+    transition:transform 180ms var(--sf-ui-ease-press),opacity var(--sf-ui-motion-engage) ease;
+  }
+  .sf-dock-surface::after{background:var(--sf-ui-nav-selection-pressed);box-shadow:var(--sf-ui-glass-thumb-shadow)}
+  .sf-mobile-dock.has-selection .sf-dock-surface::before{opacity:1}
+  .sf-mobile-dock.has-selection.is-pressing:not(.is-scrubbing) .sf-dock-surface::before{opacity:0;transition:transform 180ms var(--sf-ui-ease-press),opacity 0ms linear}
+  .sf-mobile-dock.has-selection.is-pressing:not(.is-scrubbing) .sf-dock-surface::after{opacity:1;transition:transform 180ms var(--sf-ui-ease-press),opacity 0ms linear}
+  .sf-mobile-dock.is-pressing{--sf-dock-press-scale:1.04}
+  .sf-mobile-dock.is-scrubbing .sf-dock-surface::before,.sf-mobile-dock.is-scrubbing .sf-dock-surface::after{transition:opacity var(--sf-ui-motion-engage) ease}
+  .sf-dock-item{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:var(--sf-ui-bottom-bar-control-height);
+    border-radius:999px;color:var(--sf-ui-glass-ink);text-decoration:none;position:relative;padding:3px 2px;touch-action:pan-y;-webkit-tap-highlight-color:transparent;
+  }
+  .sf-dock-item .icon{transition:transform var(--sf-ui-motion-press) var(--sf-ui-ease-press)}
+  .sf-dock-item.is-pressed .icon,.sf-dock-item:active .icon,.is-scrubbing .sf-dock-item.is-preview .icon{transform:scale(var(--sf-ui-scale-icon))}
+  .sf-dock-item>span:last-child{font-size:11px;font-weight:600;line-height:1.25;letter-spacing:-.01em;white-space:nowrap}
+  .sf-dock-item:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+  .sf-ui-icon-badged{display:inline-flex;position:relative}
+  .sf-badge{position:absolute;top:-5px;right:-10px;display:grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--gold);color:#251b10;font-size:10.5px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  .sf-badge:empty{display:none}
+  .sf-mobile-dock.is-collapsed{--sf-dock-travel:calc(100% + var(--sf-dock-bottom) + 8px);--sf-dock-scale:.48;pointer-events:none}
+  .sf-mobile-dock.is-collapsed .sf-dock-surface{opacity:0;transition:transform var(--sf-ui-motion-dock) var(--sf-ui-ease-dock),opacity 100ms ease 380ms}
+  .sf-dock-handle{
+    display:grid;place-items:center;position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:70px;height:44px;
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity 160ms ease,visibility 160ms;-webkit-tap-highlight-color:transparent;
+  }
+  .sf-dock-handle::after{content:'';width:42px;height:4px;transform:translateY(12px);background:#a4a5ab;border-radius:999px}
+  .sf-mobile-dock.is-collapsed .sf-dock-handle{opacity:1;visibility:visible;pointer-events:auto;transition-delay:320ms}
+}
+@media(prefers-reduced-motion:reduce){
+  .sf-shell{--sf-ui-motion-press:0ms;--sf-ui-motion-engage:0ms;--sf-ui-motion-release:0ms;--sf-ui-motion-dock:0ms;--sf-ui-scale-icon:1}
+  .sf-mobile-dock.is-pressing{--sf-dock-press-scale:1}
+}
+@media(forced-colors:active){
+  .sf-dock-surface::before,.sf-dock-surface::after{background:transparent;border:2px solid Highlight}
+}

@@ -2,6 +2,16 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-9 mağaza uygulaması, ilk parça
+
+- Bileşen: Toolkit 1.2.67 (sürüm değişmedi), tema 0.1.467 değişmedi. PR #197 ile main'e birleşti; codela.dev'e otomatik dağıtımla gider. Müşteri kanalına yayın yok.
+- Yapılan: `/panel/` adresinde Panel, Siparişler ve Ürünler. Header ve alt menü Storefront'tan alındı, koyu renkleri eklendi. Codela › Genel ayarından açılır, kapalı gelir. Tasarım notu: [magaza-uygulamasi.md](../2.1/magaza-uygulamasi.md).
+- Yerelde denendi (WordPress 7.1.3, WooCommerce 11.2.1, Storefront 0.1.467, Chromium): temanın giriş formundan panele giriş; havale onayı, kargoya verme (kargo takibi modülü kapalı ve açık), teslim, iptal; not ekleme ve silme; fiyat, stok, ad, kategori, yayın, fotoğraf yükleme, yeni ürün. Her adım WooCommerce kaydından okundu. Ziyaretçi, müşteri ve mağaza yetkisi alınmış hesap bütün veri kapılarında reddedildi. 320, 393 ve 1280 piksel, açık ve koyu tema. `tools/test-store-app-wordpress.php` geçti ve kurulum CI'ına eklendi.
+- CI (PR #197, `b1769e3`): bütün denetimler geçti. Mağaza uygulaması testi WordPress 6.5.5 + WooCommerce 9.0.2 çiftinde ve en yeni sürümlerde çalıştı.
+- Denenmeyen: gerçek telefon, Safari, gerçek e-posta ve kargo bildirimi, binlerce siparişli mağaza.
+- Karar (Muhammet, 27 Aralık 2026): uygulama kapalı geldiği için Codex incelemesi beklenmeden birleşir. Codex incelemesi (kişisel veri ve yetki) müşteri kanalına yayından önce yapılır.
+- Kalan: Codex incelemesi, Muhammet'in codela.dev'de telefon denemesi. Sıradaki parça: Vitrin, Ayarlar, Mesajlar ve Modüller.
+
 ## 19 Aralık 2026 — P1-7 ve P1-8 görevleri eklendi
 
 - Bileşen: belgeler. Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Yayın: yok.
