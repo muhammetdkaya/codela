@@ -78,6 +78,7 @@ h2{font-size:22px;line-height:1.2;letter-spacing:-.043em;font-weight:700;margin:
 .primary{color:#251b10;background:var(--gold);box-shadow:inset 0 1px 0 #ffffff4f}
 .outline{border:1px solid var(--detail);background:var(--panel);color:var(--ink)}
 .quiet{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;margin:8px auto 0;padding:0 16px;color:var(--sub);font-size:14.5px}
+.quiet.danger{color:var(--red)}
 .primary:active,.outline:active{transform:scale(.985)}
 .primary:disabled{opacity:.5}
 .cta{margin-top:22px}
@@ -242,7 +243,7 @@ button.row:active,a.row:active{background:var(--alt)}
 .photo-row .grow{flex:1;font-weight:600}
 .photo-row button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--sub)}
 .busy{opacity:.55}
-.add-line{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;margin-bottom:6px;padding:0 16px;border-radius:20px;background:var(--tint);color:var(--amber);font-size:16.5px;font-weight:600}
+.add-line{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;margin-bottom:6px;padding:0 16px;border-radius:20px;background:var(--tint);color:var(--amber);font-size:16.5px;font-weight:600;text-decoration:none}
 .add-line .icon:last-child{margin-left:auto}
 
 /* Home */
@@ -273,6 +274,18 @@ button.row:active,a.row:active{background:var(--alt)}
 .job small{display:block;margin-top:2px;color:var(--sub);font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .job>span:last-child{color:var(--amber);font-size:13px;font-weight:700;white-space:nowrap}
 .shopcard{position:relative;display:block;margin-bottom:16px;border-radius:24px;overflow:hidden;background:var(--panel);border:1px solid var(--line);padding:20px;color:var(--ink);text-decoration:none}
+
+/* Campaigns */
+.gap{height:16px}
+.fold{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.fold summary{cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary>.icon{transition:transform .2s}
+.fold[open] summary>.icon{transform:rotate(180deg)}
+.fold[open] summary .val{visibility:hidden}
+.fold .field::before,.fold button.row::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
+.field input[type=date]{min-height:52px;text-align:left}
+.field input[type=date]::-webkit-date-and-time-value{text-align:left}
 
 /* Reports */
 .segs{display:flex;gap:2px;margin:0 0 20px;padding:3px;border-radius:99px;background:var(--alt)}

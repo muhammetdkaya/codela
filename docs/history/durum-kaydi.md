@@ -2,6 +2,14 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-15 Kampanyalar (dalda)
+
+- Dal: `claude/P1-15-kampanyalar`. İndirim kodu olduğu için Codex incelemesini bekler.
+- Yapılan: `/panel/kampanyalar/`, yeni kupon ve kupon sayfası. Yayında ürün yokken menüde görünmez.
+- Yan düzeltme: ücretsiz kargo çubuğu, kupon kargoyu ücretsiz yaptığında "şu kadar daha ekle" demiyor.
+- Yerelde denendi: kupon panelden açıldı, üç adımlı gerçek ödeme sayfasında kullanıldı (769 ₺ → 690 ₺, kargo ücretsiz); en az sepet, kapalı kupon ve Türkçe klavye denendi.
+- Denenmeyen: gerçek telefon, Safari'de tarih alanı.
+
 ## 27 Aralık 2026 — P1-14 Raporlar
 
 - Yapılan: `/panel/raporlar/`, en çok satanlar ve satışın geldiği yer sayfaları. İlk siparişten önce menüde görünmez. Yalnız okur; kayıt değiştirmez, müşteri bilgisi göstermez.

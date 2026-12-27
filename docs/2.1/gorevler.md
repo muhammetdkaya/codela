@@ -126,6 +126,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi bugünün, 7 ve 30 günün satışını, en çok satan ürünlerini ve satışın nereden geldiğini uygulamada görür.
 - Kabul: Tutarlar siparişleri tek tek toplayan ayrı hesapla aynıdır; iade düşülür, ödeme bekleyen ayrı görünür. Ziyaretçi ve müşteri okuyamaz.
 
+### P1-15 Mağaza uygulaması: Kampanyalar
+- Sahip: Claude · İnceleyen: Codex (indirim: birleşmeden önce) · Önkoşul: P1-14 · Durum: Bekliyor
+- Sonuç: Mağaza sahibi yüzde, tutar veya ücretsiz kargo kuponu açar, sınır koyar, kapatır ve kodu kopyalar.
+- Kabul: Kupon gerçek ödeme sayfasında yazılan indirimi verir; sınırı dolan, süresi biten ve kapatılan kupon geçmez. Yanlış alan hiçbir şeyi değiştirmez.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık

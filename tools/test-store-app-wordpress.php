@@ -7,6 +7,7 @@
  * order waits for can be taken, and that prices and stock are written as WooCommerce's.
  */
 use Codela\Includes\StoreApp;
+use Codela\Includes\StoreAppCoupons;
 use Codela\Includes\StoreAppReports;
 use Codela\Includes\StorePanel;
 
@@ -54,7 +55,7 @@ $path = 'orders/' . $order->get_id();
 
 // Nobody else gets in, and a missing store capability closes every route.
 $private = [ [ 'GET', 'settings' ], [ 'GET', 'storefront' ], [ 'POST', 'settings/store' ], [ 'POST', 'settings/contact' ], [ 'POST', 'settings/notices' ], [ 'POST', 'storefront/look' ] ];
-$routes = [ ...$private, [ 'GET', 'home' ], [ 'GET', 'reports' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
+$routes = [ ...$private, [ 'GET', 'home' ], [ 'GET', 'reports' ], [ 'GET', 'coupons' ], [ 'GET', 'coupons/new' ], [ 'POST', 'coupons' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
 $valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X' ];
 wp_set_current_user( 0 );
 foreach ( $routes as [ $method, $route ] ) {
@@ -132,6 +133,32 @@ foreach ( $extra as $sale ) {
 	$sale->delete( true );
 }
 
+// Kampanyalar: WooCommerce's own coupons; a wrong field changes nothing and what the app does not show stays.
+foreach ( [ [ 'kind' => 'percent', 'value' => '150' ], [ 'kind' => 'amount', 'value' => '0' ], [ 'kind' => 'percent', 'value' => '10', 'last' => '2020-01-01' ], [ 'kind' => 'percent', 'value' => '10', 'min' => 'abc' ] ] as $wrong ) {
+	$expect( 400 === $call( 'POST', 'coupons', [ 'code' => 'UYGULAMATESTI' ] + $wrong )[0] && ! wc_get_coupon_id_by_code( 'UYGULAMATESTI' ), 'Hatalı kupon açıldı: ' . wp_json_encode( $wrong ) );
+}
+$last = wp_date( 'Y-m-d', time() + 3 * DAY_IN_SECONDS );
+[ $status, $data ] = $call( 'POST', 'coupons', [ 'code' => 'uygulama testı', 'kind' => 'percent', 'value' => '12,5', 'min' => '1.250', 'limit' => '3', 'last' => $last, 'once' => true, 'alone' => true ] );
+$expect( 201 === $status && 'on' === $data['state'] && $last === $data['last'], 'Kupon açılmadı.' );
+$coupon  = new WC_Coupon( 'UYGULAMATESTI' );
+$expect( $data['id'] === $coupon->get_id() && 12.5 === (float) $coupon->get_amount() && 1250.0 === (float) $coupon->get_minimum_amount() && 3 === $coupon->get_usage_limit() && 1 === (int) $coupon->get_usage_limit_per_user() && $coupon->get_individual_use(), 'Kupon yanlış kaydedildi.' );
+$expect( $coupon->get_date_expires()->getTimestamp() === ( new DateTimeImmutable( $last, wp_timezone() ) )->modify( '+1 day' )->getTimestamp(), 'Kupon son gününde geçmiyor.' );
+$expect( 409 === $call( 'POST', 'coupons', [ 'code' => 'UYGULAMATESTI', 'kind' => 'amount', 'value' => '5' ] )[0], 'Aynı kod iki kez açıldı.' );
+$coupon->set_product_ids( [ $product->get_id() ] );
+$coupon->set_email_restrictions( [ 'yalniz@example.com' ] );
+$coupon->save();
+$where = 'coupons/' . $coupon->get_id();
+$expect( 200 === $call( 'POST', $where, [ 'kind' => 'amount', 'value' => '50', 'category' => -1 ] )[0], 'Kupon değişmedi.' );
+$coupon = new WC_Coupon( $coupon->get_id() );
+$expect( 'fixed_cart' === $coupon->get_discount_type() && [ $product->get_id() ] === $coupon->get_product_ids() && [ 'yalniz@example.com' ] === $coupon->get_email_restrictions(), 'Uygulamanın göstermediği sınır silindi.' );
+$expect( 'off' === $call( 'POST', $where, [ 'on' => false ] )[1]['state'] && ! wc_get_coupon_id_by_code( 'UYGULAMATESTI' ), 'Kupon kapanmadı.' );
+$expect( 409 === $call( 'POST', 'coupons', [ 'code' => 'UYGULAMATESTI', 'kind' => 'amount', 'value' => '5' ] )[0], 'Kapalı kuponun kodu yeniden kullanıldı.' );
+$expect( 'on' === $call( 'POST', $where, [ 'on' => true ] )[1]['state'] && 'uygulamatesti' === strtolower( StoreAppCoupons::typed_code( 'uygulamatestı' ) ), 'Türkçe klavyeyle yazılan kod bulunamadı.' );
+$coupon->increase_usage_count();
+$expect( 409 === $call( 'POST', $where . '/remove' )[0], 'Kullanılan kupon silindi.' );
+$expect( 404 === $call( 'GET', 'coupons/' . $product->get_id() )[0], 'Kupon olmayan kayıt açıldı.' );
+wp_delete_post( $coupon->get_id(), true );
+
 // Ayarlar and Vitrin: the same records WordPress and WooCommerce read, and wrong input changes nothing.
 $names   = [ 'blogname', 'woocommerce_store_address', 'woocommerce_store_city', 'woocommerce_store_postcode', 'woocommerce_default_country', 'woocommerce_email_from_address', 'woocommerce_coming_soon', 'codela_public_contact', 'woocommerce_notify_low_stock' ];
 $before  = array_combine( $names, array_map( static fn( $name ) => get_option( $name, null ), $names ) );
@@ -181,4 +208,4 @@ $order->delete( true );
 $product->delete( true );
 wc_get_product( $made['id'] )->delete( true );
 update_option( 'codela_settings', $settings );
-WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat, stok, raporlar, ayarlar, vitrin ve modüller doğru.' );
+WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat, stok, raporlar, kuponlar, ayarlar, vitrin ve modüller doğru.' );
