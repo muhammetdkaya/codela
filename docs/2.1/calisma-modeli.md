@@ -25,7 +25,7 @@ Güncelleme: 17 Aralık 2026. Bu dosya Muhammet, Claude, Codex, Dot ve Duet'in 2
 2. Sahip kendi dalını açar: `codex/P1-3-sepet-testi`, `claude/P1-2-kurulum-tarifi` gibi. Commit ve PR başlığı görev kimliğiyle başlar: `[P1-3] Sepet doğruluğu testi`.
 3. Sahip testleri çalıştırır. PR açabilen ajan PR açar ve CI'ı bekler; açamayan ajan ilgili testleri yerelde çalıştırır ve dalı gönderir.
 4. Testler geçince sahip ajan main'e kendisi birleştirir; Muhammet'in onayı beklenmez. Kırmızı testle birleştirilmez. Eklenti ve tema değişiklikleri codela.dev'e otomatik gider; main'deki koşu son denetimdir, bozulursa sahip ileri düzeltir.
-5. Diğer ajan kabul ölçütünü, test kanıtını ve riski inceler. Para, ödeme, kişisel veri ve yetki kodunda bu inceleme birleşmeden önce yapılır; diğer işlerde sonra da olabilir. Bulgu yeni bir düzeltme dalıyla çözülür.
+5. Diğer ajanın incelemesi beklenmez (Muhammet, 27 Aralık 2026); yapılırsa bulgu yeni bir düzeltme dalıyla çözülür. Görevlerdeki "İnceleyen" bu anlamdadır.
 6. Birleşen değişiklik aynı anda görevin durumunu `Tamam` yapar ve [docs/history/durum-kaydi.md](../history/durum-kaydi.md) dosyasına kısa kayıt ekler.
 
 Durumlar: `Bekliyor`, `Engelli` ve `Ertelendi` görev listesinde yazar. `Sürüyor` açık daldan veya PR'dan okunur; listede ayrıca güncellenmez. `Tamam`, iş main'e birleşince yazılır.
@@ -35,9 +35,9 @@ Durumlar: `Bekliyor`, `Engelli` ve `Ertelendi` görev listesinde yazar. `Sürüy
 Muhammet'in 17 Aralık 2026 kararıyla ajanlar günlük işi Muhammet'in onayına getirmez.
 
 - **Yalnız Muhammet'in açık onayıyla:** müşteri kanallarına yayın (`.releases/`, `/codela-publish`, kararlı tema beslemesi, WordPress.org), ödeme sağlayıcısında canlı mod ve gerçek para, gerçek müşteri sitesi ve verisi, ticari ve hukuki kararlar, toplu silme (dal, issue, PR temizliği).
-- **Para, ödeme, kişisel veri ve yetki kodu:** diğer ajanın incelemesi birleşmeden önce zorunlu; sonra sahip ajan birleştirir.
+- **Para, ödeme, kişisel veri ve yetki kodu:** sahip ajan birleşmeden önce kendi değişikliğini ikinci kez, açık arayan gözle okur; kimin neyi göremeyeceği otomatik testte yazar. Sonra kendisi birleştirir.
 - **CI ve yayın altyapısı (`.github/workflows/`, dağıtım araçları):** yetkili yayın zinciriyle değil, elle birleştirilir; önce `tests/codela-release-chain.py` ve `tests/codela-ci-feedback.py` çalıştırılır.
-- **Diğer kod ve belgeler:** testler geçince sahip ajan birleştirir; inceleme sonra da yapılabilir.
+- **Diğer kod ve belgeler:** testler geçince sahip ajan birleştirir.
 - **Saf CSS:** [docs/deferred-qa-policy.md](../deferred-qa-policy.md) hızlı yolu.
 
 ## Çakışmayı önleme
