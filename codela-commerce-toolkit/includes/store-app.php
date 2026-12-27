@@ -112,7 +112,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'home', 'orders', 'products' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'photo', 'home', 'orders', 'products', 'settings', 'storefront' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;
@@ -140,12 +140,7 @@ final class StoreApp {
 				'upload'   => current_user_can( 'upload_files' ),
 				'terms'    => current_user_can( 'manage_product_terms' ),
 			],
-			// Until their own screens arrive, these two open the working wp-admin pages.
-			'links'    => [
-				'storefront' => StorePanel::url( StorePanel::PAGE_STOREFRONT ),
-				'settings'   => StorePanel::url( StorePanel::PAGE_SETTINGS ),
-				'logout'     => html_entity_decode( wp_logout_url( home_url( '/' ) ) ),
-			],
+			'logout'   => html_entity_decode( wp_logout_url( home_url( '/' ) ) ),
 		];
 	}
 }

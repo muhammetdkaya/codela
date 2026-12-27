@@ -12,6 +12,8 @@ import { createDock } from 'codela-panel/dock';
 import { home } from 'codela-panel/home';
 import * as O from 'codela-panel/orders';
 import * as P from 'codela-panel/products';
+import * as S from 'codela-panel/settings';
+import * as V from 'codela-panel/storefront';
 
 const THEME = 'codela.panel.theme', dark = matchMedia( '(prefers-color-scheme: dark)' );
 const readTheme = () => { try { return localStorage.getItem( THEME ) || 'system'; } catch { return 'system'; } };
@@ -21,8 +23,8 @@ function paint() {
 	document.querySelector( 'meta[name=theme-color]' ).content = on ? '#101113' : '#f8f8f8';
 }
 dark.addEventListener( 'change', paint );
-const looks = { back: '', view: () => title( 'Görünüm' ) + `<div role="radiogroup" aria-label="Görünüm">${ group( [ [ 'system', 'Telefonun ayarı' ], [ 'light', 'Açık' ], [ 'dark', 'Koyu' ] ].map( ( [ key, name ] ) => choice( 'theme:' + key, name, readTheme() === key ) ) ) }</div>`,
-	act: ( _, name, value ) => { if ( name === 'theme' ) { try { localStorage.setItem( THEME, value ); } catch {} paint(); return 'stay'; } } };
+const looks = S.profile( () => `<div role="radiogroup" aria-label="Görünüm">${ group( [ [ 'system', 'Telefonun ayarı' ], [ 'light', 'Açık' ], [ 'dark', 'Koyu' ] ].map( ( [ key, name ] ) => choice( 'theme:' + key, name, readTheme() === key ) ) ) }</div>`,
+	value => { try { localStorage.setItem( THEME, value ); } catch {} paint(); } );
 
 const routes = [
 	[ '', home ],
@@ -31,8 +33,11 @@ const routes = [
 	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ],
 	[ 'urunler', P.products ], [ 'urunler/yeni', P.newProduct ], [ 'urunler/:id', P.product ], [ 'urunler/:id/fiyat', P.price ], [ 'urunler/:id/stok', P.stock ],
 	[ 'urunler/:id/bilgi', P.about ], [ 'urunler/:id/kategori', P.category ], [ 'urunler/:id/kod', P.code ], [ 'urunler/:id/agirlik', P.weight ], [ 'urunler/:id/foto', P.photos ],
-	[ 'gorunum', looks ],
-].map( ( [ path, page ] ) => ( { page, test: new RegExp( '^' + path.replace( ':id', '(?<id>\\d+)' ) + '$' ) } ) );
+	[ 'vitrin', V.storefront ], [ 'vitrin/logo', V.logo ], [ 'vitrin/renk', V.colour ], [ 'vitrin/menu', V.look ],
+	[ 'vitrin/sayfa/:id', V.sections ], [ 'vitrin/sayfa/:id/:n', V.section ], [ 'vitrin/sayfa/:id/:n/:m', V.item ],
+	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
+	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/profil', looks ], [ 'ayarlar/teknik', S.technical ],
+].map( ( [ path, page ] ) => ( { page, test: new RegExp( '^' + path.replace( /:(\w+)/g, '(?<$1>\\d+)' ) + '$' ) } ) );
 const lost = { back: '', view: () => title( 'Sayfa bulunamadı' ) + blank( 'question', 'Bu adreste bir şey yok.' ) };
 const tabs = [ '', 'siparisler', 'urunler' ];
 
@@ -45,11 +50,13 @@ function locate( address = location ) {
 	const hit = routes.map( r => ( { page: r.page, m: path.match( r.test ) } ) ).find( r => r.m );
 	return { path, page: hit?.page || lost, params: { ...hit?.m.groups }, filter: new URLSearchParams( address.search ).get( 'durum' ) || 'all' };
 }
+/** Pages opened from the bottom or the side menu keep both menus; the ones behind them have a way back. */
+const rooted = spot => tabs.includes( spot.path ) || !! spot.page.root;
 const linkTo = ( path, filter = '' ) => boot.base + ( path ? path + '/' : '' ) + ( filter && filter !== 'all' ? '?durum=' + encodeURIComponent( filter ) : '' );
 const parentOf = spot => typeof spot.page.back === 'function' ? spot.page.back( spot.params ) : spot.page.back ?? null;
 
 function drawHeader() {
-	const inner = ! tabs.includes( here.path ), menu = here.page.menu && data !== null;
+	const inner = ! rooted( here ), menu = here.page.menu && data !== null;
 	const start = inner
 		? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="back" aria-label="Geri">${ icon( 'back', 24 ) }</button>`
 		: `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft sf-menu-trigger" data-act="menu" aria-label="Menü" aria-expanded="false" aria-controls="drawer"><span class="sf-menu-mark"><span></span><span></span></span></button>`;
@@ -94,7 +101,7 @@ function draw( focus ) {
 	screen.innerHTML = data === null && page.load ? ( page.ghost?.() ?? '' ) : page.view( data, params, filter );
 	document.body.classList.toggle( 'has-cta', !! screen.querySelector( '.cta.fixed' ) );
 	drawHeader(); drawMenu();
-	dock.reset( ! tabs.includes( here.path ) );
+	dock.reset( ! rooted( here ) );
 	document.title = ( screen.querySelector( 'h1' )?.textContent || 'Panel' ) + ' · ' + boot.store;
 	if ( focus ) screen.querySelector( 'h1' )?.focus( { preventScroll: true } );
 	if ( data !== null || ! page.load ) Promise.resolve( page.ready?.( screen, data, params ) ).catch( complain );
@@ -109,7 +116,7 @@ async function show( slide = '', stay = false ) {
 	here = locate();
 	const { page, params, filter } = here, source = typeof page.load === 'function' ? page.load( params, filter ) : page.load;
 	data = source ? recall( source ) ?? null : null;
-	const put = () => { draw( !! before ); release( 0 ); window.scrollTo( 0, slide === 'back' ? y : 0 ); dock.reset( ! tabs.includes( here.path ) ); };
+	const put = () => { draw( !! before ); release( 0 ); window.scrollTo( 0, slide === 'back' ? y : 0 ); dock.reset( ! rooted( here ) ); };
 	if ( stay && data !== null ) {
 		// Only the numbers may change; a list opened further is left as it is.
 		if ( data.page > 1 ) return;
@@ -174,8 +181,14 @@ async function more( button ) {
 	answer.more ? button.disabled = false : button.remove();
 }
 
+/** What has been typed but not saved yet; a switch on the same page must not throw it away. */
+function unsaved() {
+	const changed = el => el.matches( 'select' ) ? ! el.selectedOptions[ 0 ]?.defaultSelected : ! /radio|checkbox|file/.test( el.type ) && el.value !== el.defaultValue;
+	const list = [ ...screen.querySelectorAll( 'form [name]' ) ].filter( changed ).map( el => [ el.name, el.value ] );
+	return () => list.forEach( ( [ name, value ] ) => { const el = screen.querySelector( `form [name="${ name }"]` ); if ( el ) el.value = value; } );
+}
 /** Carry out one action at a time and follow its answer. */
-async function run( work, button ) {
+async function run( work, button, typing = false ) {
 	if ( busy ) return;
 	busy = true; button?.setAttribute( 'aria-busy', 'true' ); if ( button?.matches( '.primary,.outline' ) ) button.disabled = true;
 	try {
@@ -184,9 +197,11 @@ async function run( work, button ) {
 		if ( answer && ! recall( 'home' ) ) get( 'home' ).then( day => badge( day.ready ) ).catch( () => {} );
 		if ( answer === 'back' ) back();
 		else if ( answer === 'stay' ) {
-			const source = here.page.load && here.page.load( here.params, here.filter );
+			const { load } = here.page, source = typeof load === 'function' ? load( here.params, here.filter ) : load;
 			if ( source ) data = recall( source ) ?? data;
+			const restore = typing ? unsaved() : null;
 			draw( false );
+			restore?.();
 		} else if ( answer?.startsWith?.( 'open:' ) ) open( answer.slice( 5 ) );
 		else if ( answer?.startsWith?.( 'replace:' ) ) open( answer.slice( 8 ), { replace: true } );
 	} catch ( error ) {
@@ -235,7 +250,7 @@ document.addEventListener( 'click', event => {
 	}
 	if ( here.page.act && ( data !== null || ! here.page.load ) ) {
 		// Choosing a radio is instant; only real work locks the page.
-		run( () => here.page.act( data, name, value, screen ), button );
+		run( () => here.page.act( data, name, value, screen, here.params ), button, true );
 	}
 } );
 document.addEventListener( 'submit', event => {
@@ -243,13 +258,13 @@ document.addEventListener( 'submit', event => {
 	const form = event.target, page = here.page;
 	document.activeElement?.blur?.();
 	form.querySelector( '.error' )?.remove();
-	if ( page.submit ) run( () => page.submit( data, Object.fromEntries( new FormData( form ) ), form ), form.querySelector( '[type=submit]' ) );
+	if ( page.submit ) run( () => page.submit( data, Object.fromEntries( new FormData( form ) ), form, here.params ), form.querySelector( '[type=submit]' ) );
 } );
 document.addEventListener( 'change', event => {
 	if ( ! event.target.matches( '[data-photos]' ) || ! event.target.files.length || ! here.page.files ) return;
 	const list = [ ...event.target.files ];
 	event.target.closest( '.pickers' )?.classList.add( 'busy' );
-	run( () => here.page.files( data, list ) ).finally( () => screen.querySelector( '.pickers' )?.classList.remove( 'busy' ) );
+	run( () => here.page.files( data, list, here.params ), null, true ).finally( () => screen.querySelector( '.pickers' )?.classList.remove( 'busy' ) );
 } );
 document.addEventListener( 'keydown', event => {
 	if ( event.key !== 'Escape' ) return;
