@@ -31,18 +31,25 @@ Mağaza sayfası açılınca, son bakış 10 dakikadan eskiyse mağazanın ana s
 
 - Mağazalar `codela.dev/deneme/<mağaza>/` adresindedir. WordPress, WooCommerce, Codela ve tema dosyaları codela.dev'in kendisidir; ikinci kez güncellenecek bir şey yoktur. Her mağazanın yalnız tabloları (`cdt<kayıt>_`), klasörü ve anahtarları ayrıdır.
 - Önce bir **örnek mağaza** kurulur (ekip ilk deneme mağazasını açarken kendiliğinden; yenilemek için Merkez › Ayarlar › Deneme mağazaları). Açılan her mağaza onun kopyasıdır: tablolar kopyalanır, adresler değiştirilir, tek hesap üyenin olur. Örneği kimse gezemez.
-- `private-modules/merkez/trial/` içindeki dosyaları Merkez `/deneme/` klasörüne yazar ve Codela güncellenince yeniler: `door.php` (hangi mağaza istendiğini söyleyip WordPress'i yükler), `rules.php` (her mağazada geçerli kurallar), `build.php` (örneği kurar), `database.php` (kaydı ve veritabanı bilgisini okur). Dosyalar elle düzenlenmez.
+- `private-modules/merkez/trial/` içindeki dosyaları Merkez `/deneme/` klasörüne yazar ve Codela güncellenince yeniler: `door.php` (hangi mağaza istendiğini söyleyip WordPress'i yükler), `rules.php` (her mağazada geçerli kurallar), `visitor.php` (görme linki), `build.php` (örneği kurar), `database.php` (kaydı ve veritabanı bilgisini okur). Dosyalar elle düzenlenmez.
 
 **Açılış sahnesi (P1-19).** Mağazası olmayan üye Merkez'de tek bir tabela görür. Adını yazınca tabela yanar; “Mağazamı aç”a basınca dükkân iner, mağaza o sırada gerçekten kurulur, kapı açılır ve panele girilir. Görseller Codela'nın kendi üretimidir. Vitrin seçimi (Giyim, Kozmetik, Diğer) kendi örnek mağazaları hazırlanınca gelir; şimdilik örnek Ev ürünleridir. Panel ilk gün boş grafik göstermez: mağazanın kendisi ve tek iş, “Ürün ekle”.
 
 **Kurallar**
 
-1. **Mağazayı yalnız sahibi görür.** Şifre yoktur; giriş Merkez'den, bir dakika geçerli ve tek kullanımlık bir geçişle olur. Site yöneticisinin oturumu da mağazayı açmaz.
+1. **Mağazaya yalnız sahibi girer.** Şifre yoktur; giriş Merkez'den, bir dakika geçerli ve tek kullanımlık bir geçişle olur. Site yöneticisinin oturumu da mağazayı açmaz.
 2. **WordPress yönetimi yoktur.** Yalnız mağaza sayfaları, `/panel/` ve onların istekleri çalışır. Hesap mağaza sahibi rolündedir, mağazada yönetici hesabı bulunmaz.
 3. **Kod yazılamaz.** Bütün mağazalar codela.dev ile aynı adreste olduğu için hiçbir alana betik kaydedilmez, eklenti ve tema kurulmaz.
 4. **Dışarı bir şey çıkmaz.** E-posta yalnız sahibinin Codela hesabına gider (günde en çok 60), başka sunucuya istek yapılmaz, kartla ödeme yoktur. Ödeme yöntemi seçilene kadar “Deneme siparişi” görünür; para alınmaz.
 5. **14 gün sonra yalnız bakılır**, 30 gün daha saklanır, sonra silinir. Bitmeden ve silinmeden 7 gün ve 1 gün önce e-posta gider. Son haber verilmeden hiçbir mağaza silinmez.
 6. **Kim açar:** ilk hali yalnız Codela ekibi. Yönetici istediği kadar mağaza açar ve menüsünden siler. “Üye olan herkes” seçilince her üyenin bir mağazası olur. Aynı anda en çok 20 deneme.
+
+**Görme linki ve “Ben alırım” (P1-21)**
+
+- Sahibi panelde Deneme sayfasından linki açar, telefonunun paylaş penceresiyle gönderir ve aynı yerden kapatır. Kapanan link bir daha çalışmaz, yenisi farklıdır. Deneme bitince link de biter.
+- Linki açan mağazayı gezer ve arama yapar. Sepet, ödeme, hesap ve formlar kapalıdır. Her sayfanın altında deneme mağazası olduğu yazar.
+- Ürün sayfasında sepet yerine “Ben alırım” vardır. Para alınmaz, ad veya e-posta sorulmaz. Kişi yalnız kendi çerezindeki rastgele bir numaradır; aynı kişi bir ürünü bir kez sayar. Panel hangi ürünü kaç kişinin istediğini gösterir.
+- Kurallar `trial/visitor.php` dosyasındadır. Prototipteki “açılınca haber ver” e-postası henüz yoktur; kişisel veri topladığı için aydınlatma metniyle birlikte gelir.
 
 Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme dahil).
 
@@ -50,4 +57,4 @@ Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme da
 
 ## Henüz olmayanlar
 
-Görme linki, denemenin satışa açılması (hostinge kopyalama), ödeme linki ve hosting bağlantısı, alan adı alma, yedek ve güncelleme, 30 ve 7 gün önce yenileme hatırlatması, mağazaya giriş izni, verileri indirme, mağazayı müşterinin kapatması, konuşmaya fotoğraf ekleme, kişisel veri dışa aktarma ve silme (WordPress gizlilik araçları).
+Denemenin satışa açılması (hostinge kopyalama), ödeme linki ve hosting bağlantısı, alan adı alma, yedek ve güncelleme, 30 ve 7 gün önce yenileme hatırlatması, mağazaya giriş izni, verileri indirme, mağazayı müşterinin kapatması, konuşmaya fotoğraf ekleme, kişisel veri dışa aktarma ve silme (WordPress gizlilik araçları).

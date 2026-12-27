@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-21 Görme linki ve “Ben alırım”
+
+- Yapılan: panelde Deneme sayfası, paylaşılan ve kapatılan link, ziyaretçinin gezdiği mağaza, ürün başına “Ben alırım” sayısı. Merkez, linki açık mağazayı söyler.
+- Örnek mağazanın sayfa adları (Ürünler, Sepet, Ödeme, Hesabım) artık çeviri dosyasına bağlı değil; örnek yeniden hazırlanınca gelir.
+- Yerelde denendi: 320, 393 ve 1280 piksel, seçenekli ve seçeneksiz ürün, arama, aynı kişinin ikinci dokunuşu, kapanan ve süresi dolan link. `tools/test-merkez-trials.py` 498 kontrol geçti. Denenmeyen: gerçek telefonun paylaş penceresi ve WhatsApp önizlemesi.
+
 ## 27 Aralık 2026 — codela.dev'de ilk deneme mağazası açılmadı
 
 - Belirti: ekran “Kuruluyor”da kaldı; `/deneme/` 403, içindeki her adres sitenin 404 sayfasını verdi.

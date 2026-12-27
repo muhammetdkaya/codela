@@ -161,7 +161,7 @@ final class Trials {
 		$own = static fn( string $name ): string => (string) file_get_contents( __DIR__ . '/trial/' . $name ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		return [
 			// The store's own pictures and styles are files; every other address is the door's.
-			'.htaccess'       => implode( "\n", [
+			'.htaccess'         => implode( "\n", [
 				'# Codela Merkez writes this file. No <IfModule>: LiteSpeed carries out both sides of it.',
 				'RewriteEngine On',
 				'RewriteBase /' . self::DIR . '/',
@@ -171,10 +171,11 @@ final class Trials {
 				'RewriteRule ^ index.php [L]',
 				'',
 			] ),
-			'database.php'    => $own( 'database.php' ),
-			'rules/trial.php' => $own( 'rules.php' ),
-			'build.php'       => $own( 'build.php' ),
-			'index.php'       => $own( 'door.php' ),
+			'database.php'      => $own( 'database.php' ),
+			'rules/visitor.php' => $own( 'visitor.php' ),
+			'rules/trial.php'   => $own( 'rules.php' ),
+			'build.php'         => $own( 'build.php' ),
+			'index.php'         => $own( 'door.php' ),
 		];
 	}
 
@@ -447,6 +448,12 @@ final class Trials {
 		return is_array( $trial ) && isset( $trial['slug'], $trial['ends'] ) ? $trial : null;
 	}
 
+	/** Whether the owner has a link out that shows the store (trial/visitor.php). */
+	private static function shown( int $id ): bool {
+		global $wpdb;
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM %i WHERE option_name = %s', self::prefix( $id ) . 'options', 'codela_trial_link' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
 	/** What a list or a page needs to know about a store's trial. */
 	public static function row( int $id ): ?array {
 		$trial = self::of( $id );
@@ -459,6 +466,7 @@ final class Trials {
 			'left'    => max( 0, $left ),
 			'kept'    => max( 0, $left + self::KEEP ),
 			'mine'    => Shops::owner( $id ) === get_current_user_id(),
+			'shown'   => $left > 0 && self::shown( $id ),
 		];
 	}
 
