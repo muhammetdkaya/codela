@@ -11,43 +11,43 @@
 		{
 			"key": "kutulu-urun",
 			"file": "codela-genel-kutulu-urun.webp",
-			"sha256": "86f256ea5b20ea8f90a6814cd2278e45fcadbd64956049d5872575ed4f4fa24f",
-			"bytes": 10734,
+			"sha256": "6ce180a8895b638088fe648409dd040ddc7b5bc33013e4b4b5ea6d27e0c5b5df",
+			"bytes": 21422,
 			"alt": "Kutulu Ürün — Codela örnek ürün görseli"
 		},
 		{
 			"key": "hediye-kutusu",
 			"file": "codela-genel-hediye-kutusu.webp",
-			"sha256": "00b1991bd1ac54f1f1327fd50e5631826bc84af1f72d80e56b68d24ae7abab2d",
-			"bytes": 13264,
+			"sha256": "59b170e9d35e7e52d038b28d83752460535c111ca6fb041924d14150dcf6f8a7",
+			"bytes": 23652,
 			"alt": "Hediye Kutusu — Codela örnek ürün görseli"
 		},
 		{
 			"key": "silindir-kutu",
 			"file": "codela-genel-silindir-kutu.webp",
-			"sha256": "acbac1a1d1756ca141f2f1a64c07c69eca3e97b9bf5276535d40586e8d9fad06",
-			"bytes": 10004,
+			"sha256": "54bdf2978e5804cc1c979479ce8ae032ae2778a418600e505ab193c02a9b9dc3",
+			"bytes": 16686,
 			"alt": "Silindir Kutu — Codela örnek ürün görseli"
 		},
 		{
 			"key": "kagit-canta",
 			"file": "codela-genel-kagit-canta.webp",
-			"sha256": "4406c0fa53484d4060b096fff414994543acfd435666b1e83d352778193e9fa0",
-			"bytes": 9258,
+			"sha256": "df4f0a2a0bbc2f327bd68c0ade82b55405bfab0df52499ccddab3db1f91da39a",
+			"bytes": 19734,
 			"alt": "Kâğıt Çanta — Codela örnek ürün görseli"
 		},
 		{
 			"key": "kapakli-kutu",
 			"file": "codela-genel-kapakli-kutu.webp",
-			"sha256": "306658f6ce74e7ab32584b826a31180ee33fc1da3d2e97690d597dba6fc5df48",
-			"bytes": 7698,
+			"sha256": "ab66c9d9c4bd59bff6e1df0f6ec8567ff09026164e51bec1ca73fb1c7ee3b791",
+			"bytes": 13462,
 			"alt": "Kapaklı Kutu — Codela örnek ürün görseli"
 		},
 		{
 			"key": "uclu-set",
 			"file": "codela-genel-uclu-set.webp",
-			"sha256": "c9d376f551c61280ecebe4aa150f192b778e92040908a8d64649b32513668bfb",
-			"bytes": 11374,
+			"sha256": "bda464437bfb02d09bca7a21925b4075b5c797f2c4a88869468288a8ddc23197",
+			"bytes": 21710,
 			"alt": "Üçlü Set — Codela örnek ürün görseli"
 		}
 	],

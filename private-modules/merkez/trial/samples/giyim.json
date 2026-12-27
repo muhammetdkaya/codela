@@ -11,43 +11,43 @@
 		{
 			"key": "keten-gomlek",
 			"file": "codela-giyim-keten-gomlek.webp",
-			"sha256": "97afde75afe932525f001010ad9133723236ffc99c6ef1c1c08a837f4fd01b9d",
-			"bytes": 24454,
+			"sha256": "7be9acbf2c7c2fe519dcb9607feb54b29fc5dd24a7e1869337c4bb6b5bfe6f55",
+			"bytes": 47732,
 			"alt": "Keten Gömlek — Codela örnek ürün görseli"
 		},
 		{
 			"key": "deri-canta",
 			"file": "codela-giyim-deri-canta.webp",
-			"sha256": "dbc51b38db1560044e4b22baffa6f3c0b884d0508567acf4017b05417579237c",
-			"bytes": 18250,
+			"sha256": "ac590bd3e7c9c1413100a84538e0549dc0a634f3ac80a770cf84231f23b400d5",
+			"bytes": 38580,
 			"alt": "Deri El Çantası — Codela örnek ürün görseli"
 		},
 		{
 			"key": "klasik-blazer",
 			"file": "codela-giyim-klasik-blazer.webp",
-			"sha256": "d61b05ebec2d2c445127a07ef916413825d0a145e25929c4fd7875d34cf9187c",
-			"bytes": 14702,
+			"sha256": "8ffc55faf4649e985662de5a99d91b5c7a317532d9dd711ed72d0e476c36873d",
+			"bytes": 29620,
 			"alt": "Klasik Blazer — Codela örnek ürün görseli"
 		},
 		{
 			"key": "cizgili-tisort",
 			"file": "codela-giyim-cizgili-tisort.webp",
-			"sha256": "3b06eea3f99c5905bd28a1a3180e3a63fac3e24179f6a7dc3e37aaf779d7668e",
-			"bytes": 45158,
+			"sha256": "26d4e34274ac7bd972c129bfe6dab0199fd346adba94d97ed86c2abc4a80bc42",
+			"bytes": 90480,
 			"alt": "Çizgili Tişört — Codela örnek ürün görseli"
 		},
 		{
 			"key": "keten-elbise",
 			"file": "codela-giyim-keten-elbise.webp",
-			"sha256": "6456bd532a9cb0fa38df56a9c2805a18a65cc767cde71ba694e523c28c74593d",
-			"bytes": 23532,
+			"sha256": "7e1d176258b2f8732fa532431687cfdc0f201ab1b16077f27a62b8d09684d504",
+			"bytes": 52428,
 			"alt": "Kuşaklı Keten Elbise — Codela örnek ürün görseli"
 		},
 		{
 			"key": "duz-paca-jean",
 			"file": "codela-giyim-duz-paca-jean.webp",
-			"sha256": "b62c6b9f1094b758f68a6bb51ca0e8fae98407d7559abf87a1067a08ecc10cf0",
-			"bytes": 38528,
+			"sha256": "cdea86812577cf8d7008d643674ce60054001d1a8d25daaff340298e7ba4d836",
+			"bytes": 110702,
 			"alt": "Düz Paça Jean — Codela örnek ürün görseli"
 		}
 	],
