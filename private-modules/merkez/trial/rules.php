@@ -131,7 +131,8 @@ add_filter( 'rest_pre_dispatch', static function ( $result, $server, $request ) 
 	if ( ! preg_match( '#^/(codela/|wc/store(/|$))#', $request->get_route() ) ) {
 		return new WP_Error( 'rest_forbidden', 'Bu adres kapalı.', [ 'status' => 403 ] );
 	}
-	if ( codela_trial_over() && ! in_array( $request->get_method(), [ 'GET', 'HEAD', 'OPTIONS' ], true ) ) {
+	// How the shop will be opened may still be chosen when the trial is over: that is what comes next.
+	if ( codela_trial_over() && '/codela/v1/panel/plan' !== $request->get_route() && ! in_array( $request->get_method(), [ 'GET', 'HEAD', 'OPTIONS' ], true ) ) {
 		return new WP_Error( 'panel_trial_over', 'Deneme süren doldu. Ürünlerin duruyor; değişiklik için mağazanı aç.', [ 'status' => 403 ] );
 	}
 	return $result;
@@ -190,9 +191,16 @@ function codela_trial_note(): array {
 	$left = (int) ceil( ( (int) CODELA_TRIAL_STORE['ends'] - time() ) / DAY_IN_SECONDS );
 	return $left > 0
 		? [ 'text' => 1 === $left ? 'Denemenin son günü' : 'Deneme · ' . $left . ' gün kaldı', 'sub' => codela_trial_seen(), 'to' => 'deneme' ]
-		: [ 'text' => 'Deneme süren doldu', 'sub' => 'Ürünlerin duruyor, değişiklik kapalı', 'warn' => true ];
+		: [ 'text' => 'Deneme süren doldu', 'sub' => 'Ürünlerin duruyor, değişiklik kapalı', 'warn' => true ] + ( codela_trial_plan_shown() ? [ 'to' => 'magaza-ac' ] : [] );
 }
 add_filter( 'codela_store_app_boot', static fn( $boot ) => [ 'account' => codela_trial_account(), 'note' => codela_trial_note() ] + (array) $boot );
+/** The panel's pages that exist only in a trial store: panel.js and panel.css beside this file. */
+add_filter( 'codela_store_app_page', static function ( $page ) {
+	$file = static fn( string $name ): string => CODELA_TRIAL_STORE['site'] . '/' . basename( dirname( __DIR__ ) ) . '/rules/' . $name . '?v=' . (int) @filemtime( __DIR__ . '/' . $name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Only a version number.
+	$page['modules']['codela-panel/own'] = $file( 'panel.js' );
+	$page['styles'][]                    = $file( 'panel.css' );
+	return $page;
+} );
 
 /* ------------------------------------------------------------ admin-ajax.php, for a store without wp-admin */
 

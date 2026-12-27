@@ -1,6 +1,6 @@
 # Codela Merkez paneli (P1-16)
 
-Güncelleme: 27 Aralık 2026. Müşterinin Codela hesabı: `codela.dev/merkez/`. Modül yalnız codela.dev'e gider (`private-modules/merkez/`), müşteri mağazalarında ve paketlerde yoktur. Kapalı gelir; Codela › Modüller'den açılır.
+Güncelleme: 28 Aralık 2026. Müşterinin Codela hesabı: `codela.dev/merkez/`. Modül yalnız codela.dev'e gider (`private-modules/merkez/`), müşteri mağazalarında ve paketlerde yoktur. Kapalı gelir; Codela › Modüller'den açılır.
 
 ## Kararlar
 
@@ -51,10 +51,18 @@ Mağaza sayfası açılınca, son bakış 10 dakikadan eskiyse mağazanın ana s
 - Ürün sayfasında sepet yerine “Ben alırım” vardır. Para alınmaz, ad veya e-posta sorulmaz. Kişi yalnız kendi çerezindeki rastgele bir numaradır; aynı kişi bir ürünü bir kez sayar. Panel hangi ürünü kaç kişinin istediğini gösterir.
 - Kurallar `trial/visitor.php` dosyasındadır. Prototipteki “açılınca haber ver” e-postası henüz yoktur; kişisel veri topladığı için aydınlatma metniyle birlikte gelir.
 
+**“Mağazamı aç” (P1-23)**
+
+- Panelin ilk sayfasındaki satırdan açılır: alan adı (yeni alınır ya da zaten vardır), hosting paketi ya da müşterinin kendi hostingi, ilk yılın yaklaşık ücreti. Süresi dolan denemede de çalışır.
+- Şimdilik **örnek görünümdür** ve yalnız Codela ekibinin mağazalarında çıkar; Merkez, sahibini içeri alırken kayda `team` yazar. Ödeme alınmaz, alan adı sorgulanmaz, mağaza taşınmaz; sayfalar bunu söyler. “Baştan al” seçimlere döndürür.
+- “Mağazan kuruluyor” sayfasındaki dört adım gerçektir: kendi ürünü, satıcı bilgileri, kargo ücreti, ödeme yöntemi. Durumları mağazanın ayarlarından okunur.
+- Fiyatlar WordPress.com'un yıllık paketlerinin yuvarlanmış lira karşılığıdır ve `trial/plan.php` içindedir; gerçek satıştan önce yenilenir.
+- Yalnız deneme mağazasında olan panel sayfaları `trial/panel.js` ve `panel.css` dosyalarındadır, müşteri paketine girmez. Panel bunları `codela_store_app_page` ve `codela_store_app_home` filtreleriyle alır; başka mağazada yerinde boş `own.js` durur.
+
 Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme dahil).
 
 **Herkese açmadan önce:** sahte üyeliğe karşı e-posta doğrulaması, aydınlatma metni ve yer sağlayıcı bildirimi (hukukçu).
 
 ## Henüz olmayanlar
 
-Denemenin satışa açılması (hostinge kopyalama), ödeme linki ve hosting bağlantısı, alan adı alma, yedek ve güncelleme, 30 ve 7 gün önce yenileme hatırlatması, mağazaya giriş izni, verileri indirme, mağazayı müşterinin kapatması, konuşmaya fotoğraf ekleme, kişisel veri dışa aktarma ve silme (WordPress gizlilik araçları).
+Denemenin satışa açılması (ekranları var, hostinge kopyalama ve ödeme yok), ödeme linki ve hosting bağlantısı, alan adı alma, yedek ve güncelleme, 30 ve 7 gün önce yenileme hatırlatması, mağazaya giriş izni, verileri indirme, mağazayı müşterinin kapatması, konuşmaya fotoğraf ekleme, kişisel veri dışa aktarma ve silme (WordPress gizlilik araçları).

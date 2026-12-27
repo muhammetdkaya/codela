@@ -12,10 +12,10 @@ import * as C from 'codela-panel/money';
 import * as K from 'codela-panel/people';
 import * as R from 'codela-panel/reports';
 import * as G from 'codela-panel/campaigns';
-import { trial } from 'codela-panel/trial';
+import * as own from 'codela-panel/own';
 
 const routes = [
-	[ '', home ], ...( boot.note?.to ? [ [ boot.note.to, trial ] ] : [] ),
+	[ '', home ], ...( own.routes || [] ),
 	[ 'siparisler', O.orders ], [ 'siparisler/:id', O.order ], [ 'siparisler/:id/durum', O.status ], [ 'siparisler/:id/musteri', O.customer ],
 	[ 'siparisler/:id/teslimat', O.delivery ], [ 'siparisler/:id/odeme', O.payment ], [ 'siparisler/:id/gecmis', O.history ], [ 'siparisler/:id/not', O.note ],
 	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ],
