@@ -39,6 +39,7 @@ export const words = {
 	nodelivery: 'Önce Kargo ayarında ücretsiz kargoyu aç.',
 	used: 'Kullanılan kupon silinmez. Kapatabilirsin.',
 	type: 'Bu ürün türü WordPress’te düzenlenir.',
+	trial_over: 'Deneme süren doldu. Ürünlerin duruyor; değişiklik için mağazanı aç.',
 	offline: 'İnternet bağlantın yok gibi görünüyor.',
 	failed: 'Olmadı. Biraz sonra yeniden dene.',
 };

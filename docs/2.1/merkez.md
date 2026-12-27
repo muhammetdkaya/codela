@@ -23,6 +23,31 @@ Güncelleme: 27 Aralık 2026. Müşterinin Codela hesabı: `codela.dev/merkez/`.
 
 Mağaza sayfası açılınca, son bakış 10 dakikadan eskiyse mağazanın ana sayfası bir ziyaretçi gibi açılır: cevap verip vermediği, süresi ve güvenlik sertifikasının bitişi yazılır. Aynı mağazaya dakikada birden çok bakılmaz. Sürekli izleme henüz yoktur.
 
+## Deneme mağazası (P1-17)
+
+Üye mağazasının adını yazar, birkaç saniye sonra kendi panelindedir. Karar (Muhammet, 27 Aralık 2026): deneme mağazaları ayrı sunucuda değil, codela.dev'in içinde durur.
+
+**Nasıl çalışır**
+
+- Mağazalar `codela.dev/deneme/<mağaza>/` adresindedir. WordPress, WooCommerce, Codela ve tema dosyaları codela.dev'in kendisidir; ikinci kez güncellenecek bir şey yoktur. Her mağazanın yalnız tabloları (`cdt<kayıt>_`), klasörü ve anahtarları ayrıdır.
+- Önce bir **örnek mağaza** kurulur (Merkez › Ayarlar › Deneme mağazaları › Hazırla). Açılan her mağaza onun kopyasıdır: tablolar kopyalanır, adresler değiştirilir, tek hesap üyenin olur. Örneği kimse gezemez.
+- `private-modules/merkez/trial/` içindeki dosyaları Merkez `/deneme/` klasörüne yazar ve Codela güncellenince yeniler: `door.php` (hangi mağaza istendiğini söyleyip WordPress'i yükler), `rules.php` (her mağazada geçerli kurallar), `build.php` (örneği kurar), `database.php` (kaydı ve veritabanı bilgisini okur). Dosyalar elle düzenlenmez.
+
+**Açılış sahnesi (P1-19).** Mağazası olmayan üye Merkez'de tek bir tabela görür. Adını yazınca tabela yanar; “Mağazamı aç”a basınca dükkân iner, mağaza o sırada gerçekten kurulur, kapı açılır ve panele girilir. Görseller Codela'nın kendi üretimidir. Vitrin seçimi (Giyim, Kozmetik, Diğer) kendi örnek mağazaları hazırlanınca gelir; şimdilik örnek Ev ürünleridir. Panel ilk gün boş grafik göstermez: mağazanın kendisi ve tek iş, “Ürün ekle”.
+
+**Kurallar**
+
+1. **Mağazayı yalnız sahibi görür.** Şifre yoktur; giriş Merkez'den, bir dakika geçerli ve tek kullanımlık bir geçişle olur. Site yöneticisinin oturumu da mağazayı açmaz.
+2. **WordPress yönetimi yoktur.** Yalnız mağaza sayfaları, `/panel/` ve onların istekleri çalışır. Hesap mağaza sahibi rolündedir, mağazada yönetici hesabı bulunmaz.
+3. **Kod yazılamaz.** Bütün mağazalar codela.dev ile aynı adreste olduğu için hiçbir alana betik kaydedilmez, eklenti ve tema kurulmaz.
+4. **Dışarı bir şey çıkmaz.** E-posta yalnız sahibinin Codela hesabına gider (günde en çok 60), başka sunucuya istek yapılmaz, kartla ödeme yoktur. Ödeme yöntemi seçilene kadar “Deneme siparişi” görünür; para alınmaz.
+5. **14 gün sonra yalnız bakılır**, 30 gün daha saklanır, sonra silinir. Bitmeden ve silinmeden 7 gün ve 1 gün önce e-posta gider. Son haber verilmeden hiçbir mağaza silinmez.
+6. **Kim açar:** ilk hali yalnız Codela ekibi. “Üye olan herkes” seçilince her üyenin bir mağazası olur. Aynı anda en çok 20 deneme.
+
+Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme dahil).
+
+**Herkese açmadan önce:** sahte üyeliğe karşı e-posta doğrulaması, aydınlatma metni ve yer sağlayıcı bildirimi (hukukçu).
+
 ## Henüz olmayanlar
 
-Üyelikle kendiliğinden açılan deneme mağazası, ödeme linki ve hosting bağlantısı, alan adı alma, yedek ve güncelleme, 30 ve 7 gün önce hatırlatma e-postası, mağazaya giriş izni, verileri indirme, mağazayı kapatma, konuşmaya fotoğraf ekleme, kişisel veri dışa aktarma ve silme (WordPress gizlilik araçları).
+Görme linki, denemenin satışa açılması (hostinge kopyalama), ödeme linki ve hosting bağlantısı, alan adı alma, yedek ve güncelleme, 30 ve 7 gün önce yenileme hatırlatması, mağazaya giriş izni, verileri indirme, mağazayı müşterinin kapatması, konuşmaya fotoğraf ekleme, kişisel veri dışa aktarma ve silme (WordPress gizlilik araçları).

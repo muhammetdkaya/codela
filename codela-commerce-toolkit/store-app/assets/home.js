@@ -1,6 +1,6 @@
 /** Panel: today's sales, drawn order by order, and what is waiting for the owner. */
 import { boot } from 'codela-panel/api';
-import { esc, icon, money, tap, title, blank, ghosts } from 'codela-panel/ui';
+import { esc, icon, money, tap, title, blank, cover, ghosts } from 'codela-panel/ui';
 import { sum, change, hours, readable } from 'codela-panel/chart';
 
 function job( item ) {
@@ -16,22 +16,26 @@ function job( item ) {
 }
 
 /** Before the first order the page asks for one thing: whatever still keeps the shop from selling. */
-function firstDay( { all, live } ) {
+function firstDay( { all, live }, shop ) {
 	const go = ( target, name, label ) => `<div class="cta">${ tap( { ...target, cls: 'primary' }, icon( name, 19 ) + label ) }</div>`;
+	if ( shop && boot.can.publish ) return title( 'Mağazan hazır', 'Örnek ürünlerle dolu. Şimdi kendi ürününü ekle.' ) + cover( shop ) + go( { to: 'urunler/yeni' }, 'plus', 'Ürün ekle' );
 	if ( ! all && boot.can.publish ) return title( 'İlk ürününü ekle', 'Fotoğrafını çek, adını ve fiyatını yaz.' ) + go( { to: 'urunler/yeni' }, 'plus', 'Ürün ekle' );
 	if ( ! all ) return title( 'Henüz ürün yok', 'Ürün eklenince satış başlayabilir.' );
 	if ( ! live ) return title( 'Ürünün satışa kapalı', 'Yayına alınca müşterilerin görür.' ) + go( { act: 'open:urunler:draft' }, 'box', 'Ürünlere git' );
 	return title( 'Mağazan hazır', 'İlk siparişin gelince satışların burada görünür.' ) + `<div class="cta">${ tap( { href: boot.home, cls: 'outline' }, icon( 'eye', 19 ) + 'Mağazamı gör' ) }</div>`;
 }
 
+/** A line from whoever runs the store, leading to the owner's account there. */
+const note = ( { text, sub, warn } ) => tap( { href: boot.account, cls: 'job note' + ( warn ? ' red' : '' ) }, `<i>${ icon( 'clock', 22 ) }</i><span class="grow">${ esc( text ) }<small>${ esc( sub ) }</small></span>${ icon( 'next', 16 ) }` );
+
 export const home = {
 	load: 'home',
 	ghost: () => '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ),
 	view( data ) {
 		const total = sum( data.today ), before = sum( data.yesterday.filter( o => o[ 0 ] <= data.now ) ), jobs = data.jobs.map( job ).filter( Boolean );
-		const top = data.orders
+		const top = ( boot.note ? note( boot.note ) : '' ) + ( data.orders
 			? tap( { act: 'open:raporlar:gun', cls: 'sales', extra: { 'aria-label': `Bugün ${ data.count } sipariş, ${ money( total ) }. Raporları aç` } }, `<small data-sub>Bugün · ${ data.count } sipariş${ icon( 'next', 14 ) }</small><strong data-total>${ money( total ) }</strong><span data-delta>${ change( total, before ) }</span>` ) + hours( data )
-			: firstDay( data.products );
+			: firstDay( data.products, data.cover ) );
 		if ( ! data.orders && ! jobs.length ) return top;
 		return top + `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) );
 	},

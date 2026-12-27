@@ -333,21 +333,25 @@ final class StoreAppSettings {
 		return $out;
 	}
 
-	public static function storefront(): array {
-		$logo  = (int) get_theme_mod( 'custom_logo', 0 );
-		$pages = array_map( [ self::class, 'page' ], self::layout_pages() );
-		$cover = [ 'image' => '', 'title' => '' ];
-		foreach ( $pages[0]['sections'] ?? [] as $section ) {
+	/** The first picture and heading a visitor meets on the home page. */
+	public static function cover( ?array $home = null ): array {
+		$home ??= array_map( [ self::class, 'page' ], array_slice( self::layout_pages(), 0, 1 ) )[0] ?? [];
+		foreach ( $home['sections'] ?? [] as $section ) {
 			foreach ( $section['enabled'] ? $section['items'] ?? [] : [] as $item ) {
 				if ( $item['enabled'] && ! empty( $item['image'] ) ) {
-					$cover = [ 'image' => self::picture( (int) $item['image_id'], 'large' ), 'title' => (string) ( $item['title'] ?? '' ) ];
-					break 2;
+					return [ 'image' => self::picture( (int) $item['image_id'], 'large' ), 'title' => (string) ( $item['title'] ?? '' ) ];
 				}
 			}
 		}
+		return [ 'image' => '', 'title' => '' ];
+	}
+
+	public static function storefront(): array {
+		$logo  = (int) get_theme_mod( 'custom_logo', 0 );
+		$pages = array_map( [ self::class, 'page' ], self::layout_pages() );
 		$cats = get_terms( [ 'taxonomy' => 'product_cat', 'hide_empty' => false, 'number' => 200, 'exclude' => [ (int) get_option( 'default_product_cat' ) ] ] );
 		return [
-			'cover'      => $cover,
+			'cover'      => self::cover( $pages[0] ?? [] ),
 			'logo'       => [ 'id' => $logo, 'url' => self::picture( $logo, 'medium' ) ],
 			'accent'     => class_exists( __NAMESPACE__ . '\\StoreAppearance' ) ? StoreAppearance::get_accent_color() : '',
 			'look'       => self::look(),

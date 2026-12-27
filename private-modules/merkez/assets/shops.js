@@ -2,6 +2,8 @@
 import { boot, post, remember, recall, forget } from 'codela-panel/api';
 import { esc, icon, money, typed, when, tap, val, row, info, group, field, unit, select, label, hint, title, blank, ghosts, save, toast } from 'codela-panel/ui';
 import { talkRow } from 'codela-merkez/support';
+import { trialCard, enter } from 'codela-merkez/trials';
+import { view as openView, ready as openReady, submit as openStore } from 'codela-merkez/open';
 
 const path = id => 'shops/' + id, at = ( s, page = '' ) => `magaza/${ s.id }${ page ? '/' + page : '' }`;
 const longDay = date => new Intl.DateTimeFormat( 'tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' } ).format( new Date( date + 'T12:00:00Z' ) );
@@ -27,10 +29,11 @@ function health( s ) {
 }
 
 function overview( s ) {
-	return ( s.address ? `<p class="over">${ esc( s.address ) }</p>` : '' ) + title( s.name )
-		+ health( s )
+	const place = s.trial ? s.trial.address : s.address;
+	return ( place ? `<p class="over">${ esc( place ) }</p>` : '' ) + title( s.name )
+		+ ( s.trial ? trialCard( s ) : health( s ) )
 		+ ( s.renew ? tap( { to: at( s, s.renew.what === 'hosting' ? 'hosting' : 'alanadi' ), cls: 'job' }, `<i>${ icon( 'calendar', 22 ) }</i><span class="grow">${ due( s.renew ) }<small>${ s[ s.renew.what ].firm ? `Ödeme ${ esc( s[ s.renew.what ].firm ) } hesabında` : 'Ödeme firmanın kendi sayfasında' }</small></span><span>Bak</span>` ) : '' )
-		+ group( [ row( { to: at( s, 'hosting' ) }, 'cloud', 'Hosting', val( s.hosting.plan || s.hosting.firm ) ), row( { to: at( s, 'alanadi' ) }, 'link', 'Alan adı', val( s.address && s.domain.firm ? s.domain.firm : '' ) ) ] )
+		+ ( s.trial && ! boot.team ? '' : group( [ row( { to: at( s, 'hosting' ) }, 'cloud', 'Hosting', val( s.hosting.plan || s.hosting.firm ) ), row( { to: at( s, 'alanadi' ) }, 'link', 'Alan adı', val( s.address && s.domain.firm ? s.domain.firm : '' ) ) ] ) )
 		+ ( s.talks.length ? `<div class="group">${ s.talks.map( talkRow ).join( '' ) }</div>` : '' )
 		+ ( boot.team ? group( [ s.owner && `<div class="row stack">${ icon( 'people', 21 ) }<span class="grow"><small>Müşteri</small>${ esc( s.owner.name ) }<br>${ esc( s.owner.email ) }</span></div>`, row( { to: 'destek/yeni/' + s.id }, 'message', 'Müşteriye yaz' ) ] ) : '' );
 }
@@ -45,17 +48,19 @@ const check = s => post( path( s.id ) + '/check', {} ).then( fresh => { const ho
 
 /* ---------------------------------------------------------- First page */
 
-const state = s => s.stage === 'building' ? [ 'Hazırlanıyor', 'amber' ] : s.stage === 'resting' ? [ 'Kapalı', '' ] : s.renew ? [ s.renew.days < 0 ? 'Süresi doldu' : s.renew.days + ' gün', s.renew.days < 8 ? 'red' : 'amber' ] : s.check && ! s.check.ok ? [ 'Açılmıyor', 'red' ] : [ 'Açık', '' ];
+const state = s => s.trial ? [ s.trial.left ? `Deneme, ${ s.trial.left } gün` : 'Deneme bitti', s.trial.left ? '' : 'amber' ] : s.stage === 'building' ? [ 'Hazırlanıyor', 'amber' ] : s.stage === 'resting' ? [ 'Kapalı', '' ] : s.renew ? [ s.renew.days < 0 ? 'Süresi doldu' : s.renew.days + ' gün', s.renew.days < 8 ? 'red' : 'amber' ] : s.check && ! s.check.ok ? [ 'Açılmıyor', 'red' ] : [ 'Açık', '' ];
 // What needs the team stands on top; the rest keeps its order.
 const rank = s => [ 'red', 'amber', '' ].indexOf( state( s )[ 1 ] ) + ( s.stage === 'resting' ? 1 : 0 );
 const letters = name => ( name.trim().split( /\s+/ ).map( w => [ ...w ][ 0 ] ).slice( 0, 2 ).join( '' ) || '?' ).toLocaleUpperCase( 'tr' );
-const line = s => { const [ text, tone ] = state( s ); return tap( { to: at( s ), cls: 'item' }, `<span class="face" aria-hidden="true">${ esc( letters( s.name ) ) }</span><span class="grow"><b>${ esc( s.name ) }</b><small>${ esc( s.address || 'Adresi yok' ) }</small></span><span class="end"><small class="${ tone }">${ text }</small></span>` ); };
+const line = s => { const [ text, tone ] = state( s ); return tap( { to: at( s ), cls: 'item' }, `<span class="face" aria-hidden="true">${ esc( letters( s.name ) ) }</span><span class="grow"><b>${ esc( s.name ) }</b><small>${ esc( s.trial?.address || s.address || 'Adresi yok' ) }</small></span><span class="end"><small class="${ tone }">${ text }</small></span>` ); };
 
-export const home = { root: true, load: 'home', ghost: () => '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ), ready: look,
+const into = ( s, name ) => name === 'enter' ? enter( s.shop || s ) : null;
+export const home = { root: true, load: 'home', act: into, submit: openStore, ghost: () => '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ), ready: ( screen, d ) => look( screen, d ) || openReady(),
 	view( d ) {
 		if ( d.shop ) return overview( d.shop );
 		const list = [ ...d.shops ].sort( ( a, b ) => rank( a ) - rank( b ) ).map( line ).join( '' );
-		if ( boot.team ) return title( 'Mağazalar' ) + tap( { to: 'magaza/yeni', cls: 'add-line' }, icon( 'plus', 20 ) + '<span>Yeni mağaza</span>' ) + ( list || blank( 'store', 'Henüz mağaza yok.' ) );
+		if ( ! list && d.open && ! boot.team ) return openView();
+		if ( boot.team ) return title( 'Mağazalar' ) + tap( { to: 'magaza/yeni', cls: 'add-line' }, icon( 'plus', 20 ) + '<span>Yeni mağaza</span>' ) + ( d.open ? tap( { to: 'magaza/ac', cls: 'add-line' }, icon( 'store', 20 ) + '<span>Deneme mağazası aç</span>' ) : '' ) + ( list || blank( 'store', 'Henüz mağaza yok.' ) );
 		return list ? title( 'Mağazaların' ) + list : title( `Hoş geldin, ${ boot.name.split( ' ' )[ 0 ] }` ) + blank( 'store', 'Hesabında henüz mağaza yok.' ) + `<div class="cta">${ tap( { to: 'destek/yeni', cls: 'outline' }, icon( 'message', 19 ) + 'Bize yaz' ) }</div>`;
 	},
 };
@@ -63,7 +68,7 @@ export const home = { root: true, load: 'home', ghost: () => '<div class="ghost-
 export const corner = d => d.shop?.address && d.shop.stage === 'open' ? tap( { href: `https://${ d.shop.address }/panel/`, cls: 'sf-ui-icon-button sf-ui-icon-button--soft', extra: { 'aria-label': 'Mağaza paneline git' } }, icon( 'store', 22 ) ) : '';
 
 const base = { tab: '', load: p => path( p.id ), ghost: () => ghosts( 4 ) };
-export const shop = { ...base, back: '', view: overview, ready: look,
+export const shop = { ...base, back: '', view: overview, ready: look, act: into,
 	menu: boot.team ? ( _, s ) => [ { to: at( s, 'bilgi' ), name: 'Bilgileri düzenle', icon: 'edit' }, s.address && { href: 'https://' + s.address + '/', name: 'Mağazayı gör', icon: 'eye' } ].filter( Boolean ) : undefined };
 const inner = more => ( { ...base, back: p => 'magaza/' + p.id, ...more } );
 

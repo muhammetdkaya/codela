@@ -30,6 +30,11 @@ final class Api {
 		self::route( 'shops/(?P<id>\d+)', 'POST', 'shop_update', $id + $fields, true );
 		self::route( 'shops/(?P<id>\d+)/check', 'POST', 'shop_check', $id );
 		self::route( 'shops/(?P<id>\d+)/remove', 'POST', 'shop_remove', $id, true );
+		self::route( 'shops/(?P<id>\d+)/enter', 'POST', 'shop_enter', $id );
+		self::route( 'open', 'POST', 'trial_open', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ] ] );
+		self::route( 'trials', 'GET', 'trials', [], true );
+		self::route( 'trials', 'POST', 'trials_choose', [ 'who' => [ 'type' => 'string', 'enum' => [ 'team', 'members' ] ], 'limit' => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 200 ] ], true );
+		self::route( 'trials/sample', 'POST', 'trials_sample', [ 'done' => [ 'type' => 'boolean', 'default' => false ] ], true );
 		self::route( 'talks', 'GET', 'talks', [ 'filter' => [ 'type' => 'string', 'default' => 'all' ] ] );
 		self::route( 'talks', 'POST', 'talk_open', $text + [ 'topic' => [ 'type' => 'string', 'default' => 'other' ], 'shop' => [ 'type' => 'integer', 'default' => 0 ] ] );
 		self::route( 'talks/(?P<id>\d+)', 'GET', 'talk', $id );
@@ -58,6 +63,7 @@ final class Api {
 			'talks' => Talks::fresh(),
 			'shops' => array_map( [ Shops::class, 'row' ], $shops ),
 			'shop'  => ! $team && 1 === count( $shops ) ? Shops::detail( $shops[0] ) : null,
+			'open'  => Trials::may_open(),
 		];
 	}
 
@@ -88,7 +94,40 @@ final class Api {
 
 	public static function shop_remove( \WP_REST_Request $request ) {
 		$shop = Shops::get( (int) $request['id'] );
-		return $shop ? [ 'removed' => (bool) wp_trash_post( $shop->ID ) ] : self::missing();
+		if ( ! $shop ) {
+			return self::missing();
+		}
+		// A trial store lives here: its tables and files go with its record.
+		if ( Trials::of( $shop->ID ) && ! Trials::remove( $shop->ID ) ) {
+			return StoreAppApi::fail( 'failed', 500 );
+		}
+		return [ 'removed' => (bool) wp_trash_post( $shop->ID ) ];
+	}
+
+	/* ------------------------------------------------------------ Trial stores */
+
+	public static function trial_open( \WP_REST_Request $request ) {
+		return Trials::open( (string) $request['name'] );
+	}
+
+	/** Only the owner has a way in; the team looks after the record, not inside the store. */
+	public static function shop_enter( \WP_REST_Request $request ) {
+		$shop = Shops::get( (int) $request['id'] );
+		$go   = $shop ? Trials::pass( $shop->ID ) : '';
+		return '' === $go ? self::missing() : [ 'go' => $go ];
+	}
+
+	public static function trials(): array {
+		return Trials::status();
+	}
+
+	public static function trials_choose( \WP_REST_Request $request ) {
+		Trials::choose( $request );
+		return Trials::status();
+	}
+
+	public static function trials_sample( \WP_REST_Request $request ) {
+		return $request['done'] ? Trials::sample_done() : Trials::sample_start();
 	}
 
 	public static function talks( \WP_REST_Request $request ): array {

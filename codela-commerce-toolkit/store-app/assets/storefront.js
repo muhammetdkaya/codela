@@ -1,7 +1,7 @@
 /** Vitrin: what customers see. The logo, the colour and the sections of the pages, edited where they are kept. */
 import { boot, post, remember } from 'codela-panel/api';
 import { send, types } from 'codela-panel/photo';
-import { esc, icon, tap, val, row, picture, toggle, group, hint, label, title, blank, ghosts, save, field, area, select, option, filer, toast } from 'codela-panel/ui';
+import { cover, esc, icon, tap, val, row, picture, toggle, group, hint, label, title, blank, ghosts, save, field, area, select, option, filer, toast } from 'codela-panel/ui';
 
 const load = () => 'storefront';
 const kept = ( data, message = 'Kaydedildi', next = 'back' ) => { remember( 'storefront', data ); toast( message ); return next; };
@@ -17,9 +17,8 @@ const shown = p => p.sections.filter( s => s.enabled ).length + ' bölüm';
 export const storefront = { root: true, load, ghost: () => title( 'Vitrin' ) + '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ),
 	view( data ) {
 		const front = home( data ), others = data.pages.filter( p => ! p.home );
-		const cover = tap( { href: boot.home, cls: 'cover' + ( data.cover.image ? '' : ' plain' ) }, ( data.cover.image ? `<img src="${ esc( data.cover.image ) }" alt="">` : '' ) + `<b>${ esc( data.cover.title || boot.store ) }</b><span>${ icon( 'eye', 18 ) }Mağazamı gör</span>` );
 		const toPage = p => p.sections.length ? row( { to: 'vitrin/sayfa/' + p.id }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title, val( shown( p ) ) ) : row( { href: p.edit }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title );
-		return title( 'Vitrin' ) + cover + group( [
+		return title( 'Vitrin' ) + cover( data.cover ) + group( [
 			row( { to: 'vitrin/logo' }, 'image', 'Logo', val( data.logo.id ? '' : 'Yazı logo' ) ),
 			data.accent && row( { to: 'vitrin/renk' }, 'brush', 'Vurgu rengi', `<span class="val"><span class="dot" style="background:${ esc( data.accent ) }"></span></span>` ),
 			front && toPage( front ),

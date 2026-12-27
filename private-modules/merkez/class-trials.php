@@ -1,0 +1,558 @@
+<?php
+/**
+ * Trial stores: a member writes a name and has a working store a few seconds later.
+ *
+ * They live inside this site, at /deneme/<store>/. A store has its own tables
+ * (cdt<record>_…), its own folder and its own keys; WordPress, WooCommerce, Codela and the
+ * theme are the site's own files, so there is nothing to update twice. A sample store is
+ * built once, and every new store is a copy of it. The rules a store lives by are in
+ * trial/rules.php, the way in is trial/door.php. Design: docs/2.1/merkez.md.
+ */
+
+namespace Codela\Modules\Merkez;
+
+use Codela\Includes\StoreAppApi;
+use Codela\Includes\StorePanel;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Trials {
+
+	public const DIR     = 'deneme';
+	public const DAYS    = 14;
+	public const KEEP    = 30;
+	private const SAMPLE = 'ornek';
+	private const OPTION = 'codela_merkez_trials';
+	private const META   = '_cdl_shop_trial';
+	private const DAILY  = 'codela_merkez_daily';
+	/** Tables whose rows belong to the sample alone. */
+	private const EMPTY  = [ 'woocommerce_sessions', 'actionscheduler_actions', 'actionscheduler_claims', 'actionscheduler_logs' ];
+
+	public static function register(): void {
+		add_action( 'init', [ self::class, 'refresh' ] );
+		add_action( self::DAILY, [ self::class, 'daily' ] );
+	}
+
+	/* ------------------------------------------------------------ Settings */
+
+	public static function settings(): array {
+		$saved = get_option( self::OPTION, [] );
+		$saved = is_array( $saved ) ? $saved : [];
+		return [
+			'who'    => 'members' === ( $saved['who'] ?? '' ) ? 'members' : 'team',
+			'limit'  => max( 1, min( 200, (int) ( $saved['limit'] ?? 20 ) ) ),
+			'sample' => in_array( $saved['sample'] ?? '', [ 'building', 'ready' ], true ) ? $saved['sample'] : '',
+			'files'  => (string) ( $saved['files'] ?? '' ),
+		];
+	}
+
+	private static function keep( array $change ): void {
+		update_option( self::OPTION, $change + self::settings(), true );
+	}
+
+	/** @return \WP_Error|true */
+	public static function choose( \WP_REST_Request $request ) {
+		$change = [];
+		if ( null !== $request['who'] ) {
+			$change['who'] = (string) $request['who'];
+		}
+		if ( null !== $request['limit'] ) {
+			$change['limit'] = (int) $request['limit'];
+		}
+		self::keep( $change );
+		return true;
+	}
+
+	/** What the team sees about them. */
+	public static function status(): array {
+		return array_intersect_key( self::settings(), array_flip( [ 'who', 'limit', 'sample' ] ) ) + [ 'open' => count( self::shops() ), 'wrong' => self::wrong() ];
+	}
+
+	/** May this person open one now? A customer has one store; the team opens as many as fit. */
+	public static function may_open(): bool {
+		$settings = self::settings();
+		return is_user_logged_in() && 'ready' === $settings['sample'] && ( Module::team() || 'members' === $settings['who'] && ! Shops::all() );
+	}
+
+	/** Every store that has a trial, as post ids. */
+	private static function shops(): array {
+		return get_posts( [ 'post_type' => Shops::TYPE, 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => self::META ] ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+	}
+
+	/* ------------------------------------------------------------ The folder at /deneme/ */
+
+	private static function root( string $file = '' ): string {
+		return ABSPATH . self::DIR . ( '' === $file ? '' : '/' . $file );
+	}
+
+	public static function url( string $slug, string $path = '' ): string {
+		return site_url( '/' . self::DIR . '/' . $slug . '/' . ltrim( $path, '/' ) );
+	}
+
+	/** Why trial stores cannot live on this site; '' when they can. */
+	private static function wrong(): string {
+		if ( is_multisite() || untrailingslashit( home_url() ) !== untrailingslashit( site_url() ) || wp_parse_url( site_url( '/' ), PHP_URL_PATH ) !== '/' ) {
+			return 'Site ana adreste çalışmıyor.';
+		}
+		if ( WP_CONTENT_DIR !== ABSPATH . 'wp-content' || WP_PLUGIN_DIR !== WP_CONTENT_DIR . '/plugins' ) {
+			return 'WordPress klasörleri alışılmış yerinde değil.';
+		}
+		if ( ! wp_get_theme( 'codela-storefront' )->exists() || ! is_file( WP_PLUGIN_DIR . '/codela-commerce-toolkit/codela-commerce-toolkit.php' ) || ! is_file( WP_PLUGIN_DIR . '/woocommerce/woocommerce.php' ) ) {
+			return 'Codela Storefront, Codela veya WooCommerce klasörü bulunamadı.';
+		}
+		if ( get_page_by_path( self::DIR, OBJECT, [ 'page', 'post' ] ) ) {
+			return 'Sitede “deneme” adresini kullanan bir sayfa var.';
+		}
+		require_once __DIR__ . '/trial/database.php';
+		$read = codela_trial_database( untrailingslashit( ABSPATH ) );
+		foreach ( [ 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST' ] as $name ) {
+			if ( ! isset( $read[ $name ] ) || constant( $name ) !== $read[ $name ] ) {
+				return 'Veritabanı bilgisi wp-config.php dosyasından okunamıyor.';
+			}
+		}
+		if ( is_dir( self::root() ) ? ! wp_is_writable( self::root() ) || ! is_file( self::root( 'index.php' ) ) && count( (array) scandir( self::root() ) ) > 2 : ! wp_is_writable( ABSPATH ) ) {
+			return is_dir( self::root() ) ? 'Sitedeki “deneme” klasörü başka bir iş için kullanılıyor.' : 'Site klasörüne yazılamıyor.';
+		}
+		return '';
+	}
+
+	private static function write( string $file, string $text ): void {
+		$full = self::root( $file );
+		if ( is_file( $full ) && file_get_contents( $full ) === $text ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			return;
+		}
+		wp_mkdir_p( dirname( $full ) );
+		$next = $full . '.' . wp_generate_password( 8, false ) . '.tmp';
+		// phpcs:disable WordPress.WP.AlternativeFunctions -- Code of our own, put in place in one move.
+		if ( false === file_put_contents( $next, $text ) || ! rename( $next, $full ) ) {
+			throw new \RuntimeException( 'Dosya yazılamadı.' );
+		}
+		// phpcs:enable
+		if ( function_exists( 'opcache_invalidate' ) ) {
+			opcache_invalidate( $full, true );
+		}
+	}
+
+	private static function files(): array {
+		$own = static fn( string $name ): string => (string) file_get_contents( __DIR__ . '/trial/' . $name ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		return [
+			// The store's own pictures and styles are files; every other address is the door's.
+			'.htaccess'       => implode( "\n", [
+				'# Codela Merkez writes this file.',
+				'<IfModule mod_rewrite.c>',
+				'RewriteEngine On',
+				'RewriteBase /' . self::DIR . '/',
+				'RewriteRule ^index\.php$ - [L]',
+				'RewriteCond %{REQUEST_FILENAME} -f',
+				'RewriteRule ^[a-z0-9-]+/files/(?!woocommerce_uploads/|wc-logs/)[^.][^/]*(?:/[^./][^/]*)*\.(?:jpe?g|png|gif|webp|avif|ico|css|woff2?|mp4)$ - [L,NC]',
+				'RewriteRule ^ index.php [L]',
+				'</IfModule>',
+				'<IfModule !mod_rewrite.c>',
+				'Require all denied',
+				'</IfModule>',
+				'',
+			] ),
+			'database.php'    => $own( 'database.php' ),
+			'rules/trial.php' => $own( 'rules.php' ),
+			'build.php'       => $own( 'build.php' ),
+			'index.php'       => $own( 'door.php' ),
+		];
+	}
+
+	/** After an update of Codela the copies in the folder follow it. */
+	public static function refresh(): void {
+		$settings = self::settings();
+		if ( '' === $settings['sample'] ) {
+			return;
+		}
+		$now = md5( ( defined( 'CODELA_BUILD' ) ? CODELA_BUILD : CODELA_VERSION ) . implode( '|', array_map( 'filemtime', array_merge( [ __FILE__ ], (array) glob( __DIR__ . '/trial/*.php' ) ) ) ) );
+		if ( $now === $settings['files'] ) {
+			return;
+		}
+		try {
+			array_map( [ self::class, 'write' ], array_keys( self::files() ), self::files() );
+			self::keep( [ 'files' => $now ] );
+		} catch ( \Throwable $error ) {
+			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'deneme dosyaları yenilenemedi', 'error' => $error->getMessage() ] );
+		}
+	}
+
+	private static function store( string $slug ): ?array {
+		require_once __DIR__ . '/trial/database.php';
+		return preg_match( '/^[a-z0-9][a-z0-9-]{1,40}$/', $slug ) ? codela_trial_record( self::root( $slug . '/store.php' ) ) : null;
+	}
+
+	private static function write_store( string $slug, array $store ): void {
+		require_once __DIR__ . '/trial/database.php';
+		self::write( $slug . '/store.php', CODELA_TRIAL_GUARD . wp_json_encode( $store, JSON_UNESCAPED_SLASHES ) );
+	}
+
+	/* ------------------------------------------------------------ The sample every store is copied from */
+
+	/**
+	 * Clears the last sample and starts a new one. The steps themselves run inside the sample store:
+	 * the answer says where to ask and with which key.
+	 *
+	 * @return array|\WP_Error
+	 */
+	public static function sample_start() {
+		if ( '' !== self::wrong() ) {
+			return StoreAppApi::fail( 'place', 409 );
+		}
+		try {
+			self::keep( [ 'sample' => 'building' ] );
+			array_map( [ self::class, 'write' ], array_keys( self::files() ), self::files() );
+			self::drop( 0 );
+			self::erase( self::SAMPLE );
+			$key = bin2hex( random_bytes( 32 ) );
+			self::write_store( self::SAMPLE, [ 'id' => 0, 'prefix' => self::prefix( 0 ), 'state' => 'building', 'site' => untrailingslashit( site_url() ), 'key' => $key, 'ends' => 0 ] );
+		} catch ( \Throwable $error ) {
+			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'örnek mağaza başlatılamadı', 'error' => $error->getMessage() ] );
+			return StoreAppApi::fail( 'failed', 500 );
+		}
+		return [ 'door' => self::url( self::SAMPLE ), 'key' => $key, 'step' => 'install' ];
+	}
+
+	/** The sample is finished when it says so itself; from then on nobody can open it. */
+	public static function sample_done() {
+		global $wpdb;
+		$table = self::prefix( 0 ) . 'options';
+		$built = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ? $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $table, 'codela_trial_built' ) ) : null; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$store = self::store( self::SAMPLE );
+		if ( ! $built || ! $store || 'building' !== self::settings()['sample'] ) {
+			return StoreAppApi::fail( 'failed', 409 );
+		}
+		self::write_store( self::SAMPLE, [ 'state' => 'sample', 'key' => bin2hex( random_bytes( 32 ) ) ] + $store );
+		self::keep( [ 'sample' => 'ready' ] );
+		if ( ! wp_next_scheduled( self::DAILY ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY );
+		}
+		return self::status();
+	}
+
+	/* ------------------------------------------------------------ Opening a store */
+
+	/** "Ela’nın Butiği" => "elanin-butigi"; the folder itself is the claim, so two people never get the same address. */
+	private static function claim( string $name ): string {
+		$base = trim( substr( (string) preg_replace( '/[^a-z0-9-]+/', '', sanitize_title( str_replace( [ '’', "'" ], '', $name ) ) ), 0, 30 ), '-' );
+		$base = strlen( $base ) < 2 ? 'magaza' : $base;
+		for ( $n = 1; $n < 500; $n++ ) {
+			$slug = $base . ( 1 === $n ? '' : '-' . $n );
+			if ( ! in_array( $slug, [ self::SAMPLE, 'rules', 'files', 'merkez', 'panel', 'wp-admin', 'wp-content', 'wp-includes' ], true ) && @mkdir( self::root( $slug ), 0755 ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir, WordPress.PHP.NoSilencedErrors.Discouraged -- An existing folder is the answer "taken".
+				return $slug;
+			}
+		}
+		throw new \RuntimeException( 'Adres bulunamadı.' );
+	}
+
+	/** @return array|\WP_Error The new store's record id and the way into its panel. */
+	public static function open( string $name ) {
+		global $wpdb;
+		$name = trim( mb_substr( sanitize_text_field( $name ), 0, 60 ) );
+		if ( '' === $name ) {
+			return StoreAppApi::fail( 'store' );
+		}
+		ignore_user_abort( true );
+		set_time_limit( 180 );
+		// One at a time: the same tap twice, or two people for the last place, never makes two.
+		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 25)', $wpdb->prefix . 'codela_trial' ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			return StoreAppApi::fail( 'busy', 409 );
+		}
+		$id   = 0;
+		$slug = '';
+		try {
+			$place = self::may_open() ? ( count( self::shops() ) < self::settings()['limit'] ? '' : 'full' ) : 'closed';
+			if ( '' !== $place ) {
+				return StoreAppApi::fail( $place, 409 );
+			}
+			$user = wp_get_current_user();
+			$slug = self::claim( $name );
+			$id   = Shops::add( $name, $user->ID );
+			$ends = time() + self::DAYS * DAY_IN_SECONDS;
+			self::copy_tables( $id, $slug );
+			self::hand_over( $id, $slug, $name, $user );
+			self::copy_files( self::root( self::SAMPLE . '/files' ), self::root( $slug . '/files' ) );
+			update_post_meta( $id, self::META, [ 'slug' => $slug, 'ends' => $ends, 'told' => [] ] );
+			// The door knows the store only now that everything is in place.
+			self::write_store( $slug, [ 'id' => $id, 'prefix' => self::prefix( $id ), 'state' => 'open', 'site' => untrailingslashit( site_url() ), 'key' => bin2hex( random_bytes( 32 ) ), 'ends' => $ends ] );
+			return [ 'id' => $id, 'go' => self::pass( $id ) ];
+		} catch ( \Throwable $error ) {
+			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'deneme mağazası açılamadı', 'error' => $error->getMessage() ] );
+			if ( $id ) {
+				self::drop( $id );
+				wp_delete_post( $id, true );
+			}
+			if ( '' !== $slug ) {
+				self::erase( $slug );
+			}
+			return StoreAppApi::fail( 'failed', 500 );
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $wpdb->prefix . 'codela_trial' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+	}
+
+	private static function prefix( int $id ): string {
+		return 'cdt' . $id . '_';
+	}
+
+	/** The tables of one store, by their exact prefix; never anything else of this database. */
+	private static function tables( int $id ): array {
+		global $wpdb;
+		$prefix = self::prefix( $id );
+		if ( str_starts_with( $wpdb->prefix, $prefix ) || str_starts_with( $prefix, $wpdb->prefix ) ) {
+			throw new \RuntimeException( 'Tablo adları sitenin kendi tablolarıyla karışıyor.' );
+		}
+		$all = $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $prefix ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return array_values( array_filter( $all, static fn( $table ) => (bool) preg_match( '/^' . $prefix . '[a-z0-9_]+$/', $table ) ) );
+	}
+
+	private static function sql( string $query ): int {
+		global $wpdb;
+		$done = $wpdb->query( $query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- Prepared by the caller.
+		if ( false === $done ) {
+			throw new \RuntimeException( 'Veritabanı: ' . $wpdb->last_error );
+		}
+		return (int) $done;
+	}
+
+	private static function copy_tables( int $id, string $slug ): void {
+		global $wpdb;
+		$from = self::prefix( 0 );
+		$to   = self::prefix( $id );
+		$list = self::tables( 0 );
+		if ( ! in_array( $from . 'options', $list, true ) || self::tables( $id ) ) {
+			throw new \RuntimeException( 'Örnek mağaza hazır değil.' );
+		}
+		foreach ( $list as $table ) {
+			$new = $to . substr( $table, strlen( $from ) );
+			self::sql( $wpdb->prepare( 'CREATE TABLE %i LIKE %i', $new, $table ) );
+			if ( ! in_array( substr( $table, strlen( $from ) ), self::EMPTY, true ) ) {
+				self::sql( $wpdb->prepare( 'INSERT INTO %i SELECT * FROM %i', $new, $table ) );
+			}
+			self::move_addresses( $new, '/' . self::DIR . '/' . self::SAMPLE . '/', '/' . self::DIR . '/' . $slug . '/' );
+		}
+		self::sql( $wpdb->prepare( 'UPDATE %i SET option_name = %s WHERE option_name = %s', $to . 'options', $to . 'user_roles', $from . 'user_roles' ) );
+		self::sql( $wpdb->prepare( 'UPDATE %i SET meta_key = CONCAT(%s, SUBSTRING(meta_key, %d)) WHERE meta_key LIKE %s', $to . 'usermeta', $to, strlen( $from ) + 1, $wpdb->esc_like( $from ) . '%' ) );
+	}
+
+	/** Wherever a picture or a link was written with the sample's address. Serialized values are opened first. */
+	private static function move_addresses( string $table, string $old, string $new ): void {
+		global $wpdb;
+		$columns = $wpdb->get_results( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$keys    = array_column( array_filter( $columns, static fn( $c ) => 'PRI' === $c['Key'] ), 'Field' );
+		$tail    = trim( $old, '/' );
+		foreach ( $columns as $column ) {
+			if ( ! $keys || in_array( $column['Field'], $keys, true ) || ! preg_match( '/char|text/i', $column['Type'] ) ) {
+				continue;
+			}
+			// JSON writes "\/deneme\/ornek\/"; the store's own name between the slashes finds both forms.
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE %i LIKE %s', $table, $column['Field'], '%' . $wpdb->esc_like( basename( $tail ) ) . '%' ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			foreach ( $rows as $row ) {
+				$text = (string) $row[ $column['Field'] ];
+				$next = self::replaced( $text, [ $old => $new, str_replace( '/', '\/', $old ) => str_replace( '/', '\/', $new ) ] );
+				if ( $next !== $text && false === $wpdb->update( $table, [ $column['Field'] => $next ], array_intersect_key( $row, array_flip( $keys ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					throw new \RuntimeException( 'Veritabanı: ' . $wpdb->last_error );
+				}
+			}
+		}
+	}
+
+	private static function replaced( string $text, array $pairs ): string {
+		if ( ! is_serialized( $text ) ) {
+			return strtr( $text, $pairs );
+		}
+		$value = @unserialize( $text, [ 'allowed_classes' => false ] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions, WordPress.PHP.NoSilencedErrors.Discouraged -- Rows of the sample store we built.
+		$walk  = static function ( $part ) use ( &$walk, $pairs ) {
+			if ( is_array( $part ) ) {
+				$next = [];
+				foreach ( $part as $key => $one ) {
+					$next[ is_string( $key ) ? strtr( $key, $pairs ) : $key ] = $walk( $one );
+				}
+				return $next;
+			}
+			if ( is_object( $part ) ) {
+				throw new \UnexpectedValueException(); // Kept as it is: an object may not be rebuilt without its class.
+			}
+			return is_string( $part ) ? self::replaced( $part, $pairs ) : $part;
+		};
+		try {
+			return false === $value ? $text : serialize( $walk( $value ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- The form WordPress stores.
+		} catch ( \UnexpectedValueException $error ) {
+			return $text;
+		}
+	}
+
+	/** The sample's one account becomes the member's: the store owner, never an administrator. */
+	private static function hand_over( int $id, string $slug, string $name, \WP_User $user ): void {
+		global $wpdb;
+		$to = self::prefix( $id );
+		// The account of a trial has no password anyone knows; the way in is Merkez.
+		$wpdb->update( $to . 'users', [ 'user_login' => 'magaza-' . $id, 'user_nicename' => 'magaza-' . $id, 'user_email' => $user->user_email, 'display_name' => $user->display_name, 'user_pass' => wp_hash_password( wp_generate_password( 48 ) ), 'user_registered' => gmdate( 'Y-m-d H:i:s' ) ], [ 'ID' => 1 ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$meta = [ $to . 'capabilities' => serialize( [ StorePanel::ROLE => true ] ), $to . 'user_level' => '0', 'first_name' => $user->first_name ?: $user->display_name, 'last_name' => $user->last_name, 'nickname' => $user->display_name, 'session_tokens' => '' ]; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- The form WordPress stores.
+		foreach ( $meta as $key => $value ) {
+			$wpdb->delete( $to . 'usermeta', [ 'user_id' => 1, 'meta_key' => $key ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			if ( '' !== $value ) {
+				$wpdb->insert( $to . 'usermeta', [ 'user_id' => 1, 'meta_key' => $key, 'meta_value' => $value ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery
+			}
+		}
+		$options = [ 'codela_trial_mail' => $user->user_email, 'blogname' => $name, 'admin_email' => $user->user_email, 'new_admin_email' => $user->user_email, 'woocommerce_email_from_name' => $name, 'woocommerce_email_from_address' => (string) get_option( 'woocommerce_email_from_address', get_option( 'admin_email' ) ), 'woocommerce_stock_email_recipient' => $user->user_email ];
+		foreach ( $options as $key => $value ) {
+			$wpdb->delete( $to . 'options', [ 'option_name' => $key ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->insert( $to . 'options', [ 'option_name' => $key, 'option_value' => $value, 'autoload' => 'yes' ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+		$caps = $wpdb->get_var( $wpdb->prepare( 'SELECT meta_value FROM %i WHERE user_id = 1 AND meta_key = %s', $to . 'usermeta', $to . 'capabilities' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( ! is_string( $caps ) || str_contains( $caps, 'administrator' ) || '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $to . 'users' ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			throw new \RuntimeException( 'Mağazanın hesabı kurulamadı.' );
+		}
+	}
+
+	private static function copy_files( string $from, string $to ): void {
+		wp_mkdir_p( $to );
+		foreach ( is_dir( $from ) ? (array) scandir( $from ) : [] as $name ) {
+			if ( in_array( $name, [ '.', '..', 'wc-logs' ], true ) || is_link( $from . '/' . $name ) ) {
+				continue;
+			}
+			if ( is_dir( $from . '/' . $name ) ) {
+				self::copy_files( $from . '/' . $name, $to . '/' . $name );
+			} elseif ( ! copy( $from . '/' . $name, $to . '/' . $name ) ) {
+				throw new \RuntimeException( 'Görseller kopyalanamadı.' );
+			}
+		}
+	}
+
+	/* ------------------------------------------------------------ The owner's way in */
+
+	public static function of( int $id ): ?array {
+		$trial = get_post_meta( $id, self::META, true );
+		return is_array( $trial ) && isset( $trial['slug'], $trial['ends'] ) ? $trial : null;
+	}
+
+	/** What a list or a page needs to know about a store's trial. */
+	public static function row( int $id ): ?array {
+		$trial = self::of( $id );
+		if ( ! $trial ) {
+			return null;
+		}
+		$left = (int) ceil( ( $trial['ends'] - time() ) / DAY_IN_SECONDS );
+		return [
+			'address' => wp_parse_url( site_url(), PHP_URL_HOST ) . '/' . self::DIR . '/' . $trial['slug'],
+			'left'    => max( 0, $left ),
+			'kept'    => max( 0, $left + self::KEEP ),
+			'mine'    => Shops::owner( $id ) === get_current_user_id(),
+		];
+	}
+
+	/** A pass for the owner alone, good for a minute and one use; '' when this person has no way in. */
+	public static function pass( int $id ): string {
+		$trial = self::of( $id );
+		$store = $trial ? self::store( $trial['slug'] ) : null;
+		if ( ! $store || 'open' !== $store['state'] || (int) $store['id'] !== $id || ! get_current_user_id() || Shops::owner( $id ) !== get_current_user_id() ) {
+			return '';
+		}
+		$until = time() + MINUTE_IN_SECONDS;
+		$once  = bin2hex( random_bytes( 16 ) );
+		return self::url( $trial['slug'], '?gir=' . $until . '.' . $once . '.' . hash_hmac( 'sha256', 'gir|' . $until . '|' . $once, $store['key'] ) );
+	}
+
+	/* ------------------------------------------------------------ The end of a trial */
+
+	private static function drop( int $id ): void {
+		global $wpdb;
+		foreach ( self::tables( $id ) as $table ) {
+			self::sql( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
+		}
+	}
+
+	/** Removes a store's folder. Only a folder directly under /deneme/, and nothing a link points at. */
+	private static function erase( string $slug ): void {
+		if ( ! preg_match( '/^[a-z0-9][a-z0-9-]{1,40}$/', $slug ) || 'rules' === $slug ) {
+			return;
+		}
+		$clear = static function ( string $path ) use ( &$clear ): void {
+			// phpcs:disable WordPress.WP.AlternativeFunctions -- Files of the store being removed.
+			if ( is_link( $path ) || is_file( $path ) ) {
+				unlink( $path );
+				return;
+			}
+			foreach ( is_dir( $path ) ? array_diff( (array) scandir( $path ), [ '.', '..' ] ) : [] as $name ) {
+				$clear( $path . '/' . $name );
+			}
+			if ( is_dir( $path ) ) {
+				rmdir( $path );
+			}
+			// phpcs:enable
+		};
+		$clear( self::root( $slug ) );
+	}
+
+	/** The store, its tables, its files and its record. There is no way back. */
+	public static function remove( int $id ): bool {
+		$trial = self::of( $id );
+		if ( ! $trial || $id < 1 ) {
+			return false;
+		}
+		try {
+			$store = self::store( $trial['slug'] );
+			if ( $store && (int) $store['id'] !== $id ) {
+				return false; // The folder belongs to another store: a record that went wrong removes nothing.
+			}
+			if ( $store ) {
+				self::write_store( $trial['slug'], [ 'state' => 'closing' ] + $store );
+			}
+			self::drop( $id );
+			if ( $store ) {
+				self::erase( $trial['slug'] );
+			}
+			delete_post_meta( $id, self::META );
+			return true;
+		} catch ( \Throwable $error ) {
+			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'deneme mağazası silinemedi', 'error' => $error->getMessage() ] );
+			return false;
+		}
+	}
+
+	/** Once a day: tells the owner 7 days and 1 day before each end, and removes what was kept long enough. */
+	public static function daily(): void {
+		foreach ( self::shops() as $id ) {
+			$trial = self::of( $id );
+			if ( ! $trial ) {
+				continue;
+			}
+			$left = ( $trial['ends'] - time() ) / DAY_IN_SECONDS;
+			$kept = $left + self::KEEP;
+			// Nobody loses a store without having been told a day earlier at least.
+			if ( $kept <= 0 && isset( $trial['told']['gone1'] ) && time() - $trial['told']['gone1'] > 20 * HOUR_IN_SECONDS ) {
+				if ( self::remove( $id ) ) {
+					wp_trash_post( $id );
+				}
+				continue;
+			}
+			foreach ( $left > 0 ? [ 'end' => $left ] : [ 'gone' => $kept ] as $what => $days ) {
+				foreach ( [ 1, 7 ] as $mark ) {
+					if ( $days <= $mark ) {
+						if ( ! isset( $trial['told'][ $what . $mark ] ) ) {
+							self::tell( $id, $what, $mark );
+							$trial['told'][ $what . $mark ] = time();
+							$trial['told'] += [ $what . '7' => time() ]; // The later letter makes the earlier one needless.
+							update_post_meta( $id, self::META, $trial );
+						}
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	private static function tell( int $id, string $what, int $days ): void {
+		$owner = get_userdata( Shops::owner( $id ) );
+		if ( ! $owner ) {
+			return;
+		}
+		$name = StoreAppApi::text( get_the_title( $id ) );
+		$when = 1 === $days ? 'yarın' : '7 gün sonra';
+		[ $subject, $text ] = 'end' === $what
+			? [ $name . ': deneme süren ' . $when . ' bitiyor', "Deneme süren $when bitiyor. Bitince ürünlerin durur, yalnız değişiklik kapanır." ]
+			: [ $name . ': mağazan ' . $when . ' silinecek', "Deneme süren dolmuştu. $name mağazasındaki ürünler ve fotoğraflar $when silinecek. Devam etmek istersen Codela hesabından bize yaz." ];
+		wp_mail( $owner->user_email, $subject, "Merhaba {$owner->display_name},\n\n$text\n\n" . Module::url() . "\n\nCodela" );
+	}
+}

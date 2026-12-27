@@ -22,6 +22,9 @@ on:
       - 'tools/test-store-restore.sh'
       - 'tools/test-store-panel*'
       - 'tools/test-store-app*'
+      - 'tools/test-merkez*'
+      - 'tools/fixtures/deneme-router.php'
+      - 'private-modules/merkez/**'
       - '.github/workflows/store-setup.yml'
   push:
     branches: [main]
@@ -39,6 +42,9 @@ on:
       - 'tools/test-store-restore.sh'
       - 'tools/test-store-panel*'
       - 'tools/test-store-app*'
+      - 'tools/test-merkez*'
+      - 'tools/fixtures/deneme-router.php'
+      - 'private-modules/merkez/**'
       - '.github/workflows/store-setup.yml'
   schedule:
     # Weekly: the stable Storefront feed and the latest WordPress/WooCommerce move on their own.
@@ -207,6 +213,10 @@ jobs:
           echo "<?php add_filter( 'codela_module_roots', static function ( \$roots ) { \$roots[] = [ 'dir' => '$GITHUB_WORKSPACE/private-modules/', 'url' => '$SITE_URL/private-modules/' ]; return \$roots; } );" > "$SITE/wp-content/mu-plugins/ci-merkez.php"
           wp eval "exit( \Codela\Core\ModuleRegistry::instance()->activate( 'merkez' ) ? 0 : 1 );" --path="$SITE"
           wp eval-file tools/test-merkez-wordpress.php ci-admin --path="$SITE" 2>&1 | tee "$REPORT/6-merkez.log"
+          # Trial stores answer at /deneme/<store>/; this router stands in for the .htaccess there.
+          pkill -f '127.0.0.1:8896' || true; sleep 1
+          php -S 127.0.0.1:8896 -t "$SITE" "$GITHUB_WORKSPACE/tools/fixtures/deneme-router.php" >> "$RUNNER_TEMP/kurulum-server.log" 2>&1 & sleep 2
+          SITE="$SITE" SITE_URL="$SITE_URL" ADMIN=ci-admin python3 tools/test-merkez-trials.py 2>&1 | tee "$REPORT/6-deneme.log"
           wp eval "\Codela\Core\ModuleRegistry::instance()->deactivate( 'merkez' );" --path="$SITE"
           rm "$SITE/wp-content/mu-plugins/ci-merkez.php"
           prep=$(wp eval-file tools/test-store-panel-wordpress.php prepare --path="$SITE" 2>/dev/null | tail -n 1)

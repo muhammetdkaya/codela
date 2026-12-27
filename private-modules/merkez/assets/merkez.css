@@ -16,3 +16,5 @@
 .talk-line small{overflow:hidden;text-overflow:ellipsis}
 .solved{display:grid;place-items:center;margin:6px 0 14px}
 .group+.list-label{margin-top:24px}
+.spin{width:18px;height:18px;margin-right:9px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}

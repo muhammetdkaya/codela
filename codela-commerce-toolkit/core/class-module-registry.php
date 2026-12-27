@@ -339,7 +339,10 @@ class ModuleRegistry {
             }
         }
 
-        return $this->prune_unavailable_groups( $result );
+        // A site can leave out modules that make no sense on it; they are then unknown, not merely off.
+        $hidden = array_flip( array_map( 'sanitize_key', (array) apply_filters( 'codela_hidden_modules', [] ) ) );
+
+        return $this->prune_unavailable_groups( array_diff_key( $result, $hidden ) );
     }
 
     private function module_entry_is_loadable( string $path, array $meta ): bool {

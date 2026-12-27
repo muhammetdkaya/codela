@@ -85,7 +85,8 @@ final class StoreApp {
 				[ 'response' => 403, 'link_url' => esc_url( home_url( '/' ) ), 'link_text' => esc_html__( 'Back to the store', 'codela-commerce-toolkit' ) ]
 			);
 		}
-		$boot = self::boot_data();
+		/** Whoever runs the store for its owner may add a `note` (text, sub, warn) and the owner's `account` address. */
+		$boot = (array) apply_filters( 'codela_store_app_boot', self::boot_data() );
 		self::page( [
 			'boot'    => $boot,
 			'modules' => self::modules(),
