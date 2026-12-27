@@ -1,5 +1,6 @@
 /** Ürünler: the list, one product, the page behind each of its rows, and adding a new one. */
-import { boot, post, upload, get, remember, forget, PanelError } from 'codela-panel/api';
+import { boot, post, get, remember, forget, PanelError } from 'codela-panel/api';
+import { pickers, send, types } from 'codela-panel/photo';
 import { esc, icon, money, typed, picture, tap, val, row, info, toggle, choice, group, hint, title, blank, ghosts, main, save, field, unit, area, stepper, toast } from 'codela-panel/ui';
 
 export const filters = [ [ 'all', 'Hepsi' ], [ 'low', 'Stoğu azalan' ], [ 'out', 'Tükenen' ], [ 'draft', 'Taslak' ] ];
@@ -106,26 +107,6 @@ export const category = child( 'Kategori', p => `<div data-cats>${ ghosts( 4 ) }
 } );
 
 /* ------------------------------------------------------------- Photos */
-
-/** Phone photos are far larger than a shop needs: shrink first, so sending takes seconds. */
-async function shrink( file ) {
-	try {
-		const image = await createImageBitmap( file, { imageOrientation: 'from-image' } ), side = 2000 / Math.max( image.width, image.height );
-		if ( side >= 1 && file.size < 1.5e6 && /jpeg|png|webp/.test( file.type ) ) return file;
-		const canvas = document.createElement( 'canvas' ), scale = Math.min( 1, side );
-		canvas.width = Math.round( image.width * scale ); canvas.height = Math.round( image.height * scale );
-		const paint = canvas.getContext( '2d' );
-		paint.fillStyle = '#fff'; paint.fillRect( 0, 0, canvas.width, canvas.height );
-		paint.drawImage( image, 0, 0, canvas.width, canvas.height );
-		return await new Promise( done => canvas.toBlob( blob => done( blob || file ), 'image/jpeg', .87 ) );
-	} catch { return file; }
-}
-async function send( file ) {
-	const small = await shrink( file ), name = ( file.name || 'urun' ).replace( /\.[^.]*$/, '' ) || 'urun';
-	return upload( 'photos', 'photo', small, name + ( small.type === 'image/png' ? '.png' : small.type === 'image/webp' ? '.webp' : '.jpg' ) );
-}
-const types = 'image/jpeg,image/png,image/webp,image/heic';
-const pickers = `<div class="pickers"><label class="picker">${ icon( 'image', 24 ) }Galeri<input type="file" accept="${ types }" multiple data-photos></label><label class="picker">${ icon( 'camera', 24 ) }Kamera<input type="file" accept="image/*" capture="environment" data-photos></label></div>`;
 
 const photoList = p => group( p.photos.map( ( f, i ) => `<div class="photo-row">${ picture( f.url ) }<span class="grow">${ i ? `<button type="button" data-act="cover:${ f.id }" style="width:auto;display:inline;color:var(--sub);font-weight:500">Kapak yap</button>` : 'Kapak' }</span><button type="button" data-act="drop:${ f.id }" aria-label="Fotoğrafı kaldır">${ icon( 'x', 20 ) }</button></div>` ) );
 export const photos = child( 'Fotoğraflar', p => ( boot.can.upload ? pickers : '' ) + ( photoList( p ) || blank( 'image', 'Henüz fotoğraf yok.' ) ), {

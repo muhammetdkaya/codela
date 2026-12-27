@@ -70,24 +70,25 @@ final class StoreAppApi {
 		self::route( 'products/(?P<id>\d+)', 'POST', 'product_update', 'edit_products', $id + $fields );
 		self::route( 'categories', 'GET', 'categories', 'edit_products' );
 		self::route( 'photos', 'POST', 'photo', 'upload_files' );
+		StoreAppSettings::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */
-	private static function route( string $path, string $method, string $handler, string $cap, array $args = [] ): void {
+	public static function route( string $path, string $method, string $handler, string $cap, array $args = [], string $owner = self::class ): void {
 		register_rest_route( self::NS, '/panel/' . $path, [
 			'methods'             => $method,
-			'callback'            => [ self::class, $handler ],
+			'callback'            => [ $owner, $handler ],
 			'permission_callback' => static fn() => current_user_can( StorePanel::CAP ) && current_user_can( $cap ),
 			'args'                => $args,
 		] );
 	}
 
-	private static function fail( string $code, int $status = 400 ): \WP_Error {
+	public static function fail( string $code, int $status = 400 ): \WP_Error {
 		return new \WP_Error( 'panel_' . $code, $code, [ 'status' => $status ] );
 	}
 
 	/** WordPress stores "&" as "&amp;" for most users; the app escapes on its own, so it gets the plain character. */
-	private static function text( string $value ): string {
+	public static function text( string $value ): string {
 		return html_entity_decode( $value, ENT_QUOTES | ENT_HTML5 );
 	}
 

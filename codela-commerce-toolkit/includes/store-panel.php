@@ -889,6 +889,52 @@ final class StorePanel {
 		self::back( self::PAGE_PRODUCT, 'product', [ 'product_id' => $id ] );
 	}
 
+	/* ------------------------------------- Saving, shared with the store app */
+
+	/** Name, address and sender of the shop. Returns '' when saved, otherwise what is wrong. */
+	public static function save_store_info( array $input ): string {
+		$text     = static fn( string $key ): string => sanitize_text_field( trim( (string) ( $input[ $key ] ?? '' ) ) );
+		$blogname = $text( 'blogname' );
+		$address  = $text( 'address' );
+		$state    = strtoupper( $text( 'state' ) );
+		$email    = sanitize_email( (string) ( $input['email'] ?? '' ) );
+		if ( '' === $blogname || '' === $address || ! array_key_exists( $state, (array) WC()->countries->get_states( 'TR' ) ) ) {
+			return 'invalid';
+		}
+		if ( ! is_email( $email ) ) {
+			return 'invalid_email';
+		}
+		update_option( 'blogname', $blogname );
+		update_option( 'woocommerce_store_address', $address );
+		update_option( 'woocommerce_store_city', $text( 'city' ) );
+		update_option( 'woocommerce_store_postcode', $text( 'postcode' ) );
+		update_option( 'woocommerce_default_country', 'TR:' . $state );
+		update_option( 'woocommerce_email_from_address', $email );
+		return '';
+	}
+
+	public static function save_accent( string $accent ): bool {
+		if ( ! class_exists( __NAMESPACE__ . '\\StoreAppearance' ) || strtolower( $accent ) === strtolower( StoreAppearance::get_accent_color() ) ) {
+			return true;
+		}
+		$settings                 = StoreAppearance::get_settings();
+		$settings['accent_color'] = $accent;
+		return StoreAppearance::save_settings( $settings );
+	}
+
+	/** Zero removes the logo. */
+	public static function save_logo( int $id ): void {
+		if ( $id ) {
+			set_theme_mod( 'custom_logo', $id );
+		} else {
+			remove_theme_mod( 'custom_logo' );
+		}
+	}
+
+	public static function set_launched( bool $open ): void {
+		update_option( 'woocommerce_coming_soon', $open ? 'no' : 'yes' );
+	}
+
 	public static function handle_storefront(): void {
 		self::verify( 'storefront', self::CAP );
 		// A deliberate empty value removes the logo. A missing field must not.
@@ -904,39 +950,20 @@ final class StorePanel {
 		if ( '' !== $raw && ( (string) $logo !== $raw || ! wp_attachment_is_image( $logo ) ) ) {
 			self::back( self::PAGE_STOREFRONT, 'invalid_logo' );
 		}
-		if ( class_exists( __NAMESPACE__ . '\\StoreAppearance' ) && strtolower( $accent ) !== strtolower( StoreAppearance::get_accent_color() ) ) {
-			$settings                 = StoreAppearance::get_settings();
-			$settings['accent_color'] = $accent;
-			if ( ! StoreAppearance::save_settings( $settings ) ) {
-				self::back( self::PAGE_STOREFRONT, 'failed' );
-			}
+		if ( ! self::save_accent( $accent ) ) {
+			self::back( self::PAGE_STOREFRONT, 'failed' );
 		}
-		if ( $logo ) {
-			set_theme_mod( 'custom_logo', $logo );
-		} else {
-			remove_theme_mod( 'custom_logo' );
-		}
+		self::save_logo( $logo );
 		self::back( self::PAGE_STOREFRONT, 'saved' );
 	}
 
 	public static function handle_settings(): void {
 		self::verify( 'settings', self::CAP );
-		$blogname = sanitize_text_field( self::field( 'blogname' ) );
-		$address  = sanitize_text_field( self::field( 'address' ) );
-		$state    = strtoupper( sanitize_text_field( self::field( 'state' ) ) );
-		$email    = sanitize_email( self::field( 'email' ) );
-		if ( '' === $blogname || '' === $address || ! array_key_exists( $state, (array) WC()->countries->get_states( 'TR' ) ) ) {
-			self::back( self::PAGE_SETTINGS, 'invalid' );
+		$fields  = [ 'blogname', 'address', 'city', 'postcode', 'state', 'email' ];
+		$problem = self::save_store_info( array_combine( $fields, array_map( [ self::class, 'field' ], $fields ) ) );
+		if ( '' !== $problem ) {
+			self::back( self::PAGE_SETTINGS, $problem );
 		}
-		if ( ! is_email( $email ) ) {
-			self::back( self::PAGE_SETTINGS, 'invalid_email' );
-		}
-		update_option( 'blogname', $blogname );
-		update_option( 'woocommerce_store_address', $address );
-		update_option( 'woocommerce_store_city', sanitize_text_field( self::field( 'city' ) ) );
-		update_option( 'woocommerce_store_postcode', sanitize_text_field( self::field( 'postcode' ) ) );
-		update_option( 'woocommerce_default_country', 'TR:' . $state );
-		update_option( 'woocommerce_email_from_address', $email );
 		self::back( self::PAGE_SETTINGS, 'saved' );
 	}
 
@@ -950,7 +977,7 @@ final class StorePanel {
 			self::back( self::PAGE, 'invalid' );
 		}
 		$launch = 'launch' === $visibility;
-		update_option( 'woocommerce_coming_soon', $launch ? 'no' : 'yes' );
+		self::set_launched( $launch );
 		$referer = wp_get_referer();
 		$page    = $referer && false !== strpos( $referer, self::PAGE_SETTINGS ) ? self::PAGE_SETTINGS : self::PAGE;
 		self::back( $page, $launch ? 'launched' : 'soon' );

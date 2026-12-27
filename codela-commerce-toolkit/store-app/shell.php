@@ -22,8 +22,6 @@ $codela_paths = [
 	'box'      => 'M3 7 12 2l9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
 	'brush'    => 'm9 12 8.6-9a2.2 2.2 0 0 1 3.2 3L12 15M9 12c-7-1-3 6-7 8 6 2 11-1 10-5z',
 	'settings' => 'M4 5h4m4 0h8M4 12h9m4 0h3M4 19h2m4 0h10M8 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m5 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m-7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
-	'sun'      => 'M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19',
-	'logout'   => 'M10 3H5q-2 0-2 2v14q0 2 2 2h5M9 12h12m-5-5 5 5-5 5',
 ];
 $codela_tabs  = [ '' => [ 'Panel', 'home' ], 'siparisler' => [ 'Siparişler', 'bag' ], 'urunler' => [ 'Ürünler', 'box' ] ];
 ?><!doctype html>
@@ -57,11 +55,9 @@ wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => StoreApp::mo
 		<?php endforeach; ?>
 		<hr>
 	</div>
-	<a class="menu-line" href="<?php echo esc_url( $codela_boot['links']['storefront'] ); ?>"><?php echo $codela_icon( $codela_paths['brush'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>Vitrin</span></a>
-	<a class="menu-line" href="<?php echo esc_url( $codela_boot['links']['settings'] ); ?>"><?php echo $codela_icon( $codela_paths['settings'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>Ayarlar</span></a>
-	<hr>
-	<a class="menu-line" href="<?php echo esc_url( StoreApp::url( 'gorunum' ) ); ?>" data-to="gorunum"><?php echo $codela_icon( $codela_paths['sun'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>Görünüm</span></a>
-	<a class="menu-line" href="<?php echo esc_url( $codela_boot['links']['logout'] ); ?>"><?php echo $codela_icon( $codela_paths['logout'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>Çıkış yap</span></a>
+	<?php foreach ( [ 'vitrin' => [ 'Vitrin', 'brush' ], 'ayarlar' => [ 'Ayarlar', 'settings' ] ] as $codela_path => [ $codela_label, $codela_glyph ] ) : ?>
+	<a class="menu-line" href="<?php echo esc_url( StoreApp::url( $codela_path ) ); ?>" data-to="<?php echo esc_attr( $codela_path ); ?>"><?php echo $codela_icon( $codela_paths[ $codela_glyph ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $codela_label ); ?></span></a>
+	<?php endforeach; ?>
 </nav>
 <div id="page">
 	<header class="sf-header"><span></span></header>

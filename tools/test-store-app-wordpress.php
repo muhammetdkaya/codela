@@ -52,7 +52,8 @@ $order->update_status( 'on-hold' );
 $path = 'orders/' . $order->get_id();
 
 // Nobody else gets in, and a missing store capability closes every route.
-$routes = [ [ 'GET', 'home' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
+$private = [ [ 'GET', 'settings' ], [ 'GET', 'storefront' ], [ 'POST', 'settings/store' ], [ 'POST', 'settings/contact' ], [ 'POST', 'settings/notices' ], [ 'POST', 'storefront/look' ] ];
+$routes = [ ...$private, [ 'GET', 'home' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
 $valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X' ];
 wp_set_current_user( 0 );
 foreach ( $routes as [ $method, $route ] ) {
@@ -100,8 +101,38 @@ $shelf = $call( 'GET', 'home' )[1]['products'];
 $expect( 201 === $status && 'Yeni & taze' === $made['name'] && false === $made['visible'], 'Yeni ürün eklenmedi.' );
 $expect( [ 'all' => $shelf['all'] + 1, 'live' => $shelf['live'] ] === $call( 'GET', 'home' )[1]['products'], 'Panel satışa kapalı ürünü yanlış saydı.' );
 
+// Ayarlar and Vitrin: the same records WordPress and WooCommerce read, and wrong input changes nothing.
+$names   = [ 'blogname', 'woocommerce_store_address', 'woocommerce_store_city', 'woocommerce_store_postcode', 'woocommerce_default_country', 'woocommerce_email_from_address', 'woocommerce_coming_soon', 'codela_public_contact', 'woocommerce_notify_low_stock' ];
+$before  = array_combine( $names, array_map( static fn( $name ) => get_option( $name, null ), $names ) );
+$shop    = [ 'name' => 'Uygulama & Test', 'address' => 'Deneme Sk. 1', 'city' => 'Kadıköy', 'postcode' => '34710', 'state' => 'TR34', 'email' => 'magaza@example.com' ];
+$expect( 400 === $call( 'POST', 'settings/store', [ 'state' => 'US' ] + $shop )[0] && get_option( 'woocommerce_store_address', null ) === $before['woocommerce_store_address'], 'Hatalı mağaza bilgisi kaydedildi.' );
+[ $status, $data ] = $call( 'POST', 'settings/store', $shop );
+$expect( 200 === $status && 'TR:TR34' === get_option( 'woocommerce_default_country' ) && 'Uygulama & Test' === $data['store']['name'] && $data['complete'], 'Mağaza bilgileri kaydedilmedi.' );
+if ( StorePanel::coming_soon_supported() ) {
+	$expect( false === $call( 'POST', 'settings/status', [ 'open' => false ] )[1]['open'] && ! StorePanel::is_launched(), 'Mağaza kapanmadı.' );
+	$expect( true === $call( 'POST', 'settings/status', [ 'open' => true ] )[1]['open'] && StorePanel::is_launched(), 'Mağaza açılmadı.' );
+}
+$expect( 400 === $call( 'POST', 'settings/contact', [ 'phone' => '0532 11' ] )[0], 'Eksik telefon kaydedildi.' );
+$expect( false === $call( 'POST', 'settings/notices', [ 'low' => false ] )[1]['notices']['low'] && 'no' === get_option( 'woocommerce_notify_low_stock' ), 'Bildirim kapanmadı.' );
+$home = array_values( array_filter( $call( 'GET', 'storefront' )[1]['pages'], static fn( $page ) => $page['home'] && $page['sections'] ) )[0] ?? null;
+if ( $home ) {
+	$layout = get_post_meta( $home['id'], CODELA_LAYOUT_META, true );
+	$text   = get_post_field( 'post_content', $home['id'], 'raw' );
+	$first  = $home['sections'][0];
+	$where  = 'storefront/pages/' . $home['id'];
+	$expect( 404 === $call( 'POST', $where, [ 'section' => 'olmayan', 'set' => [ 'enabled' => false ] ] )[0], 'Olmayan bölüm değişti.' );
+	[ $status, $data ] = $call( 'POST', $where, [ 'section' => $first['id'], 'set' => [ 'enabled' => ! $first['enabled'], 'id' => 'baska' ] ] );
+	$after = array_values( array_filter( $data['pages'] ?? [], static fn( $page ) => $page['home'] ) )[0]['sections'][0] ?? [];
+	$expect( 200 === $status && $first['id'] === $after['id'] && $first['enabled'] !== $after['enabled'], 'Ana sayfa bölümü değişmedi.' );
+	$expect( 200 === $call( 'POST', $where, [ 'section' => $first['id'], 'set' => [ 'enabled' => $first['enabled'] ] ] )[0], 'Ana sayfa bölümü geri dönmedi.' );
+	$expect( get_post_meta( $home['id'], CODELA_LAYOUT_META, true ) === $layout && get_post_field( 'post_content', $home['id'], 'raw' ) === $text, 'Bölüm kaydı sayfanın geri kalanını değiştirdi.' );
+}
+foreach ( $before as $name => $value ) {
+	null === $value ? delete_option( $name ) : update_option( $name, $value );
+}
+
 $order->delete( true );
 $product->delete( true );
 wc_get_product( $made['id'] )->delete( true );
 update_option( 'codela_settings', $settings );
-WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat ve stok doğru.' );
+WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat, stok, ayarlar ve vitrin doğru.' );

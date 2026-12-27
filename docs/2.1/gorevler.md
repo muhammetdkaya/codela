@@ -105,6 +105,16 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - İş: Mağaza sahibi `/panel/` adresinde günün satışını görür, siparişi ödeme onayından teslime kadar yürütür, ürün ekler ve düzenler. Ayrıntı: [magaza-uygulamasi.md](magaza-uygulamasi.md).
 - Kabul: Kapalı gelir; kapalıyken wp-admin'deki Mağazam değişmez. Ziyaretçi ve müşteri hiçbir veriye ulaşamaz. Her değişiklik WooCommerce kaydında aynen görünür. `tools/test-store-app-wordpress.php` desteklenen iki uçta geçer.
 
+### P1-10 Mağaza uygulaması: Ayarlar ve Vitrin
+- Sahip: Claude · İnceleyen: Codex (P1-9 ile birlikte, müşteri yayınından önce) · Önkoşul: P1-9 · Durum: Tamam
+- Sonuç: Mağaza sahibi mağaza bilgilerini, açık veya "Çok yakında" durumunu, iletişim bilgilerini, kendine gelen e-postaları, logoyu, vurgu rengini, menü ayarlarını ve sayfaların bölümlerini (sıra, görünürlük, yazı, görsel) uygulamadan yönetir.
+- Kabul: Her değişiklik WordPress ve WooCommerce kaydından ve ziyaretçinin gördüğü sayfadan okunur; hatalı girdi hiçbir şeyi değiştirmez; yetkisiz istek reddedilir; sayfanın bölüm dışındaki içeriği aynen kalır.
+
+### P1-11 Mağaza uygulaması: Ödeme yöntemleri, kargo ücreti, satıcı bilgileri
+- Sahip: Claude · İnceleyen: Codex (para: birleşmeden önce) · Önkoşul: P1-10 · Durum: Bekliyor
+- Sonuç: Havale hesapları, kapıda ödeme, kargo ücreti ve ücretsiz kargo sınırı ile sözleşmedeki satıcı bilgileri uygulamadan yönetilir.
+- Kabul: Kayıtlar WooCommerce'in kendi ayarlarıdır; ödeme sayfasında ve sepette doğru görünür; başka eklentinin ödeme yöntemi bozulmaz.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık

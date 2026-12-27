@@ -54,6 +54,12 @@ export const save = ( label = 'Kaydet', name = '' ) => `<div class="cta fixed"><
 export const field = ( name, label, value = '', extra = {} ) => `<label class="field"><span>${ esc( label ) }</span><input name="${ name }" value="${ esc( value ) }" autocomplete="off"${ attrs( extra ) }></label>`;
 export const unit = ( name, label, value, sign, extra = {} ) => `<label class="field unit"><span>${ esc( label ) }</span><span><input name="${ name }" value="${ esc( value ) }" autocomplete="off" inputmode="decimal"${ attrs( extra ) }>${ esc( sign ) }</span></label>`;
 export const area = ( name, label, value = '', extra = {} ) => `<label class="field tall"><span>${ esc( label ) }</span><textarea name="${ name }"${ attrs( extra ) }>${ esc( value ) }</textarea></label>`;
+export const select = ( name, label, value, options, extra = {} ) => `<label class="field pickable"><span>${ esc( label ) }</span><span><select name="${ name }"${ attrs( extra ) }>${ options.map( ( [ key, text ] ) => `<option value="${ esc( key ) }"${ String( key ) === String( value ) ? ' selected' : '' }>${ esc( text ) }</option>` ).join( '' ) }</select>${ icon( 'down', 16 ) }</span></label>`;
+/** One of a few answers inside a form: nothing happens until the form is saved. */
+export const option = ( name, value, label, on, mark = '' ) => `<label class="row option"><input type="radio" name="${ name }" value="${ esc( value ) }"${ on ? ' checked' : '' }>${ mark }<span class="grow">${ esc( label ) }</span><span class="pick"></span></label>`;
+/** A row that takes a file. `data-photos` hands it to the page. */
+export const filer = ( name, label, types ) => `<label class="row filer">${ icon( name, 21 ) }<span class="grow">${ esc( label ) }</span>${ icon( 'next', 16 ) }<input type="file" accept="${ types }" data-photos></label>`;
+export const label = text => `<h2 class="list-label">${ esc( text ) }</h2>`;
 export const stepper = ( name, label, value, extra = {} ) => `<div class="count-line"><span class="grow">${ esc( label ) }</span><span class="stepper"><button type="button" data-step="-1" aria-label="${ esc( label ) }: azalt">${ icon( 'minus', 20 ) }</button><input name="${ name }" value="${ esc( value ?? '' ) }" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${ esc( label ) }: adet"${ attrs( extra ) }><button type="button" data-step="1" aria-label="${ esc( label ) }: artır">${ icon( 'plus', 20 ) }</button></span></div>`;
 
 let timer = 0;

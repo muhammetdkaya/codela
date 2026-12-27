@@ -2,6 +2,14 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-10 Ayarlar ve Vitrin
+
+- Bileşen: Toolkit 1.2.67 (sürüm değişmedi), tema 0.1.467 değişmedi. Müşteri kanalına yayın yok.
+- Yapılan: `/panel/ayarlar/` ve `/panel/vitrin/`. Mağaza bilgileri, mağaza durumu, iletişim, sahibe gelen e-postalar, profil; logo, vurgu rengi, menü ve ürün görünümü, ana sayfa ve öteki sayfaların bölümleri. Menüdeki iki satır artık wp-admin yerine bu sayfaları açar.
+- Yerelde denendi (WordPress 7.1.3, WooCommerce 11.2.1, Storefront 0.1.467, Chromium): 36 adım gerçek dokunuşla yapıldı; her değişiklik kayıttan ve ziyaretçinin sayfasından okundu. Ziyaretçi ve müşteri on bir veri kapısında reddedildi. Yöneticinin sayfaya yazdığı HTML, sahibin kaydından sonra aynen kaldı. E-ticaret ve ajans ana sayfaları, 320, 393 ve 1280 piksel, açık ve koyu tema.
+- Denenmeyen: gerçek telefon, Safari.
+- Kalan: P1-11 (ödeme, kargo ücreti, satıcı bilgileri), Codex incelemesi.
+
 ## 27 Aralık 2026 — P1-9 telefon denemesinden ilk düzeltmeler
 
 - Muhammet uygulamayı codela.dev'de iPhone Safari'de açtı; uygulama çalışıyor.
