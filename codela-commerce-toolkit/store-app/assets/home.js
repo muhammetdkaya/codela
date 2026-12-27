@@ -101,6 +101,15 @@ function job( item ) {
 	return tap( filter ? { act: `open:${ path }:${ filter }`, cls: 'job ' + tone } : { to: path, cls: 'job ' + tone }, `<i>${ icon( name, 22 ) }</i><span class="grow">${ esc( head ) }<small>${ esc( sub ) }</small></span><span>${ label }</span>` );
 }
 
+/** Before the first order the page asks for one thing: whatever still keeps the shop from selling. */
+function firstDay( { all, live } ) {
+	const go = ( target, name, label ) => `<div class="cta">${ tap( { ...target, cls: 'primary' }, icon( name, 19 ) + label ) }</div>`;
+	if ( ! all && boot.can.publish ) return title( 'İlk ürününü ekle', 'Fotoğrafını çek, adını ve fiyatını yaz.' ) + go( { to: 'urunler/yeni' }, 'plus', 'Ürün ekle' );
+	if ( ! all ) return title( 'Henüz ürün yok', 'Ürün eklenince satış başlayabilir.' );
+	if ( ! live ) return title( 'Ürünün satışa kapalı', 'Yayına alınca müşterilerin görür.' ) + go( { act: 'open:urunler:draft' }, 'box', 'Ürünlere git' );
+	return title( 'Mağazan hazır', 'İlk siparişin gelince satışların burada görünür.' ) + `<div class="cta">${ tap( { href: boot.home, cls: 'outline' }, icon( 'eye', 19 ) + 'Mağazamı gör' ) }</div>`;
+}
+
 export const home = {
 	load: 'home',
 	ghost: () => '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ),
@@ -108,7 +117,8 @@ export const home = {
 		const total = sum( data.today ), before = sum( data.yesterday.filter( o => o[ 0 ] <= data.now ) ), jobs = data.jobs.map( job ).filter( Boolean );
 		const top = data.orders
 			? `<div class="sales" aria-live="off"><small data-sub>Bugün · ${ data.count } sipariş</small><strong data-total>${ money( total ) }</strong><span data-delta>${ change( total, before ) }</span></div>${ chart( data ) }`
-			: title( 'Mağazan hazır', 'İlk siparişin gelince satışların burada görünür.' ) + `<div class="cta">${ tap( { href: boot.home, cls: 'outline' }, icon( 'eye', 19 ) + 'Mağazamı gör' ) }</div>`;
+			: firstDay( data.products );
+		if ( ! data.orders && ! jobs.length ) return top;
 		return top + `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) );
 	},
 	ready: readable,

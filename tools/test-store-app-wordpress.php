@@ -95,8 +95,10 @@ $expect( 1250.5 === (float) $saved->get_regular_price() && 999.0 === (float) $sa
 $expect( 404 === $call( 'GET', 'orders/' . $product->get_id() )[0] && 404 === $call( 'GET', 'products/' . $order->get_id() )[0], 'Başka türden kayıt açıldı.' );
 [ $status, $made ] = $call( 'POST', 'products', [ 'name' => 'Yeni & taze', 'price' => '', 'visible' => true ] );
 $expect( 409 === $status, 'Fiyatsız ürün yayına alındı.' );
+$shelf = $call( 'GET', 'home' )[1]['products'];
 [ $status, $made ] = $call( 'POST', 'products', [ 'name' => 'Yeni & taze', 'price' => '50', 'visible' => false ] );
 $expect( 201 === $status && 'Yeni & taze' === $made['name'] && false === $made['visible'], 'Yeni ürün eklenmedi.' );
+$expect( [ 'all' => $shelf['all'] + 1, 'live' => $shelf['live'] ] === $call( 'GET', 'home' )[1]['products'], 'Panel satışa kapalı ürünü yanlış saydı.' );
 
 $order->delete( true );
 $product->delete( true );

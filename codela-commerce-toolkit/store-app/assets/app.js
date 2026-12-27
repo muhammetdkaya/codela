@@ -64,9 +64,26 @@ function drawMenu() {
 		on ? el.setAttribute( 'aria-current', 'page' ) : el.removeAttribute( 'aria-current' );
 	} );
 }
+// Where the page was read when the menu opened. The page slides back first and scrolls again after.
+let held = null, releasing = 0;
+function release( y = held ) {
+	clearTimeout( releasing );
+	if ( held === null ) return;
+	held = null;
+	document.body.classList.remove( 'menu-held' );
+	window.scrollTo( 0, y );
+	dock.settle();
+}
 function setMenu( on ) {
-	document.body.classList.toggle( 'menu-open', on );
 	const narrow = matchMedia( '(max-width:800px)' ).matches;
+	clearTimeout( releasing );
+	if ( on && narrow && held === null ) {
+		held = window.scrollY;
+		document.body.style.setProperty( '--held', held + 'px' );
+		document.body.classList.add( 'menu-held' );
+	}
+	if ( ! on && held !== null ) releasing = setTimeout( release, 340 );
+	document.body.classList.toggle( 'menu-open', on );
 	drawer.inert = narrow && ! on; screen.inert = on;
 	$( '.sf-menu-trigger' )?.setAttribute( 'aria-expanded', String( on ) );
 	if ( on ) drawer.querySelector( 'a,button' )?.focus( { preventScroll: true } );
@@ -86,16 +103,20 @@ function draw( focus ) {
 const badge = n => document.querySelectorAll( '[data-ready]' ).forEach( el => { el.textContent = n || ''; el.hidden = ! n; } );
 
 /** Show the page of the current address: the last answer at once, a fresh one as soon as it is here. */
-async function show( slide = '' ) {
+async function show( slide = '', stay = false ) {
 	const mine = ++turn, before = here, y = history.state?.y || 0;
-	setMenu( false ); closeTools();
+	if ( ! stay ) { setMenu( false ); closeTools(); }
 	here = locate();
 	const { page, params, filter } = here, source = typeof page.load === 'function' ? page.load( params, filter ) : page.load;
 	data = source ? recall( source ) ?? null : null;
-	const put = () => { draw( !! before ); window.scrollTo( 0, slide === 'back' ? y : 0 ); dock.reset( ! tabs.includes( here.path ) ); };
-	if ( slide && before && document.startViewTransition && ! matchMedia( '(prefers-reduced-motion:reduce)' ).matches ) {
+	const put = () => { draw( !! before ); release( 0 ); window.scrollTo( 0, slide === 'back' ? y : 0 ); dock.reset( ! tabs.includes( here.path ) ); };
+	if ( stay && data !== null ) {
+		// Only the numbers may change; a list opened further is left as it is.
+		if ( data.page > 1 ) return;
+	} else if ( slide && before && document.startViewTransition && ! matchMedia( '(prefers-reduced-motion:reduce)' ).matches ) {
 		document.documentElement.dataset.slide = slide;
 		const move = document.startViewTransition( put );
+		move.ready.catch( () => {} ); // Turning the phone mid-slide skips the slide, not the page.
 		move.finished.finally( () => { if ( mine === turn ) delete document.documentElement.dataset.slide; } );
 		await move.updateCallbackDone.catch( () => {} );
 	} else put();
@@ -113,10 +134,10 @@ async function show( slide = '' ) {
 		screen.innerHTML = title( 'Açılamadı' ) + blank( 'alert', error.message ) + '<div class="cta"><button type="button" class="outline" data-act="again">Yeniden dene</button></div>';
 	}
 }
-const keep = () => history.replaceState( { ...history.state, y: window.scrollY }, '' );
+const keep = () => history.replaceState( { ...history.state, y: held ?? window.scrollY }, '' );
 function open( path, { filter = '', replace = false, slide } = {} ) {
 	const url = linkTo( path, filter );
-	if ( ! replace && url === location.pathname + location.search ) { setMenu( false ); window.scrollTo( { top: 0, behavior: 'smooth' } ); return; }
+	if ( ! replace && url === location.pathname + location.search ) { setMenu( false ); release( 0 ); window.scrollTo( { top: 0, behavior: 'smooth' } ); return; }
 	keep();
 	const depth = ( history.state?.depth || 0 ) + ( replace ? 0 : 1 );
 	history[ replace ? 'replaceState' : 'pushState' ]( { depth, y: 0 }, '', url );
@@ -238,7 +259,7 @@ document.addEventListener( 'keydown', event => {
 matchMedia( '(max-width:800px)' ).addEventListener( 'change', () => setMenu( false ) );
 // Coming back to the phone's browser after a while: the day may have moved on.
 let left = 0;
-document.addEventListener( 'visibilitychange', () => { if ( document.hidden ) left = Date.now(); else if ( left && Date.now() - left > 3e4 && ! screen.querySelector( 'form' ) ) show(); } );
+document.addEventListener( 'visibilitychange', () => { if ( document.hidden ) left = Date.now(); else if ( left && Date.now() - left > 3e4 && ! screen.querySelector( 'form' ) ) show( '', true ); } );
 
 const dock = createDock( $( '.sf-mobile-dock' ), { go: view => open( view ), current: () => tabs.includes( here?.path ) ? here.path : null } );
 paint(); badge( boot.ready );
