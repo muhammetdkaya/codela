@@ -53,11 +53,11 @@ final class StoreApp {
 		return home_url( '/' . self::SLUG . '/' . ( '' === $path ? '' : $path . '/' ) );
 	}
 
-	/** The part after /panel/, or null when the request is for something else. */
-	private static function requested_path(): ?string {
+	/** The part of this request after a panel's address, or null when the request is for something else. */
+	public static function requested_path( string $home ): ?string {
 		$uri  = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared only, never printed.
 		$path = wp_parse_url( $uri, PHP_URL_PATH );
-		$base = wp_parse_url( self::url(), PHP_URL_PATH );
+		$base = wp_parse_url( $home, PHP_URL_PATH );
 		if ( ! is_string( $path ) || ! is_string( $base ) || ! str_starts_with( trailingslashit( $path ), $base ) ) {
 			return null;
 		}
@@ -65,7 +65,7 @@ final class StoreApp {
 	}
 
 	public static function dispatch(): void {
-		$path = self::requested_path();
+		$path = self::requested_path( self::url() );
 		if ( null === $path || ! self::active() ) {
 			return;
 		}
@@ -85,15 +85,37 @@ final class StoreApp {
 				[ 'response' => 403, 'link_url' => esc_url( home_url( '/' ) ), 'link_text' => esc_html__( 'Back to the store', 'codela-commerce-toolkit' ) ]
 			);
 		}
+		$boot = self::boot_data();
+		self::page( [
+			'boot'    => $boot,
+			'modules' => self::modules(),
+			'entry'   => self::asset( 'app.js' ),
+			'label'   => 'Mağaza menüsü',
+			'tabs'    => [ '' => [ 'Panel', 'home' ], 'siparisler' => [ 'Siparişler', 'bag', false, 'ready' ], 'urunler' => [ 'Ürünler', 'box' ] ],
+			'menu'    => [
+				'mesajlar'    => [ 'Mesajlar', 'inbox', ! $boot['support'], 'waiting' ],
+				'musteriler'  => [ 'Müşteriler', 'people', ! $boot['sold'] ],
+				'raporlar'    => [ 'Raporlar', 'monitor', ! $boot['sold'] ],
+				'kampanyalar' => [ 'Kampanyalar', 'tag', ! $boot['selling'] ],
+				'vitrin'      => [ 'Vitrin', 'brush' ],
+				'ayarlar'     => [ 'Ayarlar', 'settings' ],
+			],
+		] );
+	}
+
+	/** Print a panel's document and stop. The parts are described in store-app/shell.php. */
+	public static function page( array $codela_app ): void {
+		$codela_app += [ 'styles' => [], 'tabs' => [], 'menu' => [] ];
 		status_header( 200 );
 		header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
-		if ( 'HEAD' !== $_SERVER['REQUEST_METHOD'] ) {
+		if ( 'HEAD' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
 			require CODELA_PLUGIN_DIR . 'store-app/shell.php';
 		}
 		exit;
 	}
 
-	private static function mark_private(): void {
+	/** Never cached, never indexed, never framed by another site. */
+	public static function mark_private(): void {
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
 			define( 'DONOTCACHEPAGE', true );
 		}
@@ -113,7 +135,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;

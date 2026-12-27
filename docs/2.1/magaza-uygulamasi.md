@@ -57,8 +57,9 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
-| `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin |
-| `store-app/assets/app.js` | Hangi adres hangi sayfa, geçişler, dokunuşlar |
+| `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin. Codela Merkez ile ortak |
+| `store-app/assets/machine.js` | Adresler, geçişler, dokunuşlar, görünüm. Codela Merkez ile ortak |
+| `store-app/assets/app.js` | Mağaza panelinin sayfaları ve menüdeki sayılar |
 | `store-app/assets/{home,orders,products,settings,storefront,modules,money,people,reports,campaigns}.js` | Ekranlar |
 | `includes/store-app-reports.php` | Raporlar: satış, en çok satanlar, satışın geldiği yer |
 | `includes/store-app-coupons.php` | Kampanyalar: kupon kodları |
@@ -83,6 +84,7 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 2d | Mesajlar, Müşteriler (P1-13) | codela.dev'de |
 | 2e | Raporlar (P1-14) | codela.dev'de |
 | 2f | Kampanyalar: kuponlar (P1-15) | codela.dev'de |
-| 3 | Codela Merkez: üyelik, deneme, alan adı, hosting | Hosting firmasının iznini bekler |
+| 3 | Codela Merkez paneli (P1-16) | Dalda; ayrı belge: [merkez.md](merkez.md) |
+| 4 | Üyelik ve deneme mağazası, hosting ve alan adı bağlantısı | Sırada, tek tek |
 
 İlk parçada bilerek olmayanlar: Brain'le konuşma, bildirimler, iade, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.

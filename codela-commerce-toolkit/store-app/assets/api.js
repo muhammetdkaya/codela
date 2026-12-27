@@ -1,7 +1,8 @@
 /** Requests, the last answers, and the wording of every error code. */
 export const boot = JSON.parse( document.getElementById( 'codela-panel-data' ).textContent );
 
-const words = {
+/** Error code => what the person reads. A panel adds its own. */
+export const words = {
 	changed: 'Az önce değişti. Güncel hali açıldı.',
 	paid: 'Ödemesi alınan sipariş buradan iptal edilmez.',
 	missing: 'Bu kayıt bulunamadı.',

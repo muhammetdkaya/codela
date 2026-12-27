@@ -84,6 +84,7 @@ class DeploymentTests(unittest.TestCase):
             tracked += ('codela-commerce-toolkit/' + CSS + '\0').encode()
         if private:
             tracked += b'private-modules/customer-acquisition/module.php\0'
+            tracked += b'private-modules/merkez/assets/app.js\0'
             tracked += b'codela-commerce-toolkit/modules/growth/module.php\0'
         def git_output(command):
             if command[1] == 'ls-files': return tracked
@@ -108,6 +109,7 @@ class DeploymentTests(unittest.TestCase):
         ftp = FTP()
         self.assertEqual(self.execute(ftp, private=True), 0)
         self.assertIn('/releases/' + SHA + '/modules/customer-acquisition/module.php', ftp.files)
+        self.assertIn('/releases/' + SHA + '/modules/merkez/assets/app.js', ftp.files)
         self.assertIn('/releases/' + SHA + '/modules/growth/module.php', ftp.files)
         self.assertNotIn('/releases/' + SHA + '/private-modules/customer-acquisition/module.php', ftp.files)
 

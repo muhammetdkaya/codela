@@ -2,6 +2,14 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-16 Codela Merkez paneli (dalda)
+
+- Muhammet'in kararı: Merkez'in paneli hosting bağlantısı beklenmeden kurulur; bağlantılar ve özellikler sonra tek tek eklenir. P3 başlıkları bunun dışında bekler.
+- Yapılan: yalnız codela.dev'e giden `merkez` modülü. Müşteri tarafı: genel bakış, mağaza durumu, hosting, alan adı, destek, ayarlar. Ekip tarafı: mağaza listesi, yeni mağaza, bilgiler, müşteriye yazma. Modül kapalı gelir.
+- Mağaza uygulamasının sayfa kabuğu (`shell.php`) ve işleyişi (`machine.js`) iki panelin ortak parçası oldu; mağaza panelinin bütün yürüyüşleri yeniden geçti.
+- Yerelde denendi: ekip mağaza ekledi, müşteri girişten kaldığı sayfaya döndü, yazdı, cevap aldı, konuyu kapattı. 320, 393 ve 1280 piksel, açık ve koyu tema.
+- Denenmeyen: gerçek telefon, Safari, gerçek e-posta, gerçek bir mağazanın açılış süresi ve sertifikası.
+
 ## 27 Aralık 2026 — P1-11, P1-13 ve P1-15 main'de
 
 - Muhammet'in kararı: üç parça Codex incelemesi beklenmeden codela.dev'e konur. Panel müşteri mağazalarında kapalı gelir. Codex incelemesi panel müşteriye açılmadan önce yapılır; panel o zamana kadar müşteriye açılmaz.

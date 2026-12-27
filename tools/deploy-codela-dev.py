@@ -28,6 +28,8 @@ HOST = 'server38.shared.spaceship.host'
 MAIN = 'codela-commerce-toolkit.php'
 SOURCE = Path('codela-commerce-toolkit')
 PRIVATE_MODULES = Path('private-modules')
+# Modules that live only on codela.dev; anything else under private-modules/ stops the deployment.
+PRIVATE_SLUGS = ('customer-acquisition', 'merkez')
 
 
 def read_url(url):
@@ -191,12 +193,12 @@ def main():
         path = Path(name)
         if path.is_relative_to(PRIVATE_MODULES):
             private = path.relative_to(PRIVATE_MODULES)
-            if len(private.parts) < 2 or private.parts[0] not in {'customer-acquisition'}:
+            if len(private.parts) < 2 or private.parts[0] not in PRIVATE_SLUGS:
                 raise RuntimeError('Unrecognized private module directory')
             relative = (Path('modules') / private).as_posix()
         else:
             relative = path.relative_to(SOURCE).as_posix()
-            if relative.startswith('modules/customer-acquisition/'):
+            if relative.startswith(tuple(f'modules/{slug}/' for slug in PRIVATE_SLUGS)):
                 raise RuntimeError('Private module must not be stored in the public source')
         if path.is_symlink() or '..' in path.parts or '\n' in relative or '\r' in relative or relative in package:
             raise RuntimeError('Unsafe or duplicate package entry')
