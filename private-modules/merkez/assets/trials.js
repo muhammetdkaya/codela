@@ -37,7 +37,8 @@ async function build( screen ) {
 	say( steps.install );
 	const { door, key, step } = await post( 'trials/sample', {} );
 	for ( let next = step, tries = 0; next; ) {
-		const answer = await fetch( door + '?step=' + next, { headers: { 'X-Codela-Build': key }, credentials: 'omit' } ).then( r => r.json() ).catch( () => ( {} ) );
+		// The host's own browser check knows us by a cookie; the door leaves the site's sign-in out by itself.
+		const answer = await fetch( door + '?step=' + next, { headers: { 'X-Codela-Build': key }, credentials: 'same-origin' } ).then( r => r.json() ).catch( () => ( {} ) );
 		if ( typeof answer.next !== 'string' ) {
 			// The ready pictures come from outside: a slow minute there does not end the work here.
 			if ( ++tries < 6 ) { await new Promise( done => setTimeout( done, 2000 * tries ) ); continue; }
