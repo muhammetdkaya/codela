@@ -2,11 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
-## 27 Aralık 2026 — Deneme klasörü LiteSpeed'de kapalı kalıyordu
+## 27 Aralık 2026 — codela.dev'de ilk deneme mağazası açılmadı
 
-- Belirti: codela.dev'de ilk mağaza açılırken ekran “Kuruluyor”da kaldı; `/deneme/` 403 veriyordu.
-- Neden: `/deneme/.htaccess` içindeki `<IfModule !mod_rewrite.c> Require all denied` bloğu. LiteSpeed `<IfModule>` koşullarına bakmaz, iki bloğu da uygular ([belge](https://docs.litespeedtech.com/cp/cpanel/switch-apache)). Yerel deneme Apache'deydi, bu yüzden görülmedi.
-- Düzeltme: dosyada koşul yok. Yarıda kalmış klasör yeniden kullanılır. Kapı `X-Codela-Door` başlığıyla kendini tanıtır; başka bir cevap gelirse ekran beklemez, nedenini hemen söyler.
+- Belirti: ekran “Kuruluyor”da kaldı; `/deneme/` 403, içindeki her adres sitenin 404 sayfasını verdi.
+- Neden: `wp_mkdir_p()` üstteki klasörün iznini verir. cPanel'de site klasörü 0750 ve grubu web sunucusunundur; yeni klasörün grubu kullanıcının kendisi olduğu için web sunucusu içine giremedi. Klasörler artık 0755, dosyalar 0644 açılır; önceden kapalı açılan klasör düzeltilir. Kabul testi site klasörünü 0750 yaparak çalışır; eski kodda düşer.
+- Aynı yerde ikinci hata: `.htaccess` içindeki `<IfModule !mod_rewrite.c> Require all denied`. LiteSpeed `<IfModule>` koşullarına bakmaz ([belge](https://docs.litespeedtech.com/cp/cpanel/switch-apache)); dosyada koşul bırakılmadı.
+- Kapı `X-Codela-Door` başlığıyla kendini tanıtır; başka bir cevap gelirse ekran beklemez, nedenini hemen söyler.
+- Kurulum tarifinde tema sürüm bilgisi alınamazsa beş kez, aralıklı denenir.
 
 ## 27 Aralık 2026 — Deneme mağazası tek adımda
 

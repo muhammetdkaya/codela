@@ -121,15 +121,34 @@ final class Trials {
 		return '';
 	}
 
+	/**
+	 * A folder the web server can enter. WordPress would give it the rights of the folder above, and a
+	 * site's own folder is often closed to everyone but a group a new folder does not belong to (cPanel: 0750).
+	 */
+	private static function folder( string $path ): void {
+		// phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged -- Folders of our own; what matters is checked right after.
+		if ( ! is_dir( $path ) ) {
+			@mkdir( $path, 0755, true );
+		}
+		if ( is_dir( $path ) && 0755 !== ( fileperms( $path ) & 0777 ) ) {
+			@chmod( $path, 0755 );
+		}
+		// phpcs:enable
+		if ( ! is_dir( $path ) ) {
+			throw new \RuntimeException( 'Klasör açılamadı: ' . basename( $path ) );
+		}
+	}
+
 	private static function write( string $file, string $text ): void {
 		$full = self::root( $file );
+		self::folder( self::root() );
+		self::folder( dirname( $full ) );
 		if ( is_file( $full ) && file_get_contents( $full ) === $text ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			return;
 		}
-		wp_mkdir_p( dirname( $full ) );
 		$next = $full . '.' . wp_generate_password( 8, false ) . '.tmp';
 		// phpcs:disable WordPress.WP.AlternativeFunctions -- Code of our own, put in place in one move.
-		if ( false === file_put_contents( $next, $text ) || ! rename( $next, $full ) ) {
+		if ( false === file_put_contents( $next, $text ) || ! chmod( $next, 0644 ) || ! rename( $next, $full ) ) {
 			throw new \RuntimeException( 'Dosya yazılamadı: ' . $file . ' ' . ( error_get_last()['message'] ?? '' ) );
 		}
 		// phpcs:enable
@@ -408,7 +427,7 @@ final class Trials {
 	}
 
 	private static function copy_files( string $from, string $to ): void {
-		wp_mkdir_p( $to );
+		self::folder( $to );
 		foreach ( is_dir( $from ) ? (array) scandir( $from ) : [] as $name ) {
 			if ( in_array( $name, [ '.', '..', 'wc-logs' ], true ) || is_link( $from . '/' . $name ) ) {
 				continue;

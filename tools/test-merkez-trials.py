@@ -72,8 +72,13 @@ def rest(shop, browser):
 before = set(wp('return $wpdb->get_col("SHOW TABLES");'))
 root_files = {name: open(os.path.join(SITE, name), 'rb').read() for name in ('.htaccess', 'wp-config.php') if os.path.isfile(os.path.join(SITE, name))}
 
+# Barındırmada site klasörü çoğu zaman 0750'dir; mağaza klasörü bu izni miras alırsa web sunucusu içine giremez.
+mode = os.stat(SITE).st_mode & 0o777
+os.chmod(SITE, 0o750)
+
 # Örnek, kendi kapısından adım adım kurulur; anahtarsız kimse adım attıramaz.
 start = wp('$r = Trials::sample_start(); return is_wp_error($r) ? [ "error" => $r->get_error_code(), "why" => Trials::status() ] : $r;')
+os.chmod(SITE, mode)
 expect('door' in start, 'örnek başlamadı', start)
 visitor = Browser()
 expect(visitor.go(start['door'] + '?step=install')[0] == 503, 'anahtarsız kurulum adımı çalıştı')
@@ -103,6 +108,10 @@ expect(isinstance(shop, dict) and '/deneme/isik-butik' in shop['go'], 'üye mağ
 expect(wp(opened % 'İkinci', MEMBER) == 'panel_closed', 'bir üye iki mağaza açtı')
 other = wp(opened % 'Işık Butik')
 expect(isinstance(other, dict) and other['go'].split('?')[0] != shop['go'].split('?')[0], 'aynı ad aynı adresi aldı', other)
+for folder, _, files in os.walk(os.path.join(SITE, 'deneme')):
+    expect(os.stat(folder).st_mode & 0o777 == 0o755, 'klasör web sunucusuna kapalı: ' + folder, oct(os.stat(folder).st_mode))
+    for name in files:
+        expect(os.stat(os.path.join(folder, name)).st_mode & 0o444 == 0o444, 'dosya web sunucusuna kapalı: ' + name)
 STORE, OTHER, ID = shop['go'].split('/?')[0], other['go'].split('/?')[0], shop['id']
 
 # Kapı: yalnız sahibi, yalnız kendi geçişiyle.
