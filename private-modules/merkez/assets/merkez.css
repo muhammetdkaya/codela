@@ -1,0 +1,18 @@
+/* Codela Merkez: the few things the store app does not have. Colours and everything else: store-app/assets/app.css. */
+.over{margin:8px 0 -3px;color:var(--sub);font-size:15px}
+.health,.firm-row{display:flex;align-items:center;gap:14px;min-height:78px;padding:14px 16px;color:var(--ink);text-decoration:none}
+.health .grow,.firm-row .grow{flex:1;min-width:0}
+.health b,.firm-row b{display:block;font-size:16.5px;font-weight:600;letter-spacing:-.025em}
+.health small,.firm-row small{display:block;margin-top:1px;color:var(--sub);font-size:14px}
+.health>.icon,.firm-row>.icon{color:var(--muted)}
+.ring{flex:none;display:grid;place-items:center;width:48px;height:48px;border:2px solid var(--muted);border-radius:50%;color:var(--sub)}
+.ring.good{border-color:var(--green);color:var(--green)}
+.ring.bad{border-color:var(--red);color:var(--red)}
+.firm{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--alt);font-size:18px;font-weight:700}
+.health+.job{border:0;margin:8px 0 4px;padding-inline:4px}
+.job+.group{margin-top:12px}
+.group .item{padding-inline:16px}
+.talk-line{min-height:68px}
+.talk-line small{overflow:hidden;text-overflow:ellipsis}
+.solved{display:grid;place-items:center;margin:6px 0 14px}
+.group+.list-label{margin-top:24px}

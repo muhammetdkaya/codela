@@ -1,0 +1,137 @@
+<?php
+/** Data for Codela Merkez. Every route needs a member; the team's own ask for the site administrator. */
+
+namespace Codela\Modules\Merkez;
+
+use Codela\Includes\StoreAppApi;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Api {
+
+	public const NS = StoreAppApi::NS;
+
+	public static function register(): void {
+		$id     = [ 'id' => [ 'type' => 'integer', 'minimum' => 1, 'required' => true ] ];
+		$text   = [ 'text' => [ 'type' => 'string', 'required' => true, 'maxLength' => 3000 ] ];
+		$fields = [
+			'name'    => [ 'type' => 'string', 'maxLength' => 120 ],
+			'address' => [ 'type' => 'string', 'maxLength' => 300 ],
+			'stage'   => [ 'type' => 'string', 'enum' => Shops::STAGES ],
+			'email'   => [ 'type' => 'string', 'maxLength' => 200 ],
+			'person'  => [ 'type' => 'string', 'maxLength' => 120 ],
+			'open'    => [ 'type' => 'boolean', 'default' => false ],
+			'hosting' => [ 'type' => 'object' ],
+			'domain'  => [ 'type' => 'object' ],
+		];
+		self::route( 'home', 'GET', 'home' );
+		self::route( 'shops', 'POST', 'shop_create', $fields, true );
+		self::route( 'shops/(?P<id>\d+)', 'GET', 'shop', $id );
+		self::route( 'shops/(?P<id>\d+)', 'POST', 'shop_update', $id + $fields, true );
+		self::route( 'shops/(?P<id>\d+)/check', 'POST', 'shop_check', $id );
+		self::route( 'shops/(?P<id>\d+)/remove', 'POST', 'shop_remove', $id, true );
+		self::route( 'talks', 'GET', 'talks', [ 'filter' => [ 'type' => 'string', 'default' => 'all' ] ] );
+		self::route( 'talks', 'POST', 'talk_open', $text + [ 'topic' => [ 'type' => 'string', 'default' => 'other' ], 'shop' => [ 'type' => 'integer', 'default' => 0 ] ] );
+		self::route( 'talks/(?P<id>\d+)', 'GET', 'talk', $id );
+		self::route( 'talks/(?P<id>\d+)', 'POST', 'talk_say', $id + $text );
+		self::route( 'talks/(?P<id>\d+)/close', 'POST', 'talk_close', $id + [ 'closed' => [ 'type' => 'boolean', 'default' => true ] ] );
+	}
+
+	private static function route( string $path, string $method, string $handler, array $args = [], bool $team = false ): void {
+		register_rest_route( self::NS, '/merkez/' . $path, [
+			'methods'             => $method,
+			'callback'            => [ self::class, $handler ],
+			'permission_callback' => static fn() => is_user_logged_in() && ( ! $team || Module::team() ),
+			'args'                => $args,
+		] );
+	}
+
+	private static function missing(): \WP_Error {
+		return StoreAppApi::fail( 'missing', 404 );
+	}
+
+	/** The team's list, or the customer's one store with everything on its first page. */
+	public static function home(): array {
+		$shops = Shops::all();
+		$team  = Module::team();
+		return [
+			'talks' => Talks::fresh(),
+			'shops' => array_map( [ Shops::class, 'row' ], $shops ),
+			'shop'  => ! $team && 1 === count( $shops ) ? Shops::detail( $shops[0] ) : null,
+		];
+	}
+
+	public static function shop( \WP_REST_Request $request ) {
+		$shop = Shops::get( (int) $request['id'] );
+		return $shop ? Shops::detail( $shop ) : self::missing();
+	}
+
+	public static function shop_create( \WP_REST_Request $request ) {
+		$shop = Shops::save( null, $request );
+		return is_wp_error( $shop ) ? $shop : new \WP_REST_Response( Shops::detail( $shop ), 201 );
+	}
+
+	public static function shop_update( \WP_REST_Request $request ) {
+		$shop = Shops::get( (int) $request['id'] );
+		$shop = $shop ? Shops::save( $shop, $request ) : self::missing();
+		return is_wp_error( $shop ) ? $shop : Shops::detail( $shop );
+	}
+
+	public static function shop_check( \WP_REST_Request $request ) {
+		$shop = Shops::get( (int) $request['id'] );
+		if ( ! $shop ) {
+			return self::missing();
+		}
+		Shops::check( $shop->ID );
+		return Shops::detail( $shop );
+	}
+
+	public static function shop_remove( \WP_REST_Request $request ) {
+		$shop = Shops::get( (int) $request['id'] );
+		return $shop ? [ 'removed' => (bool) wp_trash_post( $shop->ID ) ] : self::missing();
+	}
+
+	public static function talks( \WP_REST_Request $request ): array {
+		return [ 'rows' => Talks::rows( [ 'closed' => 'closed' === $request['filter'] ] ) ];
+	}
+
+	public static function talk( \WP_REST_Request $request ) {
+		$talk = Talks::get( (int) $request['id'] );
+		return $talk ? Talks::detail( $talk ) : self::missing();
+	}
+
+	/** A customer writes about their own store; the team writes to a store's owner. */
+	public static function talk_open( \WP_REST_Request $request ) {
+		$shop     = (int) $request['shop'] ? Shops::get( (int) $request['shop'] ) : null;
+		$customer = Module::team() ? ( $shop ? Shops::owner( $shop->ID ) : 0 ) : get_current_user_id();
+		if ( (int) $request['shop'] && ! $shop || ! $customer ) {
+			return self::missing();
+		}
+		// One person cannot fill the team's list: a new talk waits a little after the last one.
+		$wait = 'codela_merkez_talk_' . get_current_user_id();
+		if ( ! Module::team() && get_transient( $wait ) ) {
+			return StoreAppApi::fail( 'slow', 429 );
+		}
+		$talk = Talks::open( $shop, $customer, (string) $request['topic'], (string) $request['text'] );
+		if ( is_wp_error( $talk ) ) {
+			return $talk;
+		}
+		set_transient( $wait, 1, 30 );
+		return new \WP_REST_Response( Talks::detail( $talk ), 201 );
+	}
+
+	public static function talk_say( \WP_REST_Request $request ) {
+		$talk = Talks::get( (int) $request['id'] );
+		$talk = $talk ? Talks::say( $talk, (string) $request['text'] ) : self::missing();
+		return is_wp_error( $talk ) ? $talk : Talks::detail( $talk );
+	}
+
+	public static function talk_close( \WP_REST_Request $request ) {
+		$talk = Talks::get( (int) $request['id'] );
+		if ( ! $talk ) {
+			return self::missing();
+		}
+		Talks::close( $talk, (bool) $request['closed'] );
+		return Talks::detail( $talk );
+	}
+}

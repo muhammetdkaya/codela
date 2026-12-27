@@ -1,7 +1,15 @@
 <?php
 /**
- * The store app's one document. The header, the menus and the ground are printed
- * here, so the first paint already looks like the app; app.js fills the page.
+ * The one document of a panel. The header, the menus and the ground are printed
+ * here, so the first paint already looks like the app; its script fills the page.
+ *
+ * Printed by StoreApp::page() for the store app and for Codela Merkez.
+ *
+ * @var array $codela_app {
+ *   boot: first data (store, user, base …), modules: name => address for the import map,
+ *   entry: the script that starts it, styles: more style sheets, label: name of the side menu,
+ *   tabs and menu: path => [ label, icon, hidden, name of the number beside it ].
+ * }
  */
 
 namespace Codela\Includes;
@@ -10,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$codela_boot  = StoreApp::boot_data();
+$codela_boot  = $codela_app['boot'];
 $codela_name  = $codela_boot['store'] ?: __( 'My store', 'codela-commerce-toolkit' );
 $codela_first = mb_strtoupper( mb_substr( $codela_name, 0, 1 ) );
 $codela_icon  = static function ( string $path ): string {
@@ -25,9 +33,19 @@ $codela_paths = [
 	'tag'      => 'M3 3h9l9 9a1.3 1.3 0 0 1 0 2l-7 7a1.3 1.3 0 0 1-2 0l-9-9ZM7 7a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0',
 	'monitor'  => 'M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M8 21h8m-4-4v4',
 	'brush'    => 'm9 12 8.6-9a2.2 2.2 0 0 1 3.2 3L12 15M9 12c-7-1-3 6-7 8 6 2 11-1 10-5z',
+	'store'    => 'M3 10v10q0 1 1 1h16q1 0 1-1V10M8 21v-6h5v6M4 3h16l2 5a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0L4 3Z',
+	'question' => 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3v.2',
 	'settings' => 'M4 5h4m4 0h8M4 12h9m4 0h3M4 19h2m4 0h10M8 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m5 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m-7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
 ];
-$codela_tabs  = [ '' => [ 'Panel', 'home' ], 'siparisler' => [ 'Siparişler', 'bag' ], 'urunler' => [ 'Ürünler', 'box' ] ];
+// A line of the side or the bottom menu; both are links, so they work before the script does.
+$codela_link = static function ( string $path, array $item, string $class, bool $dock = false ) use ( $codela_boot, $codela_icon, $codela_paths ): string {
+	[ $label, $glyph, $hidden, $count ] = $item + [ 2 => false, 3 => '' ];
+	$url   = $codela_boot['base'] . ( '' === $path ? '' : $path . '/' );
+	$icon  = $codela_icon( $codela_paths[ $glyph ] );
+	$badge = $count ? '<span class="' . ( $dock ? 'sf-badge' : 'count' ) . '" data-' . esc_attr( $count ) . ' hidden></span>' : '';
+	return '<a class="' . esc_attr( $class ) . '" href="' . esc_url( $url ) . '" data-to="' . esc_attr( $path ) . '"' . ( $dock ? ' data-dock-view="' . esc_attr( $path ) . '" draggable="false"' : '' ) . ( $hidden ? ' hidden' : '' ) . '>'
+		. ( $dock ? '<span class="sf-ui-icon-badged">' . $icon . $badge . '</span><span>' . esc_html( $label ) . '</span>' : $icon . '<span>' . esc_html( $label ) . '</span>' . $badge ) . '</a>';
+};
 ?><!doctype html>
 <html lang="tr" data-theme="light">
 <head>
@@ -40,46 +58,47 @@ $codela_tabs  = [ '' => [ 'Panel', 'home' ], 'siparisler' => [ 'Siparişler', 'b
 <?php
 // The saved look is applied before the first paint; a dark phone never flashes white.
 wp_print_inline_script_tag( "try{var t=localStorage.getItem('codela.panel.theme')||'system';if(t==='dark'||t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}" );
-wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => StoreApp::modules() ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ), [ 'type' => 'importmap' ] );
+wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => $codela_app['modules'] ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ), [ 'type' => 'importmap' ] );
 // phpcs:disable WordPress.WP.EnqueuedResources -- A document of its own without wp_head(): the theme and other plugins stay out of the owner's panel.
 ?>
 <link rel="preload" href="<?php echo esc_url( CODELA_PLUGIN_URL . 'store-app/assets/fonts/inter-latin-wght-normal.woff2' ); ?>" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?php echo esc_url( StoreApp::asset( 'app.css' ) ); ?>">
 <link rel="stylesheet" href="<?php echo esc_url( StoreApp::asset( 'shell.css' ) ); ?>">
-<?php foreach ( StoreApp::modules() as $codela_module ) : ?>
+<?php foreach ( $codela_app['styles'] as $codela_style ) : ?>
+<link rel="stylesheet" href="<?php echo esc_url( $codela_style ); ?>">
+<?php endforeach; ?>
+<?php foreach ( $codela_app['modules'] as $codela_module ) : ?>
 <link rel="modulepreload" href="<?php echo esc_url( $codela_module ); ?>">
 <?php endforeach; ?>
 </head>
 <body class="sf-shell">
-<nav id="drawer" aria-label="Mağaza menüsü">
+<nav id="drawer" aria-label="<?php echo esc_attr( $codela_app['label'] ); ?>">
 	<div class="menu-head"><i aria-hidden="true"><?php echo esc_html( $codela_first ); ?></i><span><b><?php echo esc_html( $codela_name ); ?></b><small><?php echo esc_html( $codela_boot['user'] ); ?></small></span></div>
+	<?php if ( $codela_app['tabs'] ) : ?>
 	<div class="wide">
-		<?php foreach ( $codela_tabs as $codela_path => [ $codela_label, $codela_glyph ] ) : ?>
-		<a class="menu-line" href="<?php echo esc_url( StoreApp::url( $codela_path ) ); ?>" data-to="<?php echo esc_attr( $codela_path ); ?>"><?php echo $codela_icon( $codela_paths[ $codela_glyph ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $codela_label ); ?></span><?php echo 'siparisler' === $codela_path ? '<span class="count" data-ready hidden></span>' : ''; ?></a>
-		<?php endforeach; ?>
+		<?php foreach ( $codela_app['tabs'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'menu-line' ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
 		<hr>
 	</div>
-	<?php foreach ( [ 'mesajlar' => [ 'Mesajlar', 'inbox', ! $codela_boot['support'] ], 'musteriler' => [ 'Müşteriler', 'people', ! $codela_boot['sold'] ], 'raporlar' => [ 'Raporlar', 'monitor', ! $codela_boot['sold'] ], 'kampanyalar' => [ 'Kampanyalar', 'tag', ! $codela_boot['selling'] ], 'vitrin' => [ 'Vitrin', 'brush', false ], 'ayarlar' => [ 'Ayarlar', 'settings', false ] ] as $codela_path => [ $codela_label, $codela_glyph, $codela_hidden ] ) : ?>
-	<a class="menu-line" href="<?php echo esc_url( StoreApp::url( $codela_path ) ); ?>" data-to="<?php echo esc_attr( $codela_path ); ?>"<?php echo $codela_hidden ? ' hidden' : ''; ?>><?php echo $codela_icon( $codela_paths[ $codela_glyph ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $codela_label ); ?></span><?php echo 'mesajlar' === $codela_path ? '<span class="count" data-waiting hidden></span>' : ''; ?></a>
-	<?php endforeach; ?>
+	<?php endif; ?>
+	<?php foreach ( $codela_app['menu'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'menu-line' ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
 </nav>
 <div id="page">
 	<header class="sf-header"><span></span></header>
 	<main id="screen"><noscript><p>Panel için tarayıcında JavaScript açık olmalı.</p></noscript></main>
+	<?php if ( $codela_app['tabs'] ) : ?>
 	<nav class="sf-mobile-dock" aria-label="Alt menü">
 		<div class="sf-dock-surface">
-			<?php foreach ( $codela_tabs as $codela_path => [ $codela_label, $codela_glyph ] ) : ?>
-			<a class="sf-dock-item" href="<?php echo esc_url( StoreApp::url( $codela_path ) ); ?>" data-dock-view="<?php echo esc_attr( $codela_path ); ?>" data-to="<?php echo esc_attr( $codela_path ); ?>" draggable="false"><span class="sf-ui-icon-badged"><?php echo $codela_icon( $codela_paths[ $codela_glyph ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo 'siparisler' === $codela_path ? '<span class="sf-badge" data-ready hidden></span>' : ''; ?></span><span><?php echo esc_html( $codela_label ); ?></span></a>
-			<?php endforeach; ?>
+			<?php foreach ( $codela_app['tabs'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'sf-dock-item', true ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
 		</div>
 		<button type="button" class="sf-dock-handle" tabindex="-1" aria-hidden="true" aria-label="Menüyü göster"></button>
 	</nav>
+	<?php endif; ?>
 	<button type="button" id="dim" data-act="menu" aria-label="Menüyü kapat"></button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <?php
 wp_print_inline_script_tag( (string) wp_json_encode( $codela_boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ), [ 'type' => 'application/json', 'id' => 'codela-panel-data' ] );
-wp_print_script_tag( [ 'type' => 'module', 'src' => StoreApp::asset( 'app.js' ) ] );
+wp_print_script_tag( [ 'type' => 'module', 'src' => $codela_app['entry'] ] );
 // phpcs:enable
 ?>
 </body>

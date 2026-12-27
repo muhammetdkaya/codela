@@ -14,6 +14,8 @@ assert re.fullmatch(r'\d+\.\d+\.\d+', version)
 expected = os.environ.get('RELEASE_VERSION')
 assert not expected or expected == version, 'Requested version differs from plugin version.'
 assert 'Completely free' in readme and 'third-party' in readme.lower()
+for slug in ('customer-acquisition', 'merkez'):
+    assert not (root / 'modules' / slug).exists(), f'Private module in the public source: {slug}'
 for path in root.rglob('*'):
     assert 'freemius' not in path.name.lower(), str(path)
     if path.suffix not in ('.php', '.js') or any(p.startswith('vendor') for p in path.parts):
