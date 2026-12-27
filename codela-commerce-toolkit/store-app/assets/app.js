@@ -16,6 +16,7 @@ import * as S from 'codela-panel/settings';
 import * as V from 'codela-panel/storefront';
 import * as M from 'codela-panel/modules';
 import * as C from 'codela-panel/money';
+import * as K from 'codela-panel/people';
 
 const THEME = 'codela.panel.theme', dark = matchMedia( '(prefers-color-scheme: dark)' );
 const readTheme = () => { try { return localStorage.getItem( THEME ) || 'system'; } catch { return 'system'; } };
@@ -37,6 +38,7 @@ const routes = [
 	[ 'urunler/:id/bilgi', P.about ], [ 'urunler/:id/kategori', P.category ], [ 'urunler/:id/kod', P.code ], [ 'urunler/:id/agirlik', P.weight ], [ 'urunler/:id/foto', P.photos ],
 	[ 'vitrin', V.storefront ], [ 'vitrin/logo', V.logo ], [ 'vitrin/renk', V.colour ], [ 'vitrin/menu', V.look ],
 	[ 'vitrin/sayfa/:id', V.sections ], [ 'vitrin/sayfa/:id/:n', V.section ], [ 'vitrin/sayfa/:id/:n/:m', V.item ],
+	[ 'mesajlar', K.messages ], [ 'mesajlar/:id', K.message ], [ 'musteriler', K.customers ], [ 'musteriler/:id', K.customer ],
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
 	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/profil', looks ], [ 'ayarlar/teknik', S.technical ],
 	[ 'ayarlar/odeme', C.payment ], [ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/satici', S.seller ],
@@ -65,7 +67,7 @@ function drawHeader() {
 		? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="back" aria-label="Geri">${ icon( 'back', 24 ) }</button>`
 		: `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft sf-menu-trigger" data-act="menu" aria-label="Menü" aria-expanded="false" aria-controls="drawer"><span class="sf-menu-mark"><span></span><span></span></span></button>`;
 	const end = here.path === '' ? tap( { href: boot.home, cls: 'sf-ui-icon-button sf-ui-icon-button--soft', extra: { 'aria-label': 'Mağazamı gör' } }, icon( 'store', 22 ) )
-		: menu ? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="tools" aria-label="İşlemler ve filtre" aria-haspopup="menu">${ icon( 'tools', 22 ) }</button>` : '';
+		: menu ? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="tools" aria-label="İşlemler ve filtre" aria-haspopup="menu">${ icon( inner ? 'more' : 'tools', 22 ) }</button>` : '';
 	header.innerHTML = `<span>${ start }</span><span class="sf-actions">${ end }</span>`;
 }
 function drawMenu() {
@@ -104,14 +106,15 @@ function draw( focus ) {
 	const { page, params, filter } = here;
 	screen.innerHTML = data === null && page.load ? ( page.ghost?.() ?? '' ) : page.view( data, params, filter );
 	document.body.classList.toggle( 'has-cta', !! screen.querySelector( '.cta.fixed' ) );
+	document.body.classList.toggle( 'has-compose', !! screen.querySelector( '.compose' ) );
 	drawHeader(); drawMenu();
 	dock.reset( ! rooted( here ) );
 	document.title = ( screen.querySelector( 'h1' )?.textContent || 'Panel' ) + ' · ' + boot.store;
 	if ( focus ) screen.querySelector( 'h1' )?.focus( { preventScroll: true } );
 	if ( data !== null || ! page.load ) Promise.resolve( page.ready?.( screen, data, params ) ).catch( complain );
-	if ( here.path === '' && data ) badge( data.ready );
+	if ( here.path === '' && data ) { badge( data.ready ); badge( data.waiting, 'waiting' ); }
 }
-const badge = n => document.querySelectorAll( '[data-ready]' ).forEach( el => { el.textContent = n || ''; el.hidden = ! n; } );
+const badge = ( n, name = 'ready' ) => document.querySelectorAll( `[data-${ name }]` ).forEach( el => { el.textContent = n || ''; el.hidden = ! n; } );
 
 /** Show the page of the current address: the last answer at once, a fresh one as soon as it is here. */
 async function show( slide = '', stay = false ) {
@@ -120,7 +123,7 @@ async function show( slide = '', stay = false ) {
 	here = locate();
 	const { page, params, filter } = here, source = typeof page.load === 'function' ? page.load( params, filter ) : page.load;
 	data = source ? recall( source ) ?? null : null;
-	const put = () => { draw( !! before ); release( 0 ); window.scrollTo( 0, slide === 'back' ? y : 0 ); dock.reset( ! rooted( here ) ); };
+	const put = () => { draw( !! before ); release( 0 ); window.scrollTo( 0, page.end ? 1e6 : slide === 'back' ? y : 0 ); dock.reset( ! rooted( here ) ); };
 	if ( stay && data !== null ) {
 		// Only the numbers may change; a list opened further is left as it is.
 		if ( data.page > 1 ) return;
@@ -138,7 +141,11 @@ async function show( slide = '', stay = false ) {
 		if ( mine !== turn || JSON.stringify( fresh ) === old ) return;
 		// Someone is already typing: their words matter more than a redraw.
 		if ( data !== null && screen.querySelector( 'form:focus-within' ) ) { data = fresh; return; }
-		data = fresh; draw( false );
+		const first = data === null, restore = unsaved();
+		// A conversation follows its last message, unless the owner is reading further up.
+		const low = window.scrollY + innerHeight > document.documentElement.scrollHeight - 80;
+		data = fresh; draw( false ); restore();
+		if ( page.end && ( first || low ) ) window.scrollTo( 0, 1e6 );
 	} catch ( error ) {
 		if ( mine !== turn ) return;
 		if ( data !== null ) return complain( error );
@@ -169,7 +176,7 @@ addEventListener( 'popstate', event => {
 /** Menu behind the header's right button. */
 function closeTools() { $( '.pop' )?.remove(); }
 function openTools() {
-	const items = here.page.menu( here.filter );
+	const items = here.page.menu( here.filter, data );
 	document.body.insertAdjacentHTML( 'beforeend', `<div class="pop"><button type="button" data-act="untools" aria-label="Kapat"></button><div class="pop-in" role="menu">${ items.map( x => ! x ? '<hr>' : tap( { ...x, cls: 'pop-item' + ( x.on ? ' on' : '' ), extra: { role: 'menuitem' } }, ( x.icon ? icon( x.icon, 21 ) : '' ) + `<span>${ esc( x.name ) }</span>` + ( x.on ? icon( 'check', 18 ) : '' ) ) ).join( '' ) }</div></div>` );
 	$( '.pop-in a, .pop-in button' )?.focus( { preventScroll: true } );
 }
@@ -198,7 +205,7 @@ async function run( work, button, typing = false ) {
 	try {
 		const answer = await work();
 		// Lists and counts were set aside by the change: the badge on Siparişler follows at once.
-		if ( answer && ! recall( 'home' ) ) get( 'home' ).then( day => badge( day.ready ) ).catch( () => {} );
+		if ( answer && ! recall( 'home' ) ) get( 'home' ).then( day => { badge( day.ready ); badge( day.waiting, 'waiting' ); } ).catch( () => {} );
 		if ( answer === 'back' ) back();
 		else if ( answer === 'stay' ) {
 			const { load } = here.page, source = typeof load === 'function' ? load( here.params, here.filter ) : load;
@@ -206,11 +213,12 @@ async function run( work, button, typing = false ) {
 			const restore = typing ? unsaved() : null;
 			draw( false );
 			restore?.();
+			if ( here.page.end && ! typing ) window.scrollTo( 0, 1e6 );
 		} else if ( answer?.startsWith?.( 'open:' ) ) open( answer.slice( 5 ) );
 		else if ( answer?.startsWith?.( 'replace:' ) ) open( answer.slice( 8 ), { replace: true } );
 	} catch ( error ) {
 		// The record moved on without us: show it as it is now.
-		if ( error.code === 'changed' ) { toast( error.message, 'alert' ); if ( here.page.back && here.params.id ) back(); else show(); } else {
+		if ( error.code === 'changed' ) { toast( error.message, 'alert' ); if ( here.page.back && here.params.id && ! here.page.live ) back(); else show( '', true ); } else {
 			const form = screen.querySelector( 'form' );
 			form?.querySelector( '.error' )?.remove();
 			if ( form && error.code !== 'offline' ) { ( form.querySelector( '.cta' ) || form ).insertAdjacentHTML( 'beforebegin', `<p class="error" role="alert">${ esc( error.message ) }</p>` ); form.querySelector( '.error' )?.scrollIntoView( { block: 'center', behavior: 'smooth' } ); } else complain( error );
@@ -235,6 +243,7 @@ document.addEventListener( 'click', event => {
 	const button = event.target.closest( '[data-act]' );
 	if ( ! button ) return;
 	const [ name, ...rest ] = button.dataset.act.split( ':' ), value = rest.join( ':' );
+	if ( button.matches( '.pop-item' ) ) closeTools();
 	switch ( name ) {
 		case 'menu': return setMenu( ! document.body.classList.contains( 'menu-open' ) );
 		case 'back': return back();
@@ -278,10 +287,12 @@ document.addEventListener( 'keydown', event => {
 matchMedia( '(max-width:800px)' ).addEventListener( 'change', () => setMenu( false ) );
 // Coming back to the phone's browser after a while: the day may have moved on.
 let left = 0;
-document.addEventListener( 'visibilitychange', () => { if ( document.hidden ) left = Date.now(); else if ( left && Date.now() - left > 3e4 && ! screen.querySelector( 'form' ) ) show( '', true ); } );
+document.addEventListener( 'visibilitychange', () => { if ( document.hidden ) left = Date.now(); else if ( left && Date.now() - left > 3e4 && ( here.page.live || ! screen.querySelector( 'form' ) ) ) show( '', true ); } );
+// A conversation that is open keeps up with the customer.
+setInterval( () => { if ( here?.page.live && ! document.hidden && ! busy && data !== null ) show( '', true ); }, 2e4 );
 
 const dock = createDock( $( '.sf-mobile-dock' ), { go: view => open( view ), current: () => tabs.includes( here?.path ) ? here.path : null } );
-paint(); badge( boot.ready );
+paint(); badge( boot.ready ); badge( boot.waiting, 'waiting' );
 history.scrollRestoration = 'manual';
 history.replaceState( { depth: history.state?.depth || 0, y: history.state?.y || 0 }, '' );
 depthNow = history.state.depth;

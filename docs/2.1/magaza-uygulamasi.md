@@ -22,6 +22,13 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Ücretsiz kargo sınırı kupondan önceki tutara göre hesaplanır (Muhammet, 18 Aralık 2026) ve sınır aşılınca ücretli seçenek gösterilmez.
 - Mağaza sahibi yalnız açılınca çalışan modülleri görür. Anahtar, oran veya hukuki metin isteyenler (KVKK, taksit, bildirimler, otomasyon, CSV) site yöneticisindedir.
 
+### Mesajlar ve Müşteriler (P1-13)
+
+- Mesajlar, Destek kutusu modülünün talepleridir; modül kapalıyken menüde yoktur. Cevap ve karar modülün kendi yolundan geçer (`send_admin_reply`, `apply_ticket_status_change`): kayıt, otomasyon ve müşteriye haber wp-admin'deki gibidir.
+- Karar (onay, ret, çözüldü) ekranda görülen konuşma için verilir. Müşteri o sırada yeni bir şey yazdıysa işlem yapılmaz, yeni mesaj gösterilir.
+- Codela'nın bütün e-postaları "E-posta" modülünden geçer; o kapalıyken destek cevabı, sepet hatırlatma, yorum isteme ve benzerleri kimseye ulaşmaz. Panelden böyle bir modül açılınca e-posta da açılır; açık değilse Mesajlar'da ve modülün sayfasında tek dokunuşluk uyarı görünür.
+- Müşteriler siparişlerden okunur: aynı e-postayla verilen siparişler tek kişidir, üyelik gerekmez. Yalnız ödenmemiş veya iptal siparişi olan kişi listelenmez. Müşteri sayfasının adresinde sipariş numarası vardır; e-posta adrese ve kayıtlara yazılmaz.
+
 ## Dosyalar
 
 | Dosya | İş |
@@ -30,10 +37,11 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-api.php` | `codela/v1/panel/*` veri kapıları: siparişler, ürünler, gün özeti |
 | `includes/store-app-settings.php` | Ayarlar ve Vitrin'in veri kapıları |
 | `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
+| `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin |
 | `store-app/assets/app.js` | Hangi adres hangi sayfa, geçişler, dokunuşlar |
-| `store-app/assets/{home,orders,products,settings,storefront,modules,money}.js` | Ekranlar |
+| `store-app/assets/{home,orders,products,settings,storefront,modules,money,people}.js` | Ekranlar |
 | `store-app/assets/{ui,api,icons,dock,photo}.js` | Ortak bileşenler, istekler, simgeler, alt menü, fotoğraf gönderme |
 | `store-app/assets/{shell,app}.css` | Temadan gelen çubuklar; uygulamanın kendi görünümü |
 
@@ -51,7 +59,8 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 2a | Ayarlar ve Vitrin (P1-10) | codela.dev'de |
 | 2b | Ödeme yöntemleri, kargo ücreti, satıcı bilgileri; Modüller'in mağaza sahibine açılması (P1-11) | Dalda; para ve yetki kodu olduğu için Codex incelemesi birleşmeden önce. O zamana kadar bu satırlar WooCommerce ekranlarını açar |
 | 2c | Modüller (P1-12) | codela.dev'de; şimdilik yalnız site yöneticisi görür |
-| 2d | Mesajlar, Müşteriler, Raporlar, Kampanyalar | Sırada |
+| 2d | Mesajlar, Müşteriler (P1-13) | Dalda; kişisel veri olduğu için Codex incelemesi birleşmeden önce |
+| 2e | Raporlar, Kampanyalar | Sırada |
 | 3 | Codela Merkez: üyelik, deneme, alan adı, hosting | Hosting firmasının iznini bekler |
 
 İlk parçada bilerek olmayanlar: Brain'le konuşma, bildirimler, iade, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.

@@ -283,6 +283,82 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
 
+    /* ---- Store app: the same tickets, read and answered from the owner's panel ---- */
+
+    /** Tickets waiting for the shop: the customer wrote last. */
+    public static function waiting_count(): int {
+        return self::app_query( [ 'open', 'in-review' ], 1, 1 )->found_posts;
+    }
+
+    private static function app_query( array $statuses, int $page, int $per_page ): \WP_Query {
+        return new \WP_Query( [
+            'post_type' => 'codela_ticket', 'post_status' => 'publish', 'fields' => 'ids',
+            'posts_per_page' => $per_page, 'paged' => $page,
+            'meta_key' => '_ticket_last_update', 'orderby' => [ 'meta_value_num' => 'DESC', 'ID' => 'DESC' ], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+            'meta_query' => [ [ 'key' => '_ticket_status', 'value' => $statuses, 'compare' => 'IN' ] ], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+        ] );
+    }
+
+    /** @return array{ids: int[], more: bool} */
+    public function app_list( bool $closed, int $page, int $per_page = 20 ): array {
+        $query = self::app_query( $closed ? $this->get_terminal_statuses() : $this->get_active_statuses(), $page, $per_page );
+        return [ 'ids' => array_map( 'intval', $query->posts ), 'more' => $query->max_num_pages > $page ];
+    }
+
+    /** Null when there is no such ticket. */
+    public function app_ticket( int $id, bool $full = false ): ?array {
+        $ticket = get_post( $id );
+        if ( ! $ticket || 'codela_ticket' !== $ticket->post_type || 'publish' !== $ticket->post_status ) {
+            return null;
+        }
+        $customer = $ticket->post_author ? get_userdata( (int) $ticket->post_author ) : null;
+        $customer = $customer instanceof \WP_User ? $customer : null;
+        $order_id = (int) get_post_meta( $id, '_ticket_order_id', true );
+        $order    = $this->get_ticket_order( $order_id );
+        $status   = (string) get_post_meta( $id, '_ticket_status', true ) ?: 'open';
+        $out      = [
+            'id'      => $id,
+            'name'    => $this->resolve_ticket_customer_name( $order_id, $customer ),
+            'type'    => (string) get_post_meta( $id, '_ticket_type', true ) ?: 'support',
+            'status'  => $status,
+            'waiting' => in_array( $status, [ 'open', 'in-review' ], true ),
+            'closed'  => in_array( $status, $this->get_terminal_statuses(), true ),
+            'at'      => (int) get_post_meta( $id, '_ticket_last_update', true ) ?: (int) get_post_time( 'U', true, $ticket ),
+            'order'   => $order instanceof \WC_Order ? [ 'id' => $order->get_id(), 'number' => $order->get_order_number() ] : null,
+        ];
+        if ( ! $full ) {
+            return $out;
+        }
+        $messages = [];
+        foreach ( $this->get_ticket_messages( $id ) as $row ) {
+            $messages[] = [
+                'mine' => (int) $row->user_id !== (int) $ticket->post_author,
+                'by'   => (string) $row->comment_author,
+                'text' => (string) $row->comment_content,
+                'at'   => (int) mysql2date( 'U', $row->comment_date_gmt . ' +0000', false ),
+            ];
+        }
+        $files = get_post_meta( $id, '_ticket_attachments', true );
+        $files = array_filter( array_map( 'absint', is_array( $files ) ? $files : [] ), static fn( $file ) => 'attachment' === get_post_type( $file ) );
+        return $out + [
+            'subject'  => trim( (string) preg_replace( '/^#?\d+\s*[-:]\s*/', '', wp_strip_all_tags( get_the_title( $ticket ) ) ) ),
+            'messages' => $messages,
+            'files'    => array_values( array_map( fn( $file ) => $this->get_ticket_attachment_url( $id, $file ), $files ) ),
+            'mail'     => ! empty( $this->get_settings()['notify_customer_email'] ) && codela_is_module_active( 'email' ) && '' !== $this->resolve_ticket_customer_email( $order_id, $customer ),
+        ];
+    }
+
+    /** @return true|\WP_Error */
+    public function app_reply( int $id, string $text ) {
+        return $this->send_admin_reply( $id, $this->trim_ticket_text( sanitize_textarea_field( $text ), 5000 ) );
+    }
+
+    /** @return true|\WP_Error */
+    public function app_status( int $id, string $status ) {
+        $done = $this->apply_ticket_status_change( $id, $status, 'admin' );
+        return is_wp_error( $done ) ? $done : true;
+    }
+
     private function get_ticket_messages( int $ticket_id ) : array {
         global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only query for ticket comments stored in WordPress comments.
@@ -768,7 +844,8 @@ class Module extends \Codela\Core\ModuleBase {
 
             $attachment_id = wp_insert_attachment(
                 [
-                    'post_mime_type' => $upload['type'],
+                    // WordPress leaves the type empty when its own test is off; the check above found it.
+                    'post_mime_type' => $file_check['type'],
                     'post_title'     => sanitize_file_name( pathinfo( $single_file['name'], PATHINFO_FILENAME ) ),
                     'post_content'   => '',
                     'post_status'    => 'private',
@@ -813,8 +890,10 @@ class Module extends \Codela\Core\ModuleBase {
             return false;
         }
 
+        // The customer who wrote it, or the store owner; both only files that belong to this ticket.
         $ticket = get_post( $ticket_id );
-        if ( ! $ticket || 'codela_ticket' !== $ticket->post_type || (int) $ticket->post_author !== get_current_user_id() ) {
+        $owner  = \Codela\Includes\StoreApp::enabled() && current_user_can( \Codela\Includes\StorePanel::CAP );
+        if ( ! $ticket || 'codela_ticket' !== $ticket->post_type || ! $owner && (int) $ticket->post_author !== get_current_user_id() ) {
             return false;
         }
 
@@ -843,7 +922,8 @@ class Module extends \Codela\Core\ModuleBase {
             exit;
         }
 
-        $mime = (string) get_post_mime_type( $attachment_id );
+        // Photos stored before 27 December 2026 have no type of their own; the file's content tells it.
+        $mime = (string) get_post_mime_type( $attachment_id ) ?: (string) wp_get_image_mime( $file );
         if ( ! in_array( $mime, [ 'image/jpeg', 'image/png', 'image/gif', 'image/webp' ], true ) ) {
             status_header( 403 );
             exit;
@@ -1700,22 +1780,23 @@ class Module extends \Codela\Core\ModuleBase {
         wp_safe_redirect( $back ); exit;
     }
 
-    public function handle_reply_ticket() {
-        if ( ! current_user_can( 'manage_options' ) ) { wp_safe_redirect( admin_url() ); exit; }
-        $back    = wp_get_referer() ?: admin_url();
-        if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), 'codela_helpdesk_admin_reply' ) ) { $this->redirect_with_admin_notice( $back, 'invalid_nonce' ); }
-        $tid     = absint( wp_unslash( $_POST['ticket_id'] ?? 0 ) );
-        $message = $this->trim_ticket_text( sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) ), 5000 );
-        if ( ! $tid || ! trim( $message ) ) { $this->redirect_with_admin_notice( $back, 'missing_fields' ); }
+    /**
+     * The shop's answer to a customer: saved, logged, passed on to automations and
+     * announced to the customer as the module's settings say. The settings screen's
+     * form and the store app both end here; each has checked its own permission.
+     *
+     * @return true|\WP_Error
+     */
+    private function send_admin_reply( int $tid, string $message, ?callable $attach = null ) {
         $ticket = get_post( $tid );
-        if ( ! $ticket || $ticket->post_type !== 'codela_ticket' ) { $this->redirect_with_admin_notice( $back, 'invalid_request' ); }
+        if ( ! $ticket || $ticket->post_type !== 'codela_ticket' ) { return new \WP_Error( 'invalid_request', 'invalid_request' ); }
         $current_status = (string) get_post_meta( $tid, '_ticket_status', true );
-        if ( in_array( $current_status, $this->get_terminal_statuses(), true ) ) { $this->redirect_with_admin_notice( $back, 'closed_ticket' ); }
+        if ( in_array( $current_status, $this->get_terminal_statuses(), true ) ) { return new \WP_Error( 'closed_ticket', 'closed_ticket' ); }
         $type = (string) get_post_meta( $tid, '_ticket_type', true ) ?: 'support';
         $next_status = 'awaiting-customer-action';
         $cu = wp_get_current_user();
-        $this->insert_ticket_message( $tid, $message, $cu ? $cu->display_name : __( 'Admin', 'codela-commerce-toolkit' ), $cu ? $cu->user_email : '', get_current_user_id() );
-        $attachment_ids = $this->handle_ticket_attachment_uploads( $tid, 'codela_helpdesk_admin_reply' );
+        if ( ! $this->insert_ticket_message( $tid, $message, $cu ? $cu->display_name : __( 'Admin', 'codela-commerce-toolkit' ), $cu ? $cu->user_email : '', get_current_user_id() ) ) { return new \WP_Error( 'save_failed', 'save_failed' ); }
+        $attachment_ids = $attach ? $attach( $tid ) : [];
         if ( ! empty( $attachment_ids ) ) {
             $existing_attachments = get_post_meta( $tid, '_ticket_attachments', true );
             if ( ! is_array( $existing_attachments ) ) {
@@ -1830,6 +1911,18 @@ class Module extends \Codela\Core\ModuleBase {
                 }
             }
         }
+        return true;
+    }
+
+    public function handle_reply_ticket() {
+        if ( ! current_user_can( 'manage_options' ) ) { wp_safe_redirect( admin_url() ); exit; }
+        $back    = wp_get_referer() ?: admin_url();
+        if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), 'codela_helpdesk_admin_reply' ) ) { $this->redirect_with_admin_notice( $back, 'invalid_nonce' ); }
+        $tid     = absint( wp_unslash( $_POST['ticket_id'] ?? 0 ) );
+        $message = $this->trim_ticket_text( sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) ), 5000 );
+        if ( ! $tid || ! trim( $message ) ) { $this->redirect_with_admin_notice( $back, 'missing_fields' ); }
+        $sent = $this->send_admin_reply( $tid, $message, fn( int $id ): array => $this->handle_ticket_attachment_uploads( $id, 'codela_helpdesk_admin_reply' ) );
+        if ( is_wp_error( $sent ) ) { $this->redirect_with_admin_notice( $back, (string) $sent->get_error_code() ); }
         if ( $this->last_attachment_upload_had_error ) {
             $this->redirect_with_admin_notice( $back, 'attachment_ignored' );
         }

@@ -121,6 +121,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Anahtar wp-admin ile aynı kayıttır (`codela_active_modules`). Üst modül kapalıyken alt modül açılmaz, üst modül kapanınca alt seçimler korunur.
 - Not: Modüllerin mağaza sahibine açılması yetki değişikliğidir; P1-11 dalındadır ve onunla birlikte incelenir.
 
+### P1-13 Mağaza uygulaması: Mesajlar ve Müşteriler
+- Sahip: Claude · İnceleyen: Codex (kişisel veri: birleşmeden önce) · Önkoşul: P1-11 · Durum: Bekliyor
+- Sonuç: Mağaza sahibi müşterinin mesajını, iade ve değişim isteğini uygulamada okur, cevaplar ve karara bağlar; müşterilerini siparişleriyle görür, tek dokunuşla arar veya yazar.
+- Kabul: Müşterinin sitedeki formundan gelen mesaj panelde görünür, cevap müşterinin sipariş sayfasında ve e-postasında görünür. Eski ekrandan karar verilemez. Ziyaretçi ve müşteri hiçbir kaydı okuyamaz.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık

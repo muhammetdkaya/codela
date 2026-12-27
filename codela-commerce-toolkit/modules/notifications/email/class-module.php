@@ -131,7 +131,9 @@ class Module extends \Codela\Core\ModuleBase {
             $subject = __( 'Notification', 'codela-commerce-toolkit' );
         }
 
-        $sent = wp_mail( $to, $subject, $message, [ 'Content-Type: text/html; charset=UTF-8' ] );
+        // A plain text message keeps its lines: the letter is sent as HTML.
+        $body = $message === wp_strip_all_tags( $message ) ? nl2br( $message ) : $message;
+        $sent = wp_mail( $to, $subject, $body, [ 'Content-Type: text/html; charset=UTF-8' ] );
 
         return true === $sent ? true : __( 'Email could not be sent.', 'codela-commerce-toolkit' );
     }

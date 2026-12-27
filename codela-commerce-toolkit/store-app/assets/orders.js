@@ -11,7 +11,8 @@ const path = id => 'orders/' + id;
 const at = o => `siparisler/${ o.id }`;
 const who = o => `#${ o.number } · ${ o.name }`;
 
-export const orderRow = o => tap( { to: at( o ), cls: 'item' }, `${ picture( o.image ) }<span class="grow"><b>${ esc( o.name || '#' + o.number ) }</b><small>#${ esc( o.number ) } · ${ esc( when( o.at ) ) }</small></span><span class="end">${ money( o.total ) }<small class="${ tones[ o.state ] || '' }">${ esc( stateName( o ) ) }</small></span>` );
+/** In a list of all orders the buyer comes first; among one person's orders, what was bought. */
+export const orderRow = ( o, one = false ) => tap( { to: at( o ), cls: 'item' }, `${ picture( o.image ) }<span class="grow"><b>${ esc( ( one ? o.goods : o.name ) || '#' + o.number ) }</b><small>#${ esc( o.number ) } · ${ esc( when( o.at ) ) }</small></span><span class="end">${ money( o.total ) }<small class="${ tones[ o.state ] || '' }">${ esc( stateName( o ) ) }</small></span>` );
 
 export const orders = {
 	tab: 'siparisler',
@@ -63,12 +64,12 @@ export const status = child( 'Durum', o => {
 				: o.state === 'review' ? group( [ row( { href: o.edit }, 'alert', 'WooCommerce’te incele' ) ] ) : '' );
 }, { sub: false } );
 
-const digits = phone => { const d = String( phone ).replace( /\D/g, '' ).replace( /^00/, '' ); return d.startsWith( '90' ) && d.length === 12 ? d : d.length === 11 && d[ 0 ] === '0' ? '9' + d : d.length === 10 && d[ 0 ] === '5' ? '90' + d : d; };
+export const digits = phone => { const d = String( phone ).replace( /\D/g, '' ).replace( /^00/, '' ); return d.startsWith( '90' ) && d.length === 12 ? d : d.length === 11 && d[ 0 ] === '0' ? '9' + d : d.length === 10 && d[ 0 ] === '5' ? '90' + d : d; };
 export const customer = child( o => o.name || 'Müşteri', o => group( [
 	o.phone && row( { href: 'tel:' + o.phone.replace( /[^\d+]/g, '' ) }, 'call', o.phone, val( 'Ara' ) ),
 	o.phone && row( { href: 'https://wa.me/' + digits( o.phone ), extra: { target: '_blank', rel: 'noopener' } }, 'message', 'WhatsApp’tan yaz' ),
 	o.email && row( { href: 'mailto:' + o.email }, 'mail', o.email ),
-] ) || blank( 'people', 'İletişim bilgisi yok.' ), { sub: false } );
+] ) + group( [ o.email && row( { to: 'musteriler/' + o.id }, 'bag', 'Bütün siparişleri' ) ] ) || blank( 'people', 'İletişim bilgisi yok.' ), { sub: false } );
 
 export const delivery = child( 'Teslimat', o => group( [
 	info( 'people', 'Alıcı', o.to || o.name ),
