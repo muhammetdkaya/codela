@@ -20,7 +20,8 @@ Object.assign( words, {
 	full: 'Şu anda bütün deneme yerleri dolu. Yarın yeniden dene ya da bize yaz.',
 	closed: 'Hesabından şu anda yeni mağaza açılamıyor.',
 	busy: 'Mağazan hazırlanıyor. Birkaç saniye sonra yeniden dene.',
-	place: 'Deneme mağazaları bu sitede kurulamıyor.',
+	place: 'Deneme mağazaları bu sitede kurulamıyor. Nedeni Ayarlar › Deneme mağazaları sayfasında yazar.',
+	start: 'Site klasörüne yazılamadı. Hosting alanın dolmuş olabilir.',
 	slow: 'Az önce yazdın. Yarım dakika sonra yeniden dene.',
 } );
 

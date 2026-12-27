@@ -22,6 +22,7 @@ function codela_trial_answer( int $code, string $text ): void {
 	exit;
 }
 
+header( 'X-Codela-Door: 1' ); // Merkez looks for this: an answer without it did not come from here.
 define( 'CODELA_TRIAL_DOOR', true );
 require __DIR__ . '/database.php';
 
