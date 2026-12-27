@@ -112,7 +112,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'photo', 'home', 'orders', 'products', 'settings', 'storefront' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;

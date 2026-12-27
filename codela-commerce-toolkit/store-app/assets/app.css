@@ -181,6 +181,21 @@ button.row:active,a.row:active{background:var(--alt)}
 .duo>button{flex:none;display:grid;place-items:center;min-width:46px;min-height:44px}
 .duo .move{color:var(--amber)}.duo .move:disabled{color:var(--detail)}
 .row.pictured{min-height:70px}.row.pictured::before{left:80px!important}
+.mod{position:relative;display:flex;align-items:center;gap:13px;width:100%;min-height:70px;padding:10px 16px 10px 13px;color:var(--ink);text-align:left;text-decoration:none}
+.mod+.mod::before{content:'';position:absolute;top:0;left:68px;right:0;border-top:1px solid var(--line)}
+.mod i{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--alt);color:var(--muted)}
+.mod.on i{background:var(--tint);color:var(--amber)}
+.mod .grow{flex:1;min-width:0}
+.mod b,.mod small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mod b{font-size:16.5px;font-weight:600;letter-spacing:-.025em}.mod small{margin-top:1px;color:var(--sub);font-size:13.5px}
+.mod:not(.on) b{color:var(--sub)}
+.mod .val{flex:none;font-size:14px}.mod>.icon:last-child{color:var(--muted)}
+@media(hover:hover){.mod:hover{background:var(--alt)}}
+.duo>.kid{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
+.kid>span:last-child{flex:1;min-width:0}.kid b,.kid small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kids .duo+.duo::before{left:51px}
+.duo.dim .kid>.icon{color:var(--muted)}
+.cta.open{margin:4px 0 20px}
 .pair{display:flex;gap:10px}.pair>*{flex:1;min-width:0}
 
 /* Order and product lists */

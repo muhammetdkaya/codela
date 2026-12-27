@@ -22,6 +22,7 @@ const words = {
 	email: 'E-posta adresini kontrol et.',
 	phone: 'Telefonu 0532 000 00 00 gibi yaz.',
 	color: 'Renk kaydedilemedi.',
+	parent: 'Önce üstteki modülü aç.',
 	section: 'Kaydedilemedi. Yazıyı kısaltıp yeniden dene.',
 	type: 'Bu ürün türü WordPress’te düzenlenir.',
 	offline: 'İnternet bağlantın yok gibi görünüyor.',

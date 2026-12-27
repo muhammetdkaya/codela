@@ -71,6 +71,7 @@ final class StoreAppApi {
 		self::route( 'categories', 'GET', 'categories', 'edit_products' );
 		self::route( 'photos', 'POST', 'photo', 'upload_files' );
 		StoreAppSettings::register();
+		StoreAppModules::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */

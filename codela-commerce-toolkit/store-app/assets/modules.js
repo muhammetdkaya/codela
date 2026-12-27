@@ -1,0 +1,82 @@
+/** Modüller: what the shop can do besides selling. Each is opened, looked at and switched on its own page. */
+import { post, remember, forget } from 'codela-panel/api';
+import { esc, icon, tap, val, row, group, hint, label, title, blank, ghosts, toast } from 'codela-panel/ui';
+
+const load = () => 'modules';
+/** Slug => name, one line for lists, icon, and what it does. A module without words here speaks with its own. */
+const words = {
+	growth: [ 'Satış araçları', 'Teslimat tahmini ve rozetler', 'zap', 'Ürün ve sepet sayfasına müşterinin kararını kolaylaştıran küçük bilgiler ekler.' ],
+	'live-visitor': [ 'Canlı ziyaretçiler', 'Ürüne kaç kişi bakıyor', 'eye' ],
+	'delivery-eta': [ 'Teslimat tahmini', 'Ne zaman kapıda olacağı', 'calendar' ],
+	'urgency-badge': [ 'Aciliyet rozeti', 'Az kalan ürüne rozet', 'zap' ],
+	'trust-badges': [ 'Güven rozetleri', 'Güvenli ödeme, iade, kargo', 'shield' ],
+	'free-shipping-bar': [ 'Kargo ilerleme çubuğu', 'Ücretsiz kargoya kalan tutar', 'truck' ],
+	'whatsapp-button': [ 'WhatsApp düğmesi', 'Müşteri tek dokunuşla yazar', 'message' ],
+	'cart-recovery': [ 'Sepet hatırlatma', 'Sepeti kalana mesaj', 'cart', 'Sepete ürün ekleyip ödemeyi bitirmeyen müşteriye hatırlatma e-postası gider.' ],
+	'review-request': [ 'Yorum isteme', 'Siparişten sonra mesaj', 'star', 'Tamamlanan siparişten birkaç gün sonra müşteriden yorum ister.' ],
+	'bank-transfer': [ 'Tahsilat', 'Havale bildirimi ve hatırlatma', 'inbox', 'Müşteri havale yaptığını bildirir, ödemesi gecikene hatırlatma gider.' ],
+	'eft-notify': [ 'Havale bildirimi', 'Müşteri ödemesini bildirir', 'bank' ],
+	'payment-reminder': [ 'Ödeme hatırlatma', 'Bekleyen havaleye mesaj', 'clock' ],
+	taksit: [ 'Taksit', 'Taksit tablosu, banka oranları', 'card', 'Müşteri ürüne bakarken hangi kartla kaç taksit yapabileceğini görür. Oranları sen girersin, çekimi ödeme altyapın yapar.' ],
+	checkout: [ 'Ödeme sayfası', 'Fatura bilgisi, adres, hediye paketi', 'card', 'Ödemeyi adımlara böler, bireysel ve kurumsal fatura bilgisini sorar.' ],
+	'checkout-pro': [ 'Adım adım ödeme', 'Adres defteri ve fatura alanları', 'list' ],
+	address: [ 'İl, ilçe, mahalle', 'Adresi listeden seçtirir', 'map' ],
+	'gift-wrap': [ 'Hediye paketi ve not', 'Müşteri ödeme sırasında ister', 'gift' ],
+	finance: [ 'Fatura ve muhasebe', 'Fatura PDF, Excel, teklif', 'receipt', 'Faturayı siparişe eklersin, yalnız siparişin sahibi indirir. Siparişleri muhasebecin için Excel’e aktarır.' ],
+	'invoice-pdf': [ 'Fatura PDF', 'Faturayı siparişe ekle', 'receipt' ],
+	'accounting-export': [ 'Excel’e aktar', 'Siparişleri dosya olarak indir', 'doc' ],
+	'quote-pdf': [ 'Teklif', 'Fiyat yerine teklif iste', 'tag' ],
+	shipping: [ 'Kargo takibi', 'Takip, gecikme ve stok uyarısı', 'truck', 'Takip numarasını müşteriye gösterir, ilerlemeyen gönderiyi ve azalan stoku haber verir.' ],
+	'cargo-tracking': [ 'Kargo takibi', 'Takip numarası ve mesajı', 'truck' ],
+	'delay-monitor': [ 'Kargo gecikmesi', 'Geciken kargoda haber ver', 'clock' ],
+	'stock-alert': [ 'Stok uyarıları', 'Azalınca sana haber ver', 'box' ],
+	'marketplace-sync': [ 'CSV eşitleme', 'Tedarikçiden stok ve fiyat', 'refresh', 'Tedarikçinin dosyasını okur, eşleşen ürünlerin stok ve fiyatını günceller.' ],
+	notifications: [ 'Müşteri bildirimleri', 'WhatsApp, SMS, e-posta', 'bell', 'Siparişin durumu değişince müşteriye mesaj gider.' ],
+	whatsapp: [ 'WhatsApp', 'WhatsApp Business hesabınla', 'message' ],
+	sms: [ 'SMS', 'Kısa mesaj firmanla', 'sms' ],
+	email: [ 'E-posta', 'E-postaların ulaştığını denetler', 'mail' ],
+	helpdesk: [ 'Destek kutusu', 'Müşteri mesajı ve iade isteği', 'lifebuoy', 'Müşteri hesabından siparişiyle ilgili sana yazar, iade ve değişim ister.' ],
+	'store-appearance': [ 'Hesabım sayfası', 'Hesabım ve ürün galerisi', 'template', 'Müşterinin hesap sayfasını ve ürün fotoğraflarını sadeleştirir.' ],
+	fraud: [ 'Sipariş koruması', 'Şüpheli siparişi ayırır', 'alert', 'Basit kurallarla riskli siparişi bulur ve sen bakana kadar bekletir.' ],
+	kvkk: [ 'Yasal metinler', 'Sözleşme, KVKK, ileti izni', 'shield', 'Ödeme sayfasında satış sözleşmesini ve ön bilgilendirmeyi sorar, onayı saklar.' ],
+	webhooks: [ 'Otomasyon', 'Sipariş olaylarını başka servise ilet', 'flow', 'Yeni sipariş veya durum değişikliğini bağlı servislere iletir.' ],
+};
+const say = m => { const w = words[ m.slug ] || []; return { name: w[ 0 ] || m.name, sub: w[ 1 ] || m.about, icon: w[ 2 ] || 'grid', about: w[ 3 ] || m.about }; };
+const groups = [ [ 'Satış', [ 'growth', 'cart-recovery', 'review-request' ] ], [ 'Ödeme ve fatura', [ 'bank-transfer', 'taksit', 'checkout', 'finance' ] ], [ 'Kargo ve ürün', [ 'shipping', 'marketplace-sync' ] ], [ 'Müşteri', [ 'helpdesk', 'notifications', 'store-appearance' ] ], [ 'Güven ve yasal', [ 'fraud', 'kvkk' ] ], [ 'Diğer', [ 'webhooks' ] ] ];
+
+export const modules = { tab: 'ayarlar', back: 'ayarlar', load, ghost: () => title( 'Modüller' ) + ghosts(),
+	view( { rows } ) {
+		const known = groups.flatMap( g => g[ 1 ] ), rest = rows.map( m => m.slug ).filter( slug => ! known.includes( slug ) );
+		const line = m => { const w = say( m ); return tap( { to: 'ayarlar/moduller/' + m.slug, cls: 'mod' + ( m.on ? ' on' : '' ) }, `<i>${ icon( w.icon, 22 ) }</i><span class="grow"><b>${ esc( w.name ) }</b><small>${ esc( w.sub ) }</small></span>${ m.on ? '' : val( 'Kapalı' ) }${ icon( 'next', 16 ) }` ); };
+		return title( 'Modüller' ) + groups.map( ( [ name, list ], i ) => {
+			const found = ( i === groups.length - 1 ? [ ...list, ...rest ] : list ).map( slug => rows.find( m => m.slug === slug ) ).filter( Boolean );
+			return found.length ? label( name ) + group( found.map( line ) ) : '';
+		} ).join( '' );
+	},
+};
+
+const turn = ( slug, on, name ) => post( 'modules/' + slug, { on } ).then( data => {
+	remember( 'modules', data );
+	// Orders and settings show what the modules add.
+	forget( 'orders' ); forget( 'settings' ); forget( 'home' );
+	toast( name + ( on ? ' açıldı' : ' kapandı' ) );
+	return 'stay';
+} );
+export const module = { tab: 'ayarlar', back: 'ayarlar/moduller', load, ghost: () => ghosts( 4 ),
+	view( { rows }, { slug } ) {
+		const m = rows.find( x => x.slug === slug );
+		if ( ! m ) return title( 'Modül bulunamadı' ) + blank( 'grid', 'Bu modül sitede yok.' );
+		const w = say( m ), kid = k => {
+			const x = say( k ), text = `${ icon( x.icon, 21 ) }<span><b>${ esc( x.name ) }</b><small>${ esc( x.sub ) }</small></span>`;
+			if ( ! m.on ) return `<div class="duo"><span class="grow kid">${ text }</span></div>`;
+			return `<div class="duo${ k.on ? '' : ' dim' }">${ k.on && k.settings ? tap( { href: k.settings, cls: 'grow kid' }, text ) : `<span class="grow kid">${ text }</span>` }${ tap( { act: 'turn:' + k.slug, extra: { role: 'switch', 'aria-checked': String( k.on ), 'aria-label': x.name } }, '<span class="switch"></span>' ) }</div>`;
+		};
+		const kids = m.kids.length ? group( m.kids.map( kid ), 'kids' ) : '';
+		if ( ! m.on ) return title( w.name, w.about ) + `<div class="cta open">${ tap( { act: 'turn:' + m.slug, cls: 'primary' }, icon( 'plus', 19 ) + 'Etkinleştir' ) }</div>` + kids;
+		return title( w.name, m.kids.length ? '' : w.about ) + kids + group( [ m.settings && row( { href: m.settings }, 'sliders', 'Ayarları' ), tap( { act: 'turn:' + m.slug, cls: 'row danger' }, icon( 'x', 21 ) + '<span class="grow">Modülü kapat</span>' ) ] ) + ( slug === 'kvkk' ? hint( 'Kapatırsan ödeme sayfasında sözleşme onayı sorulmaz.' ) : '' );
+	},
+	act( { rows }, name, slug ) {
+		const m = rows.flatMap( x => [ x, ...x.kids ] ).find( x => x.slug === slug );
+		return name === 'turn' && m ? turn( slug, ! m.on, say( m ).name ) : null;
+	},
+};

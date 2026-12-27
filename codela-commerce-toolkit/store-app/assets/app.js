@@ -14,6 +14,7 @@ import * as O from 'codela-panel/orders';
 import * as P from 'codela-panel/products';
 import * as S from 'codela-panel/settings';
 import * as V from 'codela-panel/storefront';
+import * as M from 'codela-panel/modules';
 
 const THEME = 'codela.panel.theme', dark = matchMedia( '(prefers-color-scheme: dark)' );
 const readTheme = () => { try { return localStorage.getItem( THEME ) || 'system'; } catch { return 'system'; } };
@@ -37,7 +38,8 @@ const routes = [
 	[ 'vitrin/sayfa/:id', V.sections ], [ 'vitrin/sayfa/:id/:n', V.section ], [ 'vitrin/sayfa/:id/:n/:m', V.item ],
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
 	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/profil', looks ], [ 'ayarlar/teknik', S.technical ],
-].map( ( [ path, page ] ) => ( { page, test: new RegExp( '^' + path.replace( /:(\w+)/g, '(?<$1>\\d+)' ) + '$' ) } ) );
+	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ],
+].map( ( [ path, page ] ) => ( { page, test: new RegExp( '^' + path.replace( ':slug', '(?<slug>[a-z0-9-]+)' ).replace( /:(\w+)/g, '(?<$1>\\d+)' ) + '$' ) } ) );
 const lost = { back: '', view: () => title( 'Sayfa bulunamadı' ) + blank( 'question', 'Bu adreste bir şey yok.' ) };
 const tabs = [ '', 'siparisler', 'urunler' ];
 

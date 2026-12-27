@@ -25,6 +25,7 @@ export const settings = { root: true, load, ghost: () => title( 'Ayarlar' ) + gh
 			row( { href: s.links.payment }, 'card', 'Ödeme yöntemleri', s.payment.length ? '' : val( 'Yok', 'warn' ) ),
 			row( { href: s.links.shipping }, 'truck', 'Kargo ücreti', s.shipping.length ? '' : val( 'Yok', 'warn' ) ),
 		] ) +
+		( s.user.admin ? group( [ row( { to: 'ayarlar/moduller' }, 'grid', 'Modüller' ) ] ) : '' ) +
 		group( [ row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bana gelen bildirimler' ), row( { to: 'ayarlar/profil' }, 'sun', 'Profil ve görünüm' ) ] ) +
 		( s.user.admin ? group( [ row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ) ] ) : '' ),
 };

@@ -127,6 +127,21 @@ if ( $home ) {
 	$expect( 200 === $call( 'POST', $where, [ 'section' => $first['id'], 'set' => [ 'enabled' => $first['enabled'] ] ] )[0], 'Ana sayfa bölümü geri dönmedi.' );
 	$expect( get_post_meta( $home['id'], CODELA_LAYOUT_META, true ) === $layout && get_post_field( 'post_content', $home['id'], 'raw' ) === $text, 'Bölüm kaydı sayfanın geri kalanını değiştirdi.' );
 }
+// Modüller: the owner may not switch them yet; an administrator's switch is the plugin's own.
+$expect( 403 === $call( 'GET', 'modules' )[0] && 403 === $call( 'POST', 'modules/growth', [ 'on' => true ] )[0], 'Modüller mağaza sahibine açık.' );
+$chosen = get_option( 'codela_active_modules', [] );
+$admins = get_users( [ 'role' => 'administrator', 'number' => 1 ] );
+if ( $admins ) {
+	wp_set_current_user( $admins[0]->ID );
+	update_option( 'codela_active_modules', array_values( array_diff( (array) $chosen, [ 'growth', 'trust-badges' ] ) ) );
+	$expect( 409 === $call( 'POST', 'modules/trust-badges', [ 'on' => true ] )[0], 'Üst modül kapalıyken alt modül açıldı.' );
+	$expect( 404 === $call( 'POST', 'modules/olmayan', [ 'on' => true ] )[0], 'Olmayan modül açıldı.' );
+	$expect( 200 === $call( 'POST', 'modules/growth', [ 'on' => true ] )[0] && codela_is_module_active( 'growth' ) && ! codela_is_module_active( 'trust-badges' ), 'Modül açılmadı.' );
+	$expect( 200 === $call( 'POST', 'modules/growth', [ 'on' => false ] )[0] && ! codela_is_module_active( 'growth' ), 'Modül kapanmadı.' );
+	wp_set_current_user( $owner->ID );
+}
+update_option( 'codela_active_modules', $chosen );
+
 foreach ( $before as $name => $value ) {
 	null === $value ? delete_option( $name ) : update_option( $name, $value );
 }
@@ -135,4 +150,4 @@ $order->delete( true );
 $product->delete( true );
 wc_get_product( $made['id'] )->delete( true );
 update_option( 'codela_settings', $settings );
-WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat, stok, ayarlar ve vitrin doğru.' );
+WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat, stok, ayarlar, vitrin ve modüller doğru.' );

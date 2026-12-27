@@ -160,6 +160,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-panel.php';
 // Store app: the same owner's panel on the site itself, at /panel/ (docs/2.1/magaza-uygulamasi.md). Opt-in.
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-api.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-settings.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-modules.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app.php';
 \Codela\Includes\StoreApp::boot();
 // Store setup recipe (`wp codela kurulum`): WP-CLI only, never on a shopper request.
