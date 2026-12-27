@@ -11,6 +11,7 @@
 .firm{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--alt);font-size:18px;font-weight:700}
 .health+.job{border:0;margin:8px 0 4px;padding-inline:4px}
 .job+.group{margin-top:12px}
+.cta+.group{margin-top:16px}
 .group .item{padding-inline:16px}
 .talk-line{min-height:68px}
 .talk-line small{overflow:hidden;text-overflow:ellipsis}
@@ -18,3 +19,4 @@
 .group+.list-label{margin-top:24px}
 .spin{width:18px;height:18px;margin-right:9px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
+.primary.danger{color:#fff;background:var(--red);box-shadow:none}

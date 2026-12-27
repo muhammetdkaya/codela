@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — Deneme mağazası tek adımda
+
+- Muhammet'in isteği: yönetici hızlıca birden fazla deneme mağazası açabilsin.
+- Yapılan: örnek mağaza ilk açılışta kendiliğinden hazırlanır, ayrıca “Hazırla” gerekmez. Mağazanın menüsüne “Mağazayı sil” eklendi.
+- Yerelde denendi: hiç hazırlık yokken ilk mağaza 8 saniyede, ikincisi 4 saniyede açıldı (sahne dahil); biri silinince öteki durdu.
+
 ## 27 Aralık 2026 — P1-19 Mağazanı aç sahnesi ve ilk gün
 
 - Yapılan: tabela, inen dükkân ve açılan kapı gerçek mağaza açılışına bağlandı. Sahne en az 3,5 saniye sürer; mağaza bundan önce hazır olur.
