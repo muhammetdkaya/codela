@@ -22,10 +22,11 @@ export const settings = { root: true, load, ghost: () => title( 'Ayarlar' ) + gh
 		group( [
 			s.closable && row( { to: 'ayarlar/durum' }, 'store', 'Mağaza durumu' ),
 			s.contact && row( { to: 'ayarlar/iletisim' }, 'call', 'İletişim bilgileri', s.contact.phone || s.contact.email ? '' : val( 'Ekle' ) ),
-			row( { href: s.links.payment }, 'card', 'Ödeme yöntemleri', s.payment.length ? '' : val( 'Yok', 'warn' ) ),
-			row( { href: s.links.shipping }, 'truck', 'Kargo ücreti', s.shipping.length ? '' : val( 'Yok', 'warn' ) ),
+			row( { to: 'ayarlar/odeme' }, 'card', 'Ödeme yöntemleri', s.payment.length ? '' : val( 'Yok', 'warn' ) ),
+			row( { to: 'ayarlar/kargo' }, 'truck', 'Kargo ücreti', s.shipping.length ? '' : val( 'Yok', 'warn' ) ),
+			s.seller && row( { to: 'ayarlar/satici' }, 'receipt', 'Satıcı bilgileri', s.seller.legal_name && s.seller.address ? '' : val( 'Eksik', 'warn' ) ),
 		] ) +
-		( s.user.admin ? group( [ row( { to: 'ayarlar/moduller' }, 'grid', 'Modüller' ) ] ) : '' ) +
+		group( [ row( { to: 'ayarlar/moduller' }, 'grid', 'Modüller' ) ] ) +
 		group( [ row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bana gelen bildirimler' ), row( { to: 'ayarlar/profil' }, 'sun', 'Profil ve görünüm' ) ] ) +
 		( s.user.admin ? group( [ row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ) ] ) : '' ),
 };
@@ -39,7 +40,7 @@ export const store = child( {
 } );
 
 export const status = child( {
-	view: s => title( 'Mağaza durumu' ) + `<form data-form="status"><div role="radiogroup" aria-label="Mağaza durumu">${ group( [ option( 'open', '1', 'Açık', s.open ), option( 'open', '', 'Çok yakında', ! s.open ) ] ) }</div>
+	view: s => title( 'Mağaza durumu' ) + `<form data-form="status"><div role="radiogroup" aria-label="Mağaza durumu">${ group( [ option( 'open', '1', 'Açık', s.open ), option( 'open', '', 'Çok yakında', ! s.open ) ], 'plain' ) }</div>
 		${ hint( 'Açıkken herkes mağazanı gezer ve sipariş verir. “Çok yakında”da ziyaretçi yalnız bekleme sayfasını görür.' ) }${ save() }</form>`,
 	submit: ( _, data ) => post( 'settings/status', { open: data.open === '1' } ).then( answer => kept( answer, answer.open ? 'Mağazan açık' : 'Mağazan “Çok yakında”da' ) ),
 } );
@@ -66,6 +67,13 @@ export const mailbox = child( { back: 'ayarlar/bildirimler',
 export const profile = ( looks, choose ) => child( {
 	view: ( { user } ) => title( 'Profil ve görünüm' ) + `<div class="group who"><i>${ esc( letter( user.name ) ) }</i><span class="grow"><b>${ esc( user.name ) }</b><small>${ esc( user.email ) }</small></span></div>` + looks() + group( [ tap( { href: boot.logout, cls: 'row' }, icon( 'logout', 21 ) + '<span class="grow">Oturumdan çık</span>' ) ] ),
 	act: ( _, name, value ) => { if ( name === 'theme' ) { choose( value ); return 'stay'; } },
+} );
+
+/** What the sales contract prints about the seller. */
+export const seller = child( {
+	view: ( { seller: x } ) => title( 'Satıcı bilgileri', 'Müşterin satış sözleşmesinde bunu görür.' ) + `<form data-form="seller">${ group( [ field( 'legal_name', 'Ad veya unvan', x.legal_name, { required: true, maxlength: 200 } ), area( 'address', 'Adres', x.address, { required: true, maxlength: 500 } ), field( 'phone', 'Telefon', x.phone, { type: 'tel', maxlength: 40 } ), field( 'email', 'E-posta', x.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ) ] ) }
+		${ group( [ field( 'tax_office', 'Vergi dairesi', x.tax_office, { maxlength: 100 } ), field( 'tax_number', 'Vergi no', x.tax_number, { inputmode: 'numeric', maxlength: 20 } ), field( 'mersis_number', 'MERSİS no', x.mersis_number, { inputmode: 'numeric', maxlength: 24, placeholder: 'Varsa' } ) ] ) }${ save() }</form>`,
+	submit: ( _, data ) => post( 'settings/seller', data ).then( answer => kept( answer ) ),
 } );
 
 export const technical = child( {

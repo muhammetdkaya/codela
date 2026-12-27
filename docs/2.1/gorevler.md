@@ -119,7 +119,7 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sahip: Claude · İnceleyen: Codex (P1-9 ile birlikte, müşteri yayınından önce) · Önkoşul: P1-10 · Durum: Tamam
 - Sonuç: Site yöneticisi modülleri uygulamada, müşterinin anlayacağı adlarla görür, açar ve kapatır. Modülün ayrıntılı ayarları wp-admin'de açılır.
 - Kabul: Anahtar wp-admin ile aynı kayıttır (`codela_active_modules`). Üst modül kapalıyken alt modül açılmaz, üst modül kapanınca alt seçimler korunur.
-- Kalan: Mağaza sahibine hangi modüllerin açılacağı yetki değişikliğidir; P1-11 ile birlikte Codex incelemesinden sonra.
+- Not: Modüllerin mağaza sahibine açılması yetki değişikliğidir; P1-11 dalındadır ve onunla birlikte incelenir.
 
 ### P1-14 Mağaza uygulaması: Raporlar
 - Sahip: Claude · İnceleyen: Codex (panel müşteriye açılmadan önce) · Önkoşul: P1-9 · Durum: Tamam

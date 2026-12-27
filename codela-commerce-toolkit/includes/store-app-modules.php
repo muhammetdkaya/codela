@@ -3,7 +3,9 @@
  * Data for the store app's Modüller page: which Codela modules are on.
  *
  * The switches are the plugin's own (ModuleRegistry); wp-admin shows the same
- * state. Site administrators only, as in wp-admin.
+ * state. An administrator sees all of them. The store owner sees those that work
+ * as soon as they are on; the ones that need keys, rates or legal texts first
+ * stay with the administrator.
  */
 
 namespace Codela\Includes;
@@ -16,9 +18,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class StoreAppModules {
 
+	private const OWNER = [
+		'growth', 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar',
+		'cart-recovery', 'review-request', 'bank-transfer', 'eft-notify', 'payment-reminder',
+		'checkout', 'checkout-pro', 'address', 'gift-wrap', 'finance', 'invoice-pdf', 'accounting-export', 'quote-pdf',
+		'shipping', 'cargo-tracking', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
+	];
+
 	public static function register(): void {
-		StoreAppApi::route( 'modules', 'GET', 'modules', 'manage_options', [], self::class );
-		StoreAppApi::route( 'modules/(?P<slug>[a-z0-9-]+)', 'POST', 'turn', 'manage_options', [
+		StoreAppApi::route( 'modules', 'GET', 'modules', StorePanel::CAP, [], self::class );
+		StoreAppApi::route( 'modules/(?P<slug>[a-z0-9-]+)', 'POST', 'turn', StorePanel::CAP, [
 			'slug' => [ 'type' => 'string', 'required' => true ],
 			'on'   => [ 'type' => 'boolean', 'required' => true ],
 		], self::class );
@@ -35,12 +44,12 @@ final class StoreAppModules {
 			'on'       => $registry->is_active( $slug ),
 			// A child keeps its own choice while the module above it is off.
 			'chosen'   => $registry->is_selected( $slug ),
-			'settings' => $page ? admin_url( 'admin.php?page=' . $page ) : '',
+			'settings' => $page && current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=' . $page ) : '',
 		];
 	}
 
 	private static function usable( ?array $module, string $slug ): bool {
-		return $module && empty( $module['settings_only'] ) && ModuleRegistry::instance()->can_activate( $slug );
+		return $module && ( current_user_can( 'manage_options' ) || in_array( $slug, self::OWNER, true ) ) && empty( $module['settings_only'] ) && ModuleRegistry::instance()->can_activate( $slug );
 	}
 
 	public static function modules(): array {

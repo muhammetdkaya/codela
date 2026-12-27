@@ -72,6 +72,7 @@ final class StoreAppApi {
 		self::route( 'photos', 'POST', 'photo', 'upload_files' );
 		StoreAppSettings::register();
 		StoreAppModules::register();
+		StoreAppMoney::register();
 		StoreAppReports::register();
 	}
 
