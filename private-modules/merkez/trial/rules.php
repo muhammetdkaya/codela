@@ -3,8 +3,9 @@
  * What holds in every trial store, whatever its plugins do: <site>/deneme/rules/trial.php,
  * loaded by WordPress before any plugin. Merkez writes this copy (class-trials.php).
  *
- * Only the owner comes in, and only through their Codela account. Nothing leaves the store
- * but e-mail to the owner. When the trial ends the store can be looked at, not changed.
+ * Only the owner comes in, and only through their Codela account; someone with the owner's link
+ * may look around (visitor.php). Nothing leaves the store but e-mail to the owner. When the trial
+ * ends the store can be looked at, not changed.
  */
 
 if ( ! defined( 'CODELA_TRIAL' ) || ! defined( 'ABSPATH' ) ) {
@@ -94,6 +95,9 @@ add_action( 'init', static function (): void {
 			wp_safe_redirect( codela_trial_account( true ) );
 			exit;
 		}
+		if ( codela_trial_look( $path ) ) {
+			return;
+		}
 		codela_trial_refuse( 401, 'panel_signed_out', 'Bu mağaza henüz açılmadı.', codela_trial_account( true ) );
 	}
 	if ( isset( $_GET['cik'] ) && is_string( $_GET['cik'] ) && wp_verify_nonce( $_GET['cik'], 'codela-trial-out' ) ) {
@@ -176,15 +180,13 @@ foreach ( [ 'wp_handle_upload_prefilter', 'wp_handle_sideload_prefilter' ] as $c
 
 /* ------------------------------------------------------------ What the panel says about it */
 
-add_filter( 'codela_store_app_boot', static function ( $boot ) {
+function codela_trial_note(): array {
 	$left = (int) ceil( ( (int) CODELA_TRIAL_STORE['ends'] - time() ) / DAY_IN_SECONDS );
-	return [
-		'account' => codela_trial_account(),
-		'note'    => $left > 0
-			? [ 'text' => 1 === $left ? 'Denemenin son günü' : 'Deneme · ' . $left . ' gün kaldı', 'sub' => 'Mağazayı şimdilik yalnız sen görürsün' ]
-			: [ 'text' => 'Deneme süren doldu', 'sub' => 'Ürünlerin duruyor, değişiklik kapalı', 'warn' => true ],
-	] + (array) $boot;
-} );
+	return $left > 0
+		? [ 'text' => 1 === $left ? 'Denemenin son günü' : 'Deneme · ' . $left . ' gün kaldı', 'sub' => codela_trial_seen(), 'to' => 'deneme' ]
+		: [ 'text' => 'Deneme süren doldu', 'sub' => 'Ürünlerin duruyor, değişiklik kapalı', 'warn' => true ];
+}
+add_filter( 'codela_store_app_boot', static fn( $boot ) => [ 'account' => codela_trial_account(), 'note' => codela_trial_note() ] + (array) $boot );
 
 /* ------------------------------------------------------------ admin-ajax.php, for a store without wp-admin */
 

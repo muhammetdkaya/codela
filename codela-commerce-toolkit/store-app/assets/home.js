@@ -25,8 +25,8 @@ function firstDay( { all, live }, shop ) {
 	return title( 'Mağazan hazır', 'İlk siparişin gelince satışların burada görünür.' ) + `<div class="cta">${ tap( { href: boot.home, cls: 'outline' }, icon( 'eye', 19 ) + 'Mağazamı gör' ) }</div>`;
 }
 
-/** A line from whoever runs the store, leading to the owner's account there. */
-const note = ( { text, sub, warn } ) => tap( { href: boot.account, cls: 'job note' + ( warn ? ' red' : '' ) }, `<i>${ icon( 'clock', 22 ) }</i><span class="grow">${ esc( text ) }<small>${ esc( sub ) }</small></span>${ icon( 'next', 16 ) }` );
+/** A line from whoever runs the store, leading to its page here or to the owner's account there. */
+const note = ( { text, sub, warn, to } ) => tap( { ...( to ? { to } : { href: boot.account } ), cls: 'job note' + ( warn ? ' red' : '' ) }, `<i>${ icon( 'clock', 22 ) }</i><span class="grow">${ esc( text ) }<small>${ esc( sub ) }</small></span>${ icon( 'next', 16 ) }` );
 
 export const home = {
 	load: 'home',

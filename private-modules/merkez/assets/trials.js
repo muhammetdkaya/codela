@@ -22,7 +22,7 @@ export const entering = { tab: '', back: '',
 const left = t => t.left > 1 ? `Deneme · ${ t.left } gün kaldı` : t.left ? 'Denemenin son günü' : 'Deneme süresi doldu';
 /** How the trial stands and, for its owner, the way in. */
 export function trialCard( s ) {
-	const t = s.trial, sub = t.left ? ( t.mine ? 'Mağazayı şimdilik yalnız sen görürsün' : 'Mağazayı yalnız sahibi görür' ) : t.kept ? `Ürünler ${ t.kept } gün daha durur` : 'Ürünler silinecek';
+	const t = s.trial, sub = t.left ? t.shown ? 'Görme linki açık, linki olanlar görür' : t.mine ? 'Mağazayı şimdilik yalnız sen görürsün' : 'Mağazayı yalnız sahibi görür' : t.kept ? `Ürünler ${ t.kept } gün daha durur` : 'Ürünler silinecek';
 	return `<div class="group health"><i class="ring ${ t.left ? 'good' : 'bad' }">${ icon( t.left ? 'store' : 'clock', 22 ) }</i><span class="grow"><b>${ left( t ) }</b><small>${ sub }</small></span></div>`
 		+ ( t.mine ? `<div class="cta">${ tap( { act: 'enter', cls: 'primary' }, 'Mağaza paneline gir' ) }</div>` : '' );
 }

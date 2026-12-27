@@ -152,11 +152,65 @@ expect(wp('return count(get_posts(["post_type"=>"product","title"=>"Kendi ürün
 expect(wp(f'return [$wpdb->get_var("SELECT COUNT(*) FROM {table}users"), $wpdb->get_var("SELECT COUNT(*) FROM {table}usermeta WHERE meta_value LIKE \'%administrator%\'")];') == ['1', '0'], 'mağazada yönetici hesabı var')
 expect(wp(f'$n = 0; foreach ($wpdb->get_col("SHOW TABLES LIKE \'{table}%\'") as $t) {{ foreach ($wpdb->get_results("SELECT * FROM `$t`", ARRAY_A) as $row) {{ $n += (int) (false !== strpos(implode(" ", $row), "deneme/ornek/")); }} }} return $n;') == 0, 'örneğin adresi kopyada kaldı')
 
+# Görme linki: sahibi açar ve kapatır; açan gezer, “Ben alırım” der, başka bir şey yapamaz.
+def ask(who, item, shop=STORE):
+    return who.go(shop + '/wp-json/codela/v1/trial/want', {'product': item}, {'Content-Type': 'application/json'})[0]
+
+
+state = json.loads(call('link')[1])
+expect(state['url'] == '' and state['left'] == 14, 'link kendiliğinden açık', state)
+expect(visitor.go(STORE + '/wp-json/codela/v1/panel/link', {'open': True}, {'Content-Type': 'application/json'})[0] == 401, 'ziyaretçi link açtı')
+link = json.loads(call('link', {'open': True})[1])['url']
+expect(re.fullmatch(re.escape(STORE) + r'/\?gor=[a-f0-9]{24}', link) and json.loads(call('link', {'open': True})[1])['url'] == link, 'link açılmadı', link)
+expect(visitor.go(STORE + '/')[0] == 401 and visitor.go(link[:-1] + ('0' if link[-1] != '0' else '1'))[0] == 401 and not list(visitor.jar), 'yanlış link açtı')
+expect(visitor.go(OTHER + '/?gor=' + link.split('gor=')[1])[0] == 401, 'link başka mağazayı da açtı')
+guest, friend = Browser(), Browser()
+status, page, headers = guest.go(link)
+expect(status == 200 and 'og:title' in page and 'Henüz sipariş alınmıyor' in page and 'noindex' in headers.get('X-Robots-Tag', '') and 'no-store' in headers.get('Cache-Control', ''), 'link mağazayı göstermedi', (status, page[:200]))
+expect([(c.path, c.has_nonstandard_attr('HttpOnly')) for c in guest.jar] == [(STORE[len(URL):] + '/', True)], 'link çerezi başka yere de gidiyor', list(guest.jar))
+expect(guest.go(STORE + '/')[0] == 200, 'linki açan ikinci sayfayı göremedi')
+status, page, _ = guest.go(f'{STORE}/?p={product}')
+if status == 301:
+    status, page, _ = guest.go(_['Location'])
+expect(status == 200 and 'Ben alırım' in page and 'name="add-to-cart"' not in page, 'ürün sayfasında “Ben alırım” yok', (status, page[:200]))
+expect(MEMBER not in page and 'Deneme Üye' not in page, 'sahibinin bilgisi ziyaretçiye göründü')
+expect(guest.go(STORE + '/panel/')[2].get('Location') == f'{URL}/merkez/gir/{ID}/', 'linki açan panele girdi')
+form = {'Content-Type': 'application/x-www-form-urlencoded'}
+for name, answer in {
+    'sepete ekleme': guest.go(f'{STORE}/?add-to-cart={product}'),
+    'sepet isteği': guest.go(f'{STORE}/?wc-ajax=add_to_cart&product_id={product}'),
+    'ödeme isteği': guest.go(STORE + '/?wc-ajax=checkout', b'a=1', form),
+    'form': guest.go(STORE + '/', b'a=1', form),
+    '“Ben alırım” adresinden form': guest.go(STORE + '/wp-json/codela/v1/trial/want', b'product=1&register=1', form),
+    '“Ben alırım” adresinden ödeme': guest.go(STORE + '/wp-json/codela/v1/trial/want?wc-api=bacs', {'product': product}, {'Content-Type': 'application/json'}),
+    'yönetim isteği': guest.go(STORE + '/wp-admin/admin-ajax.php?action=codela_address_get_districts'),
+    'mağaza sepeti': guest.go(STORE + '/wp-json/wc/store/v1/cart/add-item', {'id': product, 'quantity': 1}, {'Content-Type': 'application/json'}),
+    'gizli yazma': guest.go(STORE + '/wp-json/wc/store/v1/cart?_method=POST'),
+    'panel verisi': guest.go(STORE + '/wp-json/codela/v1/panel/home'),
+    'panel linki': guest.go(STORE + '/wp-json/codela/v1/panel/link'),
+    'üyeler': guest.go(STORE + '/wp-json/wp/v2/users'),
+}.items():
+    expect(answer[0] == 403, 'linki açan yaptı: ' + name, answer[:2])
+for name in ('cart', 'checkout', 'myaccount'):
+    slug = wp(f'return $wpdb->get_var("SELECT p.post_name FROM {table}posts p JOIN {table}options o ON o.option_value=p.ID WHERE o.option_name=\'woocommerce_{name}_page_id\'");')
+    expect(guest.go(f'{STORE}/{slug}/')[2].get('Location') == STORE + '/', 'linki açan sayfayı gördü: ' + name)
+expect(ask(visitor, product) == 401 and ask(owner, product) in (401, 403), 'linksiz kişi “Ben alırım” dedi')
+friend.go(link)
+expect([ask(guest, product), ask(guest, product), ask(friend, product), ask(guest, 999999)] == [200, 200, 200, 404], '“Ben alırım” yazılmadı')
+state = json.loads(call('link')[1])
+expect([(w['id'], w['many']) for w in state['wants']] == [(product, 2)] and '2 kişi' in state['note']['sub'], 'aynı kişi iki kez sayıldı', state)
+expect(wp(f'return Trials::row({ID})["shown"];') is True, 'Merkez linkin açık olduğunu görmüyor')
+expect(json.loads(call('link', {'open': False})[1])['url'] == '', 'link kapanmadı')
+expect(guest.go(STORE + '/')[0] == 401 and Browser().go(link)[0] == 401 and ask(guest, product) == 401, 'kapanan link hâlâ çalışıyor')
+again = json.loads(call('link', {'open': True})[1])['url']
+expect(again != link and guest.go(STORE + '/')[0] == 401 and guest.go(link)[0] == 401 and Browser().go(again)[0] == 200, 'eski link yeniden açıldı')
+
 # Süre dolunca bakılır, değiştirilmez.
 record = os.path.join(SITE, 'deneme', STORE.rsplit('/', 1)[1], 'store.php')
 text = open(record).read()
 open(record, 'w').write(re.sub(r'"ends":\d+', f'"ends":{int(time.time()) - 60}', text))
 expect(call('home')[0] == 200, 'dolunca panele bakılamıyor')
+expect(Browser().go(again)[0] == 401 and call('link', {'open': True})[0] == 403, 'dolunca link çalışıyor')
 change = {'price': '1'}
 for name, answer in {
     'kayıt': call(f'products/{product}', change),

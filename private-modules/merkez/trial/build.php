@@ -71,6 +71,10 @@ function codela_trial_build( string $step ): array {
 		foreach ( [ 'cart' => '[woocommerce_cart]', 'checkout' => '[woocommerce_checkout]' ] as $page => $form ) {
 			wp_update_post( [ 'ID' => wc_get_page_id( $page ), 'post_content' => $form ] );
 		}
+		// WooCommerce names its pages before its translation is there on some servers.
+		foreach ( [ 'shop' => 'Ürünler', 'cart' => 'Sepet', 'checkout' => 'Ödeme', 'myaccount' => 'Hesabım' ] as $page => $name ) {
+			wp_update_post( [ 'ID' => wc_get_page_id( $page ), 'post_title' => $name ] );
+		}
 		$settings = (array) get_option( 'codela_settings', [] );
 		update_option( 'codela_settings', [ Codela\Includes\StoreApp::SETTING => 1 ] + $settings );
 		update_option( 'woocommerce_coming_soon', 'no' );
