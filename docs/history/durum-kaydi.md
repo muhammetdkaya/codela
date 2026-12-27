@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — Destek fotoğrafları ve e-posta satırları
+
+- Bulunan (P1-13 denemesinde): müşterinin destek talebine eklediği fotoğraf, dosya türü boş kaydedildiği için ne müşteride ne yöneticide açılıyordu (403). Yeni fotoğraflar türüyle kaydedilir; eskilerin türü dosyanın içeriğinden okunur. Kimin görebileceği değişmedi.
+- E-posta modülünün düz yazı gönderdiği mesajlarda satırlar birbirine yapışıyordu; satırlar korunuyor.
+- Müşteri mağazalarına ulaşması için yayın gerekir; yayın Muhammet'in onayına bağlıdır.
+
 ## 27 Aralık 2026 — P1-12 Modüller
 
 - Yapılan: Ayarlar › Modüller. Modüller konularına göre listelenir; her biri kendi sayfasında açılır, kapanır, alt modülleri seçilir. Şimdilik yalnız site yöneticisi görür; mağaza sahibine açılması yetki değişikliği olduğu için Codex incelemesini bekler.
