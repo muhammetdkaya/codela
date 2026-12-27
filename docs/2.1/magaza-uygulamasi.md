@@ -14,6 +14,14 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### Para ile ilgili kurallar (P1-11)
+
+- Havale ve kapıda ödeme buradan açılır. Başka eklentilerin ödeme yöntemleri listelenir, değiştirilmez; kendi ayar sayfaları açılır.
+- Hesabı olmayan mağazada havale açılmaz; havale açıkken son hesap silinmez. IBAN denetim rakamlarıyla kontrol edilir. Her hesap değişikliği site yöneticisinin e-postasına bildirilir, IBAN'ın yalnız son dört hanesi yazılır.
+- Kargo üç seçenektir: belirli tutardan sonra ücretsiz, her siparişte aynı ücret, hep ücretsiz. Türkiye'ye hizmet eden WooCommerce bölgesinin iki yöntemi (sabit ücret, ücretsiz kargo) değişir. Bölgeye, ürüne, formüle veya firmaya bağlı bir kurulum "özel" sayılır ve değiştirilmez.
+- Ücretsiz kargo sınırı kupondan önceki tutara göre hesaplanır (Muhammet, 18 Aralık 2026) ve sınır aşılınca ücretli seçenek gösterilmez.
+- Mağaza sahibi yalnız açılınca çalışan modülleri görür. Anahtar, oran veya hukuki metin isteyenler (KVKK, taksit, bildirimler, otomasyon, CSV) site yöneticisindedir.
+
 ## Dosyalar
 
 | Dosya | İş |
@@ -22,9 +30,10 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-api.php` | `codela/v1/panel/*` veri kapıları: siparişler, ürünler, gün özeti |
 | `includes/store-app-settings.php` | Ayarlar ve Vitrin'in veri kapıları |
 | `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
+| `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin |
 | `store-app/assets/app.js` | Hangi adres hangi sayfa, geçişler, dokunuşlar |
-| `store-app/assets/{home,orders,products,settings,storefront,modules}.js` | Ekranlar |
+| `store-app/assets/{home,orders,products,settings,storefront,modules,money}.js` | Ekranlar |
 | `store-app/assets/{ui,api,icons,dock,photo}.js` | Ortak bileşenler, istekler, simgeler, alt menü, fotoğraf gönderme |
 | `store-app/assets/{shell,app}.css` | Temadan gelen çubuklar; uygulamanın kendi görünümü |
 
@@ -40,7 +49,7 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 |---|---|---|
 | 1 | Panel, Siparişler, Ürünler (P1-9) | codela.dev'de, kapalı gelir |
 | 2a | Ayarlar ve Vitrin (P1-10) | codela.dev'de |
-| 2b | Ödeme yöntemleri, kargo ücreti, satıcı bilgileri (P1-11) | Sırada; para kodu olduğu için Codex incelemesi birleşmeden önce. O zamana kadar bu satırlar WooCommerce ekranlarını açar |
+| 2b | Ödeme yöntemleri, kargo ücreti, satıcı bilgileri; Modüller'in mağaza sahibine açılması (P1-11) | Dalda; para ve yetki kodu olduğu için Codex incelemesi birleşmeden önce. O zamana kadar bu satırlar WooCommerce ekranlarını açar |
 | 2c | Modüller (P1-12) | codela.dev'de; şimdilik yalnız site yöneticisi görür |
 | 2d | Mesajlar, Müşteriler, Raporlar, Kampanyalar | Sırada |
 | 3 | Codela Merkez: üyelik, deneme, alan adı, hosting | Hosting firmasının iznini bekler |

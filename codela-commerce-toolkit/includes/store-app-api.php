@@ -72,6 +72,7 @@ final class StoreAppApi {
 		self::route( 'photos', 'POST', 'photo', 'upload_files' );
 		StoreAppSettings::register();
 		StoreAppModules::register();
+		StoreAppMoney::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */

@@ -122,6 +122,8 @@ button.row:active,a.row:active{background:var(--alt)}
 .field input,.field textarea,.field select{width:100%;min-width:0;height:52px;padding:0;border:0;border-radius:0;outline:0;background:none;color:var(--ink);font-size:16.5px;appearance:none}
 .field textarea{display:block;height:auto;min-height:96px;resize:none;field-sizing:content;line-height:1.45}
 .field.tall{grid-template-columns:minmax(0,1fr);row-gap:4px;padding-block:12px}
+.field:has(>.long){grid-template-columns:minmax(0,1fr);row-gap:0;padding-top:10px}
+.field>.long{height:44px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .field.unit>span:last-child{display:flex;align-items:center;gap:8px;color:var(--sub)}
 .field ::placeholder{color:var(--muted);opacity:1}
 .field select{background:none}
@@ -144,6 +146,10 @@ button.row:active,a.row:active{background:var(--alt)}
 .filer input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .after{margin-top:16px}
 .list-label{margin:24px 0 9px;padding:0 16px;color:var(--sub);font-size:14.5px;font-weight:600;letter-spacing:-.015em}
+
+/* The amount fields follow the chosen way of charging for delivery. */
+[data-form=shipping]:has([value=free]:checked) .group.money{display:none}
+[data-form=shipping]:not(:has([value=threshold]:checked)) .group.money .field:last-child{display:none}
 
 /* Settings and storefront */
 .who{display:flex;align-items:center;gap:14px;width:100%;min-height:78px;padding:14px 16px;color:var(--ink);text-align:left;text-decoration:none}

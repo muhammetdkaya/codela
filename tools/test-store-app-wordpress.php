@@ -52,9 +52,9 @@ $order->update_status( 'on-hold' );
 $path = 'orders/' . $order->get_id();
 
 // Nobody else gets in, and a missing store capability closes every route.
-$private = [ [ 'GET', 'settings' ], [ 'GET', 'storefront' ], [ 'POST', 'settings/store' ], [ 'POST', 'settings/contact' ], [ 'POST', 'settings/notices' ], [ 'POST', 'storefront/look' ] ];
+$private = [ [ 'GET', 'settings' ], [ 'GET', 'storefront' ], [ 'POST', 'settings/store' ], [ 'POST', 'settings/contact' ], [ 'POST', 'settings/notices' ], [ 'POST', 'storefront/look' ], [ 'GET', 'modules' ], [ 'POST', 'modules/growth' ], [ 'GET', 'payment' ], [ 'POST', 'payment/turn' ], [ 'POST', 'payment/accounts' ], [ 'GET', 'shipping' ], [ 'POST', 'shipping' ], [ 'POST', 'settings/seller' ] ];
 $routes = [ ...$private, [ 'GET', 'home' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
-$valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X' ];
+$valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X', 'on' => true, 'method' => 'wire', 'mode' => 'free' ];
 wp_set_current_user( 0 );
 foreach ( $routes as [ $method, $route ] ) {
 	$expect( 401 === $call( $method, $route, 'POST' === $method ? $valid : [] )[0], 'Ziyaretçiye açık: ' . $method . ' ' . $route );
@@ -127,8 +127,10 @@ if ( $home ) {
 	$expect( 200 === $call( 'POST', $where, [ 'section' => $first['id'], 'set' => [ 'enabled' => $first['enabled'] ] ] )[0], 'Ana sayfa bölümü geri dönmedi.' );
 	$expect( get_post_meta( $home['id'], CODELA_LAYOUT_META, true ) === $layout && get_post_field( 'post_content', $home['id'], 'raw' ) === $text, 'Bölüm kaydı sayfanın geri kalanını değiştirdi.' );
 }
-// Modüller: the owner may not switch them yet; an administrator's switch is the plugin's own.
-$expect( 403 === $call( 'GET', 'modules' )[0] && 403 === $call( 'POST', 'modules/growth', [ 'on' => true ] )[0], 'Modüller mağaza sahibine açık.' );
+// Modüller: the owner switches what works at once; keys, rates and legal texts stay with the administrator.
+$seen = array_column( $call( 'GET', 'modules' )[1]['rows'], 'slug' );
+$expect( in_array( 'growth', $seen, true ) && ! array_intersect( [ 'kvkk', 'webhooks', 'notifications', 'taksit' ], $seen ), 'Sahibe yanlış modüller açık.' );
+$expect( 404 === $call( 'POST', 'modules/kvkk', [ 'on' => false ] )[0] && 404 === $call( 'POST', 'modules/webhooks', [ 'on' => true ] )[0], 'Sahip yönetici modülünü değiştirdi.' );
 $chosen = get_option( 'codela_active_modules', [] );
 $admins = get_users( [ 'role' => 'administrator', 'number' => 1 ] );
 if ( $admins ) {
@@ -142,6 +144,48 @@ if ( $admins ) {
 }
 update_option( 'codela_active_modules', $chosen );
 
+// Payment and delivery: WooCommerce's own records, and nothing half saved.
+$money = [];
+foreach ( [ 'woocommerce_bacs_accounts', 'woocommerce_bacs_settings', 'woocommerce_cod_settings', 'woocommerce_shipping_hide_rates_when_free' ] as $name ) {
+	$money[ $name ] = get_option( $name, null );
+}
+$mails = [];
+$catch = static function ( $done, $mail ) use ( &$mails ) { $mails[] = $mail; return true; };
+add_filter( 'pre_wp_mail', $catch, 10, 2 );
+$bank = WC()->payment_gateways()->payment_gateways()['bacs'];
+$bank->update_option( 'enabled', 'no' );
+$bank->enabled = 'no';
+update_option( 'woocommerce_bacs_accounts', [] );
+$entry = [ 'name' => 'Deneme Satıcı', 'bank' => 'Deneme Bank', 'iban' => 'tr33 0006 1005 1978 6457 8413 26' ];
+$expect( 409 === $call( 'POST', 'payment/turn', [ 'method' => 'wire', 'on' => true ] )[0] && 'no' === $bank->enabled, 'Hesapsız havale açıldı.' );
+$expect( 400 === $call( 'POST', 'payment/accounts', [ 'iban' => 'TR33 0006 1005 1978 6457 8413 27' ] + $entry )[0] && [] === get_option( 'woocommerce_bacs_accounts' ), 'Hatalı IBAN kaydedildi.' );
+[ $status, $data ] = $call( 'POST', 'payment/accounts', $entry );
+$expect( 200 === $status && true === $data['wire'] && 'TR33 0006 1005 1978 6457 8413 26' === get_option( 'woocommerce_bacs_accounts' )[0]['iban'], 'Hesap kaydedilmedi.' );
+$told = array_filter( $mails, static fn( $mail ) => str_contains( (string) $mail['message'], '1326' ) );
+$expect( 1 === count( $told ) && ! array_filter( $mails, static fn( $mail ) => str_contains( (string) $mail['message'], '6457' ) ), 'Hesap değişikliği haber verilmedi veya IBAN açık yazıldı.' );
+$expect( 404 === $call( 'POST', 'payment/accounts', [ 'key' => 'eski' ] + $entry )[0] && 1 === count( get_option( 'woocommerce_bacs_accounts' ) ), 'Eski ekran hesabı değiştirdi.' );
+$expect( 409 === $call( 'POST', 'payment/accounts', [ 'key' => $data['accounts'][0]['key'], 'remove' => true ] )[0], 'Havale açıkken son hesap silindi.' );
+remove_filter( 'pre_wp_mail', $catch, 10 );
+$rates = static function (): string {
+	$zone = WC_Shipping_Zones::get_zone_matching_package( [ 'destination' => [ 'country' => 'TR', 'state' => 'TR06', 'postcode' => '06000', 'city' => '' ] ] );
+	return implode( ' ', array_map( static fn( $method ) => $method->id . ':' . ( 'flat_rate' === $method->id ? (float) str_replace( ',', '.', $method->get_option( 'cost' ) ) : (float) $method->get_option( 'min_amount' ) . $method->get_option( 'requires' ) ), array_filter( $zone->get_shipping_methods( true ), static fn( $method ) => in_array( $method->id, [ 'flat_rate', 'free_shipping' ], true ) ) ) );
+};
+$then  = $call( 'GET', 'shipping' )[1];
+$zones = count( WC_Shipping_Zones::get_zones() );
+if ( 'custom' !== $then['mode'] ) {
+	$expect( 400 === $call( 'POST', 'shipping', [ 'mode' => 'threshold', 'fee' => 'abc', 'limit' => '1500' ] )[0] && $call( 'GET', 'shipping' )[1] === $then, 'Hatalı kargo ücreti kaydedildi.' );
+	$expect( 'threshold' === ( $call( 'POST', 'shipping', [ 'mode' => 'threshold', 'fee' => '89,90', 'limit' => '2.000' ] )[1]['mode'] ?? '' ) && 'free_shipping:2000min_amount flat_rate:89.9' === $rates(), 'Kargo sınırı yanlış: ' . $rates() );
+	$expect( 200 === $call( 'POST', 'shipping', [ 'mode' => 'fixed', 'fee' => '50' ] )[0] && 'flat_rate:50' === $rates(), 'Sabit kargo yanlış: ' . $rates() );
+	$expect( 200 === $call( 'POST', 'shipping', [ 'mode' => 'free' ] )[0] && str_starts_with( $rates(), 'free_shipping:' ) && ! str_contains( $rates(), 'flat_rate' ) && ! str_contains( $rates(), 'min_amount' ), 'Ücretsiz kargo yanlış: ' . $rates() );
+	if ( in_array( $then['mode'], [ 'threshold', 'fixed', 'free' ], true ) ) {
+		$back = [ 'mode' => $then['mode'], 'fee' => str_replace( '.', wc_get_price_decimal_separator(), $then['fee'] ), 'limit' => str_replace( '.', wc_get_price_decimal_separator(), $then['limit'] ) ];
+		$expect( 200 === $call( 'POST', 'shipping', $back )[0] && $zones === count( WC_Shipping_Zones::get_zones() ), 'Kargo ayarı geri dönmedi.' );
+	}
+}
+foreach ( $money as $name => $value ) {
+	null === $value ? delete_option( $name ) : update_option( $name, $value );
+}
+
 foreach ( $before as $name => $value ) {
 	null === $value ? delete_option( $name ) : update_option( $name, $value );
 }
@@ -150,4 +194,4 @@ $order->delete( true );
 $product->delete( true );
 wc_get_product( $made['id'] )->delete( true );
 update_option( 'codela_settings', $settings );
-WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat, stok, ayarlar, vitrin ve modüller doğru.' );
+WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat, stok, ayarlar, vitrin, modüller, ödeme ve kargo doğru.' );

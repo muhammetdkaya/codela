@@ -2,6 +2,14 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-11 ödeme, kargo ve satıcı bilgileri (dalda)
+
+- Dal: `claude/P1-11-odeme-kargo`. main'e birleşmedi; para ve yetki kodu olduğu için Codex incelemesini bekler.
+- Yapılan: havale hesapları ve kapıda ödeme, kargo ücreti ve ücretsiz kargo sınırı, sözleşmedeki satıcı bilgileri; Modüller'in mağaza sahibine açılması. Kurallar: [magaza-uygulamasi.md](../2.1/magaza-uygulamasi.md).
+- Bulunan ve düzelen: ücretsiz kargo sınırı aşılınca sepette önce ücretli kargo seçili geliyordu. Uygulamadan kaydedilince ücretsiz kargo önce gelir ve ücretli seçenek gizlenir.
+- Yerelde denendi (WordPress 7.1.3, WooCommerce 11.2.1, Chromium): 26 adım gerçek dokunuşla; sonuç sepet hesabından, ödeme sayfasından ve sözleşme metninden okundu. Hiç kargo bölgesi olmayan, İstanbul'a ayrı ücretli ve formüllü mağazalar ayrıca denendi.
+- Denenmeyen: gerçek telefon, Safari, gerçek e-posta.
+
 ## 27 Aralık 2026 — P1-12 Modüller
 
 - Yapılan: Ayarlar › Modüller. Modüller konularına göre listelenir; her biri kendi sayfasında açılır, kapanır, alt modülleri seçilir. Şimdilik yalnız site yöneticisi görür; mağaza sahibine açılması yetki değişikliği olduğu için Codex incelemesini bekler.

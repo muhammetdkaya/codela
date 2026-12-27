@@ -474,6 +474,31 @@ class Module extends \Codela\Core\ModuleBase {
         return $encrypted;
     }
 
+    /** Seller details as the contracts print them; the store app reads and saves them here. */
+    public function seller_details(): array {
+        $settings = $this->get_settings();
+        $out      = [];
+        foreach ( [ 'legal_name', 'address', 'phone', 'email', 'tax_office', 'tax_number', 'mersis_number' ] as $key ) {
+            $out[ $key ] = (string) ( $settings[ 'seller_' . $key ] ?? '' );
+        }
+        return $out;
+    }
+
+    /** Only the seller's own fields change. A change is a new version of the texts, as on the settings page. */
+    public function save_seller_details( array $input ): bool {
+        $current = $this->get_settings();
+        $new     = $current;
+        foreach ( array_keys( $this->seller_details() ) as $key ) {
+            $value                   = (string) ( $input[ $key ] ?? $current[ 'seller_' . $key ] ?? '' );
+            $new[ 'seller_' . $key ] = 'address' === $key ? sanitize_textarea_field( $value ) : ( 'email' === $key ? sanitize_email( $value ) : sanitize_text_field( $value ) );
+        }
+        if ( $this->settings_version_hash( $current ) === $this->settings_version_hash( $new ) ) {
+            return true;
+        }
+        $new['text_version'] = max( 1, (int) ( $current['text_version'] ?? 1 ) + 1 );
+        return $this->save_settings( $new );
+    }
+
     private function settings_version_hash( array $settings ) : string {
         $parts = [];
         foreach ( [ 'mesafeli_satis', 'on_bilgilendirme', 'checkbox_label', 'ms_enabled', 'ob_enabled', 'ms_required', 'ob_required', 'ms_accept_label', 'ob_accept_label', 'comm_enabled', 'comm_sms', 'comm_email', 'comm_whatsapp', 'comm_label_title', 'comm_sms_label', 'comm_email_label', 'comm_wa_label', 'comm_consent_template', 'privacy_page_url', 'seller_legal_name', 'seller_address', 'seller_phone', 'seller_email', 'seller_tax_office', 'seller_tax_number', 'seller_mersis_number' ] as $key ) {

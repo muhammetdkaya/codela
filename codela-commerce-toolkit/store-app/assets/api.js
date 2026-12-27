@@ -23,6 +23,12 @@ const words = {
 	phone: 'Telefonu 0532 000 00 00 gibi yaz.',
 	color: 'Renk kaydedilemedi.',
 	parent: 'Önce üstteki modülü aç.',
+	iban: 'IBAN’ı kontrol et: TR ile başlar, 26 karakterdir.',
+	account: 'Hesap sahibini ve bankayı yaz.',
+	noiban: 'Önce para gelecek hesabını ekle.',
+	lastiban: 'Son hesabı silmek için önce havaleyi kapat.',
+	fee: 'Tutarı 79,90 gibi yaz.',
+	custom: 'Kargo ayarın özel kurulmuş, WordPress’te düzenlenir.',
 	section: 'Kaydedilemedi. Yazıyı kısaltıp yeniden dene.',
 	type: 'Bu ürün türü WordPress’te düzenlenir.',
 	offline: 'İnternet bağlantın yok gibi görünüyor.',
@@ -46,7 +52,7 @@ async function send( path, options = {} ) {
 		location.reload();
 		return new Promise( () => {} );
 	}
-	throw new PanelError( String( data?.code || '' ).replace( 'panel_', '' ) );
+	throw new PanelError( String( data?.code || '' ).replace( /^(panel|rest)_/, '' ) );
 }
 
 const seen = new Map();
