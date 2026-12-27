@@ -24,6 +24,7 @@ on:
       - 'tools/test-store-app*'
       - 'tools/test-merkez*'
       - 'tools/fixtures/deneme-router.php'
+      - 'tools/fixtures/ornek-gorseller.php'
       - 'private-modules/merkez/**'
       - '.github/workflows/store-setup.yml'
   push:
@@ -44,6 +45,7 @@ on:
       - 'tools/test-store-app*'
       - 'tools/test-merkez*'
       - 'tools/fixtures/deneme-router.php'
+      - 'tools/fixtures/ornek-gorseller.php'
       - 'private-modules/merkez/**'
       - '.github/workflows/store-setup.yml'
   schedule:
@@ -86,6 +88,7 @@ jobs:
       SITE_URL: http://127.0.0.1:8896
       REPORT: qa/kurulum
       TOOLKIT_ZIP: /tmp/codela-commerce-toolkit.zip
+      CODELA_TEST_PICTURES: ${{ github.workspace }}/private-modules/merkez/trial/pictures
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -122,6 +125,11 @@ jobs:
           wp config set WP_DEBUG_LOG "$RUNNER_TEMP/kurulum-debug.log" --path="$SITE"
           wp core install --path="$SITE" --url="$SITE_URL" --title='Kurulum CI' --admin_user=ci-admin --admin_password=ci-kurulum-admin --admin_email=admin@example.test --skip-email
           git archive --format=zip --output="$TOOLKIT_ZIP" HEAD codela-commerce-toolkit
+          # The weekly run downloads the ready pictures for real; the others take them from this checkout.
+          if [ "$GITHUB_EVENT_NAME" != schedule ]; then
+            mkdir -p "$SITE/wp-content/mu-plugins"
+            cp tools/fixtures/ornek-gorseller.php "$SITE/wp-content/mu-plugins/"
+          fi
       - name: Interrupted run stops at the step limit
         run: |
           set +e

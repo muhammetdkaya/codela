@@ -8,6 +8,7 @@ Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt
 - Neden: `wp_mkdir_p()` üstteki klasörün iznini verir. cPanel'de site klasörü 0750 ve grubu web sunucusunundur; yeni klasörün grubu kullanıcının kendisi olduğu için web sunucusu içine giremedi. Klasörler artık 0755, dosyalar 0644 açılır; önceden kapalı açılan klasör düzeltilir. Kabul testi site klasörünü 0750 yaparak çalışır; eski kodda düşer.
 - Aynı yerde ikinci hata: `.htaccess` içindeki `<IfModule !mod_rewrite.c> Require all denied`. LiteSpeed `<IfModule>` koşullarına bakmaz ([belge](https://docs.litespeedtech.com/cp/cpanel/switch-apache)); dosyada koşul bırakılmadı.
 - Kapı `X-Codela-Door` başlığıyla kendini tanıtır; başka bir cevap gelirse ekran beklemez, nedenini hemen söyler.
+- Örnek mağazanın görselleri Merkez'le birlikte gelir; hazırlık dışarıdan bir şey indirmez. Test makineleri de görselleri depodan alır, gerçek indirme haftalık koşuda denenir.
 - Kurulum tarifinde tema sürüm bilgisi alınamazsa beş kez, aralıklı denenir.
 
 ## 27 Aralık 2026 — Deneme mağazası tek adımda

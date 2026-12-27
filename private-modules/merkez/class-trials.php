@@ -224,7 +224,7 @@ final class Trials {
 			self::drop( 0 );
 			self::erase( self::SAMPLE );
 			$key = bin2hex( random_bytes( 32 ) );
-			self::write_store( self::SAMPLE, [ 'id' => 0, 'prefix' => self::prefix( 0 ), 'state' => 'building', 'site' => untrailingslashit( site_url() ), 'key' => $key, 'ends' => 0 ] );
+			self::write_store( self::SAMPLE, [ 'id' => 0, 'prefix' => self::prefix( 0 ), 'state' => 'building', 'site' => untrailingslashit( site_url() ), 'key' => $key, 'ends' => 0, 'pictures' => __DIR__ . '/trial/pictures/' ] );
 		} catch ( \Throwable $error ) {
 			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'örnek mağaza başlatılamadı', 'error' => $error->getMessage() ] );
 			// Only the team gets here, and they are the ones who can do something about it.
@@ -242,7 +242,7 @@ final class Trials {
 		if ( ! $built || ! $store || 'building' !== self::settings()['sample'] ) {
 			return StoreAppApi::fail( 'failed', 409 );
 		}
-		self::write_store( self::SAMPLE, [ 'state' => 'sample', 'key' => bin2hex( random_bytes( 32 ) ) ] + $store );
+		self::write_store( self::SAMPLE, [ 'state' => 'sample', 'key' => bin2hex( random_bytes( 32 ) ) ] + array_diff_key( $store, [ 'pictures' => 1 ] ) );
 		self::keep( [ 'sample' => 'ready' ] );
 		if ( ! wp_next_scheduled( self::DAILY ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY );

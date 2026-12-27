@@ -21,6 +21,15 @@ if ( ! function_exists( 'wp_install_defaults' ) ) {
 	}
 }
 
+/** The ready pictures come with Merkez, so nothing is fetched from outside; Codela checks each one as if it had been. */
+add_filter( 'pre_http_request', static function ( $answer, $request, $url ) {
+	$file = (string) ( CODELA_TRIAL_STORE['pictures'] ?? '' ) . basename( (string) $url );
+	if ( false !== $answer || ! defined( 'CODELA_DEMO_IMAGES' ) || ! str_starts_with( (string) $url, CODELA_DEMO_IMAGES ) || empty( $request['filename'] ) || ! is_file( $file ) || ! copy( $file, $request['filename'] ) ) {
+		return $answer;
+	}
+	return [ 'headers' => [], 'body' => '', 'response' => [ 'code' => 200, 'message' => 'OK' ], 'cookies' => [], 'filename' => $request['filename'] ];
+}, 10, 3 );
+
 function codela_trial_build( string $step ): array {
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	require_once ABSPATH . 'wp-admin/includes/admin.php';
