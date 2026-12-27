@@ -2,17 +2,27 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
-## 27 Aralık 2026 — P1-13 Mesajlar ve Müşteriler (dalda)
+## 27 Aralık 2026 — P1-11, P1-13 ve P1-15 main'de
 
-- Dal: `claude/P1-13-mesajlar-musteriler`, P1-11 dalının üstünde. main'e birleşmedi; kişisel veri olduğu için Codex incelemesini bekler.
+- Muhammet'in kararı: üç parça Codex incelemesi beklenmeden codela.dev'e konur. Panel müşteri mağazalarında kapalı gelir. Codex incelemesi panel müşteriye açılmadan önce yapılır; panel o zamana kadar müşteriye açılmaz.
+- Bulunan (eski sürüm testinde): WooCommerce 9.0.2 kuponun kapalı durumunu kaydetmiyor, kapatılan kupon indirim vermeye devam ediyordu. Birleşmeden önce düzeldi.
+
+## 27 Aralık 2026 — P1-15 Kampanyalar
+
+- Yapılan: `/panel/kampanyalar/`, yeni kupon ve kupon sayfası. Yayında ürün yokken menüde görünmez.
+- Yan düzeltme: ücretsiz kargo çubuğu, kupon kargoyu ücretsiz yaptığında "şu kadar daha ekle" demiyor.
+- Yerelde denendi: kupon panelden açıldı, üç adımlı gerçek ödeme sayfasında kullanıldı (769 ₺ → 690 ₺, kargo ücretsiz); en az sepet, kapalı kupon ve Türkçe klavye denendi.
+- Denenmeyen: gerçek telefon, Safari'de tarih alanı.
+
+## 27 Aralık 2026 — P1-13 Mesajlar ve Müşteriler
+
 - Yapılan: `/panel/mesajlar/`, `/panel/musteriler/`; Panel'de "cevap bekliyor" satırı ve menüde sayı; siparişten müşteriye geçiş.
 - Bulunan: E-posta modülü kapalıyken Codela'nın müşteri e-postaları sessizce gitmiyordu. Panel artık söylüyor ve tek dokunuşla açıyor.
 - Yerelde denendi (WordPress 7.1.3, WooCommerce 11.2.1, Chromium): müşteri sitedeki formdan iki istek gönderdi (biri fotoğraflı iade), sahip panelden cevapladı ve karara bağladı, müşteri cevabı sipariş sayfasında gördü. Müşteri listesi WooCommerce'in yeni ve eski sipariş kayıt düzeninde aynı sonucu verdi. 320, 393 ve 1280 piksel, açık ve koyu tema.
 - Denenmeyen: gerçek telefon, Safari, gerçek e-posta, binlerce müşterili mağaza.
 
-## 27 Aralık 2026 — P1-11 ödeme, kargo ve satıcı bilgileri (dalda)
+## 27 Aralık 2026 — P1-11 ödeme, kargo ve satıcı bilgileri
 
-- Dal: `claude/P1-11-odeme-kargo`. main'e birleşmedi; para ve yetki kodu olduğu için Codex incelemesini bekler.
 - Yapılan: havale hesapları ve kapıda ödeme, kargo ücreti ve ücretsiz kargo sınırı, sözleşmedeki satıcı bilgileri; Modüller'in mağaza sahibine açılması. Kurallar: [magaza-uygulamasi.md](../2.1/magaza-uygulamasi.md).
 - Bulunan ve düzelen: ücretsiz kargo sınırı aşılınca sepette önce ücretli kargo seçili geliyordu. Uygulamadan kaydedilince ücretsiz kargo önce gelir ve ücretli seçenek gizlenir.
 - Yerelde denendi (WordPress 7.1.3, WooCommerce 11.2.1, Chromium): 26 adım gerçek dokunuşla; sonuç sepet hesabından, ödeme sayfasından ve sözleşme metninden okundu. Hiç kargo bölgesi olmayan, İstanbul'a ayrı ücretli ve formüllü mağazalar ayrıca denendi.

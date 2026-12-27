@@ -75,6 +75,7 @@ final class StoreAppApi {
 		StoreAppMoney::register();
 		StoreAppPeople::register();
 		StoreAppReports::register();
+		StoreAppCoupons::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */

@@ -177,6 +177,10 @@ class Module extends \Codela\Core\ModuleBase {
             return false;
         }
         // Only warn when a free rate is actually offered for the package.
+        return $this->free_rate_offered();
+    }
+
+    private function free_rate_offered(): bool {
         foreach ( WC()->shipping()->get_packages() as $package ) {
             foreach ( (array) ( $package['rates'] ?? [] ) as $rate_id => $rate ) {
                 if ( 0 === strpos( (string) $rate_id, 'free_shipping' ) ) {
@@ -195,7 +199,12 @@ class Module extends \Codela\Core\ModuleBase {
         if ( ! $threshold ) {
             return '';
         }
-        return $this->render_markup( $this->cart_amount( $threshold['ignore_discounts'] ), $threshold['amount'], $context );
+        $amount = $this->cart_amount( $threshold['ignore_discounts'] );
+        // A free shipping coupon opened it already: do not ask the customer to add more.
+        if ( $amount < $threshold['amount'] && WC()->cart->get_applied_coupons() && $this->free_rate_offered() ) {
+            $amount = $threshold['amount'];
+        }
+        return $this->render_markup( $amount, $threshold['amount'], $context );
     }
 
     public function render_cart() {

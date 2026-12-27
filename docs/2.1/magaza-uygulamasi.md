@@ -37,6 +37,16 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Satışın geldiği yer WooCommerce'in sipariş kaynağı kaydıdır. Kayıt yoksa "Bilinmeyen" yazılır ve sona konur.
 - Ziyaret ve dönüşüm sayılmadığı için gösterilmez; kârlılık ürün maliyeti istendiğinde eklenir.
 
+### Kampanyalar (P1-15)
+
+- Kupon WooCommerce'in kendi kaydıdır, indirimi WooCommerce hesaplar. Uygulama yalnız gösterdiği alanları yazar; wp-admin'de konmuş ürün ve e-posta sınırları kalır.
+- Kod İngilizce harf ve rakamdan oluşur. Müşteri Türkçe klavyeyle ı, İ veya ş yazsa da kupon bulunur.
+- Son gün dahildir: kupon o günün gece yarısında biter. (wp-admin'deki tarih o günün başında biter.)
+- Ücretsiz kargo kuponu, belirli tutardan sonra açılan ücretsiz kargoyu tutar dolmadan açar. Mağazada ücretsiz kargo yoksa bu seçenek görünmez; sonradan kapanırsa kupon "Çalışmıyor" diye gösterilir.
+- WooCommerce 9.0 kuponun kapalı durumunu kaydetmez; uygulama durumu ayrıca yazar ve kod önbelleğini temizler.
+- Kullanılmış kupon silinmez, kapatılır. Sepet hatırlatmanın kişiye özel açtığı kuponlar (CR-…) listelenmez.
+- Sepet kuralı, hediye çeki ve toplu duyuru henüz yok: arkalarında çalışan bir modül yok.
+
 ## Dosyalar
 
 | Dosya | İş |
@@ -49,8 +59,9 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin |
 | `store-app/assets/app.js` | Hangi adres hangi sayfa, geçişler, dokunuşlar |
-| `store-app/assets/{home,orders,products,settings,storefront,modules,money,people,reports}.js` | Ekranlar |
+| `store-app/assets/{home,orders,products,settings,storefront,modules,money,people,reports,campaigns}.js` | Ekranlar |
 | `includes/store-app-reports.php` | Raporlar: satış, en çok satanlar, satışın geldiği yer |
+| `includes/store-app-coupons.php` | Kampanyalar: kupon kodları |
 | `store-app/assets/chart.js` | Günün ve günlerin satış grafiği (Panel ve Raporlar) |
 | `store-app/assets/{ui,api,icons,dock,photo}.js` | Ortak bileşenler, istekler, simgeler, alt menü, fotoğraf gönderme |
 | `store-app/assets/{shell,app}.css` | Temadan gelen çubuklar; uygulamanın kendi görünümü |
@@ -67,11 +78,11 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 |---|---|---|
 | 1 | Panel, Siparişler, Ürünler (P1-9) | codela.dev'de, kapalı gelir |
 | 2a | Ayarlar ve Vitrin (P1-10) | codela.dev'de |
-| 2b | Ödeme yöntemleri, kargo ücreti, satıcı bilgileri; Modüller'in mağaza sahibine açılması (P1-11) | Dalda; para ve yetki kodu olduğu için Codex incelemesi birleşmeden önce. O zamana kadar bu satırlar WooCommerce ekranlarını açar |
-| 2c | Modüller (P1-12) | codela.dev'de; şimdilik yalnız site yöneticisi görür |
-| 2d | Mesajlar, Müşteriler (P1-13) | Dalda; kişisel veri olduğu için Codex incelemesi birleşmeden önce |
+| 2b | Ödeme yöntemleri, kargo ücreti, satıcı bilgileri; Modüller'in mağaza sahibine açılması (P1-11) | codela.dev'de |
+| 2c | Modüller (P1-12) | codela.dev'de |
+| 2d | Mesajlar, Müşteriler (P1-13) | codela.dev'de |
 | 2e | Raporlar (P1-14) | codela.dev'de |
-| 2f | Kampanyalar | Sırada |
+| 2f | Kampanyalar: kuponlar (P1-15) | codela.dev'de |
 | 3 | Codela Merkez: üyelik, deneme, alan adı, hosting | Hosting firmasının iznini bekler |
 
 İlk parçada bilerek olmayanlar: Brain'le konuşma, bildirimler, iade, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.
