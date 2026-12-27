@@ -21,9 +21,10 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app.php` | Adres, giriş ve yetki, sayfanın ilk verisi |
 | `includes/store-app-api.php` | `codela/v1/panel/*` veri kapıları: siparişler, ürünler, gün özeti |
 | `includes/store-app-settings.php` | Ayarlar ve Vitrin'in veri kapıları |
+| `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin |
 | `store-app/assets/app.js` | Hangi adres hangi sayfa, geçişler, dokunuşlar |
-| `store-app/assets/{home,orders,products,settings,storefront}.js` | Ekranlar |
+| `store-app/assets/{home,orders,products,settings,storefront,modules}.js` | Ekranlar |
 | `store-app/assets/{ui,api,icons,dock,photo}.js` | Ortak bileşenler, istekler, simgeler, alt menü, fotoğraf gönderme |
 | `store-app/assets/{shell,app}.css` | Temadan gelen çubuklar; uygulamanın kendi görünümü |
 
@@ -40,7 +41,8 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 1 | Panel, Siparişler, Ürünler (P1-9) | codela.dev'de, kapalı gelir |
 | 2a | Ayarlar ve Vitrin (P1-10) | codela.dev'de |
 | 2b | Ödeme yöntemleri, kargo ücreti, satıcı bilgileri (P1-11) | Sırada; para kodu olduğu için Codex incelemesi birleşmeden önce. O zamana kadar bu satırlar WooCommerce ekranlarını açar |
-| 2c | Mesajlar, Müşteriler, Modüller, Raporlar, Kampanyalar | Sırada |
+| 2c | Modüller (P1-12) | codela.dev'de; şimdilik yalnız site yöneticisi görür |
+| 2d | Mesajlar, Müşteriler, Raporlar, Kampanyalar | Sırada |
 | 3 | Codela Merkez: üyelik, deneme, alan adı, hosting | Hosting firmasının iznini bekler |
 
 İlk parçada bilerek olmayanlar: Brain'le konuşma, bildirimler, iade, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.

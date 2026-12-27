@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-12 Modüller
+
+- Yapılan: Ayarlar › Modüller. Modüller konularına göre listelenir; her biri kendi sayfasında açılır, kapanır, alt modülleri seçilir. Şimdilik yalnız site yöneticisi görür; mağaza sahibine açılması yetki değişikliği olduğu için Codex incelemesini bekler.
+- Yerelde gerçek dokunuşlarla denendi (Chromium, 393 piksel); kabul testi anahtarı, üst ve alt modül kuralını ve sahibin reddini denetler.
+
 ## 27 Aralık 2026 — P1-10 Ayarlar ve Vitrin
 
 - Bileşen: Toolkit 1.2.67 (sürüm değişmedi), tema 0.1.467 değişmedi. Müşteri kanalına yayın yok.
