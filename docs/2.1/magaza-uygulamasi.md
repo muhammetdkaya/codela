@@ -84,7 +84,7 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 2d | Mesajlar, Müşteriler (P1-13) | codela.dev'de |
 | 2e | Raporlar (P1-14) | codela.dev'de |
 | 2f | Kampanyalar: kuponlar (P1-15) | codela.dev'de |
-| 3 | Codela Merkez paneli (P1-16) | Dalda; ayrı belge: [merkez.md](merkez.md) |
+| 3 | Codela Merkez paneli (P1-16) | codela.dev'de, kapalı gelir; ayrı belge: [merkez.md](merkez.md) |
 | 4 | Üyelik ve deneme mağazası, hosting ve alan adı bağlantısı | Sırada, tek tek |
 
 İlk parçada bilerek olmayanlar: Brain'le konuşma, bildirimler, iade, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.
