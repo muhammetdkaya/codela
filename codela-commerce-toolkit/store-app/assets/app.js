@@ -17,6 +17,7 @@ import * as V from 'codela-panel/storefront';
 import * as M from 'codela-panel/modules';
 import * as C from 'codela-panel/money';
 import * as K from 'codela-panel/people';
+import * as R from 'codela-panel/reports';
 
 const THEME = 'codela.panel.theme', dark = matchMedia( '(prefers-color-scheme: dark)' );
 const readTheme = () => { try { return localStorage.getItem( THEME ) || 'system'; } catch { return 'system'; } };
@@ -36,6 +37,7 @@ const routes = [
 	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ],
 	[ 'urunler', P.products ], [ 'urunler/yeni', P.newProduct ], [ 'urunler/:id', P.product ], [ 'urunler/:id/fiyat', P.price ], [ 'urunler/:id/stok', P.stock ],
 	[ 'urunler/:id/bilgi', P.about ], [ 'urunler/:id/kategori', P.category ], [ 'urunler/:id/kod', P.code ], [ 'urunler/:id/agirlik', P.weight ], [ 'urunler/:id/foto', P.photos ],
+	[ 'raporlar', R.reports ], [ 'raporlar/urunler', R.best ], [ 'raporlar/kaynak', R.origin ],
 	[ 'vitrin', V.storefront ], [ 'vitrin/logo', V.logo ], [ 'vitrin/renk', V.colour ], [ 'vitrin/menu', V.look ],
 	[ 'vitrin/sayfa/:id', V.sections ], [ 'vitrin/sayfa/:id/:n', V.section ], [ 'vitrin/sayfa/:id/:n/:m', V.item ],
 	[ 'mesajlar', K.messages ], [ 'mesajlar/:id', K.message ], [ 'musteriler', K.customers ], [ 'musteriler/:id', K.customer ],
@@ -112,7 +114,10 @@ function draw( focus ) {
 	document.title = ( screen.querySelector( 'h1' )?.textContent || 'Panel' ) + ' · ' + boot.store;
 	if ( focus ) screen.querySelector( 'h1' )?.focus( { preventScroll: true } );
 	if ( data !== null || ! page.load ) Promise.resolve( page.ready?.( screen, data, params ) ).catch( complain );
-	if ( here.path === '' && data ) { badge( data.ready ); badge( data.waiting, 'waiting' ); }
+	if ( here.path === '' && data ) {
+		badge( data.ready ); badge( data.waiting, 'waiting' );
+		if ( data.orders ) for ( const name of [ 'raporlar', 'musteriler' ] ) drawer.querySelector( `[data-to=${ name }]` ).hidden = false; // The first order came while the app was open.
+	}
 }
 const badge = ( n, name = 'ready' ) => document.querySelectorAll( `[data-${ name }]` ).forEach( el => { el.textContent = n || ''; el.hidden = ! n; } );
 

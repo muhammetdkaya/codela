@@ -112,10 +112,15 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;
+	}
+
+	/** Whether the store has ever had an order: pages that live on orders wait for the first one. */
+	public static function sold(): bool {
+		return (bool) wc_get_orders( [ 'type' => 'shop_order', 'limit' => 1, 'return' => 'ids' ] );
 	}
 
 	/** What the app needs before its first request. Nothing here is secret beyond the signed-in user's own nonce. */
@@ -135,7 +140,7 @@ final class StoreApp {
 			'ready'    => (int) wc_orders_count( 'processing' ),
 			'waiting'  => StoreAppPeople::waiting(),
 			'support'  => StoreAppPeople::support_on(),
-			'sold'     => (bool) wc_get_orders( [ 'type' => 'shop_order', 'limit' => 1, 'return' => 'ids' ] ),
+			'sold'     => self::sold(),
 			'can'      => [
 				'orders'   => current_user_can( 'edit_shop_orders' ),
 				'products' => current_user_can( 'edit_products' ),

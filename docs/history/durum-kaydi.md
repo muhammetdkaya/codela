@@ -18,6 +18,18 @@ Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt
 - Yerelde denendi (WordPress 7.1.3, WooCommerce 11.2.1, Chromium): 26 adım gerçek dokunuşla; sonuç sepet hesabından, ödeme sayfasından ve sözleşme metninden okundu. Hiç kargo bölgesi olmayan, İstanbul'a ayrı ücretli ve formüllü mağazalar ayrıca denendi.
 - Denenmeyen: gerçek telefon, Safari, gerçek e-posta.
 
+## 27 Aralık 2026 — P1-14 Raporlar
+
+- Yapılan: `/panel/raporlar/`, en çok satanlar ve satışın geldiği yer sayfaları. İlk siparişten önce menüde görünmez. Yalnız okur; kayıt değiştirmez, müşteri bilgisi göstermez.
+- Yerelde denendi: 114 örnek sipariş siparişleri tek tek açan ayrı bir hesapla karşılaştırıldı; bugün, 7 ve 30 gün, WooCommerce'in yeni ve eski sipariş kayıt düzeninde aynı sonucu verdi. 30 günde 10.251 siparişli denemede ilk açılış 3,8 saniye, sonraki 5 dakika anında.
+- Denenmeyen: gerçek telefon, Safari.
+
+## 27 Aralık 2026 — Destek fotoğrafları ve e-posta satırları
+
+- Bulunan (P1-13 denemesinde): müşterinin destek talebine eklediği fotoğraf, dosya türü boş kaydedildiği için ne müşteride ne yöneticide açılıyordu (403). Yeni fotoğraflar türüyle kaydedilir; eskilerin türü dosyanın içeriğinden okunur. Kimin görebileceği değişmedi.
+- E-posta modülünün düz yazı gönderdiği mesajlarda satırlar birbirine yapışıyordu; satırlar korunuyor.
+- Müşteri mağazalarına ulaşması için yayın gerekir; yayın Muhammet'in onayına bağlıdır.
+
 ## 27 Aralık 2026 — P1-12 Modüller
 
 - Yapılan: Ayarlar › Modüller. Modüller konularına göre listelenir; her biri kendi sayfasında açılır, kapanır, alt modülleri seçilir. Şimdilik yalnız site yöneticisi görür; mağaza sahibine açılması yetki değişikliği olduğu için Codex incelemesini bekler.
@@ -584,6 +596,7 @@ Tema **0.1.106→0.1.107 canlı**, eklenti **1.1.1 runtime ve frozen0.1.1 deği�
 **Performans:** [38902533700](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38902533700) cold mobil lab bütçesi başarısız: home14240ms/ürün15836ms, CLS0/0.02130; secondary median232507byte (106 ile aynı). İlk isteğe kadar zoom orijinali eklenmez; bütün büyük PNG'lerin başlangıçta indirilmesi regresyonu geri gelmedi. Önceki ağır PNG cold-LCP işi ayrı açık; tüm gate'ler geçti denmez.
 
 **Kalan/sıradaki:** kullanıcıdan yeni istek gelmedikçe popup/3 önizlemeyi tekrar uygulama; bu işin kod/yayın/otomatik işlevsel kabulü tamam. Fiziksel Safari/GPU/toolbar/native yenileme ve gerçek harici gateway ayrıca kontrol edilmedi. Pinch motoru eklenmedi; bu sürüm aynı görselde dokunma/tıklama zoom'u sağlar. Kullanıcıdan tekrar uygulama izni isteme; kod/yayın/canlı işlevsel uygulama tamamdır.
+
 ## Storefront0.1.107 — 16 Ekim2026 / inline zoom ve üç önizleme kabulü hazırlanıyor
 
 Tema106→107; eklenti1.1.1 runtime/frozen0.1.1 değişmedi. Kullanıcı ayrı popup'ın kaldırılmasını ve aynı anda3 küçük görsel gösterilmesini onayladı. Product PhotoSwipe desteği ve flag kapalı; Woo'nun mevcut jQuery Zoom plugin'i ilk istek üzerine orijinal fotoğrafta açılır. Yeni zoom motoru/dialog yok. Tekrar tıklama, Escape ve doğal scroll kapatır; Enter/Space/aria-pressed, native form/variation ve106 sabit galeri geometrisi korunur. Native zoom handle modern wc-zoom veya eski zoom kaydından seçilir. Üç görünür thumbnail seçili fotoğrafla ilerler; bütün fotoğraflar ve toplam sayacı korunur. Doğru oranlı cold preview defer değişmedi; zoom orijinalleri başlangıçta indirilmez.

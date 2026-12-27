@@ -126,6 +126,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi müşterinin mesajını, iade ve değişim isteğini uygulamada okur, cevaplar ve karara bağlar; müşterilerini siparişleriyle görür, tek dokunuşla arar veya yazar.
 - Kabul: Müşterinin sitedeki formundan gelen mesaj panelde görünür, cevap müşterinin sipariş sayfasında ve e-postasında görünür. Eski ekrandan karar verilemez. Ziyaretçi ve müşteri hiçbir kaydı okuyamaz.
 
+### P1-14 Mağaza uygulaması: Raporlar
+- Sahip: Claude · İnceleyen: Codex (panel müşteriye açılmadan önce) · Önkoşul: P1-9 · Durum: Tamam
+- Sonuç: Mağaza sahibi bugünün, 7 ve 30 günün satışını, en çok satan ürünlerini ve satışın nereden geldiğini uygulamada görür.
+- Kabul: Tutarlar siparişleri tek tek toplayan ayrı hesapla aynıdır; iade düşülür, ödeme bekleyen ayrı görünür. Ziyaretçi ve müşteri okuyamaz.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık
