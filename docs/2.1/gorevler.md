@@ -151,6 +151,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Prototipteki açılış sahnesi gerçek mağaza açılışına bağlandı. Yeni mağazanın paneli mağazanın görüntüsünü ve tek işi gösterir.
 - Kabul: Sahne 320, 393 ve 1280 pikselde sığar; sunucu “yer yok” derse ad kaybolmadan söylenir; hareketi kapatan telefonda animasyonsuz çalışır.
 
+### P1-18 Kayıtlı adresi olmayan üyenin kasası
+- Sahip: Claude · Önkoşul: yok · Durum: Tamam
+- Sorun: Klasik kasada giriş yapmış ama kayıtlı adresi olmayan müşteri “Siparişi onayla”ya basınca hiçbir şey olmuyordu. Kayıtlı adresleri denetleyen kod, seçilecek adres yokken de siparişi durduruyordu. 1.2.67 sürümünde de vardır.
+- Kabul: Kayıtlı adresi olmayan üye sipariş verir; kayıtlı adresi eksik olan yine durdurulur. Test eski kodda düşer, yeni kodda geçer.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık

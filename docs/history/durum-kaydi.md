@@ -16,6 +16,12 @@ Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt
 - İkinci okuma (yetki ve kişisel veri): mağazanın istekleri vitrindekilerle sınırlandı; e-posta, mağaza içinde değiştirilen adrese değil Codela hesabının adresine gider.
 - Denenmeyen: codela.dev'in kendi sunucusunda hazırlama ve açılış süresi, gerçek e-posta, gerçek telefon.
 
+## 27 Aralık 2026 — P1-18 Kayıtlı adresi olmayan üyenin kasası
+
+- Hata: klasik kasada, giriş yapmış ve kayıtlı adresi olmayan müşterinin siparişi tarayıcıda sessizce duruyordu. Misafir ve kayıtlı adresi olan üye etkilenmez. 1.2.67 müşteri sürümünde de vardır; yeni sürüm Muhammet'in onayını bekler.
+- Düzeltme: kayıtlı adres denetimi yalnız kayıtlı adres kutusu olan kasada çalışır.
+- Doğrulama: `tools/test-checkout-member-browser.cjs` eski kodda “Sipariş hiç gönderilmedi” ile düştü, yeni kodda sipariş alındı. Test `store-setup.yml` içinde iki WooCommerce sürümünde çalışır.
+
 ## 27 Aralık 2026 — İnceleme beklenmez
 
 - Muhammet'in kararı: hiçbir iş Codex incelemesini beklemez. Müşteri kanalına yayın, gerçek para ve gerçek müşteri verisi yine Muhammet'in açık onayını ister.
@@ -247,7 +253,6 @@ Codela 1.2.53 → 1.2.54; tema değişmedi. Kullanıcının güncel kararı önc
 
 Yerel PHP 8.3 WASM üzerinde mevcut kanıt/onay testleri, birleşik form kayıt/doğrulama/yetki, boş/dolu Brain görünümü ve form bütünlüğü kontrolleri geçti. Yerel tarayıcı binary eksik ve indirme engelli; görsel veya fiziksel iPhone kabulü yapılmış değildir. CI/yayın henüz doğrulanmadı. Devam: PR kontrolleri ve yetkili yayın zinciri. WordPress.org ve diğer açık PR'lar kapsam dışı.
 
-
 ## Son doğrulanmış devam noktası — 29 Kasım 2026: Projeler 1.2.45 adayı
 
 Aynı 1.2.45 adayına Müşteri Kazanımı alt sekmeleri eklendi: URL üretimi ve ayar görünümü ortak `subtab` kullanır; kayıt sonrası dönüşler aynı URL üreticisiyle ilgili sekmede kalır. Güncel main yayın manifesti korundu. Dört sekme ve geçersiz sekme dönüşü growth testinde doğrulanır.
@@ -278,21 +283,17 @@ Tema **0.1.158** korunur: mevcut Release ve stable manifest doğrulandı, yenide
 
 **Açık:** Eklenti GitHub Release/ZIP eki henüz yayımlanmadı: bağlantı araçlarında Release yazma yok, tarayıcı GitHub oturumu kapalı. Sıradaki adım hazırlanmış 1.2.4 kaynağı için v1.2.4 Release oluşturup bu doğrulanmış ZIP'i eklemek. AZ Seramik ve diğer müşteri kurulumlarına yükleme yapılmadı. Tema güncellemesi Codela → Tema → Şimdi kontrol et → Şimdi güncelle; eklenti paketi native Eklentiler → Yeni ekle → Eklenti yükle üzerinden yüklenir. Tam WP/Woo güncel tema matrisi, codela PR #14 performans bütçesi, fiziksel cihaz ve gerçek Google/ödeme kabulü tamamlandı denmez.
 
-
-
 ## 24 Ekim 2026 — Bildirim sayacı codela.dev yayını doğrulandı
 
 Kullanıcı onayıyla [PR #23](https://github.com/muhammetdkaya/codela/pull/23) `a6e5cbfa07ed35b45f4707a78635af25eb39abba` olarak birleştirildi. Kaynak `1c6f82b4b29119976b2b556cfdba6a061c62532d` için [mobil/sayaç/PHP güvenlik testleri](https://github.com/muhammetdkaya/codela/actions/runs/40077506969) ve [gerçek WordPress/Woo endpoint kabulü](https://github.com/muhammetdkaya/codela/actions/runs/40077507002) başarılı. [Main dağıtımı](https://github.com/muhammetdkaya/codela/actions/runs/40077840592) validate, deploy ve layout-performance aşamalarının tümü başarılı: 08:25:09 UTC, 996 dosya doğrulandı, 3 dosya aktarıldı ve 993 dosya sunucuda yeniden kullanıldı. Özel geri alma artefaktı saklandı. Sürüm 1.2.3 korundu; WordPress.org yayını yapılmadı.
 
 **AZ Seramik henüz güncellenmedi.** Yönetici oturumu ve normal paket yükleme yolu mevcut; kurulu dosyaların güvenli geri alma kopyası ve hedef fark kontrolü için hosting erişimi bekleniyor. Kurulu 1.2.3'ün repo ile byte-byte aynı olduğu varsayılmamalı. Hosting erişimi sonrası yalnız ilgili eklentiyi yedekle/karşılaştır, onaylanmış düzeltmeyi uygula ve gerçek masaüstü/mobil sayaç davranışını doğrula. Müşteri siparişi veya sahte canlı bildirim oluşturma. Önceki taslak kayıtları bu kaynak için tamamlandı; AZ uygulaması açık kalır.
 
-
 ## 24 Ekim 2026 — Mobil yönetim menüsü bildirim düzeltmesi (taslak)
 
 Kullanıcının sonraki onayıyla otomatik sayaç yenileme de eklendi: yalnız görünür Codela yönetim panelinde 30 saniyelik sorgu; gizli sekmede durur ve dönüşte gereken sorguyu yapar. Tek istek, 15 saniye timeout, hata halinde son bilinen sayı ve 60–300 saniye geri çekilme; 401/403 sonrası yeniden yüklemeye kadar durma. Masaüstü ve açık mobil kopya eşzamanlı güncellenir. Ayrı nonce, manage_options ve POST korumalı uç nokta yalnız sayı/yerelleştirilmiş etiket döndürür; Brain önbelleği zorla temizlenmez. Gerçek push veya kesin teslim süresi değildir. Sayaç yaşam döngüsü, PHP yetki sınırları ve gerçek WordPress endpoint testleri eklendi; son PR CI sonuçları esas alınmalıdır. Bu ekleme yayın onayı değildir, taslak henüz dağıtılmadı.
 
 [PR #23](https://github.com/muhammetdkaya/codela/pull/23): AZ Seramik yönetim panelinde mobil Bildirimler eyleminin aşırı oval görünümü yeniden üretildi. Masaüstü düğmesinin `border-radius: 50% !important` kuralı mobil klona taşınıyordu; yalnız popup eylemlerindeki mevcut 12px kurala öncelik eklendi. Masaüstü düğmesi, gezinme ve ayarlar değişmez. Gerçek CSS ve mobil kontrolcü ile 320/390/768/1100px açık/koyu tema ve etkileşim regresyon testi eklendi. Yerel Node sözdizimi/modül testleri başarılı; son kaynak için GitHub CI sonucu kontrol edilmelidir. Eklenti sürümü 1.2.3 korunur. Taslak dal henüz birleştirilmedi veya dağıtılmadı; AZ Seramik kurulu dosyaları değişmedi. codela.dev dağıtımı AZ güncellemesi yerine geçmez.
-
 
 ## Son doğrulanmış devam noktası — 24 Ekim 2026: Kurumsal fatura etiketi
 
@@ -314,7 +315,6 @@ Codela **1.2.2 → 1.2.3**, [PR #21](https://github.com/muhammetdkaya/codela/pul
 
 **Ayrı tema/sıradaki:** Storefront **0.1.156** [PR #74](https://github.com/muhammetdkaya/codela-storefront/pull/74), kaynak `d3606e53a74381afa2a367d6fce19a4faf19a169`. Tema PR CI39584643207 başarılı; ana dal dağıtımı/kararlı yayın kendi devam kaydından izlenir. Fiziksel cihaz, gerçek Google/gateway ve önceki LCP hedefleri açık kalır; demo canlıda çalıştırılmadı.
 
-
 ## 21 Ekim 2026 — Tek tema paneli ve responsive Hesabım (hazırlanıyor)
 
 Tema 0.1.155 → 0.1.156; eklenti 1.2.2 → 1.2.3. Kullanıcının yeni kararı önceki Görünüm/Demo/Güncelleme alt sayfaları kararının yerini alır: Tema tek sayfadır; kurulum/güncelleme, kompakt Header/Ürün/Footer formu, Google entegrasyonu ve demo aynı yerde sunulur. WordPress bağlantı kartı ve Ortak görünüm grubu kaldırılır. Vurgu renginin kaynağı Vitrin Tasarımıdır; eski etkin tema rengi yetkili yönetici girişinde bir defa ortak ayara aktarılır. Storefront fontu temadan miras, köşeler sabit 12px; başka temalarda eklentinin bağımsız tasarım seçenekleri korunur.
@@ -325,13 +325,11 @@ Masaüstü menü seçimi 44px yüzeyin üst/alt kenarına oturur. Hesap yatay be
 
 Yerel 24 tema paket testi, tema-köprü yetki/nonce/atomik kayıt/cache testleri ve ilgili PHP/JS sözdizimi geçti. Yerel tarayıcı çalıştırılabilir dosyası yok; tarayıcı/gerçek WP-Woo CI ve dağıtım doğrulaması bekliyor. Canlı/kararlı yayın yapıldı denmez. Fiziksel cihaz ve gerçek OAuth/ödeme kabulü bu işte yapılmış sayılmaz. Sıradaki: iki depoda CI, ardından doğrulanan kaynakların dağıtımı ve yayın durumu kaydı.
 
-
 ## Son devam noktası — 20 Ekim 2026: Codela 1.2.2 hazırlanıyor
 
 Eklenti1.2.1→1.2.2. Mevcut Tema → Görünüm paneline yalnız etkin temanın korumalı entegrasyon formunu sunabilmesi için codela_theme_settings_integrations kancası eklendi; manage_options kontrolü korunur. Storefront0.1.154 Google ayarlarını bu alanda sunar, kimlik bilgisi/OAuth işleme temada kalır. Eski temalarda kanca boş çalışır. Dondurulmuş tema paketi ve WordPress.org yayını değişmedi.
 
 Yerel tema-köprü testleri, capability/kanca testi ve PHP lint başarılı. CI/dağıtım bekleniyor; tamamlandı deneme. Sonraki adım CI ve canlı dağıtımı doğrulayıp1.2.2 yükleme ZIPini üretmek. Storefront153 header/boş sepet düzeltmesi zaten yayında;154 kalan hesap/Google işleri içindir.
-
 
 ## Son doğrulanmış devam noktası — 20 Ekim 2026: Codela 1.2.1 canlı
 
@@ -363,7 +361,6 @@ Bu kayıt aşağıdaki bekleyen uygulama notlarını kapatır. **Codela 1.1.8 �
 
 **Kapanış/sınırlar:** Bu uygulama, kabul, canlı ve kararlı yayın kapsamı tamamlandı; yeniden kurmayın. Kullanıcı demo isterse Codela → Tema → Demo kurulumu → Demoyu yükle. Canlı yönetici oturumunda manuel kullanım, fiziksel Safari ve gerçek ödeme sağlayıcısı ayrıca test edilmiş sayılmaz. Önceki ürün/10 dolu bölüm LCP ve saha INP açık işleri bu yönetim çalışmasıyla kapanmaz. Yeni frontend yük/performans kazancı yüzdesi iddia edilmez.
 
-
 ## 19 Ekim 2026 — Tema yönetimi, native güncelleme ve demo (doğrulama sürüyor)
 
 Kullanıcı onayıyla tema paneli **Görünüm / Demo kurulumu / Güncelleme** olarak sadeleştirildi. Site adı, logo, simge, menü konumu ve ana sayfa ataması WordPress kaynaklarına aittir. Codela Sayfalar ara ekranı ve eski option→sayfa geçiş yolları kaldırılır; native sayfa alt paneli korunur. Tema şablon editörünü geliştirmek kapsam dışıdır. Eski ayar/sürüm uyumluluk katmanı istenmedi. Bu kararlar aşağıdaki tarihli ayrı Header/Footer alt menüleri kuralının yerini alır.
@@ -377,7 +374,6 @@ Kullanıcı onayıyla tema paneli **Görünüm / Demo kurulumu / Güncelleme** o
 **Yerel doğrulama:** PHP schema/nonce/capability/cache/hook testleri, 24 tema paket testi, native sayfa şema testleri ve Chromium tek form/mobile testleri başarılı. İzole gerçek WordPress 7.2-alpha-64492 + Woo11.2.1 / SQLite üzerinde demo failure→retry, 38 adım, native responsive medya, varyasyonlar, duplicate koruması, merchant içeriği/ayarları korunumu, bozuk ZIP reddi ve gerçek Theme_Upgrader 0.1.141→0.1.142 başarılı. Bu bridge-only yerel kurulum tam eklenti kabulü yerine geçmez. Gerçek tam eklenti MySQL WP6.5.5/Woo9.0.2 + güncel WP/Woo CI, admin/frontend browser, PR/FTPS ve kararlı release doğrulaması bekliyor. Fiziksel Safari/hız açık işleri bu yönetim çalışmasıyla kapanmaz.
 
 **Sıradaki somut iş:** PR'ları ve kaynak pinli tam eklenti kabulünü tamamla; önce eklenti, sonra tema main dağıtımını doğrula; doğrulanmış kaynak için ilk stable release'i yayınla. Canlı demo otomatik yüklenmeyecek. Kaynak, yayın ve kalanları takip eden belge kaydıyla kapat.
-
 
 ## Son doğrulanmış durum — 18 Ekim 2026: Hakkımızda / İletişim modülleri canlı
 
@@ -418,7 +414,6 @@ Yerel Node sözdizimi ve 24 paket testi geçti. PHP/gerçek WP6.5.5+Woo9.0.2 ve 
 
 **Açık işler / sıradaki somut adım:** LCP görseli `codela-sf-1514-1024.webp` (~203KB), ikinci örnekte ~5752ms aktarılıyor; ilk görsel bitmeden 1.7–1.8s'de ikincil WebP ve dört PNG ürün kartı (~377KB) isteniyor. Kaynak önceliği ve ortak ürün kartı görsel teslimini crop/kalite/no-JS davranışını koruyarak incele; aynı içerik ve profilde üç tekrar ile 2800ms/CLS0.1 kapısını doğrula. Bu gözlem gecikmenin tamamının nedensel açıklaması değildir. Fiziksel iPad/Safari dokunma kabulü, gerçek saha INP ve ürün sayfasının önceki ayrı 3616ms LCP işi açık. Panel uygulaması/yayınını yeniden kurma; hız işi tamamlandı diye sunma.
 
-
 ## 18 Ekim 2026 — sayfa paneli kullanım ve stabilite (1.1.7; doğrulama/yayın bekliyor)
 
 Codela **1.1.6 → 1.1.7**, düzenleyici varlıkları **1.2.0 → 1.3.0**. Storefront **0.1.139 değişmedi**. Kullanıcı analizi onayladı: özel gerçek önizleme düğmesi/iframe/CSS kaldırıldı; WordPress'in kendi önizlemesi, normal sayfa editörü ve tek revizyonlu `_codela_page_layout` kaynağı korunur. Yeni bölüm otomatik açılır; bir bölüm düzenlenirken diğerleri kapanır. Slider/tanıtım toplu native medya seçimi, içerik öncelikli alanlar, isteğe bağlı ayarların talep üzerine açılması ve içerik adedi özeti eklendi. Eksik görsel/kategori ve erişilemeyen medya uyarıları, bölüm silme geri alması ve ürün/adet/çoğaltma/gösterme için önleyici bütçe kontrolleri vardır. 10 bölüm, 48 ürün ve tek ilk vitrin sözleşmesi değişmez.
@@ -428,8 +423,6 @@ Panelde düzenleme sırasında serialize→parse kopyası kaldırıldı; değiş
 **Doğrulama:** yerel JS sözdizimi başarılı; gerçek WordPress/Woo iki sürüm × Chromium/WebKit kayıt, metin izolasyonu, toplu medya, otomatik açılma, metadata tekrar istekleri, bölüm geri alma, bütçe ve Classic kabulü CI'da bekliyor. Yeni testler güncel 0.1.139 tema kaynağına sabitlenir. Kod hazır olması yayın kanıtı değildir; FTP henüz yapılmadı. WordPress.org yayını yok.
 
 **Açık işler:** dolu üretim sayfasında üç soğuk mobil LCP/CLS ve etkileşim ölçümü; fiziksel iPad/Safari dokunma kabulü. Önceki ürün LCP 3616ms ayrı açık iş; bu panel optimizasyonu o sorunu çözdü diye sunulmaz. Sıradaki adım: PR/gerçek kabul kapıları → mevcut delta FTPS → kaynak ve dağıtım kanıtını kaydet.
-
-
 
 ## 18 Ekim 2026 — sayfa yerleşimlerinin görünmemesi: düzeltildi ve canlı
 
@@ -456,9 +449,6 @@ Kullanıcı açıklaması önceki ayrı ekran kararını geçersiz kılar. WordP
 Eklenti 1.1.5 → 1.1.6, panel varlıkları 1.1.0 → 1.2.0; tema 0.1.136 → 0.1.137 metadata bölüm verisinin asset/navigation taramasında okunması içindir. Mevcut ana sayfa ataması ve içerikler değişmez; WordPress.org yayını yoktur. Yerel JS/PHP ve tema preview-contract kontrolü yapıldı; gerçek WP/Woo Gutenberg+Classic, native kayıt/yeniden açma, metin izolasyonu, medya/sıra, preview, eski içerik aktarımı ve revizyon kabulü ile iki FTP yayını bekliyor. Ürün LCP 3616ms açık işi değişmez. Fiziksel Safari/üretim oturumuyla kayıt ayrıca yapılmış sayılmaz.
 
 Sıradaki somut iş: CI kabulünü tamamla; tema ve eklenti PR doğrulamaları sonrası canlı dağıtımları ve bu iki kaydı kanıtla kapat. Ayrı yönetim ekranı veya içerik içine blok eklemeye dönme.
-
-
-
 
 ## 18 Ekim 2026 — bağımsız Codela sayfa ekranı 1.1.5 canlı
 
@@ -554,13 +544,11 @@ Deploy bütçesi60 dakika: mevcut hızda yaklaşık37 dakika aktarım + checksum
 
 **Açık engel:** GitHub Actions görevinin başlamasını önleyen depo/hesap uyarısı çözülüp normal validate/deploy tekrar çalışmalı. Sonra canlı Codela → Tema → Ana Sayfa alt menüleri ve kayıtları doğrulanmalı. Kodun main'de olması, ayar köprüsünün canlı olduğu anlamına gelmez. Storefront0.1.134 eski köprüde mevcut ana sayfaya geri düşer; kullanıcı içeriği silinmez. Yeni ana sayfa için köprünün gerçekten dağıtılması ve Tema bölümleri seçimi gerekir.
 
-
 ## 17 Ekim 2026 — Storefront 0.1.134 için yönetilebilir ana sayfa köprüsü (CI / dağıtım bekliyor)
 
 Kullanıcı ana sayfada mevcut galeriyle yatay slider, kategori tanıtımları ve başlığı/sırası/kategori filtresi/yeni-çok satan sorgusu seçilebilen dört ürün bölümü istedi. Tema tanımları bağımsız Storefront deposundadır. Bu depoda yalnız genel `settings API1.1.0` köprüsü: güvenli select/textarea/URL/attachment/product_cat, bir seviyeli sınırlı repeater, atomik kayıt, kalıcı satır kimliği, medya seçici ve klavye/yukarı-aşağı/sürükleyerek sıralama. Diğer bölüm ayarları korunur; tema kodu admin'de çalıştırılmaz. Dondurulmuş0.1.1 tema kopyası ve eklenti sürümü1.1.1 değişmedi, WordPress.org yayını yapılmaz.
 
 Yerel `tools/test-theme-support.php` eski yetki/nonce/şema testleriyle yeni nested doğrulama, URL/taxonomy/media/limit/reorder/atomic reddetme testlerini geçti. Gerçek renderer üzerinde `tools/test-theme-settings-browser.cjs` ekle/sil/sıra/medya/kimlik testleri geçti. Tema ayar ekranı için script/style yalnız ilgili admin sayfasına yüklenir. Yeni genel türler için deploy workflow'unda PHP ve tarayıcı kabulü kapısı vardır. CI ve codela.dev dağıtımı henüz bekleniyor; yetkili canlı ayar ekranı veya fiziksel Safari testi yapılmış sayılmaz. Sonraki iş bu köprüyü önce dağıtmak, ardından Storefront0.1.134 PR #52 CI/FTP sonuçlarını kaydetmek. Tema Genel → Tema bölümleri seçilene dek mevcut içerik korunur; kullanıcı içerikleri/görselleri kendisi seçebilir.
-
 
 ## Son doğrulanmış devam noktası — 17 Ekim 2026 / Storefront 0.1.117 → 0.1.120
 
@@ -670,11 +658,9 @@ Tema104→105: FlexSlider kapalıyken Woo'nun secondary fotoğraflara verdiği10
 
 Tema101→104 canlı; eklenti1.1.1 runtime değişmedi. Fotoğraf/panel rezerv şeridi ve native Woo inline-block satır aralıkları kaldırıldı; görünür ürün kadrajı ve24px panel örtüşmesi korunur. Kapalı üründe native belge scroll/overscroll auto; açık panelde root lock. Aynı shared soft Button materyali. Gerçek WP/Woo38891126955 iki nesil × Chromium/WebKit,27şer kayıt,108 başarılı;104 CI ZIP a35e64aa80a3031f56e143a9cc482003fc514e0516408f31db7268b39409495c / kaynak68046d532d315e085c6a3037714dad44c41960bf. FTP38890740099 ve dört canlı işlev gate başarılı; sıkı WebKit38892115514 gerçek5 fotoğraflı Kavis kenarlarını ve decoded/opacity1 ekranını doğruladı. Fiziksel Safari native pull-to-refresh/toolbar hareketi otomatik kanıtlanmaz; root yolu doğrulandı. Ağır PNG cold-LCP lab bütçesi hâlâ başarısız. Medya/ayarlar, WordPress.org/frozen0.1.1 değişmedi. Ayrıntı: docs/storefront-integration-2026-10-16-photo-scroll.md. Bu tasarım işi kod/yayın/fonksiyonel kabul açısından tamam.
 
-
 ## Storefront0.1.101 — 16 Ekim2026 kabul tamam
 
 Tema0.1.101 canlı; eklenti1.1.1 runtime değişmedi. Native ilgili ürünler fotoğrafların ardından, kısalan alt panel ve aynı shared soft Button materyali. Gerçek WP/Woo38861942257: iki nesil × Chromium/WebKit,27şer kayıt,108 başarılı.100 padding-only yükseklik hatası101’de düzeltildi. Gerçek FTP38861617638 ve dört canlı işlev gate başarılı; ağır PNG cold-LCP bütçesi açık ve başarısız. WordPress.org/frozen0.1.1 paketi değişmedi. Fiziksel Safari/gerçek gateway ayrıca açık. Ayrıntı: docs/storefront-integration-2026-10-16-product-discovery.md. Tasarımın kod/yayın/fonksiyonel kabulü tamamlandı.
-
 
 Tema0.1.98→0.1.99 runtime kaynak **6e0f24bc142225b5520ebc65ab65343a648fe9df**, [CI+gerçek FTP38856773404](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38856773404) başarılı. Gerçek CI ZIP/canlı manifest SHA256 **729406f2c749ccb0df0fc2c23527727f9a09cfe1b1a5930db8e384dd87ec322f**. Codela1.1.1 runtime, WordPress.org, dondurulmuş tema ve canlı mağaza ayarları değişmedi; bu depoda yalnız test/workflow/belge değişti.
 
@@ -730,7 +716,6 @@ Kalan: kullanıcının yeni fiziksel cihaz görsel kabulü, gerçek ödeme sağl
 # Codela — çalışma ve devamlılık kuralları
 
 Bu dosya depo genelinde çalışan asistanlar içindir. Kullanıcının güncel talimatları önceliklidir.
-
 
 ## Son devam noktası —15 Ekim2026 /Storefront0.1.88
 
@@ -811,7 +796,6 @@ Bu kural tema ve eklentinin gerçek sürüm yükseltmeleri için geçerlidir; ku
 
 - 10 Ekim taşıma: tema kaynağı [codela-storefront@3c6fabf3684aca41997c1df1ddaf63baec10941a](https://github.com/muhammetdkaya/codela-storefront/commit/3c6fabf3684aca41997c1df1ddaf63baec10941a) deposuna taşındı. Tema sürümü 0.1.1 ve eklenti 1.1.1 korunur. Tema CI'sında PHP/JS ve altı test geçti; Actions 38051320461 dağıtımı yeni depo secret'ı eksik olduğu için bağlantı kurmadan durdu. Eklenti yükleyicisi sabit vendor manifest/ZIP ve SHA-256 kontrolü kullanır; remote metadata yoksa dondurulmuş paket çalışır. Bu köprü için CI doğrulaması bekliyor.
 
-
 ## Güncel devam noktası — Storefront 0.1.2 / Codela eklenti 1.1.1 — 10 Ekim 2026
 
 - Storefront 0.1.2 bağımsız tema kaynağı `muhammetdkaya/codela-storefront@f8e6200`; Actions 38078468464 validate ve deploy **başarılı**. Paket/manifest codela.dev sunucusuna yüklendi. Bu kayıt temanın WordPress içinde etkin olduğunu kanıtlamaz.
@@ -820,7 +804,6 @@ Bu kural tema ve eklentinin gerçek sürüm yükseltmeleri için geçerlidir; ku
 - Yeni kayıt/şema/sanitizasyon regresyonları `tools/test-theme-support.php` içine eklendi; doğrulama-only Actions 38078903175 **başarılı**. Tema ana sekmesinde de alt menü grubunun açık kalması için küçük UI düzeltmesi yapıldı; düzeltmenin kendine ait dağıtım sonucu ayrıca doğrulanmalı.
 - Sıradaki iş: son UI düzeltmesinin Actions sonucunu kontrol etmek; WordPress yönetiminde kurulu sürüm/etkinlik, Header/Homepage/Footer alt menüleri ve kaydetme davranışını gerçek tarayıcıda doğrulamak; ardından admin bar açık/kapalı mobil, sepet, arama, menü panelleri ve Footer görünümünü test etmek.
 
-
 ## Güncel çalışma — 11 Ekim 2026 / Storefront 0.1.17 ayar köprüsü
 
 - Storefront'un kendi `config/settings.json` şemasındaki `checkbox` alan türü desteklenir. Alan kimliği/etiketi/varsayılanı temadan gelir; eklentiye tema seçeneği hard-code edilmez. Boolean varsayılanı UI'da korunur; açık/kapalı kayıtları true/false olur, bozuk değerler atomik olarak reddedilir. Sadece seçilen bölüm kaydedilir; diğer tema ayarları korunur.
@@ -828,12 +811,6 @@ Bu kural tema ve eklentinin gerçek sürüm yükseltmeleri için geçerlidir; ku
 - Tema 0.1.17 bununla Header alt menüsünde “Mobil alt menü” aç/kapa alanı sunar; asıl header/alt menü kaynakları bağımsız codela-storefront deposundadır. Dondurulmuş eklenti tema paketi, Hesabım ve diğer modüller değiştirilmez.
 - Eklenti sürümü 1.1.1 kalır; WordPress.org yayını yapılmaz. PHP lint ve `tools/test-theme-support.php` geçti: default/on/off, gerçek admin form checked çıktısı, hatalı değerler, CSRF/yetki ve bölüm izolasyonu. Köprü `07418c938e2d099e330e6c03d332a826e3c3b67f`, [Actions 38130707958](https://github.com/muhammetdkaya/codela/actions/runs/38130707958) validate + deploy başarılı: 983 dosya checksum ile doğrulandı, bootstrap geçişi ve public sağlık kontrolleri geçti. Free edition [38130707988](https://github.com/muhammetdkaya/codela/actions/runs/38130707988) başarılı.
 - Storefront 0.1.17 kaynak `5679b4a6ef9f24b1eb7fa0ac7d3fb9555c76dca8`, [Actions 38130928343](https://github.com/muhammetdkaya/codela-storefront/actions/runs/38130928343) validate + FTPS deploy başarılı. Mevcut footer ve plugin-owned oturum içi Hesabım izolasyonu korunur. Sıradaki iş: canlı ayar ekranı ve gerçek iPhone Safari kabulü. FTPS dağıtımı tek başına oturum açılmış UI testini doğrulamaz; canlı ayar değiştirilmedi.
-
-
-
-
-
-
 
 ## Olay tabanlı yayın kuralı — 26 Kasım 2026
 
