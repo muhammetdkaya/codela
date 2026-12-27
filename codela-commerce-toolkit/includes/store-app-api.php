@@ -1,0 +1,831 @@
+<?php
+/**
+ * Data for the store app: orders, products and the day at a glance.
+ *
+ * Every write goes through WooCommerce's own objects and the owning Codela
+ * module, so e-mails, stock and hooks behave as they do in wp-admin. Errors are
+ * short codes; the app holds the wording.
+ */
+
+namespace Codela\Includes;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class StoreAppApi {
+
+	public const NS        = 'codela/v1';
+	public const DAY_CACHE = 'codela_store_app_day';
+	private const PER_PAGE = 20;
+
+	/** Filter key => WooCommerce statuses. */
+	private const ORDER_FILTERS = [
+		'ready'  => [ 'processing' ],
+		'wait'   => [ 'on-hold', 'pending' ],
+		'ship'   => [ 'shipped', 'kargoda' ],
+		'done'   => [ 'completed' ],
+		'closed' => [ 'refunded', 'cancelled', 'failed' ],
+	];
+
+	public static function register(): void {
+		if ( ! StoreApp::enabled() ) {
+			return;
+		}
+		$id      = [ 'id' => [ 'type' => 'integer', 'minimum' => 1, 'required' => true ] ];
+		$listing = [
+			'filter' => [ 'type' => 'string', 'default' => 'all' ],
+			'page'   => [ 'type' => 'integer', 'default' => 1, 'minimum' => 1, 'maximum' => 1000 ],
+		];
+		self::route( 'home', 'GET', 'home', 'edit_shop_orders' );
+		self::route( 'orders', 'GET', 'orders', 'edit_shop_orders', $listing );
+		self::route( 'orders/(?P<id>\d+)', 'GET', 'order', 'edit_shop_orders', $id );
+		self::route( 'orders/(?P<id>\d+)', 'POST', 'order_action', 'edit_shop_orders', $id + [
+			'do'       => [ 'type' => 'string', 'required' => true, 'enum' => [ 'confirm', 'ship', 'finish', 'cancel', 'note', 'unnote' ] ],
+			'from'     => [ 'type' => 'string', 'default' => '' ],
+			'carrier'  => [ 'type' => 'string', 'default' => '' ],
+			'tracking' => [ 'type' => 'string', 'default' => '', 'maxLength' => 60 ],
+			'notify'   => [ 'type' => 'boolean', 'default' => true ],
+			'text'     => [ 'type' => 'string', 'default' => '', 'maxLength' => 1000 ],
+			'note'     => [ 'type' => 'integer', 'default' => 0 ],
+		] );
+		self::route( 'products', 'GET', 'products', 'edit_products', $listing );
+		$fields = [
+			'name'        => [ 'type' => 'string', 'maxLength' => 200 ],
+			'description' => [ 'type' => 'string', 'maxLength' => 5000 ],
+			'price'       => [ 'type' => 'string' ],
+			'sale'        => [ 'type' => 'string' ],
+			'stock'       => [ 'type' => 'string' ],
+			'visible'     => [ 'type' => 'boolean' ],
+			'category'    => [ 'type' => 'integer', 'minimum' => 0 ],
+			'newCategory' => [ 'type' => 'string', 'maxLength' => 80 ],
+			'photos'      => [ 'type' => 'array', 'items' => [ 'type' => 'integer' ], 'maxItems' => 12 ],
+			'sku'         => [ 'type' => 'string', 'maxLength' => 60 ],
+			'barcode'     => [ 'type' => 'string', 'maxLength' => 20 ],
+			'weight'      => [ 'type' => 'string' ],
+			'variants'    => [ 'type' => 'object' ],
+		];
+		self::route( 'products', 'POST', 'product_create', 'publish_products', $fields );
+		self::route( 'products/(?P<id>\d+)', 'GET', 'product', 'edit_products', $id );
+		self::route( 'products/(?P<id>\d+)', 'POST', 'product_update', 'edit_products', $id + $fields );
+		self::route( 'categories', 'GET', 'categories', 'edit_products' );
+		self::route( 'photos', 'POST', 'photo', 'upload_files' );
+	}
+
+	/** Every route asks for the store capability first, then for the one its records need. */
+	private static function route( string $path, string $method, string $handler, string $cap, array $args = [] ): void {
+		register_rest_route( self::NS, '/panel/' . $path, [
+			'methods'             => $method,
+			'callback'            => [ self::class, $handler ],
+			'permission_callback' => static fn() => current_user_can( StorePanel::CAP ) && current_user_can( $cap ),
+			'args'                => $args,
+		] );
+	}
+
+	private static function fail( string $code, int $status = 400 ): \WP_Error {
+		return new \WP_Error( 'panel_' . $code, $code, [ 'status' => $status ] );
+	}
+
+	/** WordPress stores "&" as "&amp;" for most users; the app escapes on its own, so it gets the plain character. */
+	private static function text( string $value ): string {
+		return html_entity_decode( $value, ENT_QUOTES | ENT_HTML5 );
+	}
+
+	/* ------------------------------------------------------------- Orders */
+
+	private static function load_order( int $id ) {
+		$order = wc_get_order( $id );
+		if ( ! $order instanceof \WC_Order || 'shop_order' !== $order->get_type() || in_array( $order->get_status(), [ 'checkout-draft', 'auto-draft', 'trash' ], true ) ) {
+			return self::fail( 'missing', 404 );
+		}
+		return wc_rest_check_post_permissions( 'shop_order', 'edit', $id ) ? $order : self::fail( 'forbidden', 403 );
+	}
+
+	private static function in_review( \WC_Order $order ): bool {
+		return codela_is_module_active( 'fraud' ) && 'review' === $order->get_meta( '_codela_fraud_status' ) && in_array( $order->get_status(), [ 'on-hold', 'processing', 'pending' ], true );
+	}
+
+	/** One word the app styles and names; third-party statuses keep WooCommerce's own label. */
+	private static function state( \WC_Order $order ): array {
+		$status = $order->get_status();
+		if ( self::in_review( $order ) ) {
+			return [ 'review', '' ];
+		}
+		if ( in_array( $status, [ 'on-hold', 'pending' ], true ) ) {
+			return [ 'bacs' === $order->get_payment_method() ? 'wire' : 'wait', '' ];
+		}
+		foreach ( self::ORDER_FILTERS as $key => $statuses ) {
+			if ( in_array( $status, $statuses, true ) ) {
+				return [ 'closed' === $key ? $status : $key, '' ];
+			}
+		}
+		return [ 'other', wc_get_order_status_name( $status ) ];
+	}
+
+	/** The one step the order waits for, worked out here so the button and the check always agree. */
+	private static function next_step( \WC_Order $order ): string {
+		[ $state ] = self::state( $order );
+		return match ( $state ) {
+			'wire', 'wait' => 'confirm',
+			'ready'        => $order->needs_shipping_address() || self::has_physical( $order ) ? 'ship' : 'finish',
+			'ship'         => 'finish',
+			default        => '',
+		};
+	}
+
+	private static function has_physical( \WC_Order $order ): bool {
+		foreach ( $order->get_items() as $item ) {
+			$product = $item instanceof \WC_Order_Item_Product ? $item->get_product() : null;
+			if ( ! $product || $product->needs_shipping() ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Only an order nobody has paid for may be cancelled here; money goes back through WooCommerce's refund screen. */
+	private static function can_cancel( \WC_Order $order ): bool {
+		return ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true )
+			|| 'processing' === $order->get_status() && 'cod' === $order->get_payment_method();
+	}
+
+	private static function image( $product, string $size = 'woocommerce_thumbnail' ): string {
+		$id = $product instanceof \WC_Product ? (int) $product->get_image_id() : 0;
+		if ( ! $id && $product instanceof \WC_Product_Variation ) {
+			$parent = wc_get_product( $product->get_parent_id() );
+			$id     = $parent ? (int) $parent->get_image_id() : 0;
+		}
+		return $id ? (string) wp_get_attachment_image_url( $id, $size ) : '';
+	}
+
+	private static function buyer( \WC_Order $order ): string {
+		$name = trim( $order->get_formatted_billing_full_name() );
+		return '' !== $name ? $name : trim( $order->get_formatted_shipping_full_name() );
+	}
+
+	private static function order_row( \WC_Order $order ): array {
+		$items           = $order->get_items();
+		$first           = reset( $items );
+		[ $state, $own ] = self::state( $order );
+		return [
+			'id'     => $order->get_id(),
+			'number' => $order->get_order_number(),
+			'name'   => self::buyer( $order ),
+			'at'     => $order->get_date_created() ? $order->get_date_created()->getTimestamp() : 0,
+			'total'  => (float) $order->get_total(),
+			'state'  => $state,
+			'label'  => $own,
+			'image'  => $first instanceof \WC_Order_Item_Product ? self::image( $first->get_product() ) : '',
+		];
+	}
+
+	private static function listed_statuses(): array {
+		return array_values( array_diff( array_keys( wc_get_order_statuses() ), [ 'wc-checkout-draft' ] ) );
+	}
+
+	public static function orders( \WP_REST_Request $request ): array {
+		$filter = (string) $request['filter'];
+		$query  = [
+			'type'     => 'shop_order',
+			'status'   => isset( self::ORDER_FILTERS[ $filter ] ) ? self::ORDER_FILTERS[ $filter ] : self::listed_statuses(),
+			'limit'    => self::PER_PAGE,
+			'page'     => (int) $request['page'],
+			'orderby'  => 'date',
+			'order'    => 'DESC',
+			'paginate' => true,
+		];
+		$found = wc_get_orders( $query );
+		return [
+			'rows' => array_map( [ self::class, 'order_row' ], $found->orders ),
+			'more' => $found->max_num_pages > (int) $request['page'],
+		];
+	}
+
+	public static function order( \WP_REST_Request $request ) {
+		$order = self::load_order( (int) $request['id'] );
+		return is_wp_error( $order ) ? $order : self::order_detail( $order );
+	}
+
+	private static function order_detail( \WC_Order $order ): array {
+		$items = [];
+		foreach ( $order->get_items() as $item ) {
+			if ( ! $item instanceof \WC_Order_Item_Product ) {
+				continue;
+			}
+			$options = array_map( static fn( $meta ) => wp_strip_all_tags( $meta->display_key . ': ' . $meta->display_value ), array_values( $item->get_formatted_meta_data( '_', true ) ) );
+			$product = $item->get_product();
+			$items[] = [
+				'name'    => self::text( $item->get_name() ),
+				'options' => self::text( implode( ', ', $options ) ),
+				'qty'     => $item->get_quantity(),
+				'total'   => (float) $order->get_line_subtotal( $item, true ),
+				'image'   => self::image( $product ),
+				'product' => $item->get_product_id(),
+			];
+		}
+		$address = $order->has_shipping_address() ? 'shipping' : 'billing';
+		$country = $order->{"get_{$address}_country"}();
+		$region  = $order->{"get_{$address}_state"}();
+		$region  = WC()->countries->get_states( $country )[ $region ] ?? $region;
+		$lines   = array_values( array_filter( [
+			$order->{"get_{$address}_company"}(),
+			$order->{"get_{$address}_address_1"}(),
+			$order->{"get_{$address}_address_2"}(),
+			trim( implode( ' ', array_filter( [ $order->{"get_{$address}_postcode"}(), $order->{"get_{$address}_city"}() ] ) ) . ( $region ? ', ' . $region : '' ), ', ' ),
+		] ) );
+		$phone = method_exists( $order, 'get_shipping_phone' ) && $order->get_shipping_phone() ? $order->get_shipping_phone() : $order->get_billing_phone();
+		$fees  = 0.0;
+		foreach ( $order->get_fees() as $fee ) {
+			$fees += (float) $fee->get_total() + (float) $fee->get_total_tax();
+		}
+		$notes   = [];
+		$history = [];
+		foreach ( wc_get_order_notes( [ 'order_id' => $order->get_id(), 'type' => 'internal' ] ) as $note ) {
+			$entry = [ 'id' => (int) $note->id, 'text' => trim( self::text( wp_strip_all_tags( $note->content ) ) ), 'at' => $note->date_created ? $note->date_created->getTimestamp() : 0 ];
+			if ( get_comment_meta( $note->id, '_codela_store_note', true ) ) {
+				$notes[] = $entry;
+			} else {
+				$history[] = $entry;
+			}
+		}
+		$paid = $order->get_date_paid();
+		return self::order_row( $order ) + [
+			'status'    => $order->get_status(),
+			'next'      => self::next_step( $order ),
+			'canCancel' => self::can_cancel( $order ),
+			'items'     => $items,
+			'shipping'  => (float) $order->get_shipping_total() + (float) $order->get_shipping_tax(),
+			'discount'  => (float) $order->get_total_discount( false ),
+			'fees'      => $fees,
+			'refunded'  => (float) $order->get_total_refunded(),
+			'physical'  => self::has_physical( $order ),
+			'to'        => trim( $order->{"get_formatted_{$address}_full_name"}() ),
+			'phone'     => $phone,
+			'email'     => $order->get_billing_email(),
+			'address'   => $lines,
+			'city'      => $region ?: $order->{"get_{$address}_city"}(),
+			'note'      => $order->get_customer_note(),
+			'method'    => $order->get_payment_method_title(),
+			'paidAt'    => $paid ? $paid->getTimestamp() : 0,
+			'cargo'     => self::cargo( $order ),
+			'notes'     => $notes,
+			'history'   => $history,
+			'edit'      => html_entity_decode( $order->get_edit_order_url() ),
+		];
+	}
+
+	/** Tracking belongs to the cargo module; without it the order is only marked as shipped. */
+	private static function cargo_module() {
+		return codela_is_module_active( 'cargo-tracking' ) && class_exists( '\Codela\Modules\CargoTracking\Module' ) ? '\Codela\Modules\CargoTracking\Module' : null;
+	}
+
+	private static function cargo( \WC_Order $order ): array {
+		$module = self::cargo_module();
+		if ( ! $module ) {
+			return [ 'on' => false, 'carriers' => [], 'carrier' => '', 'tracking' => '', 'url' => '' ];
+		}
+		$slug     = (string) $order->get_meta( $module::META_CARRIER );
+		$tracking = (string) $order->get_meta( $module::META_TRACKING );
+		$carriers = [];
+		foreach ( $module::carriers() as $key => $carrier ) {
+			$carriers[] = [ 'id' => (string) $key, 'name' => (string) ( $carrier['label'] ?? $key ) ];
+		}
+		return [
+			'on'       => true,
+			'carriers' => $carriers,
+			'carrier'  => $slug,
+			'tracking' => $tracking,
+			'url'      => $slug && $tracking ? (string) $module::get_track_url( $slug, $tracking ) : '',
+		];
+	}
+
+	public static function order_action( \WP_REST_Request $request ) {
+		$order = self::load_order( (int) $request['id'] );
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+		$do = (string) $request['do'];
+		if ( 'note' === $do || 'unnote' === $do ) {
+			return self::order_note( $order, $request );
+		}
+		// The screen may be older than the order: someone else, or a payment, may have moved it on.
+		if ( $request['from'] !== $order->get_status() ) {
+			return self::fail( 'changed', 409 );
+		}
+		if ( 'cancel' === $do ) {
+			if ( ! self::can_cancel( $order ) ) {
+				return self::fail( 'paid', 409 );
+			}
+			$order->update_status( 'cancelled', '', true );
+			return self::order_detail( wc_get_order( $order->get_id() ) );
+		}
+		if ( self::next_step( $order ) !== $do ) {
+			return self::fail( 'changed', 409 );
+		}
+		if ( 'confirm' === $do ) {
+			// Same step as wp-admin: WooCommerce records the payment date and reduces stock on this change.
+			$order->update_status( 'processing', '', true );
+		} elseif ( 'finish' === $do ) {
+			$order->update_status( 'completed', '', true );
+		} else {
+			$sent = self::ship( $order, sanitize_key( $request['carrier'] ), sanitize_text_field( $request['tracking'] ), (bool) $request['notify'] );
+			if ( is_wp_error( $sent ) ) {
+				return $sent;
+			}
+		}
+		return self::order_detail( wc_get_order( $order->get_id() ) );
+	}
+
+	private static function ship( \WC_Order $order, string $carrier, string $tracking, bool $notify ) {
+		$module = self::cargo_module();
+		if ( $module && '' !== $tracking ) {
+			if ( ! isset( $module::carriers()[ $carrier ] ) ) {
+				return self::fail( 'carrier' );
+			}
+			if ( ! ( new $module( null ) )->update_tracking_info( $order->get_id(), $carrier, $tracking, $notify ) ) {
+				return self::fail( 'failed', 500 );
+			}
+			$order = wc_get_order( $order->get_id() );
+		}
+		if ( ! in_array( $order->get_status(), [ 'shipped', 'kargoda', 'completed' ], true ) ) {
+			$order->update_status( 'shipped', '', true );
+		}
+		return true;
+	}
+
+	/** The owner's own notes are ordinary private order notes with a mark, so wp-admin shows them too. */
+	private static function order_note( \WC_Order $order, \WP_REST_Request $request ) {
+		if ( 'unnote' === $request['do'] ) {
+			$note = wc_get_order_note( (int) $request['note'] );
+			$row  = get_comment( (int) $request['note'] );
+			if ( ! $note || ! $row || (int) $row->comment_post_ID !== $order->get_id() || ! get_comment_meta( $note->id, '_codela_store_note', true ) ) {
+				return self::fail( 'missing', 404 );
+			}
+			wc_delete_order_note( (int) $note->id );
+			return self::order_detail( $order );
+		}
+		$text = trim( sanitize_textarea_field( $request['text'] ) );
+		if ( '' === $text ) {
+			return self::fail( 'empty' );
+		}
+		$id = $order->add_order_note( $text, 0, true );
+		if ( ! $id ) {
+			return self::fail( 'failed', 500 );
+		}
+		update_comment_meta( $id, '_codela_store_note', 1 );
+		return self::order_detail( $order );
+	}
+
+	/* ----------------------------------------------------------- Products */
+
+	private static function load_product( int $id ) {
+		$product = wc_get_product( $id );
+		if ( ! $product instanceof \WC_Product || $product->is_type( 'variation' ) || in_array( $product->get_status(), [ 'trash', 'auto-draft' ], true ) ) {
+			return self::fail( 'missing', 404 );
+		}
+		return wc_rest_check_post_permissions( 'product', 'edit', $id ) ? $product : self::fail( 'forbidden', 403 );
+	}
+
+	private static function low_limit( \WC_Product $product ): int {
+		return (int) wc_get_low_stock_amount( $product );
+	}
+
+	/** Pieces on hand, or null when nobody counts this product. */
+	private static function stock( \WC_Product $product ): ?int {
+		if ( $product->is_type( 'variable' ) && ! $product->get_manage_stock() ) {
+			$sum = null;
+			foreach ( $product->get_children() as $child ) {
+				$variation = wc_get_product( $child );
+				if ( $variation && true === $variation->get_manage_stock() ) {
+					$sum = (int) $sum + (int) $variation->get_stock_quantity();
+				}
+			}
+			return $sum;
+		}
+		return $product->get_manage_stock() ? (int) $product->get_stock_quantity() : null;
+	}
+
+	/** Which sizes or colours are running out: the product's own total says nothing about them. */
+	private static function short_variants( \WC_Product $product ): array {
+		$short = [];
+		if ( ! $product->is_type( 'variable' ) || $product->get_manage_stock() ) {
+			return $short;
+		}
+		foreach ( $product->get_children() as $child ) {
+			$variation = wc_get_product( $child );
+			if ( $variation && true === $variation->get_manage_stock() && (int) $variation->get_stock_quantity() <= self::low_limit( $variation ) ) {
+				$short[] = [ 'name' => self::text( wp_strip_all_tags( wc_get_formatted_variation( $variation, true, false ) ) ), 'left' => (int) $variation->get_stock_quantity() ];
+			}
+		}
+		return $short;
+	}
+
+	private static function product_row( \WC_Product $product ): array {
+		$variable = $product->is_type( 'variable' );
+		$stock    = self::stock( $product );
+		return [
+			'id'      => $product->get_id(),
+			'name'    => self::text( $product->get_name() ),
+			'image'   => self::image( $product ),
+			'price'   => '' === (string) $product->get_price() ? null : (float) $product->get_price(),
+			'regular' => $variable ? (float) $product->get_variation_regular_price( 'min' ) : (float) $product->get_regular_price(),
+			'upto'    => $variable ? (float) $product->get_variation_price( 'max' ) : null,
+			'stock'   => $stock,
+			'inStock' => $product->is_in_stock(),
+			'low'     => null !== $stock && $stock > 0 && $stock <= self::low_limit( $product ),
+			'visible' => 'publish' === $product->get_status(),
+			'sample'  => (bool) $product->get_meta( '_codela_demo_key' ),
+		];
+	}
+
+	public static function products( \WP_REST_Request $request ): array {
+		$filter = (string) $request['filter'];
+		$query  = [
+			'status'   => 'draft' === $filter ? [ 'draft', 'pending', 'private' ] : ( in_array( $filter, [ 'low', 'out' ], true ) ? [ 'publish' ] : [ 'publish', 'draft', 'pending', 'private' ] ),
+			'limit'    => self::PER_PAGE,
+			'page'     => (int) $request['page'],
+			'orderby'  => 'date',
+			'order'    => 'DESC',
+			'paginate' => true,
+		];
+		if ( 'out' === $filter ) {
+			$query['stock_status'] = 'outofstock';
+		} elseif ( 'low' === $filter ) {
+			$query['include'] = self::low_ids() ?: [ 0 ];
+		}
+		$found = wc_get_products( $query );
+		return [
+			'rows' => array_map( [ self::class, 'product_row' ], $found->products ),
+			'more' => $found->max_num_pages > (int) $request['page'],
+		];
+	}
+
+	/** Published products at or under their own low-stock limit, sold-out ones included. */
+	private static function low_ids(): array {
+		global $wpdb;
+		$limit = (int) get_option( 'woocommerce_notify_low_stock_amount', 2 );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WooCommerce's own lookup table; no API lists low stock with per-product limits.
+		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
+			"SELECT DISTINCT IF( p.post_type = 'product_variation', p.post_parent, p.ID )
+			FROM {$wpdb->wc_product_meta_lookup} l
+			INNER JOIN {$wpdb->posts} p ON p.ID = l.product_id AND p.post_status = 'publish'
+			LEFT JOIN {$wpdb->postmeta} m ON m.post_id = l.product_id AND m.meta_key = '_low_stock_amount' AND m.meta_value <> ''
+			WHERE l.stock_quantity IS NOT NULL AND l.stock_quantity <= COALESCE( CAST( m.meta_value AS SIGNED ), %d )
+			LIMIT 500",
+			$limit
+		) ) );
+	}
+
+	public static function product( \WP_REST_Request $request ) {
+		$product = self::load_product( (int) $request['id'] );
+		return is_wp_error( $product ) ? $product : self::product_detail( $product );
+	}
+
+	private static function product_detail( \WC_Product $product ): array {
+		$photos = [];
+		foreach ( array_filter( array_merge( [ (int) $product->get_image_id() ], array_map( 'intval', $product->get_gallery_image_ids() ) ) ) as $id ) {
+			$url = wp_get_attachment_image_url( $id, 'woocommerce_thumbnail' );
+			if ( $url ) {
+				$photos[] = [ 'id' => $id, 'url' => $url ];
+			}
+		}
+		$variants = [];
+		if ( $product->is_type( 'variable' ) ) {
+			foreach ( $product->get_children() as $child ) {
+				$variation = wc_get_product( $child );
+				if ( ! $variation instanceof \WC_Product_Variation ) {
+					continue;
+				}
+				$variants[] = [
+					'id'      => $child,
+					'name'    => self::text( wp_strip_all_tags( wc_get_formatted_variation( $variation, true, false ) ) ),
+					'price'   => $variation->get_regular_price( 'edit' ),
+					'sale'    => $variation->get_sale_price( 'edit' ),
+					'stock'   => true === $variation->get_manage_stock() ? (int) $variation->get_stock_quantity() : null,
+					'inStock' => $variation->is_in_stock(),
+				];
+			}
+		}
+		$terms       = get_the_terms( $product->get_id(), 'product_cat' );
+		// WooCommerce's stand-in category means that nobody has chosen one yet.
+		$terms       = is_array( $terms ) ? array_values( array_filter( $terms, static fn( $term ) => (int) get_option( 'default_product_cat' ) !== $term->term_id ) ) : [];
+		$description = $product->get_short_description( 'edit' );
+		return self::product_row( $product ) + [
+			'type'        => $product->get_type(),
+			'editable'    => $product->is_type( [ 'simple', 'variable' ] ),
+			'description' => self::plain( $description ),
+			// Text someone has formatted in WordPress is shown, never flattened by a save from here.
+			'formatted'   => (bool) preg_match( '/<(?!\/?(p|br)\b)[a-z]/i', $description ),
+			'priceInput'  => $product->get_regular_price( 'edit' ),
+			'saleInput'   => $product->get_sale_price( 'edit' ),
+			'photos'      => $photos,
+			'variants'    => $variants,
+			'categories'  => array_map( static fn( $term ) => [ 'id' => $term->term_id, 'name' => self::text( $term->name ) ], $terms ),
+			'sku'         => $product->get_sku( 'edit' ),
+			'barcode'     => method_exists( $product, 'get_global_unique_id' ) ? $product->get_global_unique_id( 'edit' ) : '',
+			'weight'      => $product->get_weight( 'edit' ),
+			'weightUnit'  => (string) get_option( 'woocommerce_weight_unit', 'kg' ),
+			'shipped'     => ! $product->is_virtual(),
+			'view'        => (string) $product->get_permalink(),
+			'edit'        => html_entity_decode( (string) get_edit_post_link( $product->get_id(), 'raw' ) ),
+		];
+	}
+
+	private static function plain( string $html ): string {
+		return trim( self::text( wp_strip_all_tags( preg_replace( [ '/<br\s*\/?>/i', '/<\/p>\s*/i' ], [ "\n", "\n\n" ], $html ) ) ) );
+	}
+
+	/** Regular and sale price together, or an error code. */
+	private static function price_pair( string $regular, string $sale ) {
+		// The same reading as the wp-admin form, so one price never means two things.
+		$regular = StorePanel::parse_price( $regular );
+		$sale    = StorePanel::parse_price( $sale );
+		if ( null === $regular || null === $sale ) {
+			return self::fail( 'price' );
+		}
+		if ( '' !== $sale && ( '' === $regular || (float) $sale >= (float) $regular ) ) {
+			return self::fail( 'sale' );
+		}
+		return [ $regular, $sale ];
+	}
+
+	private static function set_stock( \WC_Product $product, string $value ) {
+		$value = trim( $value );
+		if ( '' === $value ) {
+			$product->set_manage_stock( false );
+			$product->set_stock_status( 'instock' );
+			return true;
+		}
+		if ( ! preg_match( '/^\d{1,8}$/', $value ) ) {
+			return self::fail( 'stock' );
+		}
+		$product->set_manage_stock( true );
+		$product->set_stock_quantity( (int) $value );
+		return true;
+	}
+
+	public static function product_create( \WP_REST_Request $request ) {
+		$product = new \WC_Product_Simple();
+		$product->set_status( 'draft' );
+		if ( '' === trim( (string) $request['name'] ) ) {
+			return self::fail( 'name' );
+		}
+		return self::save_product( $product, $request, true );
+	}
+
+	public static function product_update( \WP_REST_Request $request ) {
+		$product = self::load_product( (int) $request['id'] );
+		if ( is_wp_error( $product ) ) {
+			return $product;
+		}
+		if ( ! $product->is_type( [ 'simple', 'variable' ] ) ) {
+			return self::fail( 'type', 409 );
+		}
+		return self::save_product( $product, $request );
+	}
+
+	/** Only the fields that were sent change. Everything is checked before anything is saved. */
+	private static function save_product( \WC_Product $product, \WP_REST_Request $request, bool $new = false ) {
+		$sent     = static fn( string $key ): bool => null !== $request[ $key ];
+		$variable = $product->is_type( 'variable' );
+		if ( $sent( 'name' ) ) {
+			$name = trim( sanitize_text_field( $request['name'] ) );
+			if ( '' === $name ) {
+				return self::fail( 'name' );
+			}
+			$product->set_name( $name );
+		}
+		if ( $sent( 'description' ) ) {
+			$product->set_short_description( wp_kses_post( sanitize_textarea_field( $request['description'] ) ) );
+		}
+		if ( ! $variable && ( $sent( 'price' ) || $sent( 'sale' ) ) ) {
+			$pair = self::price_pair( (string) ( $request['price'] ?? wc_format_localized_price( $product->get_regular_price( 'edit' ) ) ), (string) ( $request['sale'] ?? wc_format_localized_price( $product->get_sale_price( 'edit' ) ) ) );
+			if ( is_wp_error( $pair ) ) {
+				return $pair;
+			}
+			$product->set_regular_price( $pair[0] );
+			$product->set_sale_price( $pair[1] );
+		}
+		if ( ! $variable && $sent( 'stock' ) ) {
+			$stock = self::set_stock( $product, (string) $request['stock'] );
+			if ( is_wp_error( $stock ) ) {
+				return $stock;
+			}
+		}
+		if ( $sent( 'sku' ) || $sent( 'barcode' ) ) {
+			try {
+				if ( $sent( 'sku' ) ) {
+					$product->set_sku( wc_clean( $request['sku'] ) );
+				}
+				if ( $sent( 'barcode' ) && method_exists( $product, 'set_global_unique_id' ) ) {
+					$product->set_global_unique_id( preg_replace( '/\D/', '', $request['barcode'] ) );
+				}
+			} catch ( \WC_Data_Exception $error ) {
+				return self::fail( 'code', 409 );
+			}
+		}
+		if ( $sent( 'weight' ) ) {
+			$weight = str_replace( ',', '.', trim( (string) $request['weight'] ) );
+			if ( ! preg_match( '/^(\d{1,5}(\.\d{1,3})?)?$/', $weight ) ) {
+				return self::fail( 'weight' );
+			}
+			$product->set_weight( $weight );
+		}
+		if ( $sent( 'photos' ) ) {
+			$photos = array_values( array_unique( array_filter( array_map( 'absint', (array) $request['photos'] ), 'wp_attachment_is_image' ) ) );
+			$product->set_image_id( $photos[0] ?? 0 );
+			$product->set_gallery_image_ids( array_slice( $photos, 1 ) );
+		}
+		$variations = $sent( 'variants' ) && $variable ? self::checked_variants( $product, (array) $request['variants'] ) : [];
+		if ( is_wp_error( $variations ) ) {
+			return $variations;
+		}
+		if ( $sent( 'visible' ) && $request['visible'] ) {
+			if ( ! current_user_can( 'publish_products' ) ) {
+				return self::fail( 'forbidden', 403 );
+			}
+			if ( '' === (string) ( $variable ? $product->get_price() : $product->get_regular_price( 'edit' ) ) ) {
+				return self::fail( 'noprice', 409 );
+			}
+		}
+		if ( $sent( 'visible' ) ) {
+			$product->set_status( $request['visible'] ? 'publish' : 'draft' );
+		}
+		// The category comes last: a new one is created only when the rest of the form is sound.
+		$category = self::requested_category( $request );
+		if ( is_wp_error( $category ) ) {
+			return $category;
+		}
+		if ( null !== $category ) {
+			$product->set_category_ids( $category ? [ $category ] : [] );
+		}
+		foreach ( $variations as $variation ) {
+			$variation->save();
+		}
+		$id = $product->save();
+		if ( ! $id ) {
+			return self::fail( 'failed', 500 );
+		}
+		if ( $variations ) {
+			\WC_Product_Variable::sync( $id );
+		}
+		$response = rest_ensure_response( self::product_detail( wc_get_product( $id ) ) );
+		if ( $new ) {
+			$response->set_status( 201 );
+		}
+		return $response;
+	}
+
+	private static function requested_category( \WP_REST_Request $request ) {
+		$name = null === $request['newCategory'] ? '' : trim( sanitize_text_field( $request['newCategory'] ) );
+		if ( '' !== $name ) {
+			$found = term_exists( $name, 'product_cat' );
+			if ( ! $found ) {
+				if ( ! current_user_can( 'manage_product_terms' ) ) {
+					return self::fail( 'forbidden', 403 );
+				}
+				$found = wp_insert_term( $name, 'product_cat' );
+			}
+			return is_wp_error( $found ) ? self::fail( 'category' ) : (int) $found['term_id'];
+		}
+		if ( null === $request['category'] ) {
+			return null;
+		}
+		$id = (int) $request['category'];
+		return ! $id || term_exists( $id, 'product_cat' ) ? $id : self::fail( 'category' );
+	}
+
+	/** Variations of this product only, each checked before the first one is saved. */
+	private static function checked_variants( \WC_Product $product, array $input ) {
+		$children = array_map( 'intval', $product->get_children() );
+		$changed  = [];
+		foreach ( $input as $id => $values ) {
+			$variation = in_array( (int) $id, $children, true ) ? wc_get_product( (int) $id ) : null;
+			if ( ! $variation instanceof \WC_Product_Variation || ! is_array( $values ) ) {
+				return self::fail( 'missing', 404 );
+			}
+			if ( isset( $values['price'] ) || isset( $values['sale'] ) ) {
+				$pair = self::price_pair( (string) ( $values['price'] ?? wc_format_localized_price( $variation->get_regular_price( 'edit' ) ) ), (string) ( $values['sale'] ?? wc_format_localized_price( $variation->get_sale_price( 'edit' ) ) ) );
+				if ( is_wp_error( $pair ) ) {
+					return $pair;
+				}
+				$variation->set_regular_price( $pair[0] );
+				$variation->set_sale_price( $pair[1] );
+			}
+			if ( isset( $values['stock'] ) ) {
+				$stock = self::set_stock( $variation, (string) $values['stock'] );
+				if ( is_wp_error( $stock ) ) {
+					return $stock;
+				}
+			}
+			$changed[] = $variation;
+		}
+		return $changed;
+	}
+
+	public static function categories(): array {
+		$terms = get_terms( [ 'taxonomy' => 'product_cat', 'hide_empty' => false, 'orderby' => 'name', 'number' => 300 ] );
+		if ( is_wp_error( $terms ) ) {
+			return [ 'rows' => [] ];
+		}
+		$default = (int) get_option( 'default_product_cat' );
+		$rows    = [];
+		foreach ( $terms as $term ) {
+			if ( $term->term_id !== $default ) {
+				$rows[] = [ 'id' => $term->term_id, 'name' => self::text( $term->name ) ];
+			}
+		}
+		return [ 'rows' => $rows ];
+	}
+
+	public static function photo( \WP_REST_Request $request ) {
+		$file = $request->get_file_params()['photo'] ?? null;
+		if ( ! is_array( $file ) || ! empty( $file['error'] ) || ! is_uploaded_file( $file['tmp_name'] ?? '' ) ) {
+			return self::fail( 'photo' );
+		}
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$id = media_handle_sideload( [ 'name' => sanitize_file_name( (string) $file['name'] ), 'tmp_name' => $file['tmp_name'] ], 0, null, [
+			'test_form' => false,
+			'mimes'     => [ 'jpg|jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp' ],
+		] );
+		if ( is_wp_error( $id ) ) {
+			return self::fail( 'photo' );
+		}
+		return [ 'id' => $id, 'url' => (string) wp_get_attachment_image_url( $id, 'woocommerce_thumbnail' ) ];
+	}
+
+	/* --------------------------------------------------------------- Home */
+
+	public static function flush_day(): void {
+		delete_transient( self::DAY_CACHE );
+	}
+
+	/** Today and yesterday, order by order: the chart is drawn from the same numbers as the total. */
+	private static function day(): array {
+		$today  = new \DateTimeImmutable( 'today', wp_timezone() );
+		$cached = get_transient( self::DAY_CACHE );
+		if ( is_array( $cached ) && ( $cached['date'] ?? '' ) === $today->format( 'Y-m-d' ) ) {
+			return $cached;
+		}
+		$yesterday = $today->modify( '-1 day' );
+		$orders    = wc_get_orders( [
+			'type'         => 'shop_order',
+			'status'       => self::listed_statuses(),
+			'date_created' => '>=' . $yesterday->getTimestamp(),
+			'limit'        => 2000,
+			'orderby'      => 'date',
+			'order'        => 'ASC',
+		] );
+		$data      = [ 'date' => $today->format( 'Y-m-d' ), 'count' => 0, 'today' => [], 'yesterday' => [] ];
+		foreach ( $orders as $order ) {
+			if ( ! $order->get_date_created() ) {
+				continue;
+			}
+			$at     = $order->get_date_created()->getTimestamp();
+			$is_now = $at >= $today->getTimestamp();
+			$dead   = in_array( $order->get_status(), [ 'cancelled', 'failed', 'refunded', 'trash' ], true );
+			if ( $is_now && ! $dead ) {
+				++$data['count'];
+			}
+			// Money that has not arrived is not a sale yet.
+			if ( $dead || in_array( $order->get_status(), [ 'on-hold', 'pending' ], true ) ) {
+				continue;
+			}
+			$value = (float) $order->get_total() - (float) $order->get_total_refunded();
+			$hour  = round( ( $at - ( $is_now ? $today : $yesterday )->getTimestamp() ) / HOUR_IN_SECONDS, 3 );
+			$data[ $is_now ? 'today' : 'yesterday' ][] = $is_now ? [ $hour, $value, self::buyer( $order ) ] : [ $hour, $value ];
+		}
+		set_transient( self::DAY_CACHE, $data, 5 * MINUTE_IN_SECONDS );
+		return $data;
+	}
+
+	public static function home(): array {
+		$day  = self::day();
+		$jobs = [];
+		$ids  = static fn( array $statuses, array $extra = [] ): array => wc_get_orders( $extra + [ 'type' => 'shop_order', 'status' => $statuses, 'limit' => 3, 'return' => 'ids', 'paginate' => true, 'orderby' => 'date', 'order' => 'ASC' ] )->orders;
+		foreach ( [ 'ready' => 'processing', 'wait' => 'on-hold' ] as $kind => $status ) {
+			$count = (int) wc_orders_count( $status );
+			if ( $count ) {
+				$jobs[] = [ 'kind' => $kind, 'count' => $count, 'orders' => array_map( static fn( $id ) => wc_get_order( $id )->get_order_number(), $ids( [ $status ] ) ) ];
+			}
+		}
+		$low = self::low_ids();
+		if ( $low ) {
+			foreach ( wc_get_products( [ 'include' => $low, 'status' => 'publish', 'limit' => 5, 'orderby' => 'date' ] ) as $product ) {
+				$short  = self::short_variants( $product );
+				$jobs[] = [ 'kind' => 'stock', 'product' => $product->get_id(), 'name' => self::text( $product->get_name() ), 'left' => (int) self::stock( $product ), 'options' => $short, 'count' => count( $low ) ];
+			}
+		}
+		return [
+			'count'     => $day['count'],
+			'today'     => $day['today'],
+			'yesterday' => $day['yesterday'],
+			'now'       => round( ( time() - ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp() ) / HOUR_IN_SECONDS, 3 ),
+			'orders'    => (int) array_sum( array_map( 'wc_orders_count', [ 'processing', 'on-hold', 'completed', 'shipped' ] ) ),
+			'jobs'      => $jobs,
+			'ready'     => (int) wc_orders_count( 'processing' ),
+		];
+	}
+}

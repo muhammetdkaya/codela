@@ -140,6 +140,11 @@ final class StorePanel {
 		return add_query_arg( array_merge( [ 'page' => $page ], $args ), admin_url( 'admin.php' ) );
 	}
 
+	/** Where the owner's day starts: the app when it is on, otherwise the wp-admin overview. */
+	public static function home_url(): string {
+		return class_exists( __NAMESPACE__ . '\\StoreApp' ) && StoreApp::active() ? StoreApp::url() : self::url();
+	}
+
 	public static function orders_url( string $status = '' ): string {
 		$hpos = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' )
 			&& \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
@@ -162,12 +167,12 @@ final class StorePanel {
 	 */
 	public static function login_redirect( $redirect_to, $requested, $user ) {
 		return $user instanceof \WP_User && self::is_owner( $user ) && self::is_default_destination( (string) ( $requested ?: $redirect_to ) )
-			? self::url() : $redirect_to;
+			? self::home_url() : $redirect_to;
 	}
 
 	public static function woocommerce_login_redirect( $redirect, $user ) {
 		return $user instanceof \WP_User && self::is_owner( $user ) && self::is_default_destination( (string) $redirect )
-			? self::url() : $redirect;
+			? self::home_url() : $redirect;
 	}
 
 	private static function is_default_destination( string $url ): bool {
@@ -197,7 +202,7 @@ final class StorePanel {
 		$path = trim( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$home = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
 		if ( ( '' === $home ? 'magazam' : $home . '/magazam' ) === $path ) {
-			wp_safe_redirect( self::url() );
+			wp_safe_redirect( self::home_url() );
 			exit;
 		}
 	}
@@ -209,7 +214,7 @@ final class StorePanel {
 		global $pagenow;
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( 'index.php' === $pagenow || in_array( $page, self::REDIRECTED_PAGES, true ) ) {
-			wp_safe_redirect( self::url() );
+			wp_safe_redirect( self::home_url() );
 			exit;
 		}
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
@@ -316,7 +321,7 @@ final class StorePanel {
 			$bar->remove_node( $node );
 		}
 		if ( class_exists( 'WooCommerce' ) ) {
-			$bar->add_node( [ 'id' => 'codela-magazam', 'title' => esc_html__( 'My store', 'codela-commerce-toolkit' ), 'href' => self::url() ] );
+			$bar->add_node( [ 'id' => 'codela-magazam', 'title' => esc_html__( 'My store', 'codela-commerce-toolkit' ), 'href' => self::home_url() ] );
 		}
 	}
 

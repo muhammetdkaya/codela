@@ -1,0 +1,140 @@
+/** Siparişler: the list, one order, and the small pages that hang from it. */
+import { post, remember, forget } from 'codela-panel/api';
+import { esc, icon, money, when, picture, tap, val, row, info, stack, group, hint, title, blank, ghosts, main, save, area, field, choice, toast } from 'codela-panel/ui';
+
+const names = { review: 'İncelemede', ready: 'Hazırlanacak', wire: 'Havale bekliyor', wait: 'Ödeme bekliyor', ship: 'Kargoda', done: 'Teslim edildi', refunded: 'İade edildi', cancelled: 'İptal edildi', failed: 'Ödeme olmadı' };
+const tones = { review: 'red', ready: 'amber', wire: 'amber', wait: 'amber', ship: 'green', done: 'green', failed: 'red' };
+const stateName = o => o.label || ( o.state === 'done' && o.physical === false ? 'Tamamlandı' : names[ o.state ] || '' );
+export const filters = [ [ 'all', 'Hepsi' ], [ 'ready', 'Hazırlanacak' ], [ 'wait', 'Ödeme bekleyen' ], [ 'ship', 'Kargoda' ], [ 'done', 'Teslim edildi' ], [ 'closed', 'İptal ve iade' ] ];
+
+const path = id => 'orders/' + id;
+const at = o => `siparisler/${ o.id }`;
+const who = o => `#${ o.number } · ${ o.name }`;
+
+export const orderRow = o => tap( { to: at( o ), cls: 'item' }, `${ picture( o.image ) }<span class="grow"><b>${ esc( o.name || '#' + o.number ) }</b><small>#${ esc( o.number ) } · ${ esc( when( o.at ) ) }</small></span><span class="end">${ money( o.total ) }<small class="${ tones[ o.state ] || '' }">${ esc( stateName( o ) ) }</small></span>` );
+
+export const orders = {
+	tab: 'siparisler',
+	load: ( _, filter ) => `orders?filter=${ filter }`,
+	ghost: () => title( 'Siparişler' ) + ghosts(),
+	view( data, _, filter ) {
+		const none = filter === 'all' ? blank( 'bag', 'İlk siparişin burada görünecek.' ) : blank( 'bag', 'Bu filtrede sipariş yok.' );
+		return title( 'Siparişler', filter === 'all' ? '' : filters.find( f => f[ 0 ] === filter )?.[ 1 ] ) + `<div data-list>${ data.rows.map( orderRow ).join( '' ) || none }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
+	},
+	rows: orderRow,
+	menu: filter => filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ),
+};
+
+const base = { tab: 'siparisler', load: p => path( p.id ), ghost: () => ghosts( 5 ) };
+const step = { confirm: [ 'bank', 'onay' ], ship: [ 'truck', 'kargo' ], finish: [ 'check', 'teslim' ] };
+const stepName = o => o.next === 'confirm' ? ( o.state === 'wire' ? 'Havaleyi kontrol et' : 'Ödemeyi kontrol et' ) : o.next === 'ship' ? 'Kargoya ver' : o.state === 'ready' ? 'Tamamlandı olarak işaretle' : 'Teslim edildi olarak işaretle';
+const paidText = o => o.refunded >= o.total && o.total ? 'İade edildi' : o.refunded ? 'Kısmi iade' : o.paidAt ? 'Ödendi' : [ 'cancelled', 'failed' ].includes( o.state ) ? 'Alınmadı' : 'Bekleniyor';
+
+export const order = { ...base, back: 'siparisler',
+	view( o ) {
+		const unpaid = ! o.paidAt && [ 'wire', 'wait' ].includes( o.state );
+		return title( 'Sipariş #' + o.number, when( o.at, true ) ) +
+			`<div class="lines">${ o.items.map( i => `<div class="line">${ picture( i.image, 26 ) }<span class="grow"><b>${ esc( i.name ) }</b><small>${ esc( [ i.options, i.qty + ' adet' ].filter( Boolean ).join( ' · ' ) ) }</small></span><span>${ money( i.total ) }</span></div>` ).join( '' ) }</div>
+			<dl class="sums">${ o.physical || o.shipping ? `<dt>Kargo</dt><dd>${ o.shipping ? money( o.shipping ) : 'Ücretsiz' }</dd>` : '' }${ o.fees ? `<dt>Ek ücret</dt><dd>${ money( o.fees ) }</dd>` : '' }${ o.discount ? `<dt>İndirim</dt><dd>-${ money( o.discount ) }</dd>` : '' }<dt class="total">Toplam</dt><dd class="total">${ money( o.total ) }</dd>${ o.refunded ? `<dt>İade edilen</dt><dd>-${ money( o.refunded ) }</dd>` : '' }</dl>` +
+			group( [
+				row( { to: at( o ) + '/durum' }, 'flow', 'Durum', val( stateName( o ), { amber: 'warn', red: 'red' }[ tones[ o.state ] ] ) ),
+				row( { to: at( o ) + '/musteri' }, 'people', 'Müşteri', val( o.name ) ),
+				o.physical && row( { to: at( o ) + '/teslimat' }, 'truck', 'Teslimat', val( o.city ) ),
+				row( { to: at( o ) + '/odeme' }, 'card', 'Ödeme', val( paidText( o ), unpaid ? 'warn' : '' ) ),
+			] ) + group( [
+				row( { to: at( o ) + '/not' }, 'edit', 'Mağaza notu', val( o.notes.length ? ( o.notes.length > 1 ? o.notes.length + ' not' : 'Var' ) : 'Ekle' ) ),
+				row( { to: at( o ) + '/gecmis' }, 'clock', 'Geçmiş' ),
+			] ) + ( o.next ? main( { to: at( o ) + '/' + step[ o.next ][ 1 ] }, step[ o.next ][ 0 ], stepName( o ) ) : '' );
+	},
+};
+
+const child = ( name, view, more = {} ) => ( { ...base, back: p => 'siparisler/' + p.id, view: o => title( typeof name === 'function' ? name( o ) : name, more.sub === false ? '' : who( o ) ) + view( o ), ...more } );
+
+export const status = child( 'Durum', o => {
+	const closed = [ 'refunded', 'cancelled', 'failed', 'other', 'review' ].includes( o.state );
+	const flow = closed ? [ o.state ] : [ ...( [ 'wire', 'wait' ].includes( o.state ) ? [ o.state ] : [] ), 'ready', ...( o.physical ? [ 'ship' ] : [] ), 'done' ];
+	const now = flow.indexOf( o.state ), label = key => key === 'done' && ! o.physical ? 'Tamamlandı' : key === 'other' ? o.label : names[ key ];
+	const list = flow.map( ( key, i ) => i === now ? `<div class="row now" aria-current="step"><span class="grow">${ esc( label( key ) ) }</span>${ icon( 'check', 20 ) }</div>`
+		: i === now + 1 && o.next ? tap( { to: at( o ) + '/' + step[ o.next ][ 1 ], cls: 'row' }, `<span class="grow">${ esc( label( key ) ) }</span>${ icon( 'next', 16 ) }` )
+			: `<div class="row off"><span class="grow">${ esc( label( key ) ) }</span></div>` );
+	return group( list, 'plain' ) +
+		( o.canCancel ? group( [ row( { to: at( o ) + '/iptal' }, 'x', 'Siparişi iptal et' ) ] )
+			: o.paidAt && ! closed && o.refunded < o.total ? group( [ row( { href: o.edit }, 'undo', 'İade et' ) ] ) + hint( 'İade şimdilik WooCommerce’in sipariş sayfasında yapılır.' )
+				: o.state === 'review' ? group( [ row( { href: o.edit }, 'alert', 'WooCommerce’te incele' ) ] ) : '' );
+}, { sub: false } );
+
+const digits = phone => { const d = String( phone ).replace( /\D/g, '' ).replace( /^00/, '' ); return d.startsWith( '90' ) && d.length === 12 ? d : d.length === 11 && d[ 0 ] === '0' ? '9' + d : d.length === 10 && d[ 0 ] === '5' ? '90' + d : d; };
+export const customer = child( o => o.name || 'Müşteri', o => group( [
+	o.phone && row( { href: 'tel:' + o.phone.replace( /[^\d+]/g, '' ) }, 'call', o.phone, val( 'Ara' ) ),
+	o.phone && row( { href: 'https://wa.me/' + digits( o.phone ), extra: { target: '_blank', rel: 'noopener' } }, 'message', 'WhatsApp’tan yaz' ),
+	o.email && row( { href: 'mailto:' + o.email }, 'mail', o.email ),
+] ) || blank( 'people', 'İletişim bilgisi yok.' ), { sub: false } );
+
+export const delivery = child( 'Teslimat', o => group( [
+	info( 'people', 'Alıcı', o.to || o.name ),
+	o.phone && info( 'phone', 'Telefon', o.phone ),
+	o.address.length ? stack( 'map', 'Adres', o.address ) : '',
+	o.address.length ? tap( { act: 'copy', cls: 'row', extra: { 'data-text': [ o.to || o.name, ...o.address, o.phone ].filter( Boolean ).join( '\n' ) } }, icon( 'copy', 21 ) + '<span class="grow">Adresi kopyala</span>' ) : '',
+] ) + ( o.note ? group( [ stack( 'message', 'Müşterinin notu', [ o.note ] ) ] ) : '' ) + ( o.cargo.tracking ? group( [
+	info( 'truck', 'Kargo firması', o.cargo.carriers.find( c => c.id === o.cargo.carrier )?.name || o.cargo.carrier ),
+	info( 'list', 'Takip no', o.cargo.tracking ),
+	o.cargo.url && row( { href: o.cargo.url, extra: { target: '_blank', rel: 'noopener' } }, 'map', 'Kargom nerede?' ),
+] ) : '' ), { sub: false } );
+
+export const payment = child( 'Ödeme', o => group( [
+	info( 'card', 'Yöntem', o.method || 'Belirtilmedi' ),
+	info( 'check', 'Durum', paidText( o ), ! o.paidAt && [ 'wire', 'wait' ].includes( o.state ) ? 'warn' : '' ),
+	o.paidAt && info( 'clock', 'Ödendi', when( o.paidAt, true ) ),
+	info( 'tag', 'Tutar', money( o.total ) ),
+	o.refunded && info( 'undo', 'İade edilen', money( o.refunded ) ),
+] ) + ( o.next === 'confirm' ? main( { to: at( o ) + '/onay' }, 'bank', stepName( o ) ) : '' ), { sub: false } );
+
+export const history = child( 'Geçmiş', o => group( o.history.map( h => stack( 'clock', when( h.at, true ), [ h.text ] ) ) ) || blank( 'clock', 'Henüz bir şey olmadı.' ) );
+
+export const note = child( 'Mağaza notu', o => ( o.notes.length ? group( o.notes.map( n => `<div class="row stack"><span class="grow"><small>${ esc( when( n.at, true ) ) }</small>${ esc( n.text ).replace( /\n/g, '<br>' ) }</span><button type="button" data-act="unnote:${ n.id }" aria-label="Notu sil">${ icon( 'trash', 20 ) }</button></div>` ), 'plain' ) : '' ) +
+	`<form data-form="note"${ o.notes.length ? ' style="margin-top:16px"' : '' }>${ group( [ area( 'text', 'Not', '', { maxlength: 1000, placeholder: 'Paketleme veya teslimat notu', required: true } ) ] ) }${ hint( 'Müşteri görmez.' ) }${ save() }</form>`, {
+	async submit( o, data ) { return store( await post( path( o.id ), { do: 'note', text: data.text } ), 'Not eklendi' ); },
+	async act( o, name, id ) { if ( name === 'unnote' ) { store( await post( path( o.id ), { do: 'unnote', note: +id } ), 'Not silindi' ); return 'stay'; } },
+} );
+
+/** Every change answers with the order as it now stands; lists and the Panel are asked again. */
+function store( data, message ) {
+	forget( 'orders?' ); forget( 'home' );
+	remember( path( data.id ), data );
+	toast( message );
+	return 'back';
+}
+const act = ( o, name, more, message ) => post( path( o.id ), { do: name, from: o.status, ...more } ).then( data => store( data, message ) );
+/** A step that is no longer the order's next one: opened from an old link, or done meanwhile. */
+const past = () => blank( 'check', 'Bu adım tamamlanmış.' );
+const confirmPage = ( open, name, note, label, glyph, run ) => child( name, o => ! open( o ) ? past() : group( [ info( 'tag', 'Tutar', money( o.total ) ), info( 'card', 'Ödeme', o.method ) ] ) + hint( typeof note === 'function' ? note( o ) : note ) + main( { act: 'yes' }, glyph, typeof label === 'function' ? label( o ) : label ), { act: ( o, name_ ) => name_ === 'yes' ? run( o ) : null } );
+
+export const confirm = confirmPage( o => o.next === 'confirm', o => o.state === 'wire' ? 'Havale geldi mi?' : 'Ödeme geldi mi?', o => `Önce hesabına ${ money( o.total ) } geçtiğini kontrol et. Onaylayınca sipariş hazırlanacaklara geçer, müşteriye e-posta gider.`, 'Ödemeyi onayla', 'bank', o => act( o, 'confirm', {}, 'Ödeme onaylandı' ) );
+export const finish = confirmPage( o => o.next === 'finish', o => o.physical ? 'Teslim edildi mi?' : 'Tamamlandı mı?', o => o.physical ? 'Müşteriye siparişinin tamamlandığı yazılır.' : 'İş bittiyse ya da dosya gönderildiyse işaretle.', o => o.physical ? 'Teslim edildi' : 'Tamamlandı', 'check', o => act( o, 'finish', {}, o.physical ? 'Teslim edildi' : 'Tamamlandı' ) );
+export const cancel = confirmPage( o => o.canCancel, 'Siparişi iptal et', 'Ürünler stoğa geri döner, müşteriye e-posta gider.', 'Siparişi iptal et', 'x', o => act( o, 'cancel', {}, 'Sipariş iptal edildi' ) );
+
+const LAST = 'codela.panel.carrier';
+export const ship = child( 'Kargoya ver', o => {
+	if ( o.next !== 'ship' ) return past();
+	if ( ! o.cargo.on ) return group( [ info( 'people', 'Alıcı', o.to || o.name ), info( 'map', 'Şehir', o.city ) ] ) + hint( 'Müşteriye kargo takip numarası göndermek için Codela’da Kargo Takibi modülünü aç.' ) + main( { act: 'yes' }, 'truck', 'Kargoya verildi' );
+	let last = ''; try { last = localStorage.getItem( LAST ) || ''; } catch {}
+	const now = o.cargo.carrier || ( o.cargo.carriers.some( c => c.id === last ) ? last : '' );
+	const list = [ ...o.cargo.carriers ].sort( ( a, b ) => ( b.id === now ) - ( a.id === now ) ), pickCarrier = c => choice( 'carrier:' + c.id, c.name, c.id === now );
+	return `<form data-form="ship"><input type="hidden" name="carrier" value="${ esc( now ) }"><div role="radiogroup" aria-label="Kargo firması" data-carriers>${ group( [ ...list.slice( 0, 5 ).map( pickCarrier ), list.length > 6 && `<button type="button" class="row off" data-act="others"><span class="grow">Diğer firmalar</span>${ icon( 'down', 18 ) }</button><div data-others hidden>${ list.slice( 5 ).map( pickCarrier ).join( '' ) }</div>` ] ) }</div>
+		<div style="margin-top:16px">${ group( [ field( 'tracking', 'Takip no', o.cargo.tracking, { placeholder: 'İsteğe bağlı', autocapitalize: 'characters', spellcheck: 'false', maxlength: 60 } ), `<button type="button" class="row" role="switch" aria-checked="true" data-act="flip:notify"><span class="grow">Müşteriye haber ver</span><span class="switch"></span></button>` ], 'plain' ) }<input type="hidden" name="notify" value="1"></div>${ save( 'Kargoya ver', 'truck' ) }</form>`;
+}, {
+	act( o, name, value, screen ) {
+		if ( name === 'yes' ) return act( o, 'ship', {}, 'Kargoya verildi' );
+		if ( name === 'others' ) { screen.querySelector( '[data-act=others]' ).remove(); screen.querySelector( '[data-others]' ).hidden = false; return 'none'; }
+		if ( name === 'carrier' ) {
+			screen.querySelector( '[name=carrier]' ).value = value;
+			screen.querySelectorAll( '[data-carriers] [role=radio]' ).forEach( el => el.setAttribute( 'aria-checked', String( el.dataset.act === 'carrier:' + value ) ) );
+			return 'none';
+		}
+	},
+	submit( o, data ) {
+		if ( data.tracking.trim() && ! data.carrier ) throw Object.assign( new Error( 'Kargo firmasını seç.' ), { field: '' } );
+		try { if ( data.carrier ) localStorage.setItem( LAST, data.carrier ); } catch {}
+		return act( o, 'ship', { carrier: data.carrier, tracking: data.tracking.trim(), notify: data.notify === '1' }, 'Kargoya verildi' );
+	},
+} );

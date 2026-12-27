@@ -20,6 +20,7 @@ on:
       - 'tools/test-store-monitor.py'
       - 'tools/test-store-restore.sh'
       - 'tools/test-store-panel*'
+      - 'tools/test-store-app*'
       - '.github/workflows/store-setup.yml'
   push:
     branches: [main]
@@ -35,6 +36,7 @@ on:
       - 'tools/test-store-monitor.py'
       - 'tools/test-store-restore.sh'
       - 'tools/test-store-panel*'
+      - 'tools/test-store-app*'
       - '.github/workflows/store-setup.yml'
   schedule:
     # Weekly: the stable Storefront feed and the latest WordPress/WooCommerce move on their own.
@@ -189,6 +191,7 @@ jobs:
           owner_pass="ci-magaza-$(openssl rand -hex 12)"
           wp user create magaza magaza@example.test --role=codela_store_owner --user_pass="$owner_pass" --path="$SITE"
           wp eval-file tools/test-store-panel-wordpress.php roles magaza --path="$SITE" 2>&1 | tee "$REPORT/6-magazam.log"
+          wp eval-file tools/test-store-app-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-uygulama.log"
           prep=$(wp eval-file tools/test-store-panel-wordpress.php prepare --path="$SITE" 2>/dev/null | tail -n 1)
           order_url=$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])["order"])' "$prep")
           # Exercise "Launch store" where this WooCommerce has the coming soon feature.
@@ -197,7 +200,7 @@ jobs:
             ORDER_URL="$order_url" SETUP_REPORT_DIR="$REPORT/magazam" node tools/test-store-panel-browser.cjs 2>&1 | tee -a "$REPORT/6-magazam.log"
           wp eval-file tools/test-store-panel-wordpress.php product "Kurulum Testi Vazo" 1250.5 --path="$SITE" 2>&1 | tee -a "$REPORT/6-magazam.log"
           wp eval-file tools/test-store-panel-wordpress.php demo --path="$SITE" 2>&1 | tee -a "$REPORT/6-magazam.log"
-          if [ -f "$RUNNER_TEMP/kurulum-debug.log" ] && grep -E 'store-panel\.php|PHP Fatal' "$RUNNER_TEMP/kurulum-debug.log"; then
+          if [ -f "$RUNNER_TEMP/kurulum-debug.log" ] && grep -E 'store-(panel|app|app-api)\.php|PHP Fatal' "$RUNNER_TEMP/kurulum-debug.log"; then
             echo "Mağazam sırasında PHP hatası kaydedildi."; exit 1
           fi
       - name: Turkish contract texts (P2-1)

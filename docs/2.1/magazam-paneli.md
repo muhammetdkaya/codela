@@ -2,6 +2,8 @@
 
 Güncelleme: 17 Aralık 2026. Uygulaması P1-5b'dir (Codex). Bu not ekranları, rol ve yetki modelini ve kapsam dışı bırakılanları tanımlar. Kod ayrıntısı uygulayanın kararıdır; burada yazılan davranış ve sınırlar bağlayıcıdır.
 
+> **27 Aralık 2026:** Mağaza sahibinin günlük işleri [mağaza uygulamasına](magaza-uygulamasi.md) (`/panel/`) taşınıyor. Bu nottaki rol ve yetki tablosu ile wp-admin ekranları geçerlidir; "ayrı bir ön yüz uygulaması kurulmaz" kararı geçerli değildir.
+
 ## Amaç
 
 Mağaza sahibi WordPress'e girdiğinde yalnız beş başlık görür: **Mağazam, Siparişler, Ürünler, Vitrin, Ayarlar**. Eklenti, tema, kod ve Codela'nın teknik ayarları yöneticide (Codela) kalır. Ürün ve sipariş her zaman aynı WooCommerce kaydıdır; ikinci bir ürün veya sipariş motoru kurulmaz.

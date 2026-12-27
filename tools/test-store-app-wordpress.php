@@ -1,0 +1,105 @@
+<?php
+/**
+ * P1-9 store app acceptance on a real WordPress. Run with WP-CLI on a store made by the setup recipe:
+ *   wp eval-file tools/test-store-app-wordpress.php <owner-login>
+ *
+ * Drives the REST routes the way the app does: who may enter, that only the step an
+ * order waits for can be taken, and that prices and stock are written as WooCommerce's.
+ */
+use Codela\Includes\StoreApp;
+use Codela\Includes\StorePanel;
+
+if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
+$expect = static function ( $condition, string $message ) { if ( ! $condition ) { WP_CLI::error( 'Mağaza uygulaması kabulü: ' . $message ); } };
+$owner  = get_user_by( 'login', (string) ( $args[0] ?? '' ) );
+$expect( $owner instanceof WP_User && StorePanel::is_owner( $owner ), 'Mağaza sahibi hesabı bulunamadı.' );
+
+$settings = get_option( 'codela_settings', [] );
+$switch   = static function ( bool $on ) {
+	$now = (array) get_option( 'codela_settings', [] );
+	$now[ StoreApp::SETTING ] = $on ? 1 : 0;
+	update_option( 'codela_settings', $now );
+	// Routes are registered once per server object.
+	$GLOBALS['wp_rest_server'] = null;
+};
+$call = static function ( string $method, string $path, array $body = [] ) {
+	$request = new WP_REST_Request( $method, '/codela/v1/panel/' . $path );
+	foreach ( $body as $key => $value ) { $request->set_param( $key, $value ); }
+	$response = rest_do_request( $request );
+	return [ $response->get_status(), $response->get_data() ];
+};
+
+// Off by default: no address, no data, and the wp-admin panel stays the owner's start page.
+$switch( false );
+wp_set_current_user( $owner->ID );
+$expect( 404 === $call( 'GET', 'orders' )[0], 'Kapalıyken veri veriyor.' );
+$expect( StorePanel::home_url() === StorePanel::url(), 'Kapalıyken sahip panele yönleniyor.' );
+$switch( true );
+$expect( StorePanel::home_url() === StoreApp::url(), 'Açıkken sahip panele yönlenmiyor.' );
+
+$product = new WC_Product_Simple();
+$product->set_name( 'Uygulama Testi' );
+$product->set_regular_price( '100' );
+$product->set_manage_stock( true );
+$product->set_stock_quantity( 5 );
+$product->save();
+$order = wc_create_order();
+$order->add_product( $product, 2 );
+$order->set_billing_first_name( 'Deneme' );
+$order->set_payment_method( 'bacs' );
+$order->calculate_totals();
+$order->update_status( 'on-hold' );
+$path = 'orders/' . $order->get_id();
+
+// Nobody else gets in, and a missing store capability closes every route.
+$routes = [ [ 'GET', 'home' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
+$valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X' ];
+wp_set_current_user( 0 );
+foreach ( $routes as [ $method, $route ] ) {
+	$expect( 401 === $call( $method, $route, 'POST' === $method ? $valid : [] )[0], 'Ziyaretçiye açık: ' . $method . ' ' . $route );
+}
+wp_set_current_user( $owner->ID );
+$mask = static function ( $caps ) { unset( $caps[ StorePanel::CAP ] ); return $caps; };
+add_filter( 'user_has_cap', $mask, PHP_INT_MAX );
+foreach ( $routes as [ $method, $route ] ) {
+	$expect( 403 === $call( $method, $route, 'POST' === $method ? $valid : [] )[0], 'Mağaza yetkisi olmadan açık: ' . $method . ' ' . $route );
+}
+remove_filter( 'user_has_cap', $mask, PHP_INT_MAX );
+$expect( 'on-hold' === wc_get_order( $order->get_id() )->get_status(), 'Yetkisiz istek siparişi değiştirdi.' );
+
+// One step at a time, in order, and only from the state that was on the screen.
+$step = static fn( string $do, string $from, array $more = [] ) => $call( 'POST', $path, [ 'do' => $do, 'from' => $from ] + $more );
+$expect( 409 === $step( 'ship', 'on-hold' )[0], 'Ödenmemiş sipariş kargoya verilebildi.' );
+$expect( 409 === $step( 'confirm', 'processing' )[0], 'Eski ekrandan gelen istek kabul edildi.' );
+[ $status, $data ] = $step( 'confirm', 'on-hold' );
+$fresh = wc_get_order( $order->get_id() );
+$expect( 200 === $status && 'processing' === $fresh->get_status() && $fresh->get_date_paid() && 'ship' === $data['next'], 'Havale onayı işlenmedi.' );
+$expect( 3 === (int) wc_get_product( $product->get_id() )->get_stock_quantity(), 'Stok tek kez düşmedi.' );
+$expect( 409 === $step( 'cancel', 'processing' )[0], 'Ödenmiş sipariş iptal edilebildi.' );
+$expect( 200 === $step( 'ship', 'processing' )[0] && 'shipped' === wc_get_order( $order->get_id() )->get_status(), 'Kargoya verilmedi.' );
+$expect( 200 === $step( 'finish', 'shipped' )[0] && 'completed' === wc_get_order( $order->get_id() )->get_status(), 'Teslim edilmedi.' );
+$expect( 3 === (int) wc_get_product( $product->get_id() )->get_stock_quantity(), 'Stok yeniden düştü.' );
+
+// Notes: the owner's own can go, the shop's history cannot.
+[ , $data ] = $call( 'POST', $path, [ 'do' => 'note', 'text' => 'Kapıya bırakma' ] );
+$expect( 'Kapıya bırakma' === ( $data['notes'][0]['text'] ?? '' ) && $data['history'], 'Not eklenmedi.' );
+$expect( 404 === $call( 'POST', $path, [ 'do' => 'unnote', 'note' => $data['history'][0]['id'] ] )[0], 'Geçmiş kaydı silinebildi.' );
+$expect( [] === $call( 'POST', $path, [ 'do' => 'unnote', 'note' => $data['notes'][0]['id'] ] )[1]['notes'], 'Not silinmedi.' );
+
+// Products: a wrong field changes nothing, a right one is WooCommerce's own value.
+$item = 'products/' . $product->get_id();
+$expect( 400 === $call( 'POST', $item, [ 'name' => 'Değişti', 'price' => '100', 'sale' => '120' ] )[0] && 'Uygulama Testi' === wc_get_product( $product->get_id() )->get_name(), 'Hatalı form yarım kaydedildi.' );
+$expect( 200 === $call( 'POST', $item, [ 'price' => '1.250,50', 'sale' => '999', 'stock' => '7' ] )[0], 'Ürün kaydedilmedi.' );
+$saved = wc_get_product( $product->get_id() );
+$expect( 1250.5 === (float) $saved->get_regular_price() && 999.0 === (float) $saved->get_price() && 7 === (int) $saved->get_stock_quantity(), 'Fiyat veya stok yanlış.' );
+$expect( 404 === $call( 'GET', 'orders/' . $product->get_id() )[0] && 404 === $call( 'GET', 'products/' . $order->get_id() )[0], 'Başka türden kayıt açıldı.' );
+[ $status, $made ] = $call( 'POST', 'products', [ 'name' => 'Yeni & taze', 'price' => '', 'visible' => true ] );
+$expect( 409 === $status, 'Fiyatsız ürün yayına alındı.' );
+[ $status, $made ] = $call( 'POST', 'products', [ 'name' => 'Yeni & taze', 'price' => '50', 'visible' => false ] );
+$expect( 201 === $status && 'Yeni & taze' === $made['name'] && false === $made['visible'], 'Yeni ürün eklenmedi.' );
+
+$order->delete( true );
+$product->delete( true );
+wc_get_product( $made['id'] )->delete( true );
+update_option( 'codela_settings', $settings );
+WP_CLI::success( 'Mağaza uygulaması: giriş, sipariş adımları, not, fiyat ve stok doğru.' );

@@ -1,0 +1,57 @@
+/** Requests, the last answers, and the wording of every error code. */
+export const boot = JSON.parse( document.getElementById( 'codela-panel-data' ).textContent );
+
+const words = {
+	changed: 'Sipariş az önce değişti. Güncel hali açıldı.',
+	paid: 'Ödemesi alınan sipariş buradan iptal edilmez.',
+	missing: 'Bu kayıt bulunamadı.',
+	forbidden: 'Bunun için yetkin yok.',
+	price: 'Fiyatı 1.250,90 gibi yaz.',
+	sale: 'İndirimli fiyat, satış fiyatından düşük olmalı.',
+	noprice: 'Önce fiyatını yaz.',
+	stock: 'Adedi tam sayı yaz.',
+	name: 'Ürün adını yaz.',
+	code: 'Bu kod başka bir üründe var.',
+	weight: 'Ağırlığı 1,5 gibi yaz.',
+	category: 'Kategori kaydedilemedi.',
+	carrier: 'Kargo firmasını seç.',
+	photo: 'Fotoğraf yüklenemedi. JPG, PNG veya WebP dene.',
+	empty: 'Notunu yaz.',
+	type: 'Bu ürün türü WordPress’te düzenlenir.',
+	offline: 'İnternet bağlantın yok gibi görünüyor.',
+	failed: 'Olmadı. Biraz sonra yeniden dene.',
+};
+export class PanelError extends Error {
+	constructor( code ) { super( words[ code ] || words.failed ); this.code = code; }
+}
+
+async function send( path, options = {} ) {
+	let response;
+	try {
+		response = await fetch( boot.root + path, { credentials: 'same-origin', ...options, headers: { 'X-WP-Nonce': boot.nonce, Accept: 'application/json', ...options.headers } } );
+	} catch {
+		throw new PanelError( 'offline' );
+	}
+	const data = await response.json().catch( () => null );
+	if ( response.ok && data ) return data;
+	// The sign-in has expired: the page itself knows the way to the login form and back.
+	if ( response.status === 401 || data?.code === 'rest_cookie_invalid_nonce' ) {
+		location.reload();
+		return new Promise( () => {} );
+	}
+	throw new PanelError( String( data?.code || '' ).replace( 'panel_', '' ) );
+}
+
+const seen = new Map();
+/** The last answer for an address, so going back is instant while a fresh one loads. */
+export const recall = path => seen.get( path );
+export const remember = ( path, data ) => { seen.set( path, data ); return data; };
+export const forget = start => { for ( const key of seen.keys() ) if ( key.startsWith( start ) ) seen.delete( key ); };
+
+export const get = async path => remember( path, await send( path ) );
+export const post = ( path, body ) => send( path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( body ) } );
+export function upload( path, name, blob, filename ) {
+	const form = new FormData();
+	form.append( name, blob, filename );
+	return send( path, { method: 'POST', body: form } );
+}
