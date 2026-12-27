@@ -153,8 +153,8 @@ function codela_setup_run_demo( int $limit, int $wait, callable $log ): array {
             throw $error;
         }
         if ( '' !== $state['error'] ) {
-            if ( ++$attempts >= 3 ) { throw new RuntimeException( $state['error'] . ' Komutu yeniden çalıştırınca kaldığı yerden sürer.' ); }
-            $log( 'Adım tekrar deneniyor (' . $attempts . '/3): ' . $state['error'] );
+            if ( ++$attempts >= 6 ) { throw new RuntimeException( $state['error'] . ' Komutu yeniden çalıştırınca kaldığı yerden sürer.' ); }
+            $log( 'Adım tekrar deneniyor (' . $attempts . '/6): ' . $state['error'] );
             sleep( 2 * $attempts );
             continue;
         }

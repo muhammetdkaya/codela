@@ -88,6 +88,7 @@ final class Shops {
 			'stage'   => $data['stage'],
 			'renew'   => self::soon( $data ),
 			'check'   => self::last_check( $shop->ID, $data['address'] ),
+			'trial'   => Trials::row( $shop->ID ),
 		];
 	}
 
@@ -212,6 +213,17 @@ final class Shops {
 		remove_filter( 'pre_option_woocommerce_registration_generate_password', $own );
 		remove_filter( 'pre_option_woocommerce_registration_generate_username', $own );
 		return is_wp_error( $id ) ? StoreAppApi::fail( 'member' ) : (int) $id;
+	}
+
+	/** A member's new store, without an address or a hosting of its own yet. */
+	public static function add( string $name, int $owner ): int {
+		$id = wp_insert_post( wp_slash( [ 'post_type' => self::TYPE, 'post_status' => 'publish', 'post_title' => $name ] ), true );
+		if ( is_wp_error( $id ) ) {
+			throw new \RuntimeException( $id->get_error_message() );
+		}
+		update_post_meta( $id, self::DATA, wp_slash( self::data( 0 ) ) );
+		update_post_meta( $id, self::OWNER, $owner );
+		return $id;
 	}
 
 	/** @return \WP_Post|\WP_Error */

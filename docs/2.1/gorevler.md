@@ -141,6 +141,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Müşteri codela.dev/merkez adresinde mağazasını, hostingini, alan adını ve destek yazışmalarını görür; Codela ekibi bütün mağazaları aynı yerden yönetir. Bilgileri ekip elle yazar. Tasarım: [merkez.md](merkez.md).
 - Kabul: Müşteri yalnız kendi mağazasını görür ve hiçbir bilgiyi değiştiremez. Ziyaretçi ve başka üye hiçbir kaydı okuyamaz. Destek mesajının içeriği e-postaya yazılmaz.
 
+### P1-17 Deneme mağazası
+- Sahip: Claude · Önkoşul: P1-16 · Durum: Tamam
+- Sonuç: Üye Merkez'de mağazasının adını yazar, örnekten kopyalanan mağazası codela.dev/deneme altında hemen açılır. Tasarım: [merkez.md](merkez.md).
+- Kabul: Mağazaya yalnız sahibi girer. Mağazadan siteye ve başka mağazaya geçilemez. Süre dolunca yazma kapanır, haber verilmeden silinmez. Silme yalnız o mağazanın tablolarını ve klasörünü siler.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık

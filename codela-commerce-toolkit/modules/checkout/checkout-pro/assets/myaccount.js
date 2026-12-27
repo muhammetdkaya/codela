@@ -1226,7 +1226,9 @@
         // The checkout fallback timer only reveals the native form when this
         // script never booted; slow address lookups are handled below.
         if (document.body) document.body.classList.add('codela-cp-script-alive');
-        if (isCheckout) {
+        // Someone without a saved address fills in the native form: there is nothing to pick,
+        // and WooCommerce checks that form itself.
+        if (isCheckout && $('#codela-checkout-address-overview').length) {
             $('form.checkout').off('checkout_place_order.codelaAddressCompleteness')
                 .on('checkout_place_order.codelaAddressCompleteness', guardIncompleteCheckoutAddresses);
         }

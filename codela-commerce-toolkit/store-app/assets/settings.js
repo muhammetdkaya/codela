@@ -65,7 +65,7 @@ export const mailbox = child( { back: 'ayarlar/bildirimler',
 
 /** The look of the app is kept in this phone, so app.js hands it over. */
 export const profile = ( looks, choose ) => child( {
-	view: ( { user } ) => title( 'Profil ve görünüm' ) + `<div class="group who"><i>${ esc( letter( user.name ) ) }</i><span class="grow"><b>${ esc( user.name ) }</b><small>${ esc( user.email ) }</small></span></div>` + looks() + group( [ tap( { href: boot.logout, cls: 'row' }, icon( 'logout', 21 ) + '<span class="grow">Oturumdan çık</span>' ) ] ),
+	view: ( { user } ) => title( 'Profil ve görünüm' ) + `<div class="group who"><i>${ esc( letter( user.name ) ) }</i><span class="grow"><b>${ esc( user.name ) }</b><small>${ esc( user.email ) }</small></span></div>` + looks() + group( [ boot.account && row( { href: boot.account }, 'brand', 'Codela hesabım' ), tap( { href: boot.logout, cls: 'row' }, icon( 'logout', 21 ) + '<span class="grow">Oturumdan çık</span>' ) ] ),
 	act: ( _, name, value ) => { if ( name === 'theme' ) { choose( value ); return 'stay'; } },
 } );
 

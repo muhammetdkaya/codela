@@ -24,14 +24,17 @@ function firstDay( { all, live } ) {
 	return title( 'Mağazan hazır', 'İlk siparişin gelince satışların burada görünür.' ) + `<div class="cta">${ tap( { href: boot.home, cls: 'outline' }, icon( 'eye', 19 ) + 'Mağazamı gör' ) }</div>`;
 }
 
+/** A line from whoever runs the store, leading to the owner's account there. */
+const note = ( { text, sub, warn } ) => tap( { href: boot.account, cls: 'job note' + ( warn ? ' red' : '' ) }, `<i>${ icon( 'clock', 22 ) }</i><span class="grow">${ esc( text ) }<small>${ esc( sub ) }</small></span>${ icon( 'next', 16 ) }` );
+
 export const home = {
 	load: 'home',
 	ghost: () => '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ),
 	view( data ) {
 		const total = sum( data.today ), before = sum( data.yesterday.filter( o => o[ 0 ] <= data.now ) ), jobs = data.jobs.map( job ).filter( Boolean );
-		const top = data.orders
+		const top = ( boot.note ? note( boot.note ) : '' ) + ( data.orders
 			? tap( { act: 'open:raporlar:gun', cls: 'sales', extra: { 'aria-label': `Bugün ${ data.count } sipariş, ${ money( total ) }. Raporları aç` } }, `<small data-sub>Bugün · ${ data.count } sipariş${ icon( 'next', 14 ) }</small><strong data-total>${ money( total ) }</strong><span data-delta>${ change( total, before ) }</span>` ) + hours( data )
-			: firstDay( data.products );
+			: firstDay( data.products ) );
 		if ( ! data.orders && ! jobs.length ) return top;
 		return top + `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) );
 	},

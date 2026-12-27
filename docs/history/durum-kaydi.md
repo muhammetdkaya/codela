@@ -2,6 +2,14 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-17 Deneme mağazası
+
+- Muhammet'in kararı: deneme mağazaları codela.dev'in içinde durur.
+- Yapılan: örnek mağaza, kopyadan açılış, Merkez'den tek kullanımlık giriş, mağaza kuralları, 14 gün deneme ve 30 gün saklama, haber ve silme. Birleşince codela.dev'de hiçbir şey değişmez: klasör ve tablolar, ekip Merkez'de “Hazırla”ya basınca oluşur.
+- Yerelde Apache ve MariaDB ile denendi: örnek 7 saniyede kuruldu, mağaza yarım saniyede açıldı, üç adımlı kasadan deneme siparişi panele düştü. Aynı anda gelen beş istekten tek mağaza çıktı. `tools/test-merkez-trials.py` 78 kontrol geçti.
+- İkinci okuma (yetki ve kişisel veri): mağazanın istekleri vitrindekilerle sınırlandı; e-posta, mağaza içinde değiştirilen adrese değil Codela hesabının adresine gider.
+- Denenmeyen: codela.dev'in kendi sunucusunda hazırlama ve açılış süresi, gerçek e-posta, gerçek telefon.
+
 ## 27 Aralık 2026 — İnceleme beklenmez
 
 - Muhammet'in kararı: hiçbir iş Codex incelemesini beklemez. Müşteri kanalına yayın, gerçek para ve gerçek müşteri verisi yine Muhammet'in açık onayını ister.
