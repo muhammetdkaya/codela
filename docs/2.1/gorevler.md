@@ -156,6 +156,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sorun: Klasik kasada giriş yapmış ama kayıtlı adresi olmayan müşteri “Siparişi onayla”ya basınca hiçbir şey olmuyordu. Kayıtlı adresleri denetleyen kod, seçilecek adres yokken de siparişi durduruyordu. 1.2.67 sürümünde de vardır.
 - Kabul: Kayıtlı adresi olmayan üye sipariş verir; kayıtlı adresi eksik olan yine durdurulur. Test eski kodda düşer, yeni kodda geçer.
 
+### P1-20 Sipariş alındı sayfası
+- Sahip: Claude · Önkoşul: yok · Durum: Tamam · Depo: codela-storefront (#374)
+- Sonuç: Alıcının siparişten sonra gördüğü sayfa temanın ölçülerinde görünür; havale seçen müşteri banka hesabını özetin hemen altında bulur.
+- Kabul: Kapıda ödeme, havale ve başarısız siparişte 320, 393 ve 1000 pikselde taşma yok. Onay işareti yalnız geçerli siparişte çıkar.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık
