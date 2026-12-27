@@ -77,9 +77,10 @@ function codela_setup_install_theme(): string {
         throw new RuntimeException( 'codela-storefront klasöründe başka bir tema var. Klasörü kontrol edin.' );
     }
     $release = codela_theme_remote_package();
-    if ( ! $release ) {
-        // A failed check is cached for 15 minutes; an explicit setup run asks again.
+    for ( $attempt = 1; ! $release && $attempt < 5; $attempt++ ) {
+        // A failed check is cached for 15 minutes; an explicit setup run asks again, a little later each time.
         delete_site_transient( 'codela_storefront_release' );
+        sleep( 3 * $attempt );
         $release = codela_theme_remote_package();
     }
     if ( ! $release ) { throw new RuntimeException( 'Storefront sürüm bilgisi alınamadı. Sunucunun GitHub bağlantısını kontrol edin.' ); }

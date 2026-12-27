@@ -121,15 +121,34 @@ final class Trials {
 		return '';
 	}
 
+	/**
+	 * A folder the web server can enter. WordPress would give it the rights of the folder above, and a
+	 * site's own folder is often closed to everyone but a group a new folder does not belong to (cPanel: 0750).
+	 */
+	private static function folder( string $path ): void {
+		// phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged -- Folders of our own; what matters is checked right after.
+		if ( ! is_dir( $path ) ) {
+			@mkdir( $path, 0755, true );
+		}
+		if ( is_dir( $path ) && 0755 !== ( fileperms( $path ) & 0777 ) ) {
+			@chmod( $path, 0755 );
+		}
+		// phpcs:enable
+		if ( ! is_dir( $path ) ) {
+			throw new \RuntimeException( 'Klasör açılamadı: ' . basename( $path ) );
+		}
+	}
+
 	private static function write( string $file, string $text ): void {
 		$full = self::root( $file );
+		self::folder( self::root() );
+		self::folder( dirname( $full ) );
 		if ( is_file( $full ) && file_get_contents( $full ) === $text ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			return;
 		}
-		wp_mkdir_p( dirname( $full ) );
 		$next = $full . '.' . wp_generate_password( 8, false ) . '.tmp';
 		// phpcs:disable WordPress.WP.AlternativeFunctions -- Code of our own, put in place in one move.
-		if ( false === file_put_contents( $next, $text ) || ! rename( $next, $full ) ) {
+		if ( false === file_put_contents( $next, $text ) || ! chmod( $next, 0644 ) || ! rename( $next, $full ) ) {
 			throw new \RuntimeException( 'Dosya yazılamadı: ' . $file . ' ' . ( error_get_last()['message'] ?? '' ) );
 		}
 		// phpcs:enable
@@ -205,7 +224,7 @@ final class Trials {
 			self::drop( 0 );
 			self::erase( self::SAMPLE );
 			$key = bin2hex( random_bytes( 32 ) );
-			self::write_store( self::SAMPLE, [ 'id' => 0, 'prefix' => self::prefix( 0 ), 'state' => 'building', 'site' => untrailingslashit( site_url() ), 'key' => $key, 'ends' => 0 ] );
+			self::write_store( self::SAMPLE, [ 'id' => 0, 'prefix' => self::prefix( 0 ), 'state' => 'building', 'site' => untrailingslashit( site_url() ), 'key' => $key, 'ends' => 0, 'pictures' => __DIR__ . '/trial/pictures/' ] );
 		} catch ( \Throwable $error ) {
 			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'örnek mağaza başlatılamadı', 'error' => $error->getMessage() ] );
 			// Only the team gets here, and they are the ones who can do something about it.
@@ -223,7 +242,7 @@ final class Trials {
 		if ( ! $built || ! $store || 'building' !== self::settings()['sample'] ) {
 			return StoreAppApi::fail( 'failed', 409 );
 		}
-		self::write_store( self::SAMPLE, [ 'state' => 'sample', 'key' => bin2hex( random_bytes( 32 ) ) ] + $store );
+		self::write_store( self::SAMPLE, [ 'state' => 'sample', 'key' => bin2hex( random_bytes( 32 ) ) ] + array_diff_key( $store, [ 'pictures' => 1 ] ) );
 		self::keep( [ 'sample' => 'ready' ] );
 		if ( ! wp_next_scheduled( self::DAILY ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY );
@@ -408,7 +427,7 @@ final class Trials {
 	}
 
 	private static function copy_files( string $from, string $to ): void {
-		wp_mkdir_p( $to );
+		self::folder( $to );
 		foreach ( is_dir( $from ) ? (array) scandir( $from ) : [] as $name ) {
 			if ( in_array( $name, [ '.', '..', 'wc-logs' ], true ) || is_link( $from . '/' . $name ) ) {
 				continue;
