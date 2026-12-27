@@ -35,7 +35,7 @@ const settings = { root: true,
 const count = home => badge( home.talks, 'talks' );
 start( {
 	routes: [
-		[ '', M.home ], [ 'magaza/ac', T.opening ], [ 'magaza/yeni', M.fresh ], [ 'gir/:id', T.entering ], [ 'magaza/:id', M.shop ], [ 'magaza/:id/durum', M.status ],
+		[ '', M.home ], [ 'magaza/ac', T.opening ], [ 'magaza/yeni', M.fresh ], [ 'gir/:id', T.entering ], [ 'magaza/:id', M.shop ], [ 'magaza/:id/durum', M.status ], [ 'magaza/:id/sil', T.removing ],
 		[ 'magaza/:id/hosting', M.hosting ], [ 'magaza/:id/alanadi', M.domain ],
 		[ 'magaza/:id/bilgi', M.editShop ], [ 'magaza/:id/hosting/bilgi', M.editHosting ], [ 'magaza/:id/alanadi/bilgi', M.editDomain ],
 		[ 'destek', D.talks ], [ 'destek/yeni', D.ask ], [ 'destek/yeni/:id', D.ask ], [ 'destek/:id', D.talk ],

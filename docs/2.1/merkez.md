@@ -30,7 +30,7 @@ Mağaza sayfası açılınca, son bakış 10 dakikadan eskiyse mağazanın ana s
 **Nasıl çalışır**
 
 - Mağazalar `codela.dev/deneme/<mağaza>/` adresindedir. WordPress, WooCommerce, Codela ve tema dosyaları codela.dev'in kendisidir; ikinci kez güncellenecek bir şey yoktur. Her mağazanın yalnız tabloları (`cdt<kayıt>_`), klasörü ve anahtarları ayrıdır.
-- Önce bir **örnek mağaza** kurulur (Merkez › Ayarlar › Deneme mağazaları › Hazırla). Açılan her mağaza onun kopyasıdır: tablolar kopyalanır, adresler değiştirilir, tek hesap üyenin olur. Örneği kimse gezemez.
+- Önce bir **örnek mağaza** kurulur (ekip ilk deneme mağazasını açarken kendiliğinden; yenilemek için Merkez › Ayarlar › Deneme mağazaları). Açılan her mağaza onun kopyasıdır: tablolar kopyalanır, adresler değiştirilir, tek hesap üyenin olur. Örneği kimse gezemez.
 - `private-modules/merkez/trial/` içindeki dosyaları Merkez `/deneme/` klasörüne yazar ve Codela güncellenince yeniler: `door.php` (hangi mağaza istendiğini söyleyip WordPress'i yükler), `rules.php` (her mağazada geçerli kurallar), `build.php` (örneği kurar), `database.php` (kaydı ve veritabanı bilgisini okur). Dosyalar elle düzenlenmez.
 
 **Açılış sahnesi (P1-19).** Mağazası olmayan üye Merkez'de tek bir tabela görür. Adını yazınca tabela yanar; “Mağazamı aç”a basınca dükkân iner, mağaza o sırada gerçekten kurulur, kapı açılır ve panele girilir. Görseller Codela'nın kendi üretimidir. Vitrin seçimi (Giyim, Kozmetik, Diğer) kendi örnek mağazaları hazırlanınca gelir; şimdilik örnek Ev ürünleridir. Panel ilk gün boş grafik göstermez: mağazanın kendisi ve tek iş, “Ürün ekle”.
@@ -42,7 +42,7 @@ Mağaza sayfası açılınca, son bakış 10 dakikadan eskiyse mağazanın ana s
 3. **Kod yazılamaz.** Bütün mağazalar codela.dev ile aynı adreste olduğu için hiçbir alana betik kaydedilmez, eklenti ve tema kurulmaz.
 4. **Dışarı bir şey çıkmaz.** E-posta yalnız sahibinin Codela hesabına gider (günde en çok 60), başka sunucuya istek yapılmaz, kartla ödeme yoktur. Ödeme yöntemi seçilene kadar “Deneme siparişi” görünür; para alınmaz.
 5. **14 gün sonra yalnız bakılır**, 30 gün daha saklanır, sonra silinir. Bitmeden ve silinmeden 7 gün ve 1 gün önce e-posta gider. Son haber verilmeden hiçbir mağaza silinmez.
-6. **Kim açar:** ilk hali yalnız Codela ekibi. “Üye olan herkes” seçilince her üyenin bir mağazası olur. Aynı anda en çok 20 deneme.
+6. **Kim açar:** ilk hali yalnız Codela ekibi. Yönetici istediği kadar mağaza açar ve menüsünden siler. “Üye olan herkes” seçilince her üyenin bir mağazası olur. Aynı anda en çok 20 deneme.
 
 Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme dahil).
 

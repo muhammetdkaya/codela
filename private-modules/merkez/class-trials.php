@@ -68,10 +68,10 @@ final class Trials {
 		return array_intersect_key( self::settings(), array_flip( [ 'who', 'limit', 'sample' ] ) ) + [ 'open' => count( self::shops() ), 'wrong' => self::wrong() ];
 	}
 
-	/** May this person open one now? A customer has one store; the team opens as many as fit. */
+	/** May this person open one now? A customer has one store; the team opens as many as fit, and the first of them prepares the sample. */
 	public static function may_open(): bool {
 		$settings = self::settings();
-		return is_user_logged_in() && 'ready' === $settings['sample'] && ( Module::team() || 'members' === $settings['who'] && ! Shops::all() );
+		return Module::team() || is_user_logged_in() && 'ready' === $settings['sample'] && 'members' === $settings['who'] && ! Shops::all();
 	}
 
 	/** Every store that has a trial, as post ids. */
@@ -261,7 +261,7 @@ final class Trials {
 		$id   = 0;
 		$slug = '';
 		try {
-			$place = self::may_open() ? ( count( self::shops() ) < self::settings()['limit'] ? '' : 'full' ) : 'closed';
+			$place = ! self::may_open() ? 'closed' : ( 'ready' !== self::settings()['sample'] ? 'unready' : ( count( self::shops() ) < self::settings()['limit'] ? '' : 'full' ) );
 			if ( '' !== $place ) {
 				return StoreAppApi::fail( $place, 409 );
 			}

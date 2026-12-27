@@ -1,7 +1,7 @@
 /** Trial stores: opening one, going into it, and what the team decides about them. */
 import { boot, post, remember, forget } from 'codela-panel/api';
 import { icon, tap, info, group, choice, label, hint, title, blank, ghosts, toast } from 'codela-panel/ui';
-import { view, ready, submit } from 'codela-merkez/open';
+import { view, ready, submit, prepare } from 'codela-merkez/open';
 
 /** Leaves for the store; the page stays busy until the browser has gone. */
 const leave = ( { go } ) => { location.assign( go ); return new Promise( () => {} ); };
@@ -29,39 +29,24 @@ export function trialCard( s ) {
 
 /* ---------------------------------------------------------- The team's side */
 
-const steps = { install: 'Kuruluyor', shop: 'Mağaza ayarları yapılıyor', content: 'Ürünler ekleniyor', finish: 'Son kontrol' };
-/** The sample is built step by step, inside itself; this page only asks for the next one. */
-async function build( screen ) {
+const build = screen => {
 	const button = screen.querySelector( '[data-act=build]' );
-	const say = text => { button.innerHTML = `<span class="spin" aria-hidden="true"></span>${ text }`; };
-	say( steps.install );
-	const { door, key, step } = await post( 'trials/sample', {} );
-	for ( let next = step, tries = 0; next; ) {
-		// The host's own browser check knows us by a cookie; the door leaves the site's sign-in out by itself.
-		const answer = await fetch( door + '?step=' + next, { headers: { 'X-Codela-Build': key }, credentials: 'same-origin' } ).then( r => r.json() ).catch( () => ( {} ) );
-		if ( typeof answer.next !== 'string' ) {
-			// The ready pictures come from outside: a slow minute there does not end the work here.
-			if ( ++tries < 6 ) { await new Promise( done => setTimeout( done, 2000 * tries ) ); continue; }
-			console.error( answer.error || 'Örnek mağaza hazırlanamadı' );
-			throw new Error( 'Örnek mağaza hazırlanamadı. Yeniden dene.' );
-		}
-		tries = 0;
-		next = answer.next;
-		if ( next ) say( steps[ next ] + ( answer.at ? ` · ${ answer.at } / ${ answer.of }` : '' ) );
-	}
-	remember( 'trials', await post( 'trials/sample', { done: true } ) );
-	forget( 'home' );
-	toast( 'Deneme mağazaları hazır' );
-	return 'stay';
-}
+	return prepare( text => { button.innerHTML = `<span class="spin" aria-hidden="true"></span>${ text }`; } ).then( status => { remember( 'trials', status ); forget( 'home' ); toast( 'Deneme mağazaları hazır' ); return 'stay'; } );
+};
 export const manage = { tab: 'ayarlar', back: 'ayarlar', load: 'trials', ghost: () => ghosts( 4 ),
 	view( d ) {
 		const head = title( 'Deneme mağazaları', 'Üyeler codela.dev içinde 14 gün ücretsiz mağaza açar.' );
 		if ( d.wrong ) return head + blank( 'alert', d.wrong );
-		if ( d.sample !== 'ready' ) return head + hint( 'Önce bütün mağazaların kopyalanacağı örnek mağaza hazırlanır. Bir dakika kadar sürer, sayfayı kapatma.' ) + `<div class="cta">${ tap( { act: 'build', cls: 'primary' }, 'Hazırla' ) }</div>`;
+		if ( d.sample !== 'ready' ) return head + hint( 'İlk deneme mağazası açılırken kendiliğinden hazırlanır. İstersen şimdi de hazırlayabilirsin.' ) + `<div class="cta">${ tap( { act: 'build', cls: 'outline' }, 'Şimdi hazırla' ) }</div>`;
 		return head + label( 'Kim açabilir?' ) + `<div role="radiogroup" aria-label="Kim açabilir?">${ group( [ choice( 'who:team', 'Yalnız Codela ekibi', d.who === 'team' ), choice( 'who:members', 'Üye olan herkes', d.who === 'members' ) ] ) }</div>`
 			+ group( [ info( 'store', 'Açık deneme', `${ d.open } / ${ d.limit }` ) ] )
 			+ `<div class="cta">${ tap( { act: 'build', cls: 'outline' }, icon( 'refresh', 19 ) + 'Örneği yeniden hazırla' ) }</div>` + hint( 'Açılmış mağazalar değişmez, yeni açılanlar son örnekle gelir.' );
 	},
 	act: ( _, name, value, screen ) => name === 'build' ? build( screen ) : name === 'who' ? post( 'trials', { who: value } ).then( d => { remember( 'trials', d ); forget( 'home' ); return 'stay'; } ) : null,
+};
+
+/** Removing a trial takes its products, orders and pictures with it, so it is asked on a page of its own. */
+export const removing = { tab: '', back: p => 'magaza/' + p.id, load: p => 'shops/' + p.id, ghost: () => ghosts( 2 ),
+	view: s => title( `${ s.name } silinsin mi?`, 'Ürünleri, siparişleri ve fotoğrafları da silinir. Geri alınmaz.' ) + `<div class="cta">${ tap( { act: 'remove', cls: 'primary danger' }, 'Mağazayı sil' ) }</div>`,
+	act: ( s, name ) => name === 'remove' ? post( `shops/${ s.id }/remove`, {} ).then( () => { forget( 'home' ); forget( 'shops' ); toast( 'Mağaza silindi' ); return 'replace:'; } ) : null,
 };

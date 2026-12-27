@@ -33,9 +33,9 @@ function overview( s ) {
 	return ( place ? `<p class="over">${ esc( place ) }</p>` : '' ) + title( s.name )
 		+ ( s.trial ? trialCard( s ) : health( s ) )
 		+ ( s.renew ? tap( { to: at( s, s.renew.what === 'hosting' ? 'hosting' : 'alanadi' ), cls: 'job' }, `<i>${ icon( 'calendar', 22 ) }</i><span class="grow">${ due( s.renew ) }<small>${ s[ s.renew.what ].firm ? `Ödeme ${ esc( s[ s.renew.what ].firm ) } hesabında` : 'Ödeme firmanın kendi sayfasında' }</small></span><span>Bak</span>` ) : '' )
-		+ ( s.trial && ! boot.team ? '' : group( [ row( { to: at( s, 'hosting' ) }, 'cloud', 'Hosting', val( s.hosting.plan || s.hosting.firm ) ), row( { to: at( s, 'alanadi' ) }, 'link', 'Alan adı', val( s.address && s.domain.firm ? s.domain.firm : '' ) ) ] ) )
+		+ ( s.trial ? '' : group( [ row( { to: at( s, 'hosting' ) }, 'cloud', 'Hosting', val( s.hosting.plan || s.hosting.firm ) ), row( { to: at( s, 'alanadi' ) }, 'link', 'Alan adı', val( s.address && s.domain.firm ? s.domain.firm : '' ) ) ] ) )
 		+ ( s.talks.length ? `<div class="group">${ s.talks.map( talkRow ).join( '' ) }</div>` : '' )
-		+ ( boot.team ? group( [ s.owner && `<div class="row stack">${ icon( 'people', 21 ) }<span class="grow"><small>Müşteri</small>${ esc( s.owner.name ) }<br>${ esc( s.owner.email ) }</span></div>`, row( { to: 'destek/yeni/' + s.id }, 'message', 'Müşteriye yaz' ) ] ) : '' );
+		+ ( boot.team && ! s.trial?.mine ? group( [ s.owner && `<div class="row stack">${ icon( 'people', 21 ) }<span class="grow"><small>Müşteri</small>${ esc( s.owner.name ) }<br>${ esc( s.owner.email ) }</span></div>`, row( { to: 'destek/yeni/' + s.id }, 'message', 'Müşteriye yaz' ) ] ) : '' );
 }
 /** The first look happens on its own; later ones when the last is ten minutes old. */
 function look( _, s ) {
@@ -69,7 +69,7 @@ export const corner = d => d.shop?.address && d.shop.stage === 'open' ? tap( { h
 
 const base = { tab: '', load: p => path( p.id ), ghost: () => ghosts( 4 ) };
 export const shop = { ...base, back: '', view: overview, ready: look, act: into,
-	menu: boot.team ? ( _, s ) => [ { to: at( s, 'bilgi' ), name: 'Bilgileri düzenle', icon: 'edit' }, s.address && { href: 'https://' + s.address + '/', name: 'Mağazayı gör', icon: 'eye' } ].filter( Boolean ) : undefined };
+	menu: boot.team ? ( _, s ) => [ { to: at( s, 'bilgi' ), name: 'Bilgileri düzenle', icon: 'edit' }, s.address && { href: 'https://' + s.address + '/', name: 'Mağazayı gör', icon: 'eye' }, s.trial && { to: at( s, 'sil' ), name: 'Mağazayı sil', icon: 'trash' } ].filter( Boolean ) : undefined };
 const inner = more => ( { ...base, back: p => 'magaza/' + p.id, ...more } );
 
 export const status = inner( {
@@ -114,7 +114,7 @@ export const fresh = { tab: '', back: '',
 	async submit( _, data, form ) { const made = await send( 'shops', data, form ); kept( made, 'Mağaza eklendi' ); return 'replace:magaza/' + made.id; },
 };
 export const editShop = inner( {
-	view: s => title( 'Bilgiler', s.name ) + `<form>${ group( [ field( 'name', 'Mağaza adı', s.name, { required: true, maxlength: 120 } ), field( 'address', 'Adresi', s.address, place ), select( 'stage', 'Durumu', s.stage, stages ) ] ) }${ label( 'Müşteri' ) }${ group( [ field( 'email', 'E-posta', s.owner?.email || '', mail ) ] ) }${ person }${ save() }</form><button type="button" class="quiet danger" data-act="remove">Mağazayı listeden sil</button>`,
+	view: s => title( 'Bilgiler', s.name ) + `<form>${ group( [ field( 'name', 'Mağaza adı', s.name, { required: true, maxlength: 120 } ), field( 'address', 'Adresi', s.address, place ), select( 'stage', 'Durumu', s.stage, stages ) ] ) }${ label( 'Müşteri' ) }${ group( [ field( 'email', 'E-posta', s.owner?.email || '', mail ) ] ) }${ person }${ save() }</form>` + ( s.trial ? '' : '<button type="button" class="quiet danger" data-act="remove">Mağazayı listeden sil</button>' ),
 	submit: async ( s, data, form ) => kept( await send( path( s.id ), data, form ), 'Kaydedildi' ),
 	async act( s, name, _, screen ) {
 		if ( name !== 'remove' ) return null;

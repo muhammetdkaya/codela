@@ -125,6 +125,35 @@ export function bar() {
 	else if ( meta.content === '#101113' ) meta.content = document.documentElement.dataset.theme === 'dark' ? '#101113' : '#f8f8f8';
 }
 
+/* ---------------------------------------------------------- The sample every store is copied from */
+
+const steps = { install: 'Kuruluyor', shop: 'Mağaza ayarları yapılıyor', content: 'Ürünler ekleniyor', finish: 'Son kontrol' };
+/** The sample is built step by step, inside itself; the page only asks for the next one. Codela's team alone may. */
+export async function prepare( say ) {
+	say( steps.install );
+	const { door, key, step } = await post( 'trials/sample', {} );
+	for ( let next = step, tries = 0; next; ) {
+		// The host's own browser check knows us by a cookie; the door leaves the site's sign-in out by itself.
+		const answer = await fetch( door + '?step=' + next, { headers: { 'X-Codela-Build': key }, credentials: 'same-origin' } ).then( r => r.json() ).catch( () => ( {} ) );
+		if ( typeof answer.next !== 'string' ) {
+			// The ready pictures come from outside: a slow minute there does not end the work here.
+			if ( ++tries < 6 ) { await new Promise( done => setTimeout( done, 2000 * tries ) ); continue; }
+			console.error( answer.error || 'Örnek mağaza hazırlanamadı' );
+			throw new Error( 'Örnek mağaza hazırlanamadı. Yeniden dene.' );
+		}
+		tries = 0;
+		next = answer.next;
+		if ( next ) say( steps[ next ] + ( answer.at ? ` · ${ answer.at } / ${ answer.of }` : '' ) );
+	}
+	return post( 'trials/sample', { done: true } );
+}
+/** The very first store waits for the sample; the ones after it do not. */
+const make = name => post( 'open', { name } ).catch( error => {
+	if ( error.code !== 'unready' ) throw error;
+	const note = scene().querySelector( '.oa-note' );
+	return prepare( text => { note.textContent = text; } ).then( () => { note.textContent = 'Mağazan kopyalanıyor'; return post( 'open', { name } ); } );
+} );
+
 /* ---------------------------------------------------------- Opening it */
 
 export async function submit( _, data, form ) {
@@ -133,7 +162,7 @@ export async function submit( _, data, form ) {
 	go( 'work', '<h1 tabindex="-1">Mağazan açılıyor</h1><p class="oa-note" role="status">Birkaç saniye sürer</p>' );
 	try {
 		// The store is usually quicker than the shop on the screen; the light is given its moment.
-		const [ made ] = await Promise.all( [ post( 'open', { name } ), wait( 2300 ) ] );
+		const [ made ] = await Promise.all( [ make( name ), wait( 2300 ) ] );
 		forget( 'home' );
 		go( 'in' );
 		await wait( 1250 );
