@@ -54,11 +54,8 @@ $path = 'orders/' . $order->get_id();
 
 // Nobody else gets in, and a missing store capability closes every route.
 $private = [ [ 'GET', 'settings' ], [ 'GET', 'storefront' ], [ 'POST', 'settings/store' ], [ 'POST', 'settings/contact' ], [ 'POST', 'settings/notices' ], [ 'POST', 'storefront/look' ], [ 'GET', 'modules' ], [ 'POST', 'modules/growth' ], [ 'GET', 'payment' ], [ 'POST', 'payment/turn' ], [ 'POST', 'payment/accounts' ], [ 'GET', 'shipping' ], [ 'POST', 'shipping' ], [ 'POST', 'settings/seller' ] ];
-$routes = [ ...$private, [ 'GET', 'home' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
-$valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X', 'on' => true, 'method' => 'wire', 'mode' => 'free' ];
-$private = [ [ 'GET', 'settings' ], [ 'GET', 'storefront' ], [ 'POST', 'settings/store' ], [ 'POST', 'settings/contact' ], [ 'POST', 'settings/notices' ], [ 'POST', 'storefront/look' ] ];
 $routes = [ ...$private, [ 'GET', 'home' ], [ 'GET', 'reports' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
-$valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X' ];
+$valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X', 'on' => true, 'method' => 'wire', 'mode' => 'free' ];
 wp_set_current_user( 0 );
 foreach ( $routes as [ $method, $route ] ) {
 	$expect( 401 === $call( $method, $route, 'POST' === $method ? $valid : [] )[0], 'Ziyaretçiye açık: ' . $method . ' ' . $route );
