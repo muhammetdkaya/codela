@@ -1,8 +1,8 @@
 /**
  * Mağazanı aç: the scene in which a member's store is opened. The name is written on a sign,
- * the shop comes down below it while the store is really being made, its door opens and the
- * walk in ends in the store's own panel. The scene stays on the page; only its step changes:
- * name, work, in.
+ * the shop comes down below it, what is sold is put in its window, and while the store is really
+ * being made its door opens and the walk in ends in the store's own panel. The scene stays on the
+ * page; only its step changes: name, kind, work, in.
  */
 import { boot, post, forget } from 'codela-panel/api';
 import { esc } from 'codela-panel/ui';
@@ -15,14 +15,25 @@ const wait = ms => new Promise( done => setTimeout( done, calm() ? 0 : ms ) );
 const slug = name => name.toLocaleLowerCase( 'tr' ).replace( /['’]/g, '' ).replace( /[çğıöşüâîû]/g, c => ( { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }[ c ] ) ).normalize( 'NFD' ).replace( /[^a-z0-9]+/g, '-' ).slice( 0, 30 ).replace( /^-+|-+$/g, '' );
 const address = name => name.trim() ? `Adresin: <b>${ esc( boot.trials ) }${ slug( name ).length > 1 ? slug( name ) : 'magaza' }</b>` : 'Dokun, mağazanın adını yaz';
 
-const firstPanel = '<h1 tabindex="-1">Mağazanı aç, 14 gün ücretsiz</h1><button class="primary" type="submit" aria-disabled="true">Mağazamı aç</button>';
+/** What the window can be filled with; each is a sample store of its own on the server (class-trials.php). */
+const kinds = {
+	giyim: [ 'Giyim', 'Giyim ve aksesuar', 'M12 9V7.6a2.1 2.1 0 1 0-2.1-2.1M12 9l8.4 6.3c1 .8.5 2.2-.7 2.2H4.3c-1.2 0-1.7-1.4-.7-2.2z' ],
+	ev: [ 'Ev', 'Ev ve yaşam', 'M8.5 4h7l3.5 9H5zM12 13v7M8.5 20h7' ],
+	kozmetik: [ 'Kozmetik', 'Kozmetik ve bakım', 'M8 10h8a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 19v-7.5A1.5 1.5 0 0 1 8 10zM10 10V7h4v3M12 7V3.5h4' ],
+	genel: [ 'Diğer', 'Diğer', 'M12 3.5l7.5 4v9l-7.5 4-7.5-4v-9zM4.5 7.5l7.5 4 7.5-4M12 11.5v9' ],
+};
+const choices = () => Object.keys( kinds ).filter( kind => boot.kinds.includes( kind ) );
+const asks = () => choices().length > 1;
+
+const firstPanel = () => `<h1 tabindex="-1">Mağazanı aç, 14 gün ücretsiz</h1><button class="primary" type="submit" aria-disabled="true">${ asks() ? 'İleri' : 'Mağazamı aç' }</button>`;
+const kindPanel = () => `<h1 tabindex="-1">Vitrinine ne koyalım?</h1><div class="oa-kinds" role="group" aria-label="Ne satıyorsun?">${ choices().map( kind => `<button type="button" class="oa-kind" data-kind="${ kind }" aria-pressed="false" aria-label="${ kinds[ kind ][ 1 ] }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ kinds[ kind ][ 2 ] }"/></svg>${ kinds[ kind ][ 0 ] }</button>` ).join( '' ) }</div><button class="primary" type="submit" aria-disabled="true">Mağazamı aç</button>`;
 export const view = () => `<form class="open" data-scene="name">
 	<div class="oa-scene"><div class="oa-floor"></div><div class="oa-spill"></div>
 		<div class="oa-door"><i class="oa-way"></i><i class="oa-leaf"></i></div>
-		<div class="oa-body"><i class="oa-dark"></i><i class="oa-lit"></i><i class="oa-win"></i></div>
+		<div class="oa-body"><i class="oa-dark"></i><i class="oa-lit"></i>${ [ 'ev', 'kozmetik', 'genel' ].map( kind => `<i class="oa-win is-${ kind }"></i>` ).join( '' ) }</div>
 		<div class="oa-board"><i class="oa-dark"></i><i class="oa-lit"></i></div>
 		<div class="oa-sign"><input name="name" aria-label="Mağazanın adı" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Mağazanın adı"><span class="oa-sample" aria-hidden="true"></span></div></div>
-	<div class="oa-col"><p class="oa-title" aria-hidden="true">Mağazanı aç,<b>14 gün ücretsiz</b></p><p class="oa-addr" role="status">${ address( '' ) }</p><div class="oa-panel">${ firstPanel }</div></div></form>`;
+	<div class="oa-col"><p class="oa-title" aria-hidden="true">Mağazanı aç,<b>14 gün ücretsiz</b></p><p class="oa-addr" role="status">${ address( '' ) }</p><div class="oa-panel">${ firstPanel() }</div></div></form>`;
 
 /* ---------------------------------------------------------- Where things stand */
 
@@ -72,10 +83,12 @@ addEventListener( 'pageshow', event => { if ( event.persisted && scene()?.datase
 function go( step, panel ) {
 	const el = scene();
 	el.dataset.scene = step;
-	el.toggleAttribute( 'data-lit', step !== 'name' );
+	// The window stays dark until it is known what goes in it.
+	el.toggleAttribute( 'data-lit', step === 'work' || step === 'in' || step === 'kind' && !! el.dataset.kind );
 	const input = el.querySelector( 'input' ), box = el.querySelector( '.oa-panel' );
 	input.readOnly = step !== 'name';
 	if ( step !== 'name' ) input.blur();
+	el.querySelector( '.oa-sign' ).toggleAttribute( 'data-back', step === 'kind' );
 	if ( panel ) { box.classList.remove( 'is-new' ); box.innerHTML = panel; void box.offsetWidth; box.classList.add( 'is-new' ); }
 	el.querySelector( '.oa-scene' ).classList.add( 'is-moving' );
 	fit(); place();
@@ -109,10 +122,26 @@ function show() {
 	};
 	next();
 }
+/** What is chosen is seen at once: its light goes on in the window. */
+function fill( kind ) {
+	const el = scene();
+	el.dataset.kind = kind;
+	el.toggleAttribute( 'data-lit', true );
+	for ( const button of el.querySelectorAll( '.oa-kind' ) ) button.setAttribute( 'aria-pressed', String( button.dataset.kind === kind ) );
+	el.querySelector( '.primary' ).setAttribute( 'aria-disabled', 'false' );
+}
+const ask = () => { go( 'kind', kindPanel() ); if ( scene().dataset.kind ) fill( scene().dataset.kind ); };
+
 export function ready() {
 	const el = scene();
 	if ( ! el || el.dataset.ready ) return;
 	el.dataset.ready = '1';
+	el.addEventListener( 'click', event => {
+		const kind = event.target.closest( '.oa-kind' )?.dataset.kind;
+		if ( kind ) fill( kind );
+		// The name is still on the sign: a tap there goes back to writing it.
+		else if ( el.dataset.scene === 'kind' && event.target.closest( '.oa-sign' ) ) { go( 'name', firstPanel() ); const input = el.querySelector( 'input' ); write( input ); input.focus(); }
+	} );
 	el.querySelector( 'input' ).addEventListener( 'input', event => write( event.target ) );
 	place(); show();
 	document.fonts?.ready?.then( fit );
@@ -129,9 +158,9 @@ export function bar() {
 
 const steps = { install: 'Kuruluyor', shop: 'Mağaza ayarları yapılıyor', content: 'Ürünler ekleniyor', finish: 'Son kontrol' };
 /** The sample is built step by step, inside itself; the page only asks for the next one. Codela's team alone may. */
-export async function prepare( say ) {
+export async function prepare( kind, say ) {
 	say( steps.install );
-	const { door, key, step } = await post( 'trials/sample', {} );
+	const { door, key, step } = await post( 'trials/sample', { kind } );
 	for ( let next = step, tries = 0; next; ) {
 		// The host's own browser check knows us by a cookie; the door leaves the site's sign-in out by itself.
 		const sent = await fetch( door + '?step=' + next, { headers: { 'X-Codela-Build': key }, credentials: 'same-origin', signal: AbortSignal.timeout?.( 120000 ) } ).catch( () => null );
@@ -147,13 +176,13 @@ export async function prepare( say ) {
 		next = answer.next;
 		if ( next ) say( steps[ next ] + ( answer.at ? ` · ${ answer.at } / ${ answer.of }` : '' ) );
 	}
-	return post( 'trials/sample', { done: true } );
+	return post( 'trials/sample', { kind, done: true } );
 }
-/** The very first store waits for the sample; the ones after it do not. */
-const make = name => post( 'open', { name } ).catch( error => {
+/** The very first store of a kind waits for its sample; the ones after it do not. */
+const make = ( name, kind ) => post( 'open', { name, kind } ).catch( error => {
 	if ( error.code !== 'unready' ) throw error;
 	const note = scene().querySelector( '.oa-note' );
-	return prepare( text => { note.textContent = text; } ).then( () => { note.textContent = 'Mağazan kopyalanıyor'; return post( 'open', { name } ); } );
+	return prepare( kind, text => { note.textContent = text; } ).then( () => { note.textContent = 'Mağazan kopyalanıyor'; return post( 'open', { name, kind } ); } );
 } );
 
 /* ---------------------------------------------------------- Opening it */
@@ -161,17 +190,22 @@ const make = name => post( 'open', { name } ).catch( error => {
 export async function submit( _, data, form ) {
 	const input = form.querySelector( 'input' ), name = data.name.trim();
 	if ( ! name ) { input.focus(); return; }
+	if ( asks() ) {
+		if ( scene().dataset.scene === 'name' ) return void ask();
+		if ( ! scene().dataset.kind ) return;
+	} else fill( choices()[ 0 ] );
+	const kind = scene().dataset.kind;
 	go( 'work', '<h1 tabindex="-1">Mağazan açılıyor</h1><p class="oa-note" role="status">Birkaç saniye sürer</p>' );
 	try {
 		// The store is usually quicker than the shop on the screen; the light is given its moment.
-		const [ made ] = await Promise.all( [ make( name ), wait( 2300 ) ] );
+		const [ made ] = await Promise.all( [ make( name, kind ), wait( 2300 ) ] );
 		forget( 'home' );
 		go( 'in' );
 		await wait( 1250 );
 		location.assign( made.go );
 		return new Promise( () => {} );
 	} catch ( error ) {
-		go( 'name', firstPanel );
+		go( 'name', firstPanel() );
 		write( input );
 		form.querySelector( '.oa-panel h1' ).insertAdjacentHTML( 'afterend', `<p class="oa-note is-wrong" role="alert">${ esc( error.message ) }</p>` );
 		place();

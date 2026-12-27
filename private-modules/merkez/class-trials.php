@@ -5,7 +5,7 @@
  * They live inside this site, at /deneme/<store>/. A store has its own tables
  * (cdt<record>_…), its own folder and its own keys; WordPress, WooCommerce, Codela and the
  * theme are the site's own files, so there is nothing to update twice. A sample store is
- * built once, and every new store is a copy of it. The rules a store lives by are in
+ * built once for each kind of shop, and every new store is a copy of one of them. The rules a store lives by are in
  * trial/rules.php, the way in is trial/door.php. Design: docs/2.1/merkez.md.
  */
 
@@ -21,7 +21,14 @@ final class Trials {
 	public const DIR     = 'deneme';
 	public const DAYS    = 14;
 	public const KEEP    = 30;
-	private const SAMPLE = 'ornek';
+	/** What a new store is filled with: its sample's folder and tables. */
+	private const SAMPLES = [
+		'giyim'    => [ 'ornek-giyim', 'cdt0g_' ],
+		'ev'       => [ 'ornek', 'cdt0_' ],
+		'kozmetik' => [ 'ornek-kozmetik', 'cdt0k_' ],
+		'genel'    => [ 'ornek-genel', 'cdt0d_' ],
+	];
+	public const KINDS   = [ 'giyim', 'ev', 'kozmetik', 'genel' ];
 	private const OPTION = 'codela_merkez_trials';
 	private const META   = '_cdl_shop_trial';
 	private const DAILY  = 'codela_merkez_daily';
@@ -38,12 +45,24 @@ final class Trials {
 	public static function settings(): array {
 		$saved = get_option( self::OPTION, [] );
 		$saved = is_array( $saved ) ? $saved : [];
+		// The first sample was the only one, and its state stood alone.
+		$samples = (array) ( $saved['samples'] ?? [ 'ev' => $saved['sample'] ?? '' ] );
 		return [
-			'who'    => 'members' === ( $saved['who'] ?? '' ) ? 'members' : 'team',
-			'limit'  => max( 1, min( 200, (int) ( $saved['limit'] ?? 20 ) ) ),
-			'sample' => in_array( $saved['sample'] ?? '', [ 'building', 'ready' ], true ) ? $saved['sample'] : '',
-			'files'  => (string) ( $saved['files'] ?? '' ),
+			'who'     => 'members' === ( $saved['who'] ?? '' ) ? 'members' : 'team',
+			'limit'   => max( 1, min( 200, (int) ( $saved['limit'] ?? 20 ) ) ),
+			'samples' => array_map( static fn( $state ) => in_array( $state, [ 'building', 'ready' ], true ) ? $state : '', array_intersect_key( $samples, self::SAMPLES ) + array_fill_keys( array_keys( self::SAMPLES ), '' ) ),
+			'files'   => (string) ( $saved['files'] ?? '' ),
 		];
+	}
+
+	/** The kinds of shop this person may choose from: a member those that are ready, the team all of them. */
+	public static function kinds(): array {
+		$samples = self::settings()['samples'];
+		return array_values( array_filter( self::KINDS, static fn( $kind ) => Module::team() || 'ready' === $samples[ $kind ] ) );
+	}
+
+	private static function mark( string $kind, string $state ): void {
+		self::keep( [ 'samples' => [ $kind => $state ] + self::settings()['samples'] ] );
 	}
 
 	private static function keep( array $change ): void {
@@ -65,13 +84,13 @@ final class Trials {
 
 	/** What the team sees about them. */
 	public static function status(): array {
-		return array_intersect_key( self::settings(), array_flip( [ 'who', 'limit', 'sample' ] ) ) + [ 'open' => count( self::shops() ), 'wrong' => self::wrong() ];
+		return array_intersect_key( self::settings(), array_flip( [ 'who', 'limit', 'samples' ] ) ) + [ 'open' => count( self::shops() ), 'wrong' => self::wrong() ];
 	}
 
 	/** May this person open one now? A customer has one store; the team opens as many as fit, and the first of them prepares the sample. */
 	public static function may_open(): bool {
 		$settings = self::settings();
-		return Module::team() || is_user_logged_in() && 'ready' === $settings['sample'] && 'members' === $settings['who'] && ! Shops::all();
+		return Module::team() || is_user_logged_in() && 'members' === $settings['who'] && self::kinds() && ! Shops::all();
 	}
 
 	/** Every store that has a trial, as post ids. */
@@ -114,8 +133,8 @@ final class Trials {
 			return wp_is_writable( ABSPATH ) ? '' : 'Site klasörüne yazılamıyor.';
 		}
 		// Ours from an earlier start, finished or not; anything else in there belongs to somebody.
-		$other = array_diff( (array) scandir( self::root() ), [ '.', '..', '.htaccess', 'index.php', 'build.php', 'database.php', 'rules', self::SAMPLE ] );
-		if ( ! wp_is_writable( self::root() ) || '' === self::settings()['sample'] && $other ) {
+		$other = array_diff( (array) scandir( self::root() ), [ '.', '..', '.htaccess', 'index.php', 'build.php', 'database.php', 'rules', ...array_column( self::SAMPLES, 0 ) ] );
+		if ( ! wp_is_writable( self::root() ) || ! array_filter( self::settings()['samples'] ) && $other ) {
 			return 'Sitedeki “deneme” klasörü başka bir iş için kullanılıyor.';
 		}
 		return '';
@@ -182,7 +201,7 @@ final class Trials {
 	/** After an update of Codela the copies in the folder follow it. */
 	public static function refresh(): void {
 		$settings = self::settings();
-		if ( '' === $settings['sample'] ) {
+		if ( ! array_filter( $settings['samples'] ) ) {
 			return;
 		}
 		$now = md5( ( defined( 'CODELA_BUILD' ) ? CODELA_BUILD : CODELA_VERSION ) . implode( '|', array_map( 'filemtime', array_merge( [ __FILE__ ], (array) glob( __DIR__ . '/trial/*.php' ) ) ) ) );
@@ -210,41 +229,43 @@ final class Trials {
 	/* ------------------------------------------------------------ The sample every store is copied from */
 
 	/**
-	 * Clears the last sample and starts a new one. The steps themselves run inside the sample store:
-	 * the answer says where to ask and with which key.
+	 * Clears the last sample of this kind and starts a new one. The steps themselves run inside the
+	 * sample store: the answer says where to ask and with which key.
 	 *
 	 * @return array|\WP_Error
 	 */
-	public static function sample_start() {
-		if ( '' !== self::wrong() ) {
+	public static function sample_start( string $kind ) {
+		if ( '' !== self::wrong() || ! isset( self::SAMPLES[ $kind ] ) ) {
 			return StoreAppApi::fail( 'place', 409 );
 		}
+		[ $slug, $prefix ] = self::SAMPLES[ $kind ];
 		try {
-			self::keep( [ 'sample' => 'building' ] );
+			self::mark( $kind, 'building' );
 			array_map( [ self::class, 'write' ], array_keys( self::files() ), self::files() );
-			self::drop( 0 );
-			self::erase( self::SAMPLE );
+			self::drop( $prefix );
+			self::erase( $slug );
 			$key = bin2hex( random_bytes( 32 ) );
-			self::write_store( self::SAMPLE, [ 'id' => 0, 'prefix' => self::prefix( 0 ), 'state' => 'building', 'site' => untrailingslashit( site_url() ), 'key' => $key, 'ends' => 0, 'pictures' => __DIR__ . '/trial/pictures/' ] );
+			self::write_store( $slug, [ 'id' => 0, 'prefix' => $prefix, 'state' => 'building', 'site' => untrailingslashit( site_url() ), 'key' => $key, 'ends' => 0, 'kind' => $kind, 'parts' => __DIR__ . '/trial/' ] );
 		} catch ( \Throwable $error ) {
 			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'örnek mağaza başlatılamadı', 'error' => $error->getMessage() ] );
 			// Only the team gets here, and they are the ones who can do something about it.
 			return new \WP_Error( 'panel_start', $error->getMessage(), [ 'status' => 500 ] );
 		}
-		return [ 'door' => self::url( self::SAMPLE ), 'key' => $key, 'step' => 'install' ];
+		return [ 'door' => self::url( $slug ), 'key' => $key, 'step' => 'install' ];
 	}
 
 	/** The sample is finished when it says so itself; from then on nobody can open it. */
-	public static function sample_done() {
+	public static function sample_done( string $kind ) {
 		global $wpdb;
-		$table = self::prefix( 0 ) . 'options';
-		$built = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ? $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $table, 'codela_trial_built' ) ) : null; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$store = self::store( self::SAMPLE );
-		if ( ! $built || ! $store || 'building' !== self::settings()['sample'] ) {
+		[ $slug, $prefix ] = self::SAMPLES[ $kind ] ?? [ '', '' ];
+		$table = $prefix . 'options';
+		$built = $slug && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ? $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $table, 'codela_trial_built' ) ) : null; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$store = $built ? self::store( $slug ) : null;
+		if ( ! $store || 'building' !== self::settings()['samples'][ $kind ] ) {
 			return StoreAppApi::fail( 'failed', 409 );
 		}
-		self::write_store( self::SAMPLE, [ 'state' => 'sample', 'key' => bin2hex( random_bytes( 32 ) ) ] + array_diff_key( $store, [ 'pictures' => 1 ] ) );
-		self::keep( [ 'sample' => 'ready' ] );
+		self::write_store( $slug, [ 'state' => 'sample', 'key' => bin2hex( random_bytes( 32 ) ) ] + array_diff_key( $store, [ 'parts' => 1 ] ) );
+		self::mark( $kind, 'ready' );
 		if ( ! wp_next_scheduled( self::DAILY ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY );
 		}
@@ -259,7 +280,7 @@ final class Trials {
 		$base = strlen( $base ) < 2 ? 'magaza' : $base;
 		for ( $n = 1; $n < 500; $n++ ) {
 			$slug = $base . ( 1 === $n ? '' : '-' . $n );
-			if ( ! in_array( $slug, [ self::SAMPLE, 'rules', 'files', 'merkez', 'panel', 'wp-admin', 'wp-content', 'wp-includes' ], true ) && @mkdir( self::root( $slug ), 0755 ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir, WordPress.PHP.NoSilencedErrors.Discouraged -- An existing folder is the answer "taken".
+			if ( ! in_array( $slug, [ ...array_column( self::SAMPLES, 0 ), 'rules', 'files', 'merkez', 'panel', 'wp-admin', 'wp-content', 'wp-includes' ], true ) && @mkdir( self::root( $slug ), 0755 ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir, WordPress.PHP.NoSilencedErrors.Discouraged -- An existing folder is the answer "taken".
 				return $slug;
 			}
 		}
@@ -267,7 +288,7 @@ final class Trials {
 	}
 
 	/** @return array|\WP_Error The new store's record id and the way into its panel. */
-	public static function open( string $name ) {
+	public static function open( string $name, string $kind = 'ev' ) {
 		global $wpdb;
 		$name = trim( mb_substr( sanitize_text_field( $name ), 0, 60 ) );
 		if ( '' === $name ) {
@@ -282,7 +303,7 @@ final class Trials {
 		$id   = 0;
 		$slug = '';
 		try {
-			$place = ! self::may_open() ? 'closed' : ( 'ready' !== self::settings()['sample'] ? 'unready' : ( count( self::shops() ) < self::settings()['limit'] ? '' : 'full' ) );
+			$place = ! self::may_open() ? 'closed' : ( 'ready' !== ( self::settings()['samples'][ $kind ] ?? '' ) ? 'unready' : ( count( self::shops() ) < self::settings()['limit'] ? '' : 'full' ) );
 			if ( '' !== $place ) {
 				return StoreAppApi::fail( $place, 409 );
 			}
@@ -290,9 +311,9 @@ final class Trials {
 			$slug = self::claim( $name );
 			$id   = Shops::add( $name, $user->ID );
 			$ends = time() + self::DAYS * DAY_IN_SECONDS;
-			self::copy_tables( $id, $slug );
+			self::copy_tables( $kind, $id, $slug );
 			self::hand_over( $id, $slug, $name, $user );
-			self::copy_files( self::root( self::SAMPLE . '/files' ), self::root( $slug . '/files' ) );
+			self::copy_files( self::root( self::SAMPLES[ $kind ][0] . '/files' ), self::root( $slug . '/files' ) );
 			update_post_meta( $id, self::META, [ 'slug' => $slug, 'ends' => $ends, 'told' => [] ] );
 			// The door knows the store only now that everything is in place.
 			self::write_store( $slug, [ 'id' => $id, 'prefix' => self::prefix( $id ), 'state' => 'open', 'site' => untrailingslashit( site_url() ), 'key' => bin2hex( random_bytes( 32 ) ), 'ends' => $ends ] );
@@ -300,7 +321,7 @@ final class Trials {
 		} catch ( \Throwable $error ) {
 			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'deneme mağazası açılamadı', 'error' => $error->getMessage() ] );
 			if ( $id ) {
-				self::drop( $id );
+				self::drop( self::prefix( $id ) );
 				wp_delete_post( $id, true );
 			}
 			if ( '' !== $slug ) {
@@ -317,9 +338,11 @@ final class Trials {
 	}
 
 	/** The tables of one store, by their exact prefix; never anything else of this database. */
-	private static function tables( int $id ): array {
+	private static function tables( string $prefix ): array {
 		global $wpdb;
-		$prefix = self::prefix( $id );
+		if ( ! preg_match( '/^cdt\d+[gkd]?_$/', $prefix ) ) {
+			throw new \RuntimeException( 'Bu bir deneme mağazasının tablo adı değil.' );
+		}
 		if ( str_starts_with( $wpdb->prefix, $prefix ) || str_starts_with( $prefix, $wpdb->prefix ) ) {
 			throw new \RuntimeException( 'Tablo adları sitenin kendi tablolarıyla karışıyor.' );
 		}
@@ -336,12 +359,12 @@ final class Trials {
 		return (int) $done;
 	}
 
-	private static function copy_tables( int $id, string $slug ): void {
+	private static function copy_tables( string $kind, int $id, string $slug ): void {
 		global $wpdb;
-		$from = self::prefix( 0 );
+		[ $sample, $from ] = self::SAMPLES[ $kind ];
 		$to   = self::prefix( $id );
-		$list = self::tables( 0 );
-		if ( ! in_array( $from . 'options', $list, true ) || self::tables( $id ) ) {
+		$list = self::tables( $from );
+		if ( ! in_array( $from . 'options', $list, true ) || self::tables( $to ) ) {
 			throw new \RuntimeException( 'Örnek mağaza hazır değil.' );
 		}
 		foreach ( $list as $table ) {
@@ -350,7 +373,7 @@ final class Trials {
 			if ( ! in_array( substr( $table, strlen( $from ) ), self::EMPTY, true ) ) {
 				self::sql( $wpdb->prepare( 'INSERT INTO %i SELECT * FROM %i', $new, $table ) );
 			}
-			self::move_addresses( $new, '/' . self::DIR . '/' . self::SAMPLE . '/', '/' . self::DIR . '/' . $slug . '/' );
+			self::move_addresses( $new, '/' . self::DIR . '/' . $sample . '/', '/' . self::DIR . '/' . $slug . '/' );
 		}
 		self::sql( $wpdb->prepare( 'UPDATE %i SET option_name = %s WHERE option_name = %s', $to . 'options', $to . 'user_roles', $from . 'user_roles' ) );
 		self::sql( $wpdb->prepare( 'UPDATE %i SET meta_key = CONCAT(%s, SUBSTRING(meta_key, %d)) WHERE meta_key LIKE %s', $to . 'usermeta', $to, strlen( $from ) + 1, $wpdb->esc_like( $from ) . '%' ) );
@@ -484,9 +507,9 @@ final class Trials {
 
 	/* ------------------------------------------------------------ The end of a trial */
 
-	private static function drop( int $id ): void {
+	private static function drop( string $prefix ): void {
 		global $wpdb;
-		foreach ( self::tables( $id ) as $table ) {
+		foreach ( self::tables( $prefix ) as $table ) {
 			self::sql( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
 		}
 	}
@@ -527,7 +550,7 @@ final class Trials {
 			if ( $store ) {
 				self::write_store( $trial['slug'], [ 'state' => 'closing' ] + $store );
 			}
-			self::drop( $id );
+			self::drop( self::prefix( $id ) );
 			if ( $store ) {
 				self::erase( $trial['slug'] );
 			}

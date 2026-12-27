@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-22 Dört hazır mağaza
+
+- Yapılan: “Vitrinine ne koyalım?” adımı; Giyim, Kozmetik ve Diğer için altışar ürün, kategoriler ve sayfa yazıları. Eklentinin örnek kurucusu içeriği artık `codela_theme_demo_manifest` filtresiyle dışarıdan alabilir; müşteri sitelerindeki şablon değişmedi.
+- Görseller: Giyim yapay zekayla üretildi (V4 prototipinden, büyütüldü); Kozmetik ve Diğer Blender'da çizildi. Üçünde de marka yok.
+- codela.dev'de daha önce hazırlanan örnek Ev mağazası olarak kalır.
+- Yerelde denendi: dört türden mağaza, 320, 393 ve 1280 piksel, tek tür hazırken sorunun atlanması. `tools/test-merkez-trials.py` 923 kontrol geçti.
+
 ## 27 Aralık 2026 — P1-21 Görme linki ve “Ben alırım”
 
 - Yapılan: panelde Deneme sayfası, paylaşılan ve kapatılan link, ziyaretçinin gezdiği mağaza, ürün başına “Ben alırım” sayısı. Merkez, linki açık mağazayı söyler.

@@ -6,7 +6,10 @@ const CODELA_DEMO_IMAGES = 'https://raw.githubusercontent.com/muhammetdkaya/code
 
 function codela_theme_demo_manifest(): array {
     static $data;
-    if ( null === $data ) { $data = json_decode( file_get_contents( CODELA_PLUGIN_DIR . 'data/storefront-demo.json' ), true, 32, JSON_THROW_ON_ERROR ); }
+    if ( null === $data ) {
+        /** Whoever builds stores for others may bring another set of products: the same shape, with its own `slug` and `words`. */
+        $data = (array) apply_filters( 'codela_theme_demo_manifest', json_decode( file_get_contents( CODELA_PLUGIN_DIR . 'data/storefront-demo.json' ), true, 32, JSON_THROW_ON_ERROR ) );
+    }
     return $data;
 }
 function codela_theme_demo_requirements(): array {
@@ -90,7 +93,7 @@ function codela_theme_demo_media( array $item ): int {
     } finally { if ( is_file( $file ) ) { wp_delete_file( $file ); } }
 }
 function codela_theme_demo_category( array $item, array $state ): int {
-    $slug = 'codela-demo-ev-' . $item['key']; $term = get_term_by( 'slug', $slug, 'product_cat' );
+    $slug = 'codela-demo-' . ( codela_theme_demo_manifest()['slug'] ?? 'ev' ) . '-' . $item['key']; $term = get_term_by( 'slug', $slug, 'product_cat' );
     $marker = codela_theme_demo_key( 'category', $item['key'] );
     if ( $term ) {
         if ( $marker !== get_term_meta( $term->term_id, '_codela_demo_key', true ) ) { throw new RuntimeException( 'Kategori adresi başka içerikte kullanılıyor: ' . $slug ); }
@@ -174,7 +177,7 @@ function codela_theme_demo_build_product( array $item, array $state, int $id ): 
     if ( empty( $item['variations'] ) ) {
         $product->set_regular_price( $item['price'] ); $product->set_manage_stock( true ); $product->set_stock_quantity( $item['stock'] );
     } else {
-        $attribute = new WC_Product_Attribute(); $attribute->set_name( 'Boyut' ); $attribute->set_options( array_column( $item['variations'], 'name' ) ); $attribute->set_visible( true ); $attribute->set_variation( true );
+        $attribute = new WC_Product_Attribute(); $attribute->set_name( $item['attribute'] ?? 'Boyut' ); $attribute->set_options( array_column( $item['variations'], 'name' ) ); $attribute->set_visible( true ); $attribute->set_variation( true );
         $product->set_attributes( [ $attribute ] ); $product->set_manage_stock( false );
     }
     codela_theme_demo_error( $product->save() );
@@ -182,7 +185,7 @@ function codela_theme_demo_build_product( array $item, array $state, int $id ): 
         $key = $item['key'] . '-' . $variant['key']; $child_id = codela_theme_demo_post( 'variation', $key, 'product_variation' );
         if ( $child_id ) { throw new RuntimeException( 'Varyasyon başka bir kayda bağlı. Kayıt korundu: ' . $key ); }
         if ( ! $child_id ) { $child_id = (int) codela_theme_demo_error( wp_insert_post( [ 'post_type' => 'product_variation', 'post_parent' => $id, 'post_status' => 'draft', 'post_title' => $item['name'] . ' — ' . $variant['name'], 'meta_input' => [ '_codela_demo_key' => codela_theme_demo_key( 'variation', $key ) ] ], true ) ); }
-        $child = new WC_Product_Variation( $child_id ); $child->set_parent_id( $id ); $child->set_attributes( [ 'boyut' => $variant['name'] ] ); $child->set_regular_price( $variant['price'] );
+        $child = new WC_Product_Variation( $child_id ); $child->set_parent_id( $id ); $child->set_attributes( [ sanitize_title( $item['attribute'] ?? 'Boyut' ) => $variant['name'] ] ); $child->set_regular_price( $variant['price'] );
         $child->set_manage_stock( true ); $child->set_stock_quantity( $item['stock'] ); $child->set_status( 'publish' ); codela_theme_demo_error( $child->save() );
     }
     $product->set_status( 'publish' ); codela_theme_demo_error( $product->save() );
@@ -196,19 +199,26 @@ function codela_theme_demo_section( string $type, string $key, array $data ): ar
 }
 function codela_theme_demo_layout( string $key, array $state ): string {
     $media = $state['media']; $demo = codela_theme_demo_manifest(); $sections = [];
+    // [ product, words ] pairs; a product and its picture share one key.
+    $words = ( $demo['words'] ?? [] ) + [
+        'hero' => [ [ 'terra-vazo', 'Doğal dokular, sade yaşam' ], [ 'luna-abajur', 'Evinize sıcak bir dokunuş' ] ],
+        'promo' => [ 'aria-yan-sehpa', 'Yaşam alanınıza yer açın' ], 'selection' => [ 'dekoratif-obje', 'Dekoratif dokunuşlar' ],
+        'story' => [ 'nora-kase', 'Sade yaşamdan ilham alıyoruz', 'Doğal dokuların ve yalın formların bir araya geldiği yaşam alanlarını seviyoruz.' ],
+        'values' => [ [ 'Sadelik', 'Günlük yaşama uyum sağlayan yalın formlar.' ], [ 'Doku', 'Doğadan ilham alan yüzeyler ve sıcak tonlar.' ], [ 'Özen', 'Her ayrıntıda dengeli bir mağaza deneyimi.' ] ],
+    ];
     $image = static function( $key, $title, $url = '' ) use ( $media ) { return [ 'id' => 'item-' . $key, 'enabled' => true, 'image_id' => $media[ $key ], 'title' => $title, 'button_label' => $url ? 'Koleksiyonu keşfet' : '', 'button_url' => $url ]; };
     if ( 'home' === $key ) {
-        $sections[] = codela_theme_demo_section( 'hero', 'hero', [ 'variant' => 'showcase', 'items' => [ $image( 'terra-vazo', 'Doğal dokular, sade yaşam', get_permalink( $state['product']['terra-vazo'] ) ), $image( 'luna-abajur', 'Evinize sıcak bir dokunuş', get_permalink( $state['product']['luna-abajur'] ) ) ] ] );
+        $sections[] = codela_theme_demo_section( 'hero', 'hero', [ 'variant' => 'showcase', 'items' => array_map( static fn( $slide ) => $image( $slide[0], $slide[1], get_permalink( $state['product'][ $slide[0] ] ) ), $words['hero'] ) ] );
         $items = [];
         foreach ( array_slice( $demo['categories'], 0, 4 ) as $category ) { $row = $image( $category['image'], $category['name'] ); $row['term_id'] = $state['category'][ $category['key'] ]; $items[] = $row; }
         $sections[] = codela_theme_demo_section( 'categories', 'categories', [ 'variant' => 'editorial', 'title' => 'Kategorileri keşfet', 'items' => $items ] );
         $sections[] = codela_theme_demo_section( 'products', 'new', [ 'title' => 'Yeni ürünler', 'limit' => 8 ] );
-        $sections[] = codela_theme_demo_section( 'promo', 'promo', [ 'variant' => 'split', 'items' => [ $image( 'aria-yan-sehpa', 'Yaşam alanınıza yer açın', get_permalink( $state['product']['aria-yan-sehpa'] ) ) ] ] );
-        $sections[] = codela_theme_demo_section( 'products', 'selection', [ 'title' => 'Dekoratif dokunuşlar', 'category_id' => $state['category']['dekoratif-obje'], 'limit' => 4 ] );
+        $sections[] = codela_theme_demo_section( 'promo', 'promo', [ 'variant' => 'split', 'items' => [ $image( $words['promo'][0], $words['promo'][1], get_permalink( $state['product'][ $words['promo'][0] ] ) ) ] ] );
+        $sections[] = codela_theme_demo_section( 'products', 'selection', [ 'title' => $words['selection'][1], 'category_id' => $state['category'][ $words['selection'][0] ], 'limit' => 4 ] );
     } elseif ( 'about' === $key ) {
-        $row = $image( 'nora-kase', 'Sade yaşamdan ilham alıyoruz' ); $row['body'] = 'Doğal dokuların ve yalın formların bir araya geldiği yaşam alanlarını seviyoruz. Bu örnek koleksiyon, Codela mağazanızın hikâyesini anlatmanız için hazırlandı. Metinleri ve görselleri Sayfalar bölümünden kendi markanıza göre değiştirebilirsiniz.';
+        $row = $image( $words['story'][0], $words['story'][1] ); $row['body'] = $words['story'][2] . ' Bu örnek koleksiyon, Codela mağazanızın hikâyesini anlatmanız için hazırlandı. Metinleri ve görselleri Sayfalar bölümünden kendi markanıza göre değiştirebilirsiniz.';
         $sections[] = codela_theme_demo_section( 'story', 'story', [ 'variant' => 'image-left', 'title' => 'Hikâyemiz', 'items' => [ $row ] ] );
-        $sections[] = codela_theme_demo_section( 'info', 'values', [ 'title' => 'Bizim için değerli olanlar', 'items' => [ [ 'id' => 'value-1', 'title' => 'Sadelik', 'body' => 'Günlük yaşama uyum sağlayan yalın formlar.' ], [ 'id' => 'value-2', 'title' => 'Doku', 'body' => 'Doğadan ilham alan yüzeyler ve sıcak tonlar.' ], [ 'id' => 'value-3', 'title' => 'Özen', 'body' => 'Her ayrıntıda dengeli bir mağaza deneyimi.' ] ] ] );
+        $sections[] = codela_theme_demo_section( 'info', 'values', [ 'title' => 'Bizim için değerli olanlar', 'items' => array_map( static fn( $value, $n ) => [ 'id' => 'value-' . ( $n + 1 ), 'title' => $value[0], 'body' => $value[1] ], $words['values'], array_keys( $words['values'] ) ) ] );
     } else {
         $sections[] = codela_theme_demo_section( 'contact', 'contact', [ 'title' => 'İletişim', 'description' => 'Bu bilgiler örnektir. Yayına geçmeden önce kendi iletişim bilgilerinizle değiştirin.', 'email' => 'merhaba@example.com', 'address' => 'Örnek mağaza adresi — kendi adresinizi ekleyin.', 'hours' => 'Hafta içi 09.00–18.00 (örnek)' ] );
     }
@@ -242,7 +252,7 @@ function codela_theme_demo_woo_page( string $key ): int {
     return $id;
 }
 function codela_theme_demo_menu( array $state ): int {
-    $name = 'Codela Demo — Ev ve Dekorasyon'; $menu = wp_get_nav_menu_object( $name ); $marker = codela_theme_demo_key( 'menu', 'main' );
+    $name = 'Codela Demo — ' . codela_theme_demo_manifest()['title']; $menu = wp_get_nav_menu_object( $name ); $marker = codela_theme_demo_key( 'menu', 'main' );
     if ( $menu && $marker !== get_term_meta( $menu->term_id, '_codela_demo_key', true ) ) { throw new RuntimeException( 'Demo menüsünün adı başka bir menü tarafından kullanılıyor.' ); }
     $id = $menu ? (int) $menu->term_id : (int) codela_theme_demo_error( wp_create_nav_menu( $name ) ); update_term_meta( $id, '_codela_demo_key', $marker );
     $links = [ 'home' => $state['page']['home'], 'shop' => $state['woo']['shop'], 'about' => $state['page']['about'], 'contact' => $state['page']['contact'] ]; $position = 0;

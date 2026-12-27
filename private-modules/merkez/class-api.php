@@ -24,6 +24,7 @@ final class Api {
 			'hosting' => [ 'type' => 'object' ],
 			'domain'  => [ 'type' => 'object' ],
 		];
+		$kind = [ 'type' => 'string', 'enum' => Trials::KINDS, 'default' => 'ev' ];
 		self::route( 'home', 'GET', 'home' );
 		self::route( 'shops', 'POST', 'shop_create', $fields, true );
 		self::route( 'shops/(?P<id>\d+)', 'GET', 'shop', $id );
@@ -31,10 +32,10 @@ final class Api {
 		self::route( 'shops/(?P<id>\d+)/check', 'POST', 'shop_check', $id );
 		self::route( 'shops/(?P<id>\d+)/remove', 'POST', 'shop_remove', $id, true );
 		self::route( 'shops/(?P<id>\d+)/enter', 'POST', 'shop_enter', $id );
-		self::route( 'open', 'POST', 'trial_open', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ] ] );
+		self::route( 'open', 'POST', 'trial_open', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ], 'kind' => $kind ] );
 		self::route( 'trials', 'GET', 'trials', [], true );
 		self::route( 'trials', 'POST', 'trials_choose', [ 'who' => [ 'type' => 'string', 'enum' => [ 'team', 'members' ] ], 'limit' => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 200 ] ], true );
-		self::route( 'trials/sample', 'POST', 'trials_sample', [ 'done' => [ 'type' => 'boolean', 'default' => false ] ], true );
+		self::route( 'trials/sample', 'POST', 'trials_sample', [ 'done' => [ 'type' => 'boolean', 'default' => false ], 'kind' => $kind ], true );
 		self::route( 'talks', 'GET', 'talks', [ 'filter' => [ 'type' => 'string', 'default' => 'all' ] ] );
 		self::route( 'talks', 'POST', 'talk_open', $text + [ 'topic' => [ 'type' => 'string', 'default' => 'other' ], 'shop' => [ 'type' => 'integer', 'default' => 0 ] ] );
 		self::route( 'talks/(?P<id>\d+)', 'GET', 'talk', $id );
@@ -107,7 +108,7 @@ final class Api {
 	/* ------------------------------------------------------------ Trial stores */
 
 	public static function trial_open( \WP_REST_Request $request ) {
-		return Trials::open( (string) $request['name'] );
+		return Trials::open( (string) $request['name'], (string) $request['kind'] );
 	}
 
 	/** Only the owner has a way in; the team looks after the record, not inside the store. */
@@ -127,7 +128,7 @@ final class Api {
 	}
 
 	public static function trials_sample( \WP_REST_Request $request ) {
-		return $request['done'] ? Trials::sample_done() : Trials::sample_start();
+		return $request['done'] ? Trials::sample_done( (string) $request['kind'] ) : Trials::sample_start( (string) $request['kind'] );
 	}
 
 	public static function talks( \WP_REST_Request $request ): array {

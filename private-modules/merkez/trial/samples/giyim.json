@@ -1,0 +1,304 @@
+{
+	"id": "giyim-aksesuar",
+	"version": "1.0.0",
+	"slug": "giyim",
+	"title": "Giyim ve Aksesuar",
+	"requires": {
+		"theme": "0.1.142",
+		"codela": "1.2.0"
+	},
+	"images": [
+		{
+			"key": "keten-gomlek",
+			"file": "codela-giyim-keten-gomlek.webp",
+			"sha256": "97afde75afe932525f001010ad9133723236ffc99c6ef1c1c08a837f4fd01b9d",
+			"bytes": 24454,
+			"alt": "Keten Gömlek — Codela örnek ürün görseli"
+		},
+		{
+			"key": "deri-canta",
+			"file": "codela-giyim-deri-canta.webp",
+			"sha256": "dbc51b38db1560044e4b22baffa6f3c0b884d0508567acf4017b05417579237c",
+			"bytes": 18250,
+			"alt": "Deri El Çantası — Codela örnek ürün görseli"
+		},
+		{
+			"key": "klasik-blazer",
+			"file": "codela-giyim-klasik-blazer.webp",
+			"sha256": "d61b05ebec2d2c445127a07ef916413825d0a145e25929c4fd7875d34cf9187c",
+			"bytes": 14702,
+			"alt": "Klasik Blazer — Codela örnek ürün görseli"
+		},
+		{
+			"key": "cizgili-tisort",
+			"file": "codela-giyim-cizgili-tisort.webp",
+			"sha256": "3b06eea3f99c5905bd28a1a3180e3a63fac3e24179f6a7dc3e37aaf779d7668e",
+			"bytes": 45158,
+			"alt": "Çizgili Tişört — Codela örnek ürün görseli"
+		},
+		{
+			"key": "keten-elbise",
+			"file": "codela-giyim-keten-elbise.webp",
+			"sha256": "6456bd532a9cb0fa38df56a9c2805a18a65cc767cde71ba694e523c28c74593d",
+			"bytes": 23532,
+			"alt": "Kuşaklı Keten Elbise — Codela örnek ürün görseli"
+		},
+		{
+			"key": "duz-paca-jean",
+			"file": "codela-giyim-duz-paca-jean.webp",
+			"sha256": "b62c6b9f1094b758f68a6bb51ca0e8fae98407d7559abf87a1067a08ecc10cf0",
+			"bytes": 38528,
+			"alt": "Düz Paça Jean — Codela örnek ürün görseli"
+		}
+	],
+	"categories": [
+		{
+			"key": "ust-giyim",
+			"name": "Üst Giyim",
+			"image": "keten-gomlek"
+		},
+		{
+			"key": "elbise",
+			"name": "Elbise",
+			"image": "keten-elbise"
+		},
+		{
+			"key": "pantolon",
+			"name": "Pantolon",
+			"image": "duz-paca-jean"
+		},
+		{
+			"key": "canta",
+			"name": "Çanta",
+			"image": "deri-canta"
+		}
+	],
+	"products": [
+		{
+			"key": "keten-gomlek",
+			"name": "Keten Gömlek",
+			"sku": "CDL-DEMO-GY-001",
+			"price": "890",
+			"stock": 6,
+			"short_description": "Rahat kesim, uzun kollu keten gömlek.",
+			"description": "<p>Yakası ve manşetleri düğmeli, etek ucu yuvarlak bir gömlek. Tek başına ya da tişört üstüne giyilir.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel yapay zekayla üretilmiştir. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "ust-giyim",
+			"image": "keten-gomlek",
+			"featured": true,
+			"attribute": "Beden",
+			"variations": [
+				{
+					"key": "s",
+					"name": "S",
+					"price": "890"
+				},
+				{
+					"key": "m",
+					"name": "M",
+					"price": "890"
+				},
+				{
+					"key": "l",
+					"name": "L",
+					"price": "890"
+				},
+				{
+					"key": "xl",
+					"name": "XL",
+					"price": "890"
+				}
+			]
+		},
+		{
+			"key": "deri-canta",
+			"name": "Deri El Çantası",
+			"sku": "CDL-DEMO-GY-002",
+			"price": "2490",
+			"stock": 4,
+			"short_description": "Üst saplı, kapaklı günlük çanta.",
+			"description": "<p>Taba renkli gövdesi ve altın tonlu kilidiyle sade bir el çantası. Günlük eşyalar için tek bölmelidir.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel yapay zekayla üretilmiştir. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "canta",
+			"image": "deri-canta",
+			"featured": true
+		},
+		{
+			"key": "klasik-blazer",
+			"name": "Klasik Blazer",
+			"sku": "CDL-DEMO-GY-003",
+			"price": "2290",
+			"stock": 3,
+			"short_description": "Tek düğmeli siyah blazer ceket.",
+			"description": "<p>Klasik yakalı, düz kesimli bir ceket. Jean ile de kumaş pantolonla da giyilir.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel yapay zekayla üretilmiştir. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "ust-giyim",
+			"image": "klasik-blazer",
+			"featured": true,
+			"attribute": "Beden",
+			"variations": [
+				{
+					"key": "s",
+					"name": "S",
+					"price": "2290"
+				},
+				{
+					"key": "m",
+					"name": "M",
+					"price": "2290"
+				},
+				{
+					"key": "l",
+					"name": "L",
+					"price": "2290"
+				},
+				{
+					"key": "xl",
+					"name": "XL",
+					"price": "2290"
+				}
+			]
+		},
+		{
+			"key": "cizgili-tisort",
+			"name": "Çizgili Tişört",
+			"sku": "CDL-DEMO-GY-004",
+			"price": "640",
+			"stock": 8,
+			"short_description": "Lacivert çizgili, uzun kollu tişört.",
+			"description": "<p>Kayık yakalı ve rahat kalıplı bir tişört. Ekru zemin üzerine ince lacivert çizgilidir.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel yapay zekayla üretilmiştir. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "ust-giyim",
+			"image": "cizgili-tisort",
+			"featured": true,
+			"attribute": "Beden",
+			"variations": [
+				{
+					"key": "s",
+					"name": "S",
+					"price": "640"
+				},
+				{
+					"key": "m",
+					"name": "M",
+					"price": "640"
+				},
+				{
+					"key": "l",
+					"name": "L",
+					"price": "640"
+				},
+				{
+					"key": "xl",
+					"name": "XL",
+					"price": "640"
+				}
+			]
+		},
+		{
+			"key": "keten-elbise",
+			"name": "Kuşaklı Keten Elbise",
+			"sku": "CDL-DEMO-GY-005",
+			"price": "1790",
+			"stock": 5,
+			"short_description": "Belden bağlamalı, kısa kollu elbise.",
+			"description": "<p>Kum rengi, bilek üstünde biten bir elbise. Beldeki kuşak kendi kumaşındandır.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel yapay zekayla üretilmiştir. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "elbise",
+			"image": "keten-elbise",
+			"featured": false,
+			"attribute": "Beden",
+			"variations": [
+				{
+					"key": "s",
+					"name": "S",
+					"price": "1790"
+				},
+				{
+					"key": "m",
+					"name": "M",
+					"price": "1790"
+				},
+				{
+					"key": "l",
+					"name": "L",
+					"price": "1790"
+				},
+				{
+					"key": "xl",
+					"name": "XL",
+					"price": "1790"
+				}
+			]
+		},
+		{
+			"key": "duz-paca-jean",
+			"name": "Düz Paça Jean",
+			"sku": "CDL-DEMO-GY-006",
+			"price": "1490",
+			"stock": 6,
+			"short_description": "Yüksek bel, düz paça mavi jean.",
+			"description": "<p>Beş cepli, düz kesimli bir jean. Paçası bilekte biter.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel yapay zekayla üretilmiştir. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "pantolon",
+			"image": "duz-paca-jean",
+			"featured": false,
+			"attribute": "Beden",
+			"variations": [
+				{
+					"key": "36",
+					"name": "36",
+					"price": "1490"
+				},
+				{
+					"key": "38",
+					"name": "38",
+					"price": "1490"
+				},
+				{
+					"key": "40",
+					"name": "40",
+					"price": "1490"
+				},
+				{
+					"key": "42",
+					"name": "42",
+					"price": "1490"
+				}
+			]
+		}
+	],
+	"words": {
+		"hero": [
+			[
+				"keten-elbise",
+				"Yeni sezon burada"
+			],
+			[
+				"klasik-blazer",
+				"Her güne uyan parçalar"
+			]
+		],
+		"promo": [
+			"deri-canta",
+			"Kombinini tamamla"
+		],
+		"selection": [
+			"ust-giyim",
+			"Üst giyim"
+		],
+		"story": [
+			"keten-gomlek",
+			"Uzun süre giyilen parçalar",
+			"Kolay giyilen, birbirine uyan ve mevsimden mevsime dolapta kalan parçaları seviyoruz."
+		],
+		"values": [
+			[
+				"Kumaş",
+				"Dokusu ve duruşu belli kumaşlar."
+			],
+			[
+				"Kalıp",
+				"Rahat kesimler, açık beden bilgisi."
+			],
+			[
+				"Uyum",
+				"Birbiriyle kolayca giyilen parçalar."
+			]
+		]
+	}
+}

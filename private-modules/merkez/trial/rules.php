@@ -47,6 +47,12 @@ add_filter( 'logout_url', static fn() => add_query_arg( 'cik', wp_create_nonce( 
 // The parts of codela.dev itself are not the store's.
 add_filter( 'codela_hidden_modules', static fn( $slugs ) => array_merge( (array) $slugs, [ 'merkez', 'customer-acquisition' ] ) );
 
+// A sample of another kind is filled with its own products; the home and decoration ones are Codela's.
+add_filter( 'codela_theme_demo_manifest', static function ( $ready ) {
+	$file = codela_trial_building() ? CODELA_TRIAL_STORE['parts'] . 'samples/' . basename( CODELA_TRIAL_STORE['kind'] ) . '.json' : '';
+	return $file && is_file( $file ) ? json_decode( (string) file_get_contents( $file ), true, 32, JSON_THROW_ON_ERROR ) : $ready;
+} );
+
 /* ------------------------------------------------------------ Who comes in */
 
 /** Ends the request: words for a person, a code for the app. */
