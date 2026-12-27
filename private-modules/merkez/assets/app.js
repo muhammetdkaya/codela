@@ -5,6 +5,7 @@ import { start, badge, looks, chooseLook } from 'codela-panel/machine';
 import * as M from 'codela-merkez/shops';
 import * as D from 'codela-merkez/support';
 import * as T from 'codela-merkez/trials';
+import { bar } from 'codela-merkez/open';
 
 Object.assign( words, {
 	store: 'Mağazanın adını yaz.',
@@ -41,7 +42,7 @@ start( {
 		[ 'ayarlar', settings ], [ 'ayarlar/deneme', T.manage ],
 	],
 	corner: ( here, data ) => here.path === '' && data ? M.corner( data ) : '',
-	drawn: ( here, data ) => { if ( here.path === '' && data ) count( data ); },
+	drawn: ( here, data ) => { bar(); if ( here.path === '' && data ) count( data ); },
 	changed: () => { if ( ! recall( 'home' ) ) get( 'home' ).then( count ).catch( () => {} ); },
 } );
 if ( ! recall( 'home' ) ) get( 'home' ).then( count ).catch( () => {} );

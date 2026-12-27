@@ -146,6 +146,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Üye Merkez'de mağazasının adını yazar, örnekten kopyalanan mağazası codela.dev/deneme altında hemen açılır. Tasarım: [merkez.md](merkez.md).
 - Kabul: Mağazaya yalnız sahibi girer. Mağazadan siteye ve başka mağazaya geçilemez. Süre dolunca yazma kapanır, haber verilmeden silinmez. Silme yalnız o mağazanın tablolarını ve klasörünü siler.
 
+### P1-19 Mağazanı aç sahnesi ve ilk gün
+- Sahip: Claude · Önkoşul: P1-17 · Durum: Tamam
+- Sonuç: Prototipteki açılış sahnesi gerçek mağaza açılışına bağlandı. Yeni mağazanın paneli mağazanın görüntüsünü ve tek işi gösterir.
+- Kabul: Sahne 320, 393 ve 1280 pikselde sığar; sunucu “yer yok” derse ad kaybolmadan söylenir; hareketi kapatan telefonda animasyonsuz çalışır.
+
 ## P2 — İlk müşteri
 
 ### P2-1 İlk müşteri ve hukuki hazırlık

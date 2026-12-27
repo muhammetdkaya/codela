@@ -33,6 +33,8 @@ Mağaza sayfası açılınca, son bakış 10 dakikadan eskiyse mağazanın ana s
 - Önce bir **örnek mağaza** kurulur (Merkez › Ayarlar › Deneme mağazaları › Hazırla). Açılan her mağaza onun kopyasıdır: tablolar kopyalanır, adresler değiştirilir, tek hesap üyenin olur. Örneği kimse gezemez.
 - `private-modules/merkez/trial/` içindeki dosyaları Merkez `/deneme/` klasörüne yazar ve Codela güncellenince yeniler: `door.php` (hangi mağaza istendiğini söyleyip WordPress'i yükler), `rules.php` (her mağazada geçerli kurallar), `build.php` (örneği kurar), `database.php` (kaydı ve veritabanı bilgisini okur). Dosyalar elle düzenlenmez.
 
+**Açılış sahnesi (P1-19).** Mağazası olmayan üye Merkez'de tek bir tabela görür. Adını yazınca tabela yanar; “Mağazamı aç”a basınca dükkân iner, mağaza o sırada gerçekten kurulur, kapı açılır ve panele girilir. Görseller Codela'nın kendi üretimidir. Vitrin seçimi (Giyim, Kozmetik, Diğer) kendi örnek mağazaları hazırlanınca gelir; şimdilik örnek Ev ürünleridir. Panel ilk gün boş grafik göstermez: mağazanın kendisi ve tek iş, “Ürün ekle”.
+
 **Kurallar**
 
 1. **Mağazayı yalnız sahibi görür.** Şifre yoktur; giriş Merkez'den, bir dakika geçerli ve tek kullanımlık bir geçişle olur. Site yöneticisinin oturumu da mağazayı açmaz.

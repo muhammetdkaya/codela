@@ -1,0 +1,74 @@
+/* Mağazanı aç: a lone sign on an empty page. The owner writes on it, it lights up, and the shop comes down below it.
+   Drawn at 130 px per metre and scaled as a whole by open.js. The page is dark in both themes: the light going on is the point. */
+body:has(.open){overflow:hidden}
+body:has(.open) #page{background:#101113}
+@media(min-width:801px){.open{left:var(--rail)!important}}
+.open{--dark:url(magaza-kapali.webp);--lit:url(magaza-acik.webp);--glow:#f3b774;--soft:#b9b6b2;--e:cubic-bezier(.3,.75,.2,1);position:fixed;inset:0;z-index:1;margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;background:#101113;color:#f7f5f2;isolation:isolate}
+.oa-scene,.oa-col{transition:none}
+.oa-scene{position:absolute;left:0;top:var(--y,0);width:405.6px;height:444.6px;transform-origin:0 0}
+.oa-scene.is-moving{transition:transform 1.1s cubic-bezier(.4,.05,.15,1)}
+.oa-scene i{position:absolute;display:block;background:center/100% 100% no-repeat}
+.oa-board,.oa-body{position:absolute;left:0;right:0;overflow:hidden}
+.oa-board{top:0;height:112.4px;z-index:2;clip-path:inset(7.6px 5.6px 0 5.6px round 11px 11px 0 0);transition:clip-path .5s .3s}
+.open[data-scene=name] .oa-board{clip-path:inset(7.6px 5.6px 1.6px 5.6px round 11px)}
+.oa-body{top:112.4px;height:332.2px;clip-path:inset(0 5.6px 7.5px 5.6px round 0 0 11px 11px)}
+.open[data-scene=name] .oa-body{clip-path:inset(0 5.6px 100% 5.6px round 0 0 11px 11px)}
+.is-moving .oa-body{transition:clip-path 1.1s cubic-bezier(.4,.05,.15,1)}
+.oa-dark,.oa-lit{left:0;top:0;width:405.6px;height:444.6px;background-image:var(--dark)!important}
+.oa-lit{background-image:var(--lit)!important}
+.oa-body .oa-dark,.oa-body .oa-lit{top:-112.4px}
+.oa-lit,.oa-win{opacity:0;transition:opacity .55s}
+.oa-win{left:22.1px;top:.7px;width:361.4px;height:295.1px}
+.oa-scene .oa-win{background-image:url(magaza-ev.webp)}
+.open[data-lit] .oa-body .oa-lit{opacity:1;animation:oa-on .8s}
+.open[data-lit] .oa-win{opacity:1;animation:oa-on .8s;transition:none}
+.oa-floor{position:absolute;left:-10px;right:-10px;top:425px;height:90px;background:radial-gradient(50% 100% at 50% 8%,#f0b06a4d,#f0b06a00);opacity:0;transition:opacity .7s}
+.open[data-lit]:not([data-scene=name]) .oa-floor{opacity:1}
+/* The sign is off until the first letter; it flickers twice and stays on, and goes out when the name is wiped. */
+.oa-board::after{content:"";position:absolute;inset:0;background:#101113;opacity:.46;transition:opacity .35s}
+.open[data-named] .oa-board::after{opacity:0;animation:oa-dim .9s}
+.open[data-named] .oa-board .oa-lit{opacity:1;animation:oa-on .9s}
+.oa-spill{position:absolute;left:5.6px;right:5.6px;top:110px;height:84px;background:linear-gradient(#fff8ee2e,#fff8ee0d 45%,#fff8ee00);clip-path:polygon(3% 0,97% 0,100% 100%,0 100%);-webkit-mask:linear-gradient(90deg,#0000,#000 16% 84%,#0000);mask:linear-gradient(90deg,#0000,#000 16% 84%,#0000);opacity:0;transition:opacity .35s}
+.open[data-named] .oa-spill{opacity:1;animation:oa-on .9s}
+@keyframes oa-on{0%{opacity:0}10%{opacity:.8}17%{opacity:.05}30%{opacity:.9}38%{opacity:.35}58%,100%{opacity:1}}
+@keyframes oa-dim{0%{opacity:.46}10%{opacity:.1}17%{opacity:.46}30%{opacity:.08}38%{opacity:.34}58%,100%{opacity:0}}
+@keyframes oa-letter{0%{color:#8d8780}10%{color:#fff}17%{color:#8d8780}30%{color:#fff}38%{color:#a8a29a}58%,100%{color:#fffaf3}}
+.oa-sign{position:absolute;z-index:3;left:5.2px;top:7px;width:395.2px;height:104px;margin:0}
+.oa-sign input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0 18px;border:0;outline:0!important;background:none;box-shadow:none;border-radius:0;appearance:none;text-align:center;font-family:inherit;font-weight:700;letter-spacing:-.025em;font-size:28px;color:#fffaf3;-webkit-text-fill-color:currentColor;caret-color:#f6bd7c}
+.open[data-named] .oa-sign input{animation:oa-letter .9s}
+.oa-sign input::placeholder{color:#d2ccc5;opacity:0;font-weight:700;letter-spacing:-.015em}
+.oa-sign input:focus::placeholder{opacity:.75}
+.oa-sample{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;letter-spacing:-.025em;color:#e9e3dc8f;pointer-events:none;white-space:pre}
+.oa-sample::after{content:"";width:3px;height:46px;border-radius:2px;margin-left:5px;background:#f6bd7c;animation:oa-caret 1.1s steps(1) infinite}
+@keyframes oa-caret{50%{opacity:0}}
+.oa-sign input:not(:placeholder-shown)+.oa-sample,.oa-sign input:focus+.oa-sample,.open:not([data-scene=name]) .oa-sample{display:none}
+.oa-col{position:absolute;left:50%;top:var(--y,0);width:min(100%,440px);height:var(--h,100dvh);transform:translateX(-50%);pointer-events:none}
+.oa-title{position:absolute;left:20px;right:20px;top:var(--title,28%);margin:0;text-align:center;font-size:38px;line-height:44px;font-weight:700;letter-spacing:-.036em;color:#f7f5f2;opacity:0;transform:translateY(-14px);transition:opacity .25s,transform .5s var(--e)}
+.oa-title b{display:block;font-weight:700;color:var(--glow)}
+.open[data-scene=name]:not(.is-typing) .oa-title{opacity:1;transform:none;transition:opacity .5s .3s,transform .7s var(--e) .3s}
+.oa-addr{position:absolute;left:20px;right:20px;top:var(--addr,60%);margin:0;text-align:center;font-size:15px;line-height:22px;color:var(--soft);opacity:0;transition:opacity .2s}
+.open[data-scene=name] .oa-addr{opacity:1;transition:opacity .5s .4s}
+.oa-addr b{font-weight:400;color:#f7f5f2;overflow-wrap:anywhere}
+.oa-panel{position:absolute;left:20px;right:20px;bottom:var(--low,20px);display:grid;gap:9px;pointer-events:auto}
+.open .oa-panel h1{margin:0 0 7px;outline:0;text-align:center;font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.02em;color:#f7f5f2}
+.open[data-scene=name] .oa-panel h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.open .primary{width:100%;height:56px;min-height:0;padding:0 20px;border-radius:28px;background:var(--glow);color:#231403;font-size:17px;box-shadow:none;transition:transform .2s,background .35s,color .35s}
+.open .primary[aria-disabled=true]{background:#24252a;color:#a9aab1}
+.open .primary:active{transform:scale(.975)}
+.oa-door{position:absolute;z-index:2;left:264.6px;top:118.3px;width:116.4px;height:289.9px;perspective:520px;opacity:0;pointer-events:none}
+.oa-door i{position:absolute;inset:0;width:100%;height:100%;background:center/cover no-repeat}
+.oa-way{background-image:url(magaza-gecit.webp)!important}
+.oa-leaf{background:linear-gradient(112deg,#fff2 0 18%,#fff0 18.5% 30%,#fff1 30.5% 38%,#fff0 38.5%),url(magaza-yaprak.webp) center/100% 100% no-repeat!important;transform-origin:100% 50%}
+.open[data-scene=in] .oa-door{opacity:1;transition:opacity .15s}
+.open[data-scene=in] .oa-leaf{transform:rotateY(82deg);opacity:0;transition:transform .8s cubic-bezier(.45,.05,.3,1) .1s,opacity .25s .7s}
+.open[data-scene=in] .oa-scene.is-moving{transition:transform 1.25s cubic-bezier(.6,.02,.25,1) .2s}
+.open[data-scene=in] .oa-panel{opacity:0;transition:opacity .2s}
+.oa-note{margin:0;text-align:center;font-size:15px;line-height:1.4;color:var(--soft)}
+.oa-note.is-wrong{color:#ffb4a6}
+.oa-panel.is-new>*{animation:oa-in .5s var(--e) .25s both}
+@keyframes oa-in{from{opacity:0;transform:translateY(14px)}}
+.open :is(button,input):focus-visible{outline:0}
+.open button:focus-visible{outline:2px solid #ffd79a;outline-offset:3px}
+/* The header's one button stays, so Destek and Çıkış are always a tap away. */
+body:has(.open) .sf-header::before{display:none}
+@media(prefers-reduced-motion:reduce){.open *,.open *::after{animation:none!important;transition:none!important}}

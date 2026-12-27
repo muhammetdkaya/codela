@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-19 Mağazanı aç sahnesi ve ilk gün
+
+- Yapılan: tabela, inen dükkân ve açılan kapı gerçek mağaza açılışına bağlandı. Sahne en az 3,5 saniye sürer; mağaza bundan önce hazır olur.
+- Panelin ilk günü: satış yoksa ve bütün ürünler örnekse mağazanın görüntüsü ve “Ürün ekle” görünür.
+- Yerelde denendi: 320, 393 ve 1280 piksel, uzun ad, boş ad, dolu yer. Denenmeyen: gerçek telefon ve klavyesi, Safari.
+
 ## 27 Aralık 2026 — P1-17 Deneme mağazası
 
 - Muhammet'in kararı: deneme mağazaları codela.dev'in içinde durur.

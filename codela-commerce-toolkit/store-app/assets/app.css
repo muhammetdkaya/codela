@@ -181,6 +181,7 @@ button.row:active,a.row:active{background:var(--alt)}
 .who b{display:block;font-size:17px;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who small{display:block;margin-top:2px;color:var(--sub);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who .val{flex:none}.who>.icon:last-child{color:var(--muted)}
+.cover+.cta{margin-top:16px}
 .who+[role=radiogroup],[role=radiogroup]+.group,.cover+.group{margin-top:16px}
 .dot{display:inline-block;flex:none;width:21px;height:21px;border-radius:50%;box-shadow:inset 0 0 0 1px #0000001f;vertical-align:middle}
 .own [type=color]{flex:none;width:21px;height:21px;padding:0;border:0;border-radius:50%;background:none;overflow:hidden;cursor:pointer;appearance:none}
@@ -297,6 +298,7 @@ button.row:active,a.row:active{background:var(--alt)}
 .job{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink);text-decoration:none}
 .job:last-child{border-bottom:0}
 .job i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:var(--tint);color:var(--amber)}
+.job.note{min-height:0;margin:2px 0 14px;padding:0;border:0}.job.note>.icon{color:var(--muted)}
 .job.red i{background:var(--red-tint);color:var(--red)}
 .job .grow{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.35}
 .job small{display:block;margin-top:2px;color:var(--sub);font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

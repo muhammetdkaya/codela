@@ -132,9 +132,11 @@ expect((owner.go(STORE + '/wp-admin/')[2].get('Location') or '').startswith(STOR
 for action in ('codela_toggle_module', 'codela_theme_manage', 'heartbeat'):
     expect(call(f'{STORE}/wp-admin/admin-ajax.php?action={action}')[0] == 400, 'yönetim işi çalıştı: ' + action)
 expect(call(f'{STORE}/wp-admin/admin-ajax.php?action=codela_address_get_districts')[1] != '0', 'mağazanın kendi isteği çalışmadı')
+expect('image' in json.loads(call('home')[1]).get('cover', {}), 'yeni mağazanın görüntüsü panelde yok')
 status, text = call('products', {'name': 'Kendi ürünüm', 'price': '100', 'visible': True, 'description': '<img src=x onerror=alert(1)>iyi'})
 product = json.loads(text).get('id')
 expect(status in (200, 201) and product, 'ürün eklenmedi', text)
+expect('cover' not in json.loads(call('home')[1]), 'kendi ürünü olan mağaza hâlâ yeni sayılıyor')
 table = f'cdt{ID}_'
 expect(wp(f'return (int) $wpdb->get_var("SELECT COUNT(*) FROM {table}posts WHERE post_excerpt LIKE \'%onerror%\'");') == 0, 'ürün yazısına kod girdi')
 expect(wp('return count(get_posts(["post_type"=>"product","title"=>"Kendi ürünüm","post_status"=>"any"]));') == 0, 'ürün ana siteye yazıldı')

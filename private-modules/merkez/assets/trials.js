@@ -1,23 +1,14 @@
 /** Trial stores: opening one, going into it, and what the team decides about them. */
-import { boot, get, post, remember, forget } from 'codela-panel/api';
-import { icon, tap, info, group, field, choice, label, hint, title, blank, ghosts, save, toast } from 'codela-panel/ui';
+import { boot, post, remember, forget } from 'codela-panel/api';
+import { icon, tap, info, group, choice, label, hint, title, blank, ghosts, toast } from 'codela-panel/ui';
+import { view, ready, submit } from 'codela-merkez/open';
 
 /** Leaves for the store; the page stays busy until the browser has gone. */
 const leave = ( { go } ) => { location.assign( go ); return new Promise( () => {} ); };
 
 /* ---------------------------------------------------------- A member's store */
 
-export const openView = () => title( 'Mağazanı aç', 'Adını yaz, mağazan hemen açılsın.' ) + `<form>${ group( [ field( 'name', 'Mağaza adı', '', { required: true, maxlength: 60, autocapitalize: 'words', placeholder: 'Ela Butik', enterkeyhint: 'go' } ) ] ) }${ hint( '14 gün ücretsiz denersin. Kart bilgisi istenmez.' ) }${ save( 'Mağazamı aç' ) }</form>`;
-export async function openStore( _, data, form ) {
-	const button = form.querySelector( '[type=submit]' ), before = button.innerHTML;
-	button.innerHTML = '<span class="spin" aria-hidden="true"></span>Mağazan hazırlanıyor';
-	try {
-		const made = await post( 'open', data );
-		forget( 'home' );
-		return leave( made );
-	} catch ( error ) { button.innerHTML = before; throw error; }
-}
-export const opening = { tab: '', back: '', view: openView, submit: openStore };
+export const opening = { tab: '', back: '', view, ready, submit };
 
 export const enter = s => post( `shops/${ s.id }/enter`, {} ).then( leave );
 /** The store sends its owner here when the sign-in there has ended. */

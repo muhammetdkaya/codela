@@ -73,6 +73,7 @@ final class Module extends \Codela\Core\ModuleBase {
 				'email'    => $user->user_email,
 				'home'     => esc_url_raw( home_url( '/' ) ),
 				'team'     => $team,
+				'trials'   => wp_parse_url( site_url(), PHP_URL_HOST ) . '/' . Trials::DIR . '/',
 				'currency' => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES ),
 				'decimals' => wc_get_price_decimals(),
 				'comma'    => wc_get_price_decimal_separator(),
@@ -80,9 +81,9 @@ final class Module extends \Codela\Core\ModuleBase {
 				'logout'   => html_entity_decode( wp_logout_url( home_url( '/' ) ) ),
 			],
 			'modules' => array_intersect_key( StoreApp::modules(), array_flip( [ 'codela-panel/api', 'codela-panel/icons', 'codela-panel/ui', 'codela-panel/dock', 'codela-panel/machine' ] ) )
-				+ [ 'codela-merkez/shops' => self::asset( 'shops.js' ), 'codela-merkez/trials' => self::asset( 'trials.js' ), 'codela-merkez/support' => self::asset( 'support.js' ) ],
+				+ [ 'codela-merkez/shops' => self::asset( 'shops.js' ), 'codela-merkez/trials' => self::asset( 'trials.js' ), 'codela-merkez/open' => self::asset( 'open.js' ), 'codela-merkez/support' => self::asset( 'support.js' ) ],
 			'entry'   => self::asset( 'app.js' ),
-			'styles'  => [ self::asset( 'merkez.css' ) ],
+			'styles'  => [ self::asset( 'merkez.css' ), self::asset( 'open.css' ) ],
 			'label'   => 'Codela Merkez menüsü',
 			'menu'    => [
 				''        => $team ? [ 'Mağazalar', 'store' ] : [ 'Genel bakış', 'home' ],

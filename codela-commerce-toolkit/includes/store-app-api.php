@@ -836,6 +836,13 @@ final class StoreAppApi {
 		return [ 'all' => $sum( [ 'publish', 'draft', 'pending', 'private', 'future' ] ), 'live' => $sum( [ 'publish' ] ) ];
 	}
 
+	/** A store that opened with sample products has none of its own yet: what it looks like is then worth more than an empty day. */
+	private static function newborn( int $orders ): array {
+		$count   = static fn( array $more ): int => (int) ( new \WP_Query( $more + [ 'post_type' => 'product', 'post_status' => [ 'publish', 'draft', 'pending', 'private', 'future' ], 'posts_per_page' => 1, 'fields' => 'ids' ] ) )->found_posts;
+		$samples = $orders ? 0 : $count( [ 'meta_key' => '_codela_demo_key' ] ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only until the first order.
+		return $samples && $samples === $count( [] ) ? [ 'cover' => StoreAppSettings::cover() ] : [];
+	}
+
 	public static function home(): array {
 		$day  = self::day();
 		$jobs = [];
@@ -857,9 +864,10 @@ final class StoreAppApi {
 				$jobs[] = [ 'kind' => 'stock', 'product' => $product->get_id(), 'name' => self::text( $product->get_name() ), 'left' => (int) self::stock( $product ), 'options' => $short, 'count' => count( $low ) ];
 			}
 		}
-		return self::hours() + [
+		$orders = (int) array_sum( array_map( 'wc_orders_count', [ 'processing', 'on-hold', 'completed', 'shipped' ] ) );
+		return self::hours() + self::newborn( $orders ) + [
 			'count'     => $day['count'],
-			'orders'    => (int) array_sum( array_map( 'wc_orders_count', [ 'processing', 'on-hold', 'completed', 'shipped' ] ) ),
+			'orders'    => $orders,
 			'products'  => self::shelf(),
 			'waiting'   => StoreAppPeople::waiting(),
 			'jobs'      => $jobs,

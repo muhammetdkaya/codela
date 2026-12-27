@@ -2,7 +2,8 @@
 import { boot, post, remember, recall, forget } from 'codela-panel/api';
 import { esc, icon, money, typed, when, tap, val, row, info, group, field, unit, select, label, hint, title, blank, ghosts, save, toast } from 'codela-panel/ui';
 import { talkRow } from 'codela-merkez/support';
-import { trialCard, enter, openView, openStore } from 'codela-merkez/trials';
+import { trialCard, enter } from 'codela-merkez/trials';
+import { view as openView, ready as openReady, submit as openStore } from 'codela-merkez/open';
 
 const path = id => 'shops/' + id, at = ( s, page = '' ) => `magaza/${ s.id }${ page ? '/' + page : '' }`;
 const longDay = date => new Intl.DateTimeFormat( 'tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' } ).format( new Date( date + 'T12:00:00Z' ) );
@@ -54,7 +55,7 @@ const letters = name => ( name.trim().split( /\s+/ ).map( w => [ ...w ][ 0 ] ).s
 const line = s => { const [ text, tone ] = state( s ); return tap( { to: at( s ), cls: 'item' }, `<span class="face" aria-hidden="true">${ esc( letters( s.name ) ) }</span><span class="grow"><b>${ esc( s.name ) }</b><small>${ esc( s.trial?.address || s.address || 'Adresi yok' ) }</small></span><span class="end"><small class="${ tone }">${ text }</small></span>` ); };
 
 const into = ( s, name ) => name === 'enter' ? enter( s.shop || s ) : null;
-export const home = { root: true, load: 'home', act: into, submit: openStore, ghost: () => '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ), ready: look,
+export const home = { root: true, load: 'home', act: into, submit: openStore, ghost: () => '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ), ready: ( screen, d ) => look( screen, d ) || openReady(),
 	view( d ) {
 		if ( d.shop ) return overview( d.shop );
 		const list = [ ...d.shops ].sort( ( a, b ) => rank( a ) - rank( b ) ).map( line ).join( '' );
