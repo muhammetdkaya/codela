@@ -110,8 +110,13 @@ final class Trials {
 				return 'Veritabanı bilgisi wp-config.php dosyasından okunamıyor.';
 			}
 		}
-		if ( is_dir( self::root() ) ? ! wp_is_writable( self::root() ) || ! is_file( self::root( 'index.php' ) ) && count( (array) scandir( self::root() ) ) > 2 : ! wp_is_writable( ABSPATH ) ) {
-			return is_dir( self::root() ) ? 'Sitedeki “deneme” klasörü başka bir iş için kullanılıyor.' : 'Site klasörüne yazılamıyor.';
+		if ( ! is_dir( self::root() ) ) {
+			return wp_is_writable( ABSPATH ) ? '' : 'Site klasörüne yazılamıyor.';
+		}
+		// Ours from an earlier start, finished or not; anything else in there belongs to somebody.
+		$other = array_diff( (array) scandir( self::root() ), [ '.', '..', '.htaccess', 'index.php', 'build.php', 'database.php', 'rules', self::SAMPLE ] );
+		if ( ! wp_is_writable( self::root() ) || '' === self::settings()['sample'] && $other ) {
+			return 'Sitedeki “deneme” klasörü başka bir iş için kullanılıyor.';
 		}
 		return '';
 	}
@@ -125,7 +130,7 @@ final class Trials {
 		$next = $full . '.' . wp_generate_password( 8, false ) . '.tmp';
 		// phpcs:disable WordPress.WP.AlternativeFunctions -- Code of our own, put in place in one move.
 		if ( false === file_put_contents( $next, $text ) || ! rename( $next, $full ) ) {
-			throw new \RuntimeException( 'Dosya yazılamadı.' );
+			throw new \RuntimeException( 'Dosya yazılamadı: ' . $file . ' ' . ( error_get_last()['message'] ?? '' ) );
 		}
 		// phpcs:enable
 		if ( function_exists( 'opcache_invalidate' ) ) {
@@ -138,18 +143,13 @@ final class Trials {
 		return [
 			// The store's own pictures and styles are files; every other address is the door's.
 			'.htaccess'       => implode( "\n", [
-				'# Codela Merkez writes this file.',
-				'<IfModule mod_rewrite.c>',
+				'# Codela Merkez writes this file. No <IfModule>: LiteSpeed carries out both sides of it.',
 				'RewriteEngine On',
 				'RewriteBase /' . self::DIR . '/',
 				'RewriteRule ^index\.php$ - [L]',
 				'RewriteCond %{REQUEST_FILENAME} -f',
 				'RewriteRule ^[a-z0-9-]+/files/(?!woocommerce_uploads/|wc-logs/)[^.][^/]*(?:/[^./][^/]*)*\.(?:jpe?g|png|gif|webp|avif|ico|css|woff2?|mp4)$ - [L,NC]',
 				'RewriteRule ^ index.php [L]',
-				'</IfModule>',
-				'<IfModule !mod_rewrite.c>',
-				'Require all denied',
-				'</IfModule>',
 				'',
 			] ),
 			'database.php'    => $own( 'database.php' ),
@@ -208,7 +208,8 @@ final class Trials {
 			self::write_store( self::SAMPLE, [ 'id' => 0, 'prefix' => self::prefix( 0 ), 'state' => 'building', 'site' => untrailingslashit( site_url() ), 'key' => $key, 'ends' => 0 ] );
 		} catch ( \Throwable $error ) {
 			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'örnek mağaza başlatılamadı', 'error' => $error->getMessage() ] );
-			return StoreAppApi::fail( 'failed', 500 );
+			// Only the team gets here, and they are the ones who can do something about it.
+			return new \WP_Error( 'panel_start', $error->getMessage(), [ 'status' => 500 ] );
 		}
 		return [ 'door' => self::url( self::SAMPLE ), 'key' => $key, 'step' => 'install' ];
 	}

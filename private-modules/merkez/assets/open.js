@@ -134,12 +134,14 @@ export async function prepare( say ) {
 	const { door, key, step } = await post( 'trials/sample', {} );
 	for ( let next = step, tries = 0; next; ) {
 		// The host's own browser check knows us by a cookie; the door leaves the site's sign-in out by itself.
-		const answer = await fetch( door + '?step=' + next, { headers: { 'X-Codela-Build': key }, credentials: 'same-origin' } ).then( r => r.json() ).catch( () => ( {} ) );
+		const sent = await fetch( door + '?step=' + next, { headers: { 'X-Codela-Build': key }, credentials: 'same-origin', signal: AbortSignal.timeout?.( 120000 ) } ).catch( () => null );
+		// Not our door that answered: trying again would only keep someone waiting.
+		if ( sent && ! sent.headers.get( 'X-Codela-Door' ) ) throw new Error( `Sunucu mağaza klasörünü açmıyor (${ sent.status }). Bu ekranın görüntüsünü bize gönder.` );
+		const answer = await sent?.json().catch( () => ( {} ) ) || {};
 		if ( typeof answer.next !== 'string' ) {
 			// The ready pictures come from outside: a slow minute there does not end the work here.
-			if ( ++tries < 6 ) { await new Promise( done => setTimeout( done, 2000 * tries ) ); continue; }
-			console.error( answer.error || 'Örnek mağaza hazırlanamadı' );
-			throw new Error( 'Örnek mağaza hazırlanamadı. Yeniden dene.' );
+			if ( ++tries < 5 ) { say( `${ steps[ next ] }, yeniden deneniyor` ); await new Promise( done => setTimeout( done, 2000 * tries ) ); continue; }
+			throw new Error( `Hazırlık “${ steps[ next ] }” adımında kaldı. ${ answer.error || '' }`.trim() );
 		}
 		tries = 0;
 		next = answer.next;
