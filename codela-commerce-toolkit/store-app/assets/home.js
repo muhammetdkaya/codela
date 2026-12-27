@@ -29,7 +29,7 @@ export const home = {
 	view( data ) {
 		const total = sum( data.today ), before = sum( data.yesterday.filter( o => o[ 0 ] <= data.now ) ), jobs = data.jobs.map( job ).filter( Boolean );
 		const top = data.orders
-			? `<div class="sales" aria-live="off"><small data-sub>Bugün · ${ data.count } sipariş</small><strong data-total>${ money( total ) }</strong><span data-delta>${ change( total, before ) }</span></div>${ hours( data ) }`
+			? tap( { act: 'open:raporlar:gun', cls: 'sales', extra: { 'aria-label': `Bugün ${ data.count } sipariş, ${ money( total ) }. Raporları aç` } }, `<small data-sub>Bugün · ${ data.count } sipariş${ icon( 'next', 14 ) }</small><strong data-total>${ money( total ) }</strong><span data-delta>${ change( total, before ) }</span>` ) + hours( data )
 			: firstDay( data.products );
 		if ( ! data.orders && ! jobs.length ) return top;
 		return top + `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) );

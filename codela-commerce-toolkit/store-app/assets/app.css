@@ -248,6 +248,7 @@ button.row:active,a.row:active{background:var(--alt)}
 /* Home */
 .sales{display:block;width:100%;text-align:left}
 .sales small{display:block;color:var(--sub);font-size:14px}
+.sales small .icon{margin-left:5px;vertical-align:-2px}
 .sales strong{display:block;margin:2px 0 6px;font-size:clamp(44px,12.4vw,62px);font-weight:760;letter-spacing:-.055em;line-height:1.02;font-variant-numeric:tabular-nums}
 .delta{display:inline-flex;align-items:center;gap:4px;min-height:20px;font-size:14px;font-weight:600;color:var(--sub)}
 .delta.up{color:var(--green)}.delta.down{color:var(--red)}
