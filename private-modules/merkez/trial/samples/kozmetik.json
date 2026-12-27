@@ -1,0 +1,189 @@
+{
+	"id": "kozmetik-bakim",
+	"version": "1.0.0",
+	"slug": "kozmetik",
+	"title": "Kozmetik ve Bakım",
+	"requires": {
+		"theme": "0.1.142",
+		"codela": "1.2.0"
+	},
+	"images": [
+		{
+			"key": "yuz-serumu",
+			"file": "codela-kozmetik-yuz-serumu.webp",
+			"sha256": "e71eb29a5b58809f8c12f61dde7b45bef3ed1aca78589523844793ba9b5edc6d",
+			"bytes": 30240,
+			"alt": "Yüz Serumu — Codela örnek ürün görseli"
+		},
+		{
+			"key": "nemlendirici-krem",
+			"file": "codela-kozmetik-nemlendirici-krem.webp",
+			"sha256": "2b1f339e655d22b0ea4f69898eb3f7d7aef8ebb3e277fecd711a46a84c2d6b5b",
+			"bytes": 24674,
+			"alt": "Nemlendirici Krem — Codela örnek ürün görseli"
+		},
+		{
+			"key": "mat-ruj",
+			"file": "codela-kozmetik-mat-ruj.webp",
+			"sha256": "2c00df012cf91d79d4b236142df11c96c5ad9958ecf7a16526ae82537a7ac62a",
+			"bytes": 20790,
+			"alt": "Mat Ruj — Codela örnek ürün görseli"
+		},
+		{
+			"key": "sivi-sabun",
+			"file": "codela-kozmetik-sivi-sabun.webp",
+			"sha256": "71cf06a4ed3e4d366a181c295626a39dec867f421a4ddc6ed6272421c8d1f9d3",
+			"bytes": 22224,
+			"alt": "Sıvı Sabun — Codela örnek ürün görseli"
+		},
+		{
+			"key": "el-kremi",
+			"file": "codela-kozmetik-el-kremi.webp",
+			"sha256": "184f714bfa36b552202a4ae564d84cbc4e5e79e3d04560cd68142d0844d9d036",
+			"bytes": 18948,
+			"alt": "El Kremi — Codela örnek ürün görseli"
+		},
+		{
+			"key": "kalip-sabun",
+			"file": "codela-kozmetik-kalip-sabun.webp",
+			"sha256": "156713724eff8b0ee5ca6c8372aefc68fcc9fb8abdc9af7b9832af7708b250a9",
+			"bytes": 18686,
+			"alt": "Kalıp Sabun — Codela örnek ürün görseli"
+		}
+	],
+	"categories": [
+		{
+			"key": "cilt-bakimi",
+			"name": "Cilt Bakımı",
+			"image": "yuz-serumu"
+		},
+		{
+			"key": "makyaj",
+			"name": "Makyaj",
+			"image": "mat-ruj"
+		},
+		{
+			"key": "banyo",
+			"name": "Banyo",
+			"image": "sivi-sabun"
+		},
+		{
+			"key": "el-bakimi",
+			"name": "El Bakımı",
+			"image": "el-kremi"
+		}
+	],
+	"products": [
+		{
+			"key": "yuz-serumu",
+			"name": "Yüz Serumu",
+			"sku": "CDL-DEMO-KZ-001",
+			"price": "480",
+			"stock": 16,
+			"short_description": "Damlalıklı şişede, 30 ml.",
+			"description": "<p>Koyu renkli cam şişesi ve damlalığıyla günlük kullanım için hazırlanmış bir örnek serum.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "cilt-bakimi",
+			"image": "yuz-serumu",
+			"featured": true
+		},
+		{
+			"key": "nemlendirici-krem",
+			"name": "Nemlendirici Krem",
+			"sku": "CDL-DEMO-KZ-002",
+			"price": "390",
+			"stock": 20,
+			"short_description": "Kapaklı kavanozda, 50 ml.",
+			"description": "<p>Beyaz kavanoz ve altın tonlu kapakla sunulan bir örnek yüz kremi.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "cilt-bakimi",
+			"image": "nemlendirici-krem",
+			"featured": true
+		},
+		{
+			"key": "mat-ruj",
+			"name": "Mat Ruj",
+			"sku": "CDL-DEMO-KZ-003",
+			"price": "320",
+			"stock": 11,
+			"short_description": "Mat görünümlü kırmızı ruj.",
+			"description": "<p>Siyah ve altın tonlu tüpte, canlı kırmızı bir örnek ruj.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "makyaj",
+			"image": "mat-ruj",
+			"featured": true
+		},
+		{
+			"key": "sivi-sabun",
+			"name": "Sıvı Sabun",
+			"sku": "CDL-DEMO-KZ-004",
+			"price": "210",
+			"stock": 28,
+			"short_description": "Pompalı şişede, 300 ml.",
+			"description": "<p>Lavabo yanında duran pompalı şişesiyle bir örnek el sabunu.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "banyo",
+			"image": "sivi-sabun",
+			"featured": true
+		},
+		{
+			"key": "el-kremi",
+			"name": "El Kremi",
+			"sku": "CDL-DEMO-KZ-005",
+			"price": "180",
+			"stock": 35,
+			"short_description": "Çantaya sığan tüpte, 75 ml.",
+			"description": "<p>Adaçayı yeşili tüpüyle yanında taşıması kolay bir örnek el kremi.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "el-bakimi",
+			"image": "el-kremi",
+			"featured": false
+		},
+		{
+			"key": "kalip-sabun",
+			"name": "Kalıp Sabun",
+			"sku": "CDL-DEMO-KZ-006",
+			"price": "150",
+			"stock": 40,
+			"short_description": "İki kalıp sabun, keten iple bağlı.",
+			"description": "<p>Krem ve pudra renginde iki kalıptan oluşan bir örnek sabun seti.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "banyo",
+			"image": "kalip-sabun",
+			"featured": false
+		}
+	],
+	"words": {
+		"hero": [
+			[
+				"kalip-sabun",
+				"Günlük bakımın burada"
+			],
+			[
+				"mat-ruj",
+				"Tek dokunuş, canlı bir renk"
+			]
+		],
+		"promo": [
+			"sivi-sabun",
+			"Banyona küçük bir özen"
+		],
+		"selection": [
+			"banyo",
+			"Banyo için"
+		],
+		"story": [
+			"nemlendirici-krem",
+			"Az ürün, düzenli bakım",
+			"Raflar dolusu ürün yerine her gün gerçekten kullanılan birkaç parçayı seviyoruz."
+		],
+		"values": [
+			[
+				"Açıklık",
+				"İçerik ve kullanım bilgisi ürün sayfasında."
+			],
+			[
+				"Sadelik",
+				"Az adımlı, kolay bir bakım düzeni."
+			],
+			[
+				"Özen",
+				"Her siparişte özenli paketleme."
+			]
+		]
+	}
+}

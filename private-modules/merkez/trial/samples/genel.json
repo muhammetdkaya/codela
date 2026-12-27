@@ -1,0 +1,189 @@
+{
+	"id": "genel-magaza",
+	"version": "1.0.0",
+	"slug": "genel",
+	"title": "Genel Mağaza",
+	"requires": {
+		"theme": "0.1.142",
+		"codela": "1.2.0"
+	},
+	"images": [
+		{
+			"key": "kutulu-urun",
+			"file": "codela-genel-kutulu-urun.webp",
+			"sha256": "6ce180a8895b638088fe648409dd040ddc7b5bc33013e4b4b5ea6d27e0c5b5df",
+			"bytes": 21422,
+			"alt": "Kutulu Ürün — Codela örnek ürün görseli"
+		},
+		{
+			"key": "hediye-kutusu",
+			"file": "codela-genel-hediye-kutusu.webp",
+			"sha256": "59b170e9d35e7e52d038b28d83752460535c111ca6fb041924d14150dcf6f8a7",
+			"bytes": 23652,
+			"alt": "Hediye Kutusu — Codela örnek ürün görseli"
+		},
+		{
+			"key": "silindir-kutu",
+			"file": "codela-genel-silindir-kutu.webp",
+			"sha256": "54bdf2978e5804cc1c979479ce8ae032ae2778a418600e505ab193c02a9b9dc3",
+			"bytes": 16686,
+			"alt": "Silindir Kutu — Codela örnek ürün görseli"
+		},
+		{
+			"key": "kagit-canta",
+			"file": "codela-genel-kagit-canta.webp",
+			"sha256": "df4f0a2a0bbc2f327bd68c0ade82b55405bfab0df52499ccddab3db1f91da39a",
+			"bytes": 19734,
+			"alt": "Kâğıt Çanta — Codela örnek ürün görseli"
+		},
+		{
+			"key": "kapakli-kutu",
+			"file": "codela-genel-kapakli-kutu.webp",
+			"sha256": "ab66c9d9c4bd59bff6e1df0f6ec8567ff09026164e51bec1ca73fb1c7ee3b791",
+			"bytes": 13462,
+			"alt": "Kapaklı Kutu — Codela örnek ürün görseli"
+		},
+		{
+			"key": "uclu-set",
+			"file": "codela-genel-uclu-set.webp",
+			"sha256": "bda464437bfb02d09bca7a21925b4075b5c797f2c4a88869468288a8ddc23197",
+			"bytes": 21710,
+			"alt": "Üçlü Set — Codela örnek ürün görseli"
+		}
+	],
+	"categories": [
+		{
+			"key": "hediye",
+			"name": "Hediye",
+			"image": "hediye-kutusu"
+		},
+		{
+			"key": "kutu",
+			"name": "Kutu",
+			"image": "kutulu-urun"
+		},
+		{
+			"key": "canta",
+			"name": "Çanta",
+			"image": "kagit-canta"
+		},
+		{
+			"key": "set",
+			"name": "Set",
+			"image": "uclu-set"
+		}
+	],
+	"products": [
+		{
+			"key": "kutulu-urun",
+			"name": "Kutulu Ürün",
+			"sku": "CDL-DEMO-GN-001",
+			"price": "250",
+			"stock": 10,
+			"short_description": "Ürününü burada bir cümleyle anlat.",
+			"description": "<p>Ne olduğunu, kime uygun olduğunu ve ölçüsünü birkaç cümleyle yaz.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "kutu",
+			"image": "kutulu-urun",
+			"featured": true
+		},
+		{
+			"key": "hediye-kutusu",
+			"name": "Hediye Kutusu",
+			"sku": "CDL-DEMO-GN-002",
+			"price": "450",
+			"stock": 8,
+			"short_description": "Kurdeleli, hazır paketlenmiş kutu.",
+			"description": "<p>Lacivert kutu ve bronz kurdeleyle hazırlanmış bir örnek hediye paketi.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "hediye",
+			"image": "hediye-kutusu",
+			"featured": true
+		},
+		{
+			"key": "silindir-kutu",
+			"name": "Silindir Kutu",
+			"sku": "CDL-DEMO-GN-003",
+			"price": "220",
+			"stock": 15,
+			"short_description": "Ürününü burada bir cümleyle anlat.",
+			"description": "<p>Üstüne kendi adını yazabileceğin etiketli, silindir biçimli bir örnek kutu.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "kutu",
+			"image": "silindir-kutu",
+			"featured": true
+		},
+		{
+			"key": "kagit-canta",
+			"name": "Kâğıt Çanta",
+			"sku": "CDL-DEMO-GN-004",
+			"price": "90",
+			"stock": 60,
+			"short_description": "İp saplı kraft çanta.",
+			"description": "<p>Günlük alışverişler için orta boy bir örnek kâğıt çanta.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "canta",
+			"image": "kagit-canta",
+			"featured": true
+		},
+		{
+			"key": "kapakli-kutu",
+			"name": "Kapaklı Kutu",
+			"sku": "CDL-DEMO-GN-005",
+			"price": "310",
+			"stock": 12,
+			"short_description": "Üstten kapaklı düz kutu.",
+			"description": "<p>Krem gövdesi ve yeşil kapağıyla ince ürünler için bir örnek kutu.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "hediye",
+			"image": "kapakli-kutu",
+			"featured": false
+		},
+		{
+			"key": "uclu-set",
+			"name": "Üçlü Set",
+			"sku": "CDL-DEMO-GN-006",
+			"price": "690",
+			"stock": 6,
+			"short_description": "Üç kutu bir arada.",
+			"description": "<p>Üç farklı boydan oluşan, birlikte satılan bir örnek set.</p><p>Bu ürün, mağazanın nasıl görüneceğini göstermek için hazırlanmış bir örnektir. Görsel bilgisayarda hazırlanmıştır. Fiyat ve stok örnektir; gerçek satış yapılmaz.</p>",
+			"category": "set",
+			"image": "uclu-set",
+			"featured": false
+		}
+	],
+	"words": {
+		"hero": [
+			[
+				"hediye-kutusu",
+				"Yeni ürünler burada"
+			],
+			[
+				"uclu-set",
+				"Birlikte daha güzel"
+			]
+		],
+		"promo": [
+			"kagit-canta",
+			"Bugün sipariş ver"
+		],
+		"selection": [
+			"hediye",
+			"Hediyelik"
+		],
+		"story": [
+			"silindir-kutu",
+			"Severek seçtiklerimiz",
+			"Beğendiğimiz ürünleri bir araya getiriyor, her siparişi özenle hazırlıyoruz."
+		],
+		"values": [
+			[
+				"Seçki",
+				"Kendimizin de aldığı ürünler."
+			],
+			[
+				"Hız",
+				"Siparişler bekletilmeden hazırlanır."
+			],
+			[
+				"İlgi",
+				"Sorulara kısa sürede cevap."
+			]
+		]
+	}
+}

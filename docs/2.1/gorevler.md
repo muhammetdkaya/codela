@@ -156,6 +156,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi deneme mağazasını bir linkle gösterir. Linki açan gezer, beğendiği ürüne “Ben alırım” der; panel ürün ürün kaç kişi istediğini gösterir.
 - Kabul: Linki açan sipariş veremez, giriş yapamaz, panele ve başka mağazaya geçemez. Kapanan veya süresi dolan link çalışmaz. Aynı kişi bir ürünü iki kez saymaz.
 
+### P1-22 Dört hazır mağaza
+- Sahip: Claude · Önkoşul: P1-19 · Durum: Tamam
+- Sonuç: Mağaza açan kişi ne sattığını seçer; vitrini ve mağazası Giyim, Ev, Kozmetik ya da Diğer örnekleriyle dolar.
+- Kabul: Bir örneğin hazırlanması ya da silinen mağaza öteki örnekleri değiştirmez. Üye yalnız hazır olan türleri görür. Görsellerin özetleri dosyada tutulur ve kurulumda doğrulanır.
+
 ### P1-18 Kayıtlı adresi olmayan üyenin kasası
 - Sahip: Claude · Önkoşul: yok · Durum: Tamam
 - Sorun: Klasik kasada giriş yapmış ama kayıtlı adresi olmayan müşteri “Siparişi onayla”ya basınca hiçbir şey olmuyordu. Kayıtlı adresleri denetleyen kod, seçilecek adres yokken de siparişi durduruyordu. 1.2.67 sürümünde de vardır.

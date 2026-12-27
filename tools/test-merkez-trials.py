@@ -4,6 +4,7 @@
 SITE (klasör), SITE_URL ve ADMIN (yönetici adı) ister; WP ile wp-cli komutu verilebilir.
 Merkez modülü açık olmalı. Yalnız deneme sitesinde çalıştırın: üye ve mağaza açar, sonunda siler.
 """
+import hashlib
 import http.cookiejar
 import json
 import os
@@ -76,30 +77,47 @@ root_files = {name: open(os.path.join(SITE, name), 'rb').read() for name in ('.h
 mode = os.stat(SITE).st_mode & 0o777
 os.chmod(SITE, 0o750)
 
+# Hazır mağazaların içeriği: her ürünün görseli yerinde, yazılarda adı geçen her ürün ve kategori var.
+TRIAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'private-modules/merkez/trial')
+SETS = {name[:-5]: json.load(open(os.path.join(TRIAL, 'samples', name))) for name in os.listdir(os.path.join(TRIAL, 'samples'))}
+expect(sorted(SETS) == ['genel', 'giyim', 'kozmetik'], 'hazır mağaza dosyaları eksik', sorted(SETS))
+for kind, ready in SETS.items():
+    images, groups, goods = ({row['key'] for row in ready[part]} for part in ('images', 'categories', 'products'))
+    for picture in ready['images']:
+        data = open(os.path.join(TRIAL, 'pictures', picture['file']), 'rb').read()
+        expect(hashlib.sha256(data).hexdigest() == picture['sha256'] and len(data) == picture['bytes'], f'{kind}: görselin özeti tutmuyor', picture['file'])
+    words = ready['words']
+    named = {row[0] for row in words['hero']} | {words['promo'][0], words['story'][0]} | {row['image'] for row in ready['categories'] + ready['products']}
+    expect(named <= images and goods <= images and {row['category'] for row in ready['products']} | {words['selection'][0]} <= groups, f'{kind}: olmayan bir ürün anılıyor', named - images)
+
+
 # Örnek, kendi kapısından adım adım kurulur; anahtarsız kimse adım attıramaz.
-start = wp('$r = Trials::sample_start(); return is_wp_error($r) ? [ "error" => $r->get_error_code(), "why" => Trials::status() ] : $r;')
-os.chmod(SITE, mode)
-expect('door' in start, 'örnek başlamadı', start)
+def prepare(kind):
+    start = wp(f'$r = Trials::sample_start("{kind}"); return is_wp_error($r) ? [ "error" => $r->get_error_code(), "why" => Trials::status() ] : $r;')
+    os.chmod(SITE, mode)
+    expect('door' in start, 'örnek başlamadı', start)
+    expect(visitor.go(start['door'] + '?step=install')[0] == 503, 'anahtarsız kurulum adımı çalıştı')
+    step, turns = start['step'], 0
+    while step:
+        turns += 1
+        expect(turns < 60, 'örnek bitmiyor')
+        status, text, _ = visitor.go(start['door'] + '?step=' + step, headers={'X-Codela-Build': start['key']})
+        expect(status == 200, f'{kind}: adım {step} başarısız', text[-500:])
+        step = json.loads(text)['next']
+    expect(wp(f'$r = Trials::sample_done("{kind}"); return is_wp_error($r) ? "" : $r["samples"]["{kind}"];') == 'ready', 'örnek hazır sayılmadı')
+    expect(visitor.go(start['door'], headers={'X-Codela-Build': start['key']})[0] == 404, 'örnek mağaza gezilebiliyor')
+
+
 visitor = Browser()
-expect(visitor.go(start['door'] + '?step=install')[0] == 503, 'anahtarsız kurulum adımı çalıştı')
-step, turns = start['step'], 0
-while step:
-    turns += 1
-    expect(turns < 60, 'örnek bitmiyor')
-    status, text, _ = visitor.go(start['door'] + '?step=' + step, headers={'X-Codela-Build': start['key']})
-    if status != 200 and turns < 5:
-        time.sleep(3)  # Örnek görseller dışarıdan iner; bir kopma kurulumu bitirmez.
-        continue
-    expect(status == 200, f'adım {step} başarısız', text[-500:])
-    step = json.loads(text)['next']
-expect(wp('$r = Trials::sample_done(); return is_wp_error($r) ? "" : $r["sample"];') == 'ready', 'örnek hazır sayılmadı')
-expect(visitor.go(start['door'], headers={'X-Codela-Build': start['key']})[0] == 404, 'örnek mağaza gezilebiliyor')
+expect(wp('$r = Trials::sample_start("yok"); return is_wp_error($r);') is True, 'bilinmeyen tür kurulmaya başladı')
+prepare('ev')
 expect({n: open(os.path.join(SITE, n), 'rb').read() for n in root_files} == root_files, 'sitenin kendi ayar dosyaları değişti')
+expect(wp('update_option("codela_merkez_trials", [ "who" => "team", "limit" => 20, "sample" => "ready", "files" => "" ]); return [ Trials::status()["samples"], Trials::kinds() ];') == [{'ev': 'ready', 'giyim': '', 'kozmetik': '', 'genel': ''}, ['giyim', 'ev', 'kozmetik', 'genel']], 'önceki sürümde hazırlanan örnek unutuldu')
 
 # Önce yalnız ekip açar, sonra her üyenin bir mağazası olur.
 wp(f'$id = wp_insert_user(["user_login"=>"{MEMBER}","user_pass"=>wp_generate_password(),"user_email"=>"{MEMBER}@example.test","display_name"=>"Deneme Üye","role"=>"customer"]); return is_int($id);')
 choose = '$q = new WP_REST_Request; foreach (%s as $k => $v) { $q->set_param($k, $v); } Trials::choose($q); return true;'
-opened = '$r = Trials::open("%s"); return is_wp_error($r) ? $r->get_error_code() : $r;'
+opened = '$r = Trials::open("%s", "ev"); return is_wp_error($r) ? $r->get_error_code() : $r;'
 wp(choose % '["who"=>"team"]')
 expect(wp(opened % 'Işık Butik', MEMBER) == 'panel_closed', 'kapalıyken üye mağaza açtı')
 wp(choose % '["who"=>"members"]')
@@ -112,6 +130,21 @@ for folder, _, files in os.walk(os.path.join(SITE, 'deneme')):
     expect(os.stat(folder).st_mode & 0o777 == 0o755, 'klasör web sunucusuna kapalı: ' + folder, oct(os.stat(folder).st_mode))
     for name in files:
         expect(os.stat(os.path.join(folder, name)).st_mode & 0o444 == 0o444, 'dosya web sunucusuna kapalı: ' + name)
+
+# Her türün kendi örneği vardır; biri kurulurken öteki ve açık mağazalar değişmez.
+expect(wp('$r = Trials::open("Ada Butik", "giyim"); return is_wp_error($r) ? $r->get_error_code() : $r;') == 'panel_unready', 'hazır olmayan türden mağaza açıldı')
+expect(wp('return Trials::kinds();', MEMBER) == ['ev'], 'üyeye hazır olmayan tür gösterildi')
+rows = 'return (int) $wpdb->get_var("SELECT COUNT(*) FROM cdt0_posts") + (int) $wpdb->get_var("SELECT COUNT(*) FROM cdt%d_posts");' % other['id']
+count = wp(rows)
+prepare('giyim')
+expect(wp(rows) == count and wp('return Trials::kinds();', MEMBER) == ['giyim', 'ev'], 'ikinci örnek birinciyi değiştirdi')
+butik = wp('$r = Trials::open("Örnek Giyim", "giyim"); return is_wp_error($r) ? $r->get_error_code() : $r;')
+expect(isinstance(butik, dict) and '/deneme/ornek-giyim-2/' in butik['go'], 'örneğin adresi bir mağazaya verildi', butik)
+names = wp(f'return $wpdb->get_col("SELECT post_title FROM cdt{butik["id"]}_posts WHERE post_type=\'product\' AND post_status=\'publish\' ORDER BY post_title");')
+expect(sorted(names) == sorted(row['name'] for row in SETS['giyim']['products']), 'mağaza seçilen türün ürünleriyle açılmadı', names)
+expect(wp(f'return (int) $wpdb->get_var("SELECT COUNT(*) FROM cdt{butik["id"]}_postmeta WHERE meta_key=\'attribute_beden\'");') == 20, 'bedenler gelmedi')
+expect(wp(f'$ok = Trials::remove({butik["id"]}); wp_delete_post({butik["id"]}, true); return $ok;') is True, 'giyim mağazası silinmedi')
+expect(wp(rows) == count and wp('return (int) $wpdb->get_var("SELECT COUNT(*) FROM cdt0g_posts");') > 0, 'silme örneğe dokundu')
 STORE, OTHER, ID = shop['go'].split('/?')[0], other['go'].split('/?')[0], shop['id']
 
 # Kapı: yalnız sahibi, yalnız kendi geçişiyle.

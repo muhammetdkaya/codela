@@ -30,10 +30,10 @@ Mağaza sayfası açılınca, son bakış 10 dakikadan eskiyse mağazanın ana s
 **Nasıl çalışır**
 
 - Mağazalar `codela.dev/deneme/<mağaza>/` adresindedir. WordPress, WooCommerce, Codela ve tema dosyaları codela.dev'in kendisidir; ikinci kez güncellenecek bir şey yoktur. Her mağazanın yalnız tabloları (`cdt<kayıt>_`), klasörü ve anahtarları ayrıdır.
-- Önce bir **örnek mağaza** kurulur (ekip ilk deneme mağazasını açarken kendiliğinden; yenilemek için Merkez › Ayarlar › Deneme mağazaları). Açılan her mağaza onun kopyasıdır: tablolar kopyalanır, adresler değiştirilir, tek hesap üyenin olur. Örneği kimse gezemez.
+- Önce dört **örnek mağaza** kurulur: Giyim, Ev, Kozmetik ve Diğer. Her biri, ekipten biri o türü ilk seçtiğinde kendiliğinden hazırlanır; hepsini yenilemek için Merkez › Ayarlar › Deneme mağazaları. Üyeler yalnız hazır olan türleri görür. Açılan her mağaza seçilen örneğin kopyasıdır: tablolar kopyalanır, adresler değiştirilir, tek hesap üyenin olur. Örnekleri kimse gezemez. Ev ürünleri eklentinin kendi şablonundan, öteki üçü `trial/samples/*.json` ve `trial/pictures/` klasöründen gelir.
 - `private-modules/merkez/trial/` içindeki dosyaları Merkez `/deneme/` klasörüne yazar ve Codela güncellenince yeniler: `door.php` (hangi mağaza istendiğini söyleyip WordPress'i yükler), `rules.php` (her mağazada geçerli kurallar), `visitor.php` (görme linki), `build.php` (örneği kurar), `database.php` (kaydı ve veritabanı bilgisini okur). Dosyalar elle düzenlenmez.
 
-**Açılış sahnesi (P1-19).** Mağazası olmayan üye Merkez'de tek bir tabela görür. Adını yazınca tabela yanar; “Mağazamı aç”a basınca dükkân iner, mağaza o sırada gerçekten kurulur, kapı açılır ve panele girilir. Görseller Codela'nın kendi üretimidir. Vitrin seçimi (Giyim, Kozmetik, Diğer) kendi örnek mağazaları hazırlanınca gelir; şimdilik örnek Ev ürünleridir. Panel ilk gün boş grafik göstermez: mağazanın kendisi ve tek iş, “Ürün ekle”.
+**Açılış sahnesi (P1-19).** Mağazası olmayan üye Merkez'de tek bir tabela görür. Adını yazınca tabela yanar; “Mağazamı aç”a basınca dükkân iner, mağaza o sırada gerçekten kurulur, kapı açılır ve panele girilir. Görseller Codela'nın kendi üretimidir. Addan sonra “Vitrinine ne koyalım?” sorulur (P1-22): Giyim, Ev, Kozmetik ya da Diğer. Seçilen tür vitrinde hemen yanar, mağaza da o türün ürünleri, kategorileri ve yazılarıyla açılır. Tabelaya dokunmak adı yeniden yazdırır. Panel ilk gün boş grafik göstermez: mağazanın kendisi ve tek iş, “Ürün ekle”.
 
 **Kurallar**
 

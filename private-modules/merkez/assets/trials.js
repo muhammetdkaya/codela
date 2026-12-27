@@ -29,18 +29,22 @@ export function trialCard( s ) {
 
 /* ---------------------------------------------------------- The team's side */
 
-const build = screen => {
+const names = { giyim: 'Giyim', ev: 'Ev', kozmetik: 'Kozmetik', genel: 'Diğer' };
+const build = async screen => {
 	const button = screen.querySelector( '[data-act=build]' );
-	return prepare( text => { button.innerHTML = `<span class="spin" aria-hidden="true"></span>${ text }`; } ).then( status => { remember( 'trials', status ); forget( 'home' ); toast( 'Deneme mağazaları hazır' ); return 'stay'; } );
+	let status;
+	for ( const kind of Object.keys( names ) ) status = await prepare( kind, text => { button.innerHTML = `<span class="spin" aria-hidden="true"></span>${ names[ kind ] } · ${ text }`; } );
+	remember( 'trials', status ); forget( 'home' ); toast( 'Hazır mağazalar yenilendi' );
+	return 'stay';
 };
 export const manage = { tab: 'ayarlar', back: 'ayarlar', load: 'trials', ghost: () => ghosts( 4 ),
 	view( d ) {
 		const head = title( 'Deneme mağazaları', 'Üyeler codela.dev içinde 14 gün ücretsiz mağaza açar.' );
 		if ( d.wrong ) return head + blank( 'alert', d.wrong );
-		if ( d.sample !== 'ready' ) return head + hint( 'İlk deneme mağazası açılırken kendiliğinden hazırlanır. İstersen şimdi de hazırlayabilirsin.' ) + `<div class="cta">${ tap( { act: 'build', cls: 'outline' }, 'Şimdi hazırla' ) }</div>`;
 		return head + label( 'Kim açabilir?' ) + `<div role="radiogroup" aria-label="Kim açabilir?">${ group( [ choice( 'who:team', 'Yalnız Codela ekibi', d.who === 'team' ), choice( 'who:members', 'Üye olan herkes', d.who === 'members' ) ] ) }</div>`
 			+ group( [ info( 'store', 'Açık deneme', `${ d.open } / ${ d.limit }` ) ] )
-			+ `<div class="cta">${ tap( { act: 'build', cls: 'outline' }, icon( 'refresh', 19 ) + 'Örneği yeniden hazırla' ) }</div>` + hint( 'Açılmış mağazalar değişmez, yeni açılanlar son örnekle gelir.' );
+			+ label( 'Hazır mağazalar' ) + group( Object.entries( names ).map( ( [ kind, name ] ) => info( 'box', name, d.samples[ kind ] === 'ready' ? 'Hazır' : 'Hazır değil' ) ) )
+			+ `<div class="cta">${ tap( { act: 'build', cls: 'outline' }, icon( 'refresh', 19 ) + 'Hepsini yeniden hazırla' ) }</div>` + hint( 'Hazır olmayan, ekipten biri onu ilk seçtiğinde hazırlanır. Üyeler yalnız hazır olanları görür. Açılmış mağazalar değişmez.' );
 	},
 	act: ( _, name, value, screen ) => name === 'build' ? build( screen ) : name === 'who' ? post( 'trials', { who: value } ).then( d => { remember( 'trials', d ); forget( 'home' ); return 'stay'; } ) : null,
 };

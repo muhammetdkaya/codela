@@ -74,6 +74,7 @@ final class Module extends \Codela\Core\ModuleBase {
 				'home'     => esc_url_raw( home_url( '/' ) ),
 				'team'     => $team,
 				'trials'   => wp_parse_url( site_url(), PHP_URL_HOST ) . '/' . Trials::DIR . '/',
+				'kinds'    => Trials::kinds(),
 				'currency' => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES ),
 				'decimals' => wc_get_price_decimals(),
 				'comma'    => wc_get_price_decimal_separator(),

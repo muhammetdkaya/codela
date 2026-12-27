@@ -19,9 +19,12 @@ body:has(.open) #page{background:#101113}
 .oa-body .oa-dark,.oa-body .oa-lit{top:-112.4px}
 .oa-lit,.oa-win{opacity:0;transition:opacity .55s}
 .oa-win{left:22.1px;top:.7px;width:361.4px;height:295.1px}
-.oa-scene .oa-win{background-image:url(magaza-ev.webp)}
+/* The lit shop has clothes in its window; the others are laid over it. */
+.oa-scene .oa-win.is-ev{background-image:url(magaza-ev.webp)}
+.oa-scene .oa-win.is-kozmetik{background-image:url(magaza-kozmetik.webp)}
+.oa-scene .oa-win.is-genel{background-image:url(magaza-genel.webp)}
 .open[data-lit] .oa-body .oa-lit{opacity:1;animation:oa-on .8s}
-.open[data-lit] .oa-win{opacity:1;animation:oa-on .8s;transition:none}
+.open[data-lit][data-kind=ev] .is-ev,.open[data-lit][data-kind=kozmetik] .is-kozmetik,.open[data-lit][data-kind=genel] .is-genel{opacity:1}
 .oa-floor{position:absolute;left:-10px;right:-10px;top:425px;height:90px;background:radial-gradient(50% 100% at 50% 8%,#f0b06a4d,#f0b06a00);opacity:0;transition:opacity .7s}
 .open[data-lit]:not([data-scene=name]) .oa-floor{opacity:1}
 /* The sign is off until the first letter; it flickers twice and stays on, and goes out when the name is wiped. */
@@ -63,6 +66,13 @@ body:has(.open) #page{background:#101113}
 .open[data-scene=in] .oa-leaf{transform:rotateY(82deg);opacity:0;transition:transform .8s cubic-bezier(.45,.05,.3,1) .1s,opacity .25s .7s}
 .open[data-scene=in] .oa-scene.is-moving{transition:transform 1.25s cubic-bezier(.6,.02,.25,1) .2s}
 .open[data-scene=in] .oa-panel{opacity:0;transition:opacity .2s}
+.oa-kinds{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:7px}
+.oa-kind{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;height:78px;min-width:0;padding:0;border:0;border-radius:20px;background:#1b1c20;box-shadow:inset 0 0 0 1px #ffffff17;color:#dcdcdf;font-family:inherit;font-size:13px;line-height:1.2;transition:transform .2s,background .3s,color .3s,box-shadow .3s}
+.oa-kind svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.oa-kind[aria-pressed=true]{background:#33281a;color:#ffd6a3;box-shadow:inset 0 0 0 1.5px var(--glow)}
+.oa-kind:active{transform:scale(.975)}
+.oa-sign[data-back] input{cursor:pointer}
+@media(max-height:620px){.oa-kind{height:62px;gap:4px;border-radius:17px}}
 .oa-note{margin:0;text-align:center;font-size:15px;line-height:1.4;color:var(--soft)}
 .oa-note.is-wrong{color:#ffb4a6}
 .oa-panel.is-new>*{animation:oa-in .5s var(--e) .25s both}
