@@ -25,7 +25,11 @@ final class StoreAppModules {
 		'shipping', 'cargo-tracking', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
 	];
 
+	/** These tell someone by e-mail, and every Codela e-mail leaves through the "E-posta" module. */
+	private const MAILERS = [ 'helpdesk', 'cart-recovery', 'review-request', 'eft-notify', 'payment-reminder', 'delay-monitor', 'stock-alert', 'fraud' ];
+
 	public static function register(): void {
+		StoreAppApi::route( 'modules/mail', 'POST', 'open_mail', StorePanel::CAP, [], self::class );
 		StoreAppApi::route( 'modules', 'GET', 'modules', StorePanel::CAP, [], self::class );
 		StoreAppApi::route( 'modules/(?P<slug>[a-z0-9-]+)', 'POST', 'turn', StorePanel::CAP, [
 			'slug' => [ 'type' => 'string', 'required' => true ],
@@ -44,12 +48,33 @@ final class StoreAppModules {
 			'on'       => $registry->is_active( $slug ),
 			// A child keeps its own choice while the module above it is off.
 			'chosen'   => $registry->is_selected( $slug ),
+			// On, but its e-mails go nowhere.
+			'mute'     => in_array( $slug, self::MAILERS, true ) && $registry->is_active( $slug ) && ! self::mail_works(),
 			'settings' => $page && current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=' . $page ) : '',
 		];
 	}
 
 	private static function usable( ?array $module, string $slug ): bool {
 		return $module && ( current_user_can( 'manage_options' ) || in_array( $slug, self::OWNER, true ) ) && empty( $module['settings_only'] ) && ModuleRegistry::instance()->can_activate( $slug );
+	}
+
+	public static function mail_works(): bool {
+		return codela_is_module_active( 'email' );
+	}
+
+	private static function start_mail(): bool {
+		$registry = ModuleRegistry::instance();
+		foreach ( [ 'notifications', 'email' ] as $slug ) {
+			if ( ! $registry->is_active( $slug ) ) {
+				codela_enable_module( $slug );
+				$registry->activate( $slug );
+			}
+		}
+		return self::mail_works();
+	}
+
+	public static function open_mail() {
+		return self::start_mail() ? self::modules() : StoreAppApi::fail( 'failed', 500 );
 	}
 
 	public static function modules(): array {
@@ -87,6 +112,9 @@ final class StoreAppModules {
 			codela_enable_module( $slug );
 		}
 		$saved = $on ? $registry->activate( $slug ) : $registry->deactivate( $slug );
+		if ( $saved && $on && in_array( $slug, self::MAILERS, true ) ) {
+			self::start_mail();
+		}
 		return $saved && $registry->is_active( $slug ) === $on ? self::modules() : StoreAppApi::fail( 'failed', 500 );
 	}
 }

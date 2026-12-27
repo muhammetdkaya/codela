@@ -1,0 +1,72 @@
+/** Mesajlar and Müşteriler: who writes, who buys, and how to reach them. */
+import { post, remember, forget } from 'codela-panel/api';
+import { esc, icon, money, when, tap, val, row, info, stack, group, hint, label, title, blank, ghosts, toast } from 'codela-panel/ui';
+import { orderRow, digits } from 'codela-panel/orders';
+import { muteRow, openMail } from 'codela-panel/modules';
+
+const letters = name => ( String( name ).trim().split( /\s+/ ).map( w => [ ...w ][ 0 ] ).slice( 0, 2 ).join( '' ) || '?' ).toLocaleUpperCase( 'tr' );
+const face = name => `<span class="face" aria-hidden="true">${ esc( letters( name ) ) }</span>`;
+
+/* ---------------------------------------------------------- Messages */
+
+const kinds = { payment: 'Ödeme', preparation: 'Siparişin durumu', shipping: 'Kargo', order_change: 'Sipariş değişikliği', cancellation: 'İptal isteği', invoice: 'Fatura', damage: 'Hasarlı veya eksik ürün', return: 'İade isteği', exchange: 'Değişim isteği', support: 'Destek' };
+const states = { open: 'Cevap bekliyor', 'in-review': 'Cevap bekliyor', answered: 'Cevapladın', 'awaiting-customer-action': 'Cevapladın', approved: 'Onayladın', resolved: 'Çözüldü', rejected: 'Reddettin', closed: 'Kapandı' };
+const kind = t => kinds[ t.type ] || kinds.support;
+const about = t => kind( t ) + ( t.order ? ' · #' + t.order.number : '' );
+
+const messageRow = t => tap( { to: 'mesajlar/' + t.id, cls: 'item' + ( t.waiting ? '' : ' read' ) }, `${ face( t.name ) }<span class="grow"><b>${ esc( t.name || 'Müşteri' ) }</b><small>${ esc( about( t ) ) }</small></span><span class="end"><small>${ esc( when( t.at ) ) }${ t.waiting ? '<i class="new"></i><span class="sr">Cevap bekliyor</span>' : '' }</small></span>` );
+export const messages = { root: true, tab: 'mesajlar',
+	load: ( _, filter ) => `messages?filter=${ filter }`,
+	ghost: () => title( 'Mesajlar' ) + ghosts( 5 ),
+	view( data, _, filter ) {
+		const closed = filter === 'closed';
+		return title( 'Mesajlar', closed ? 'Kapananlar' : '' ) + ( data.mute && data.rows.length ? muteRow() : '' ) + `<div data-list>${ data.rows.map( messageRow ).join( '' ) || blank( 'inbox', closed ? 'Kapanan mesaj yok.' : 'Müşterilerin yazınca burada görünür.' ) }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
+	},
+	rows: messageRow,
+	/** Turning the e-mails on refreshes this very list. */
+	act: ( data, name ) => name === 'mail' ? openMail().then( next => { data.mute = false; remember( messages.load( null, new URLSearchParams( location.search ).get( 'durum' ) || 'all' ), data ); return next; } ) : null,
+	menu: filter => [ [ 'all', 'Açık olanlar' ], [ 'closed', 'Kapananlar' ] ].map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ),
+};
+
+const steps = { approved: [ 'check', 'Onayla' ], rejected: [ 'x', 'Reddet' ], resolved: [ 'check', 'Çözüldü' ], reopen: [ 'undo', 'Yeniden aç' ] };
+const path = id => 'messages/' + id;
+function kept( t, message ) {
+	remember( path( t.id ), t ); forget( 'messages?' ); forget( 'home' );
+	toast( message );
+	return 'stay';
+}
+export const message = { tab: 'mesajlar', back: 'mesajlar', live: true, end: true, load: p => path( p.id ), ghost: () => ghosts( 4 ),
+	view( t ) {
+		const said = t.messages.map( m => `<div class="bubble${ m.mine ? ' mine' : '' }"><span class="sr">${ m.mine ? 'Sen' : esc( t.name ) }: </span>${ esc( m.text ) }<small>${ esc( when( m.at, true ) ) }</small></div>` ).join( '' );
+		return title( t.name || 'Müşteri', states[ t.status ] || '' ) + group( [ t.order ? row( { to: 'siparisler/' + t.order.id }, 'bag', t.subject || kind( t ), val( '#' + t.order.number ) ) : info( 'message', t.subject || kind( t ), '' ) ] ) +
+			`<div class="talk" role="log">${ said }</div>` + ( t.files.length ? `<div class="files">${ t.files.map( ( url, i ) => `<a href="${ esc( url ) }" target="_blank" rel="noopener" aria-label="Fotoğraf ${ i + 1 }"><img src="${ esc( url ) }" alt="" loading="lazy"></a>` ).join( '' ) }</div>` : '' ) +
+			( t.closed ? hint( 'Bu konuşma kapandı. Yeniden açarsan yazabilirsin.' ) : `<form class="compose" data-form="reply"><textarea name="text" rows="1" maxlength="5000" required aria-label="Cevabın" placeholder="${ t.mail ? 'Cevabın, e-postayla haber gider' : 'Cevabın hesabında görünür' }"></textarea><button type="submit" aria-label="Gönder">${ icon( 'send', 22 ) }</button></form>` );
+	},
+	menu: ( _, t ) => t.steps.map( key => ( { act: 'step:' + key, name: steps[ key ][ 1 ], icon: steps[ key ][ 0 ] } ) ),
+	act( t, name, to ) {
+		if ( name !== 'step' ) return null;
+		const done = { approved: 'Onayladın', rejected: 'Reddettin', resolved: 'Çözüldü olarak kapandı', reopen: 'Yeniden açıldı' }[ to ];
+		return post( path( t.id ), { to, from: t.status, count: t.messages.length } ).then( fresh => kept( fresh, done + ( fresh.mail && to !== 'reopen' ? ', müşteriye haber gitti' : '' ) ) );
+	},
+	submit: ( t, data ) => post( path( t.id ), data ).then( fresh => kept( fresh, 'Gönderildi' ) ),
+};
+
+/* --------------------------------------------------------- Customers */
+
+const customerRow = c => tap( { to: 'musteriler/' + c.id, cls: 'item' }, `${ face( c.name ) }<span class="grow"><b>${ esc( c.name || 'Adsız müşteri' ) }</b><small>${ esc( c.city ) }</small></span><span class="end"><small>${ c.orders } sipariş</small></span>` );
+export const customers = { root: true, tab: 'musteriler', load: () => 'customers?filter=all', ghost: () => title( 'Müşteriler' ) + ghosts(),
+	view: data => title( 'Müşteriler' ) + `<div data-list>${ data.rows.map( customerRow ).join( '' ) || blank( 'people', 'İlk siparişinle birlikte burada görünür.' ) }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' ),
+	rows: customerRow,
+};
+export const customer = { tab: 'musteriler', back: 'musteriler', load: p => 'customers/' + p.id, ghost: () => ghosts( 5 ),
+	view( c ) {
+		const phone = c.phone.replace( /[^\d+]/g, '' ), out = { target: '_blank', rel: 'noopener' };
+		const reach = [ phone && [ { href: 'tel:' + phone }, 'call', 'Ara' ], phone && [ { href: 'https://wa.me/' + digits( c.phone ), extra: out }, 'message', 'WhatsApp' ], c.email && [ { href: 'mailto:' + c.email }, 'mail', 'E-posta' ] ].filter( Boolean );
+		return title( c.name || 'Adsız müşteri', [ c.city, c.count && c.count + ' sipariş', c.count && money( c.total ) ].filter( Boolean ).join( ' · ' ) ) +
+			( reach.length ? `<div class="reach">${ reach.map( ( [ to, name, text ] ) => tap( to, icon( name, 22 ) + `<span>${ text }</span>` ) ).join( '' ) }</div>` : '' ) +
+			label( 'Siparişleri' ) + `<div>${ c.orders.map( o => orderRow( o, true ) ).join( '' ) }</div>` + label( 'Bilgileri' ) + group( [
+				c.phone && stack( 'phone', 'Telefon', [ c.phone ] ), c.email && stack( 'mail', 'E-posta', [ c.email ] ), c.address.length && stack( 'map', 'Adres', c.address ),
+				info( 'people', 'Üyelik', c.member ? when( c.member, true ) : 'Üye değil' ),
+			] );
+	},
+};

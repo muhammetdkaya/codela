@@ -6,6 +6,7 @@ import { sum, change, hours, readable } from 'codela-panel/chart';
 function job( item ) {
 	const text = {
 		ready: () => [ 'truck', '', `${ item.count } sipariş hazırlanacak`, item.orders.map( n => '#' + n ).join( ', ' ), item.count === 1 ? 'Aç' : 'Hazırla', 'siparisler?ready' ],
+		reply: () => [ 'inbox', '', `${ item.count } müşteri cevap bekliyor`, item.names.join( ', ' ), 'Cevapla', item.count === 1 ? 'mesajlar/' + item.id : 'mesajlar' ],
 		wait: () => [ 'bank', '', `${ item.count } sipariş ödeme bekliyor`, item.orders.map( n => '#' + n ).join( ', ' ), 'Kontrol et', 'siparisler?wait' ],
 		stock: () => [ 'box', item.left > 0 ? '' : 'red', item.left > 0 ? `${ item.name } azaldı` : `${ item.name } tükendi`, item.options.length ? item.options.map( o => o.name + ': ' + ( o.left > 0 ? o.left + ' adet' : 'yok' ) ).join( ', ' ) : item.left > 0 ? item.left + ' adet kaldı' : 'Mağazada satılmıyor', 'Stok yaz', `urunler/${ item.product }/stok` ],
 	}[ item.kind ]?.();

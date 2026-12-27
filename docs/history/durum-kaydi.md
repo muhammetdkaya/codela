@@ -2,6 +2,14 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 27 Aralık 2026 — P1-13 Mesajlar ve Müşteriler (dalda)
+
+- Dal: `claude/P1-13-mesajlar-musteriler`, P1-11 dalının üstünde. main'e birleşmedi; kişisel veri olduğu için Codex incelemesini bekler.
+- Yapılan: `/panel/mesajlar/`, `/panel/musteriler/`; Panel'de "cevap bekliyor" satırı ve menüde sayı; siparişten müşteriye geçiş.
+- Bulunan: E-posta modülü kapalıyken Codela'nın müşteri e-postaları sessizce gitmiyordu. Panel artık söylüyor ve tek dokunuşla açıyor.
+- Yerelde denendi (WordPress 7.1.3, WooCommerce 11.2.1, Chromium): müşteri sitedeki formdan iki istek gönderdi (biri fotoğraflı iade), sahip panelden cevapladı ve karara bağladı, müşteri cevabı sipariş sayfasında gördü. Müşteri listesi WooCommerce'in yeni ve eski sipariş kayıt düzeninde aynı sonucu verdi. 320, 393 ve 1280 piksel, açık ve koyu tema.
+- Denenmeyen: gerçek telefon, Safari, gerçek e-posta, binlerce müşterili mağaza.
+
 ## 27 Aralık 2026 — P1-11 ödeme, kargo ve satıcı bilgileri (dalda)
 
 - Dal: `claude/P1-11-odeme-kargo`. main'e birleşmedi; para ve yetki kodu olduğu için Codex incelemesini bekler.

@@ -2,7 +2,7 @@
 export const boot = JSON.parse( document.getElementById( 'codela-panel-data' ).textContent );
 
 const words = {
-	changed: 'Sipariş az önce değişti. Güncel hali açıldı.',
+	changed: 'Az önce değişti. Güncel hali açıldı.',
 	paid: 'Ödemesi alınan sipariş buradan iptal edilmez.',
 	missing: 'Bu kayıt bulunamadı.',
 	forbidden: 'Bunun için yetkin yok.',
@@ -16,7 +16,7 @@ const words = {
 	category: 'Kategori kaydedilemedi.',
 	carrier: 'Kargo firmasını seç.',
 	photo: 'Fotoğraf yüklenemedi. JPG, PNG veya WebP dene.',
-	empty: 'Notunu yaz.',
+	empty: 'Önce yazını yaz.',
 	store: 'Mağazanın adını yaz.',
 	address: 'Adresini yaz ve ilini seç.',
 	email: 'E-posta adresini kontrol et.',
