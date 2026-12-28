@@ -213,6 +213,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - İş: Sipariş korumasının durdurduğu siparişin nedenleri panelde okunur ve karar orada verilir. Müşteri mesajına, siparişin durumundan yazılan hazır cevap önerilir.
 - Kabul: İncelemedeki sipariş karar verilmeden kargoya verilemez. Hazır cevap satıcı göndermeden gitmez; siparişte cevabı olmayan soruya öneri çıkmaz.
 
+### P1-68 Teslimatta kaybolan ilçe ve mahalle
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: yok · Durum: Tamam
+- İş: Müşteri "teslimat adresim farklı" demeden sipariş verince siparişin teslimat ilçesi ve mahallesi boş kalıyordu. Fatura adresindeki ilçe ve mahalle teslimata da yazılır.
+- Kabul: Ödeme sayfasından verilen siparişte teslimat ilçesi ve mahallesi dolu; başka adrese giden sipariş ve kayıtlı adresler eskisi gibi.
+
 ### P1-64 Ürün türü ve Google görünümü
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-9 · Durum: Tamam
 - İş: Panelde ürünün türü seçilir: ürün, hizmet ya da ders, dosya. Ürünün Google'da görünen başlığı, açıklaması ve adresi panelden yazılır.

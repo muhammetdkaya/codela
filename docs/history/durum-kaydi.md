@@ -30,6 +30,14 @@ Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt
 - Doğrulama: `tools/test-store-app-guard-wordpress.php` (14 denetim), bütün panel ve Merkez testleri, 393 ve 320 piksel, açık ve koyu görünüm.
 - Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
 
+## 28 Aralık 2026 — P1-68 Teslimatta kaybolan ilçe ve mahalle
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi.
+- Hata: üye olmadan ya da adresi elle yazarak alışveriş eden müşteri faturayla aynı adrese gönderim istediğinde, kapalı teslimat formunun boş alanları WooCommerce'in kopyaladığı ilçenin üstüne yazılıyordu. Kargo etiketinde ve siparişte ilçe ile mahalle eksik kalıyordu.
+- Düzeltme: `canonicalize_checkout_posted_address()` böyle siparişte teslimat ilçesini ve mahallesini faturadan alır.
+- Doğrulama: `tools/test-checkout-delivery-wordpress.php` (eski kodda kırılır, yenide geçer); yerelde ödeme sayfasından gerçek sipariş.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi; bir sonraki müşteri sürümünde yer almalı.
+
 ## 28 Aralık 2026 — P1-64 Ürün türü ve Google görünümü
 
 - Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Temadaki karşılığı codela-storefront PR 380.
