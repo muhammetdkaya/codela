@@ -212,7 +212,8 @@ async function run( work, button, typing = false ) {
 		if ( error.code === 'changed' ) { toast( error.message, 'alert' ); if ( here.page.back && here.params.id && ! here.page.live ) back(); else show( '', true ); } else {
 			const form = screen.querySelector( 'form' );
 			form?.querySelector( '.error' )?.remove();
-			if ( form && error.code !== 'offline' ) { ( form.querySelector( '.cta' ) || form ).insertAdjacentHTML( 'beforebegin', `<p class="error" role="alert">${ esc( error.message ) }</p>` ); form.querySelector( '.error' )?.scrollIntoView( { block: 'center', behavior: 'smooth' } ); } else complain( error );
+			// Above a line that is being written there is no room for a sentence.
+			if ( form && ! form.matches( '.compose' ) && error.code !== 'offline' ) { ( form.querySelector( '.cta' ) || form ).insertAdjacentHTML( 'beforebegin', `<p class="error" role="alert">${ esc( error.message ) }</p>` ); form.querySelector( '.error' )?.scrollIntoView( { block: 'center', behavior: 'smooth' } ); } else complain( error );
 		}
 	} finally {
 		busy = false; button?.removeAttribute( 'aria-busy' ); if ( button?.isConnected ) button.disabled = false;

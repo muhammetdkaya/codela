@@ -24,6 +24,7 @@ Object.assign( words, {
 	place: 'Deneme mağazaları bu sitede kurulamıyor. Nedeni Ayarlar › Deneme mağazaları sayfasında yazar.',
 	start: 'Site klasörüne yazılamadı. Hosting alanın dolmuş olabilir.',
 	late: 'Deneme günlerin bitti. Devam etmek için bize yaz.',
+	photos: 'Bu konuşmaya daha fazla fotoğraf sığmıyor.',
 	slow: 'Az önce yazdın. Yarım dakika sonra yeniden dene.',
 } );
 

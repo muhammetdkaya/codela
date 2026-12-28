@@ -175,7 +175,7 @@ final class Care {
 			}
 		}
 		foreach ( Talks::rows( [ 'closed' => false, 'fresh' => true ] ) as $talk ) {
-			$rows[] = [ 'kind' => 'talk', 'at' => $talk['at'], 'talk' => $talk['id'], 'name' => $talk['shop']['name'] ?? $talk['name'], 'text' => $talk['text'] ];
+			$rows[] = [ 'kind' => 'talk', 'at' => $talk['at'], 'talk' => $talk['id'], 'name' => $talk['shop']['name'] ?? $talk['name'], 'text' => $talk['text'], 'photo' => $talk['photo'] ];
 		}
 		usort( $rows, static fn( $a, $b ) => $b['at'] <=> $a['at'] );
 		return array_slice( $rows, 0, 60 );
@@ -242,7 +242,7 @@ final class Care {
 			$out[] = [ 'id' => 'magaza-' . $shop->ID, 'head' => 'Mağazan', 'lines' => $lines ];
 		}
 		foreach ( Talks::everything( $user->ID ) as $id => $messages ) {
-			$out[] = [ 'id' => 'konusma-' . $id, 'head' => 'Destek konuşması', 'lines' => array_map( static fn( $m ) => [ ( 'team' === $m['side'] ? 'Codela' : 'Sen' ) . ', ' . wp_date( 'j F Y H:i', $m['at'] ), $m['text'] ], $messages ) ];
+			$out[] = [ 'id' => 'konusma-' . $id, 'head' => 'Destek konuşması', 'lines' => array_map( static fn( $m ) => [ ( 'team' === $m['side'] ? 'Codela' : 'Sen' ) . ', ' . wp_date( 'j F Y H:i', $m['at'] ), $m['text'] ?: 'Fotoğraf', $m['photo'] ?? '' ], $messages ) ];
 		}
 		return array_map( static fn( $part ) => [ 'lines' => array_values( array_filter( $part['lines'], static fn( $line ) => '' !== (string) $line[1] ) ) ] + $part, $out );
 	}
@@ -251,18 +251,24 @@ final class Care {
 		return array_filter( self::every_shop(), static fn( $shop ) => Shops::owner( $shop->ID ) === $user );
 	}
 
-	/** One page that opens anywhere: no picture, no script, nothing from another address. */
+	/** Carried inside the page, so the file is whole by itself. */
+	private static function picture( string $name ): string {
+		$photo = Photos::read( $name );
+		return '' === $photo ? 'Fotoğraf' : '<img alt="Fotoğraf" src="data:image/jpeg;base64,' . base64_encode( $photo ) . '">';
+	}
+
+	/** One page that opens anywhere: no script, nothing from another address. */
 	public static function send_file(): void {
 		$user = wp_get_current_user();
 		$body = '';
 		foreach ( self::about( $user ) as $part ) {
-			$body .= '<h2>' . esc_html( $part['head'] ) . '</h2><dl>' . implode( '', array_map( static fn( $line ) => '<dt>' . esc_html( $line[0] ) . '</dt><dd>' . nl2br( esc_html( $line[1] ) ) . '</dd>', $part['lines'] ) ) . '</dl>';
+			$body .= '<h2>' . esc_html( $part['head'] ) . '</h2><dl>' . implode( '', array_map( static fn( $line ) => '<dt>' . esc_html( $line[0] ) . '</dt><dd>' . ( empty( $line[2] ) ? nl2br( esc_html( $line[1] ) ) : self::picture( $line[2] ) ) . '</dd>', $part['lines'] ) ) . '</dl>';
 		}
 		header( 'Content-Type: text/html; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="codela-bilgilerim.html"' );
-		header( "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'" );
+		header( "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:" );
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped line by line above.
-		echo '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Codela bilgilerim</title><style>body{max-width:640px;margin:40px auto;padding:0 20px;font:16px/1.5 system-ui,sans-serif;color:#1b1b1f}h2{margin:36px 0 10px;font-size:20px}dl{margin:0}dt{color:#6b6b72;font-size:14px}dd{margin:0 0 12px}</style><h1>Codela bilgilerim</h1><p>' . esc_html( wp_date( 'j F Y H:i' ) ) . '</p>' . $body . '</html>';
+		echo '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Codela bilgilerim</title><style>body{max-width:640px;margin:40px auto;padding:0 20px;font:16px/1.5 system-ui,sans-serif;color:#1b1b1f}h2{margin:36px 0 10px;font-size:20px}dl{margin:0}dt{color:#6b6b72;font-size:14px}dd{margin:0 0 12px}img{max-width:100%;border-radius:12px}</style><h1>Codela bilgilerim</h1><p>' . esc_html( wp_date( 'j F Y H:i' ) ) . '</p>' . $body . '</html>';
 	}
 
 	/** The same for WordPress's own "export personal data". */

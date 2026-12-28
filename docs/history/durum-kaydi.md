@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-32 Merkez konuşmasına fotoğraf
+
+- Yapılan: destek konuşmasında fotoğraf gönderme, mühürlü saklama, bilgilerini indirme dosyasında fotoğraflar.
+- Denendi: `tools/test-merkez-wordpress.php`; tarayıcıda müşteri ve ekip olarak 320 ve 393 piksel, aydınlık ve koyu.
+
 ## 28 Aralık 2026 — P1-31 Telefona bildirim
 
 - Yapılan: Web Push ile telefona ve bilgisayara haber; ana ekrana eklenebilen panel; Ayarlar ve Bildirimler'de açma sayfası.

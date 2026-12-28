@@ -19,6 +19,11 @@ final class Talks {
 
 	public static function register(): void {
 		Shops::private_type( self::TYPE );
+		add_action( 'before_delete_post', static function ( $id, $post = null ): void {
+			if ( $post && self::TYPE === $post->post_type ) {
+				Photos::drop( self::photos( (int) $id ) );
+			}
+		}, 10, 2 );
 	}
 
 	private static function side(): string {
@@ -38,6 +43,11 @@ final class Talks {
 		return array_values( array_filter( (array) get_post_meta( $id, self::MESSAGE ), 'is_array' ) );
 	}
 
+	/** Names of the photos in a talk. */
+	public static function photos( int $id ): array {
+		return array_values( array_filter( array_column( self::messages( $id ), 'photo' ) ) );
+	}
+
 	private static function row( \WP_Post $talk ): array {
 		$list   = self::messages( $talk->ID );
 		$last   = end( $list ) ?: [ 'side' => 'owner', 'text' => '', 'at' => 0 ];
@@ -51,6 +61,7 @@ final class Talks {
 			// How it began names it: "Kargo ücreti görünmüyor" says more than "Destek".
 			'title'  => mb_strimwidth( (string) strtok( $list[0]['text'] ?? '', "\n" ), 0, 60, '…' ),
 			'text'   => mb_substr( $last['text'], 0, 140 ),
+			'photo'  => ! empty( $last['photo'] ),
 			'mine'   => ! $other,
 			'at'     => $last['at'],
 			'closed' => $closed,
@@ -96,7 +107,7 @@ final class Talks {
 		$side = self::side();
 		update_post_meta( $talk->ID, self::SEEN . $side, count( $list ) );
 		return self::row( $talk ) + [
-			'messages' => array_map( static fn( array $m ): array => [ 'text' => $m['text'], 'at' => $m['at'], 'mine' => $m['side'] === $side ], $list ),
+			'messages' => array_map( static fn( array $m ): array => [ 'text' => $m['text'], 'at' => $m['at'], 'mine' => $m['side'] === $side, 'photo' => $m['photo'] ?? '' ], $list ),
 		];
 	}
 
@@ -118,16 +129,21 @@ final class Talks {
 	}
 
 	/** @return \WP_Post|\WP_Error */
-	public static function say( \WP_Post $talk, string $text ) {
+	public static function say( \WP_Post $talk, string $text, string $photo = '' ) {
 		$text = trim( sanitize_textarea_field( $text ) );
-		if ( '' === $text ) {
+		if ( '' === $text && '' === $photo ) {
 			return StoreAppApi::fail( 'message' );
 		}
 		$side = self::side();
-		add_post_meta( $talk->ID, self::MESSAGE, wp_slash( [ 'side' => $side, 'user' => get_current_user_id(), 'at' => time(), 'text' => mb_substr( $text, 0, 3000 ) ] ) );
+		$list = self::messages( $talk->ID );
+		$last = end( $list ) ?: [ 'side' => '', 'at' => 0 ];
+		add_post_meta( $talk->ID, self::MESSAGE, wp_slash( [ 'side' => $side, 'user' => get_current_user_id(), 'at' => time(), 'text' => mb_substr( $text, 0, 3000 ) ] + ( $photo ? [ 'photo' => $photo ] : [] ) ) );
 		delete_post_meta( $talk->ID, self::CLOSED );
 		wp_update_post( [ 'ID' => $talk->ID ] );
-		self::tell( $talk, $side );
+		// Photos follow each other; one letter is enough for what was sent together.
+		if ( ! $photo || $last['side'] !== $side || $last['at'] < time() - 10 * MINUTE_IN_SECONDS ) {
+			self::tell( $talk, $side );
+		}
 		return get_post( $talk->ID );
 	}
 

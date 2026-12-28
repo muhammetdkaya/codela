@@ -32,6 +32,7 @@ Açık mağazalara ayrıca saatte bir bakılır (`Care::watch`). Açılmazsa iki
 - **“Codela girebilsin”:** iznini yalnız mağazanın sahibi verir, 7 gün sonra kendiliğinden kapanır. Deneme mağazasında ekip ancak bu izinle girer; izin kapanınca içerideki oturum da biter ve sahibi girişi bildirimlerinde görür. Kendi hostingindeki mağazada izin şimdilik yalnız kayıttır, ekip görür.
 - **“Mağazamı kapat”:** denemede hemen kapanır, 30 gün saklanır, deneme günleri bitene kadar yeniden açılır. Kendi hostingindeki mağazada kapatma isteği destek konuşması olarak ekibe gelir.
 - **“Bilgilerimi indir”:** Merkez'in kişi hakkında tuttuğu her şey tek sayfada iner. Aynı bilgiler WordPress'in kişisel veri dışa aktarma ve silme araçlarına bağlıdır; silmede konuşmalar ve deneme mağazaları gider, kendi hostingindeki mağazanın kaydı kalır ve ekibe söylenir.
+- **Konuşmaya fotoğraf (P1-32):** iki taraf da gönderir, her fotoğraf ayrı bir mesajdır. Sunucu fotoğrafı yeniden çizer (konum ve telefon bilgisi düşer), mühürleyip `uploads/codela-merkez-photos` içine yazar; adresi bilen de açamaz, yalnız konuşmanın iki tarafı `/merkez/foto/…` üzerinden görür. Konuşma silinince fotoğraf da silinir. Konuşma başına en çok 40.
 - Yedek sıklığı hosting bilgilerine ekip tarafından yazılır.
 
 ## Deneme mağazası (P1-17)
@@ -76,4 +77,4 @@ Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme da
 
 ## Henüz olmayanlar
 
-Denemenin satışa açılması (ekranları var, hostinge kopyalama ve ödeme yok), ödeme linki ve hosting bağlantısı, alan adı alma, yedek listesi ve geri yükleme, uzaktan güncelleme, mağazanın bütün verisini Merkez'den indirme, konuşmaya fotoğraf ekleme.
+Denemenin satışa açılması (ekranları var, hostinge kopyalama ve ödeme yok), ödeme linki ve hosting bağlantısı, alan adı alma, yedek listesi ve geri yükleme, uzaktan güncelleme, mağazanın bütün verisini Merkez'den indirme.

@@ -45,6 +45,7 @@ final class Api {
 		self::route( 'talks', 'POST', 'talk_open', $text + [ 'topic' => [ 'type' => 'string', 'default' => 'other' ], 'shop' => [ 'type' => 'integer', 'default' => 0 ] ] );
 		self::route( 'talks/(?P<id>\d+)', 'GET', 'talk', $id );
 		self::route( 'talks/(?P<id>\d+)', 'POST', 'talk_say', $id + $text );
+		self::route( 'talks/(?P<id>\d+)/photo', 'POST', 'talk_photo', $id );
 		self::route( 'talks/(?P<id>\d+)/close', 'POST', 'talk_close', $id + [ 'closed' => [ 'type' => 'boolean', 'default' => true ] ] );
 	}
 
@@ -200,6 +201,22 @@ final class Api {
 	public static function talk_say( \WP_REST_Request $request ) {
 		$talk = Talks::get( (int) $request['id'] );
 		$talk = $talk ? Talks::say( $talk, (string) $request['text'] ) : self::missing();
+		return is_wp_error( $talk ) ? $talk : Talks::detail( $talk );
+	}
+
+	/** A photo is a message of its own; more than a talk needs is not taken. */
+	public static function talk_photo( \WP_REST_Request $request ) {
+		$talk = Talks::get( (int) $request['id'] );
+		if ( ! $talk ) {
+			return self::missing();
+		}
+		if ( count( Talks::photos( $talk->ID ) ) >= Photos::EACH ) {
+			return StoreAppApi::fail( 'photos', 409 );
+		}
+		$file = (array) ( $request->get_file_params()['photo'] ?? [] );
+		$from = empty( $file['error'] ) && is_string( $file['tmp_name'] ?? null ) && is_uploaded_file( $file['tmp_name'] ) ? $file['tmp_name'] : '';
+		$name = Photos::keep( $from );
+		$talk = is_wp_error( $name ) ? $name : Talks::say( $talk, '', $name );
 		return is_wp_error( $talk ) ? $talk : Talks::detail( $talk );
 	}
 

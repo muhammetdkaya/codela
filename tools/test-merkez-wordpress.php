@@ -8,6 +8,8 @@
 use Codela\Core\ModuleRegistry;
 use Codela\Modules\Merkez\Care;
 use Codela\Modules\Merkez\Module;
+use Codela\Modules\Merkez\Photos;
+use Codela\Modules\Merkez\Talks;
 
 if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
 
@@ -80,6 +82,39 @@ $expect( [ true, false ] === array_column( $read['messages'], 'mine' ) && 0 === 
 $expect( $call( 'POST', $say . '/close' )[1]['closed'] && [] === $call( 'GET', 'talks' )[1]['rows'] && 1 === count( $call( 'GET', 'talks', [ 'filter' => 'closed' ] )[1]['rows'] ), 'Konu kapanmadı.' );
 $expect( false === $call( 'POST', $say, [ 'text' => 'Yine oldu' ] )[1]['closed'], 'Yazınca konu yeniden açılmadı.' );
 
+// Fotoğraf: yeniden çizilir, mühürlü durur, yalnız konuşmanın iki tarafı görür, konuşmayla silinir.
+$picture = wp_tempnam( 'foto' );
+$drawn   = imagecreatetruecolor( 2400, 600 );
+imagefill( $drawn, 0, 0, imagecolorallocate( $drawn, 200, 80, 40 ) );
+imagejpeg( $drawn, $picture );
+file_put_contents( $picture, "GizliKonumBilgisi<?php echo 1;", FILE_APPEND );
+$fake = wp_tempnam( 'sahte' );
+file_put_contents( $fake, '<?php echo 1;' );
+$as( $owner->ID );
+$expect( 400 === $call( 'POST', $say . '/photo' )[0] && is_wp_error( Photos::keep( $fake ) ) && is_wp_error( Photos::keep( '/etc/passwd' ) ), 'Fotoğraf olmayan dosya alındı.' );
+$name  = Photos::keep( $picture );
+$file  = wp_upload_dir()['basedir'] . '/codela-merkez-photos/' . $name;
+$clean = Photos::read( $name );
+$expect( preg_match( '/^[a-f0-9]{40}$/', $name ) && str_starts_with( (string) file_get_contents( $file ), 'enc:v2:' ) && 1600 === getimagesizefromstring( $clean )[0] && ! str_contains( $clean, 'GizliKonum' ), 'Fotoğraf açık duruyor, küçülmedi ya da eki temizlenmedi.' );
+$mails = [];
+Talks::say( get_post( $talk['id'] ), '', $name );
+Talks::say( get_post( $talk['id'] ), '', Photos::keep( $picture ) );
+$expect( 1 >= count( $mails ), 'Arka arkaya fotoğrafta her biri için e-posta gitti.' );
+$seen = $call( 'GET', $say )[1];
+$expect( $name === $seen['messages'][ count( $seen['messages'] ) - 2 ]['photo'] && $seen['photo'], 'Fotoğraf konuşmada yok.' );
+$give = static function ( string $path ) { ob_start(); $done = @Photos::send( $path ); return [ $done, ob_get_clean() ]; }; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Headers cannot be sent from the console.
+$expect( [ true, $clean ] === $give( 'foto/' . $talk['id'] . '/' . $name . '/' ), 'Sahibi fotoğrafı göremedi.' );
+$as( $admin->ID );
+$expect( [ true, $clean ] === $give( 'foto/' . $talk['id'] . '/' . $name . '/' ), 'Ekip fotoğrafı göremedi.' );
+foreach ( [ $other, 0 ] as $who ) {
+	$as( $who );
+	$expect( [ true, '' ] === $give( 'foto/' . $talk['id'] . '/' . $name . '/' ) && in_array( $call( 'POST', $say . '/photo' )[0], [ 401, 404 ], true ), 'Başkası fotoğrafı gördü ya da gönderdi.' );
+}
+$as( $owner->ID );
+$expect( [ false, '' ] === $give( 'foto/' . $talk['id'] . '/../../wp-config.php' ) && [ true, '' ] === $give( 'foto/' . $talk['id'] . '/' . str_repeat( 'a', 40 ) ), 'Adresle oynayınca başka dosya açıldı.' );
+unlink( $picture );
+unlink( $fake );
+
 // Giriş izni yalnız sahibinindir; kapatma isteği denemede çalışır, kendi hostingindeki mağazada konuşularak olur.
 $own = [ [ 'POST', $path . '/access', [ 'on' => true ] ], [ 'POST', $path . '/rest', [ 'on' => true ] ] ];
 $mine = [ [ 'GET', 'notices' ], [ 'POST', 'notices', [ 'at' => 1 ] ], [ 'POST', 'me', [ 'letters' => true ] ] ];
@@ -151,6 +186,7 @@ $expect( ! str_contains( ob_get_clean(), 'Deneme Kişi' ), 'Başkasının bilgis
 $parts = apply_filters( 'wp_privacy_personal_data_exporters', [] )['codela-merkez']['callback']( $shop['email'] );
 $expect( 3 === count( $parts['data'] ) && $parts['done'], 'WordPress dışa aktarması eksik.' );
 $gone = apply_filters( 'wp_privacy_personal_data_erasers', [] )['codela-merkez']['callback']( $shop['email'] );
+$expect( ! is_file( $file ), 'Silinen konuşmanın fotoğrafı duruyor.' );
 $expect( $gone['items_removed'] && $gone['items_retained'] && null === get_post( $talk['id'] ) && get_post( $made['id'] ), 'Silme isteği konuşmayı bıraktı ya da mağaza kaydını sildi.' );
 
 // Kayıtlar sitenin geri kalanından okunamaz.
@@ -164,4 +200,4 @@ wp_delete_post( $talk['id'], true );
 require_once ABSPATH . 'wp-admin/includes/user.php';
 wp_delete_user( $owner->ID );
 wp_delete_user( $other );
-WP_CLI::success( 'Codela Merkez: mağaza kaydı, üyelik, yetki, destek konuşması, bildirim, hatırlatma ve kişisel bilgiler doğru.' );
+WP_CLI::success( 'Codela Merkez: mağaza kaydı, üyelik, yetki, destek konuşması ve fotoğrafı, bildirim, hatırlatma ve kişisel bilgiler doğru.' );
