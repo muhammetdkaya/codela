@@ -69,7 +69,7 @@ $expect( 'here' === $call( 'GET', "orders/$id" )[1]['bill'] && abs( $page['file'
 [ $status ] = $call( 'POST', "orders/$id/bill/send" );
 $mail = end( $mails );
 $expect( 200 === $status && 1 === count( $mails ) && 'fatura-deneme@example.com' === $mail['to'] && [ true ] === $mail['found'], 'Fatura e-postası yanlış.', $mails );
-$expect( 'tr_TR' !== determine_locale() || str_contains( $mail['message'], 'faturası hazır' ), 'Fatura e-postası Türkçe değil.', $mail['message'] );
+$expect( 'tr_TR' !== determine_locale() || ( str_contains( $mail['message'], 'hazır' ) && ! str_contains( $mail['message'], 'Thank you' ) ), 'Fatura e-postası Türkçe değil.', $mail['message'] );
 
 // Somebody without the right to orders, somebody signed out.
 $mask = static function ( $caps ) { unset( $caps['edit_shop_orders'] ); return $caps; };
