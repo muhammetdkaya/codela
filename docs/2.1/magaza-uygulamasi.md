@@ -30,6 +30,12 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
 - Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. **İade kargo kodu (P1-35):** onaylanan istekte mağaza sahibi kargo firmasının verdiği kodu yazar, kod müşteriye konuşmada mesaj olarak gider. Son yazılan kod bir sonraki istekte hazır gelir. Kod üretmek kargo firmasına bağlantı ister (P3-4). Onaylı istekte yazışmak onayı geri almaz.
 
+### Yorumlar (P1-37)
+
+- Ana menüde yeni satır yoktur: Ürünler'in araçlarından, ürünün kendi sayfasından, bildirimden ve Brain önerisinden açılır. Yorum bir konuşma gibi görünür; cevap yazınca yorum da yayınlanır.
+- Yorumlar WooCommerce'in kendi yorumlarıdır; yıldız ortalaması yalnız yayındakilerden çıkar.
+- Yönetmelik (Ticari Reklam ve Haksız Ticari Uygulamalar, 28/B): yalnız satın alan yorum yazar, olumlu ve olumsuz ayrımı yapılmadan yayınlanır. Bu yüzden sayfada "satın aldı" bilgisi görünür, silme düğmesi yoktur, bekleyen yorumda kural yazar.
+
 ### Karar senin (P1-36)
 
 - Panel'in ilk sayfasında yalnız sahibinin cevaplayacağı işler kendi kartında durur, cevabı kartın üstündedir: iade ve değişim isteği (Onayla), "parayı gönderdim" diyen havale müşterisi (Evet, geçti). En çok iki kart, en eskisi önde. Karttaki iş aşağıdaki listede bir daha sayılmaz.
@@ -142,6 +148,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin. Codela Merkez ile ortak |
+| `includes/store-app-reviews.php`, `store-app/assets/reviews.js` | Yorumlar |
 | `includes/store-app-bill.php`, `store-app/assets/bill.js` | Fatura bilgileri ve PDF |
 | `includes/store-app-edit.php`, `store-app/assets/edit.js` | Siparişi düzenle |
 | `store-app/assets/machine.js` | Adresler, geçişler, dokunuşlar, görünüm. Codela Merkez ile ortak |

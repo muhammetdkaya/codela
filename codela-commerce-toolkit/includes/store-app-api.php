@@ -79,6 +79,7 @@ final class StoreAppApi {
 		StoreAppRefund::register();
 		StoreAppEdit::register();
 		StoreAppBill::register();
+		StoreAppReviews::register();
 		StoreAppNotices::register();
 		StoreAppLink::register();
 		StoreAppBrain::register();
@@ -588,6 +589,7 @@ final class StoreAppApi {
 			'weight'      => $product->get_weight( 'edit' ),
 			'weightUnit'  => (string) get_option( 'woocommerce_weight_unit', 'kg' ),
 			'shipped'     => ! $product->is_virtual(),
+			'reviews'     => StoreAppReviews::of( $product->get_id() ),
 			'view'        => (string) $product->get_permalink(),
 			'edit'        => html_entity_decode( (string) get_edit_post_link( $product->get_id(), 'raw' ) ),
 		];
@@ -906,6 +908,10 @@ final class StoreAppApi {
 		$reply = StoreAppPeople::job( $shown( false ) );
 		if ( $reply ) {
 			$jobs[] = $reply;
+		}
+		$new = StoreAppReviews::waiting();
+		if ( $new ) {
+			$jobs[] = [ 'kind' => 'review', 'count' => $new ];
 		}
 		$low = self::low_ids();
 		if ( $low ) {

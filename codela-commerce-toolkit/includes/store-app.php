@@ -187,7 +187,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'edit', 'bill', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'edit', 'bill', 'reviews', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;
@@ -227,6 +227,7 @@ final class StoreApp {
 				'publish'  => current_user_can( 'publish_products' ),
 				'upload'   => current_user_can( 'upload_files' ),
 				'terms'    => current_user_can( 'manage_product_terms' ),
+				'reviews'  => StoreAppReviews::on(),
 			],
 			'logout'   => html_entity_decode( wp_logout_url( home_url( '/' ) ) ),
 		];
