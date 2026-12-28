@@ -1,5 +1,5 @@
 /** Modüller: what the shop can do besides selling. Each is opened, looked at and switched on its own page. */
-import { post, remember, forget } from 'codela-panel/api';
+import { boot, post, remember, forget } from 'codela-panel/api';
 import { esc, icon, tap, val, row, group, hint, label, title, blank, ghosts, toast } from 'codela-panel/ui';
 
 const load = () => 'modules';
@@ -77,8 +77,9 @@ export const module = { tab: 'ayarlar', back: 'ayarlar/moduller', load, ghost: (
 		};
 		const kids = m.kids.length ? group( m.kids.map( kid ), 'kids' ) : '';
 		const mute = [ m, ...m.kids ].some( x => x.mute ) ? muteRow() : '';
+		const work = m.slug === 'cart-recovery' && boot.links ? group( [ row( { to: 'siparisler/sepetler' }, 'cart', 'Sepette kalanlar' ) ] ) : '';
 		if ( ! m.on ) return title( w.name, w.about ) + `<div class="cta open">${ tap( { act: 'turn:' + m.slug, cls: 'primary' }, icon( 'plus', 19 ) + 'Etkinleştir' ) }</div>` + kids;
-		return title( w.name, m.kids.length ? '' : w.about ) + mute + kids + group( [ m.settings && row( { href: m.settings }, 'sliders', 'Ayarları' ), tap( { act: 'turn:' + m.slug, cls: 'row danger' }, icon( 'x', 21 ) + '<span class="grow">Modülü kapat</span>' ) ] ) + ( slug === 'kvkk' ? hint( 'Kapatırsan ödeme sayfasında sözleşme onayı sorulmaz.' ) : '' );
+		return title( w.name, m.kids.length ? '' : w.about ) + mute + work + kids + group( [ m.settings && row( { href: m.settings }, 'sliders', 'Ayarları' ), tap( { act: 'turn:' + m.slug, cls: 'row danger' }, icon( 'x', 21 ) + '<span class="grow">Modülü kapat</span>' ) ] ) + ( slug === 'kvkk' ? hint( 'Kapatırsan ödeme sayfasında sözleşme onayı sorulmaz.' ) : '' );
 	},
 	act( { rows }, name, slug ) {
 		if ( name === 'mail' ) return openMail();

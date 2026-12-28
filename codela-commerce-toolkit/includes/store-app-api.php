@@ -79,6 +79,7 @@ final class StoreAppApi {
 		StoreAppRefund::register();
 		StoreAppEdit::register();
 		StoreAppBill::register();
+		StoreAppCarts::register();
 		StoreAppNew::register();
 		StoreAppReviews::register();
 		StoreAppNotices::register();

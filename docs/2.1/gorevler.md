@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-39 Sepette kalanlar
+- Sahip: Claude · Önkoşul: P1-10 · Durum: Tamam
+- Sonuç: Ödemeyi bitirmeyen müşteri panelde görünür, tek dokunuşla hatırlatılır.
+- Kabul: İzin vermeyene mesaj gitmez, alışverişi süren sepet listelenmez.
+
 ### P1-38 Yeni sipariş
 - Sahip: Claude · Önkoşul: P1-25, P1-33 · Durum: Tamam
 - Sonuç: Telefonla ya da mağazada yapılan satış panelden siparişe yazılır.
