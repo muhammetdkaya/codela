@@ -85,7 +85,7 @@ final class StoreAppNotices {
 	private static function reviews( int $since ): array {
 		$rows = [];
 		foreach ( get_comments( [ 'type' => 'review', 'post_type' => 'product', 'status' => 'all', 'parent' => 0, 'number' => self::MOST, 'date_query' => [ [ 'column' => 'comment_date_gmt', 'after' => gmdate( 'Y-m-d H:i:s', $since ) ] ] ] ) as $review ) {
-			$rows[] = [ 'kind' => 'review', 'at' => (int) mysql2date( 'U', $review->comment_date_gmt . ' +0000', false ), 'id' => (int) $review->comment_post_ID, 'name' => StoreAppApi::text( $review->comment_author ), 'stars' => (int) get_comment_meta( $review->comment_ID, 'rating', true ), 'text' => StoreAppApi::text( wp_trim_words( wp_strip_all_tags( $review->comment_content ), 24, '…' ) ) ];
+			$rows[] = [ 'kind' => 'review', 'at' => (int) mysql2date( 'U', $review->comment_date_gmt . ' +0000', false ), 'id' => (int) $review->comment_post_ID, 'review' => (int) $review->comment_ID, 'name' => StoreAppApi::text( $review->comment_author ), 'stars' => (int) get_comment_meta( $review->comment_ID, 'rating', true ), 'text' => StoreAppApi::text( wp_trim_words( wp_strip_all_tags( $review->comment_content ), 24, '…' ) ) ];
 		}
 		return $rows;
 	}

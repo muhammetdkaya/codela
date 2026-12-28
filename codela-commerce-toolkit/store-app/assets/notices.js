@@ -12,7 +12,7 @@ const kinds = {
 	exchange: r => [ 'undo', `${ r.name || 'Bir müşteri' } değişim istiyor`, talk( r ), 'mesajlar/' + r.id ],
 	cancellation: r => [ 'x', `${ r.name || 'Bir müşteri' } iptal istiyor`, talk( r ), 'mesajlar/' + r.id ],
 	message: r => [ 'message', `${ r.name || 'Bir müşteri' } yazdı`, talk( r ), 'mesajlar/' + r.id ],
-	review: r => [ 'star', `${ r.name || 'Bir müşteri' } ${ r.stars ? r.stars + ' yıldız verdi' : 'yorum yazdı' }`, r.text, 'urunler/' + r.id ],
+	review: r => [ 'star', `${ r.name || 'Bir müşteri' } ${ r.stars ? r.stars + ' yıldız verdi' : 'yorum yazdı' }`, r.text, 'urunler/yorum/' + r.review ],
 };
 const day = stamp => { const text = when( stamp ); return /^\d\d:\d\d$/.test( text ) ? 'Bugün' : text.startsWith( 'Dün' ) ? 'Dün' : 'Daha önce'; };
 

@@ -25,7 +25,7 @@ export const products = {
 		return title( 'Ürünler', filter === 'all' ? '' : filters.find( f => f[ 0 ] === filter )?.[ 1 ] ) + `<div data-list>${ data.rows.map( productRow ).join( '' ) || none }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
 	},
 	rows: productRow,
-	menu: filter => [ ...( boot.can.publish ? [ { to: 'urunler/yeni', name: 'Ürün ekle', icon: 'plus' }, null ] : [] ), ...filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ],
+	menu: filter => [ ...( boot.can.publish ? [ { to: 'urunler/yeni', name: 'Ürün ekle', icon: 'plus' }, null ] : [] ), ...( boot.can.reviews ? [ { to: 'urunler/yorumlar', name: 'Yorumlar', icon: 'star' }, null ] : [] ), ...filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ],
 };
 
 function store( data, message = 'Kaydedildi' ) {
@@ -54,6 +54,7 @@ export const product = { ...base, back: 'urunler',
 			] ) + group( [
 				row( { to: at( p ) + '/bilgi' }, 'edit', 'Ad ve açıklama', p.description ? '' : val( 'Açıklama yok' ) ),
 				row( { to: at( p ) + '/kategori' }, 'grid', 'Kategori', val( p.categories.length > 1 ? p.categories.length + ' kategori' : p.categories[ 0 ]?.name || 'Seç' ) ),
+				p.reviews?.count && row( { to: at( p ) + '/yorumlar' }, 'star', 'Yorumlar', p.reviews.waiting ? val( p.reviews.waiting + ' bekliyor', 'warn' ) : val( String( p.reviews.count ) ) ),
 				toggle( 'visible', 'eye', 'Yayında', p.visible ),
 			] ) + group( [
 				row( { to: at( p ) + '/kod' }, 'barcode', 'Stok kodu', val( p.sku || 'Ekle' ) ),

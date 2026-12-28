@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-37 Panelde yorumlar
+
+- Yapılan: yorum listesi, ürünün yorumları, yayınlama ve cevap.
+- Denendi: `tools/test-store-app-reviews-wordpress.php`; tarayıcıda 320, 393 ve 1280 piksel, aydınlık ve koyu; cevabın mağazada göründüğü.
+
 ## 28 Aralık 2026 — P1-36 Karar senin kartları
 
 - Yapılan: Panel'de karar kartları, Ödeme sayfasında havale bildirimi ve dekont.
