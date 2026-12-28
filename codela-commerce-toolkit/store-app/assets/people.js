@@ -1,6 +1,6 @@
 /** Mesajlar and Müşteriler: who writes, who buys, and how to reach them. */
 import { post, remember, forget } from 'codela-panel/api';
-import { esc, icon, money, when, tap, val, row, info, stack, group, hint, label, title, blank, ghosts, toast } from 'codela-panel/ui';
+import { esc, icon, money, when, tap, val, row, info, stack, group, hint, label, title, blank, ghosts, toast, field, select, save } from 'codela-panel/ui';
 import { orderRow, digits } from 'codela-panel/orders';
 import { muteRow, openMail } from 'codela-panel/modules';
 
@@ -38,7 +38,7 @@ function kept( t, message ) {
 export const message = { tab: 'mesajlar', back: 'mesajlar', live: true, end: true, load: p => path( p.id ), ghost: () => ghosts( 4 ),
 	view( t ) {
 		const said = t.messages.map( m => `<div class="bubble${ m.mine ? ' mine' : '' }"><span class="sr">${ m.mine ? 'Sen' : esc( t.name ) }: </span>${ esc( m.text ) }<small>${ esc( when( m.at, true ) ) }</small></div>` ).join( '' );
-		return title( t.name || 'Müşteri', states[ t.status ] || '' ) + group( [ t.order ? row( { to: 'siparisler/' + t.order.id }, 'bag', t.subject || kind( t ), val( '#' + t.order.number ) ) : info( 'message', t.subject || kind( t ), '' ), t.type === 'return' && t.status === 'approved' && t.order && row( { to: `siparisler/${ t.order.id }/iade` }, 'undo', 'Parayı iade et' ) ] ) +
+		return title( t.name || 'Müşteri', states[ t.status ] || '' ) + group( [ t.order ? row( { to: 'siparisler/' + t.order.id }, 'bag', t.subject || kind( t ), val( '#' + t.order.number ) ) : info( 'message', t.subject || kind( t ), '' ), t.type === 'return' && t.status === 'approved' && t.order && row( { to: `siparisler/${ t.order.id }/iade` }, 'undo', 'Parayı iade et' ), ( t.cargo?.open || t.cargo?.code ) && ( t.cargo.open ? row( { to: `mesajlar/${ t.id }/kargo` }, 'truck', 'İade kargo kodu', val( t.cargo.code || 'Ver' ) ) : info( 'truck', 'İade kargo kodu', t.cargo.code ) ) ] ) +
 			`<div class="talk" role="log">${ said }</div>` + ( t.files.length ? `<div class="files">${ t.files.map( ( url, i ) => `<a href="${ esc( url ) }" target="_blank" rel="noopener" aria-label="Fotoğraf ${ i + 1 }"><img src="${ esc( url ) }" alt="" loading="lazy"></a>` ).join( '' ) }</div>` : '' ) +
 			( t.closed ? hint( 'Bu konuşma kapandı. Yeniden açarsan yazabilirsin.' ) : `<form class="compose" data-form="reply"><textarea name="text" rows="1" maxlength="5000" required aria-label="Cevabın" placeholder="${ t.mail ? 'Cevabın, e-postayla haber gider' : 'Cevabın hesabında görünür' }"></textarea><button type="submit" aria-label="Gönder">${ icon( 'send', 22 ) }</button></form>` );
 	},
@@ -49,6 +49,20 @@ export const message = { tab: 'mesajlar', back: 'mesajlar', live: true, end: tru
 		return post( path( t.id ), { to, from: t.status, count: t.messages.length } ).then( fresh => kept( fresh, done + ( fresh.mail && to !== 'reopen' ? ', müşteriye haber gitti' : '' ) ) );
 	},
 	submit: ( t, data ) => post( path( t.id ), data ).then( fresh => kept( fresh, 'Gönderildi' ) ),
+};
+
+/** The code the customer says at the cargo office. A shop usually has one, so the last one is ready in the form. */
+export const returnCargo = { tab: 'mesajlar', back: p => 'mesajlar/' + p.id, load: p => path( p.id ), ghost: () => title( 'İade kargo kodu' ) + ghosts( 2 ),
+	view( t ) {
+		const head = title( 'İade kargo kodu', [ t.order && '#' + t.order.number, t.name ].filter( Boolean ).join( ' · ' ) ), c = t.cargo;
+		if ( ! c?.open ) return head + blank( 'check', 'Önce iade isteğini onayla.' );
+		const now = c.code ? c : c.last, firms = now.carrier && ! c.carriers.includes( now.carrier ) ? [ now.carrier, ...c.carriers ] : c.carriers;
+		return head + `<form>${ group( [
+			c.carriers.length ? select( 'carrier', 'Kargo firması', now.carrier, [ [ '', 'Seç' ], ...firms.map( name => [ name, name ] ) ], { required: true } ) : field( 'carrier', 'Kargo firması', now.carrier, { required: true, maxlength: 60 } ),
+			field( 'code', 'Kod', now.code, { required: true, maxlength: 40, autocapitalize: 'characters', spellcheck: 'false' } ),
+		] ) }${ hint( 'Kargo firmanın sana verdiği iade kodu. Müşteriye mesaj olarak gider.' ) }${ save( 'Müşteriye gönder', 'send' ) }</form>`;
+	},
+	submit: ( t, data ) => post( path( t.id ) + '/cargo', data ).then( fresh => { kept( fresh, 'Kod gönderildi' ); return 'back'; } ),
 };
 
 /* --------------------------------------------------------- Customers */

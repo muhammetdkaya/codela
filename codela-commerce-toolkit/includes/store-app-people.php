@@ -17,7 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class StoreAppPeople {
 
-	private const PER_PAGE = 20;
+	private const PER_PAGE     = 20;
+	private const RETURN_CARGO = 'codela_panel_return_cargo';
 
 	/** Orders that make someone a customer; unpaid attempts and cancelled ones do not. */
 	private const COUNTED = [ 'wc-processing', 'wc-on-hold', 'wc-completed', 'wc-shipped', 'wc-kargoda', 'wc-refunded' ];
@@ -42,6 +43,10 @@ final class StoreAppPeople {
 			'to'    => [ 'type' => 'string', 'default' => '' ],
 			'from'  => [ 'type' => 'string', 'default' => '' ],
 			'count' => [ 'type' => 'integer', 'default' => -1 ],
+		], self::class );
+		StoreAppApi::route( 'messages/(?P<id>\d+)/cargo', 'POST', 'cargo', $cap, $id + [
+			'carrier' => [ 'type' => 'string', 'required' => true, 'maxLength' => 60 ],
+			'code'    => [ 'type' => 'string', 'required' => true, 'maxLength' => 40 ],
 		], self::class );
 		StoreAppApi::route( 'customers', 'GET', 'customers', $cap, $listing, self::class );
 		StoreAppApi::route( 'customers/(?P<id>\d+)', 'GET', 'customer', $cap, $id, self::class );
@@ -96,6 +101,7 @@ final class StoreAppPeople {
 				$ticket['messages'][ $n ]['text'] = StoreAppApi::text( $message['text'] );
 			}
 			$ticket['steps'] = self::steps( $ticket );
+			$ticket['cargo'] = self::return_cargo( $ticket );
 		}
 		return $ticket;
 	}
@@ -145,6 +151,48 @@ final class StoreAppPeople {
 			$done = $desk->app_status( $id, 'reopen' === $to ? ( in_array( $ticket['type'], [ 'return', 'exchange' ], true ) ? 'in-review' : 'open' ) : $to );
 		}
 		return is_wp_error( $done ) ? StoreAppApi::fail( 'failed', 500 ) : self::message( $request );
+	}
+
+	/** How the product comes back: the code given for this request, and the one given last time, which is usually the same. */
+	private static function return_cargo( array $ticket ): ?array {
+		if ( ! in_array( $ticket['type'], [ 'return', 'exchange' ], true ) ) {
+			return null;
+		}
+		$given = (array) get_post_meta( $ticket['id'], '_codela_return_cargo', true ) + [ 'carrier' => '', 'code' => '' ];
+		$last  = (array) get_option( self::RETURN_CARGO, [] ) + [ 'carrier' => '', 'code' => '' ];
+		$tool  = '\Codela\Modules\CargoTracking\Module';
+		return [
+			'open'     => 'approved' === $ticket['status'],
+			'carrier'  => (string) $given['carrier'],
+			'code'     => (string) $given['code'],
+			'last'     => [ 'carrier' => (string) $last['carrier'], 'code' => (string) $last['code'] ],
+			'carriers' => codela_is_module_active( 'cargo-tracking' ) && class_exists( $tool ) ? array_values( array_unique( array_map( static fn( $one, $key ) => (string) ( $one['label'] ?? $key ), $tool::carriers(), array_keys( $tool::carriers() ) ) ) ) : [],
+		];
+	}
+
+	/** Gives the customer the code, as a message in the conversation. */
+	public static function cargo( \WP_REST_Request $request ) {
+		$desk   = self::desk();
+		$id     = (int) $request['id'];
+		$ticket = $desk?->app_ticket( $id, true );
+		$cargo  = $ticket ? self::return_cargo( $ticket ) : null;
+		if ( ! $cargo ) {
+			return StoreAppApi::fail( 'missing', 404 );
+		}
+		if ( ! $cargo['open'] ) {
+			return StoreAppApi::fail( 'changed', 409 );
+		}
+		$given = [ 'carrier' => trim( sanitize_text_field( $request['carrier'] ) ), 'code' => trim( sanitize_text_field( $request['code'] ) ) ];
+		if ( '' === $given['carrier'] || ! preg_match( '~^[\p{L}\p{N}][\p{L}\p{N} ./-]{2,39}$~u', $given['code'] ) ) {
+			return StoreAppApi::fail( 'return_code' );
+		}
+		$done = $desk->app_reply( $id, sprintf( "İade kargo kodunuz: %1\$s (%2\$s)\nPaketi %2\$s şubesine götürüp bu kodu söylemeniz yeterli.", $given['code'], $given['carrier'] ) );
+		if ( is_wp_error( $done ) ) {
+			return StoreAppApi::fail( 'failed', 500 );
+		}
+		update_post_meta( $id, '_codela_return_cargo', $given );
+		update_option( self::RETURN_CARGO, $given, false );
+		return self::message( $request );
 	}
 
 	/* --------------------------------------------------------- Customers */

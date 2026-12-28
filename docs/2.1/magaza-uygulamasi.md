@@ -28,7 +28,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Ürün ve adet seçilir ya da tutar yazılır. Her adedin tutarını sunucu hesaplar ve ekrana gönderir; düğmede yazan tutarla iade edilen tutar aynı değilse iade yapılmaz. Eksi ücret olarak tutulan indirimler (havale indirimi gibi) ürünlere paylaştırılır.
 - Ödeme yöntemi iadeyi destekliyorsa para karta kendiliğinden döner ve bu kapatılabilir. Desteklemiyorsa parayı mağaza gönderir, panel kaydını tutar. Ödeme firması reddederse iade kaydı açılmaz, sebep siparişin geçmişine yazılır.
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
-- Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. İade kargo kodu henüz yoktur.
+- Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. **İade kargo kodu (P1-35):** onaylanan istekte mağaza sahibi kargo firmasının verdiği kodu yazar, kod müşteriye konuşmada mesaj olarak gider. Son yazılan kod bir sonraki istekte hazır gelir. Kod üretmek kargo firmasına bağlantı ister (P3-4). Onaylı istekte yazışmak onayı geri almaz.
 
 ### Fatura (P1-34)
 
@@ -166,4 +166,4 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 3 | Codela Merkez paneli (P1-16) | codela.dev'de, kapalı gelir; ayrı belge: [merkez.md](merkez.md) |
 | 4 | Üyelik ve deneme mağazası, hosting ve alan adı bağlantısı | Sırada, tek tek |
 
-Henüz olmayanlar: iade kargo kodu, otomatik e-Fatura. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.
+Henüz olmayanlar: otomatik e-Fatura, kargo barkodu. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.
