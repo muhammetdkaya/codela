@@ -244,6 +244,7 @@ jobs:
           wp eval "exit( \Codela\Core\ModuleRegistry::instance()->activate( 'merkez' ) ? 0 : 1 );" --path="$SITE"
           wp eval-file tools/test-merkez-outside-wordpress.php --path="$SITE" 2>&1 | tee "$REPORT/6-disari.log"
           wp eval-file tools/test-merkez-wordpress.php ci-admin --path="$SITE" 2>&1 | tee "$REPORT/6-merkez.log"
+          wp eval-file tools/test-merkez-link-wordpress.php ci-admin --path="$SITE" 2>&1 | tee "$REPORT/6-site-ekleme.log"
           # Trial stores answer at /deneme/<store>/; this router stands in for the .htaccess there.
           pkill -f '127.0.0.1:8896' || true; sleep 1
           php -S 127.0.0.1:8896 -t "$SITE" "$GITHUB_WORKSPACE/tools/fixtures/deneme-router.php" >> "$RUNNER_TEMP/kurulum-server.log" 2>&1 & sleep 2

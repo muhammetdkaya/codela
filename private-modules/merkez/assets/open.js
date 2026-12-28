@@ -5,7 +5,7 @@
  * page; only its step changes: name, kind, work, in.
  */
 import { boot, post, forget } from 'codela-panel/api';
-import { esc } from 'codela-panel/ui';
+import { esc, tap } from 'codela-panel/ui';
 
 const $ = q => document.querySelector( q ), scene = () => $( '.open' );
 const calm = () => matchMedia( '(prefers-reduced-motion:reduce)' ).matches;
@@ -25,7 +25,7 @@ const kinds = {
 const choices = () => Object.keys( kinds ).filter( kind => boot.kinds.includes( kind ) );
 const asks = () => choices().length > 1;
 
-const firstPanel = () => `<h1 tabindex="-1">Mağazanı aç, 14 gün ücretsiz</h1><button class="primary" type="submit" aria-disabled="true">${ asks() ? 'İleri' : 'Mağazamı aç' }</button>`;
+const firstPanel = () => `<h1 tabindex="-1">Mağazanı aç, 14 gün ücretsiz</h1><button class="primary" type="submit" aria-disabled="true">${ asks() ? 'İleri' : 'Mağazamı aç' }</button>${ tap( { to: 'magaza/bagla', cls: 'oa-alt' }, 'WordPress sitem var' ) }`;
 const kindPanel = () => `<h1 tabindex="-1">Vitrinine ne koyalım?</h1><div class="oa-kinds" role="group" aria-label="Ne satıyorsun?">${ choices().map( kind => `<button type="button" class="oa-kind" data-kind="${ kind }" aria-pressed="false" aria-label="${ kinds[ kind ][ 1 ] }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ kinds[ kind ][ 2 ] }"/></svg>${ kinds[ kind ][ 0 ] }</button>` ).join( '' ) }</div><button class="primary" type="submit" aria-disabled="true">Mağazamı aç</button>`;
 export const view = () => `<form class="open" data-scene="name">
 	<div class="oa-scene"><div class="oa-floor"></div><div class="oa-spill"></div>
@@ -66,7 +66,7 @@ function place() {
 	const put = ( u, x, y, left, down ) => { shop.style.transform = `translate3d(${ left - ( x + SX ) * u }px,${ down - ( SY - y ) * u }px,0) scale(${ u / M })`; };
 	if ( step === 'in' ) return put( w < 700 ? Math.max( w / .8, h / 2 ) : h / 1.9, DOOR.x, DOOR.y, w / 2, h / 2 );
 	if ( step === 'name' ) {
-		const u = Math.min( w - 40, 400 ) / 3.04, head = full <= 620 ? 76 : 88, from = top + 16, to = h - low - 76, need = typing ? .8 * u + 40 : head + 34 + .8 * u + 40;
+		const u = Math.min( w - 40, 400 ) / 3.04, head = full <= 620 ? 76 : 88, from = top + 16, to = h - low - panel.offsetHeight - 20, need = typing ? .8 * u + 40 : head + 34 + .8 * u + 40;
 		const y = from + Math.max( 0, to - from - need ) * ( typing ? .5 : .44 ), sign = typing ? y : y + head + 34;
 		el.style.setProperty( '--title', y + 'px' );
 		el.style.setProperty( '--addr', sign + .8 * u + 18 + 'px' );

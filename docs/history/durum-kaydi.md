@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-55 WordPress sitem var
+
+- Yapılan: Merkez'de `class-links.php` ve `assets/link.js`, eklentide `includes/store-app-account.php`. Var olan WooCommerce sitesi, yöneticisinin onayıyla Codela hesabına eklenir.
+- Denendi: `tools/test-merkez-link-wordpress.php`; tarayıcıda ayrı bir WordPress sitesi (Twenty Twenty-Five teması) ile baştan sona, panel sayfaları o temada.
+- Denenmedi: internetteki gerçek bir site. WordPress.org'daki eski sürümde panel olmadığı için yayından önce denenemez.
+
 ## 28 Aralık 2026 — P1-54 Ürünlerini getir
 
 - Yapılan: yeni modül `modules/product-import/`. Deneme mağazasının dışarı kapısı `WP_HTTP_BLOCK_EXTERNAL` yerine `trial/rules.php` içindeki `codela_trial_out` ile tutulur; yalnız ürün getirme istekleri çıkar.

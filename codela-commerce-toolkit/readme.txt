@@ -282,6 +282,12 @@ Only when the store owner connects their own iyzico or PayTR account, and only w
 * iyzico: [service](https://www.iyzico.com/), [terms](https://www.iyzico.com/en/general-conditions), [privacy](https://www.iyzico.com/en/privacy-policy)
 * PayTR: [service](https://www.paytr.com/), [privacy](https://www.paytr.com/en?p=12848)
 
+= Codela account =
+
+Only when an administrator of the site says yes on a page that asks it, the store is added to the owner's account at codela.dev. The site itself sends nothing there: the administrator's browser returns to codela.dev, which then asks the site once for its name and the address of its store app. codela.dev opens the store's front page from time to time to see whether it answers. Orders and customers stay on the site.
+
+* Codela: [service](https://codela.dev/)
+
 = Shopier — bringing products =
 
 Only when a store manager starts it in the store app and pastes their own Shopier access key, the site reads that shop's product list from Shopier (api.shopier.com) and copies the products into the store. Nothing is sent but the key. The key is kept encrypted while the products are coming in and deleted when they are in. Whether they come from Shopier or from a file the manager has chosen, the products' pictures are downloaded once from the public addresses written in the list. The file itself is read in the manager's browser and is not uploaded.

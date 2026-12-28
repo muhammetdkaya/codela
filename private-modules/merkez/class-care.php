@@ -278,7 +278,7 @@ final class Care {
 		return [ 'data' => $data, 'done' => true ];
 	}
 
-	/** Talks and trial stores go. A store on a hosting of its own stays on record: somebody still has to close it. */
+	/** Talks, trial stores and the records of linked sites go. A store on a hosting of its own stays on record: somebody still has to close it. */
 	public static function forget( string $email ): array {
 		$user = get_user_by( 'email', $email );
 		$gone = 0;
@@ -288,7 +288,7 @@ final class Care {
 				$gone += wp_delete_post( $id, true ) ? 1 : 0;
 			}
 			foreach ( self::shops_of( $user->ID ) as $shop ) {
-				if ( Trials::of( $shop->ID ) && Trials::remove( $shop->ID ) ) {
+				if ( Shops::data( $shop->ID )['linked'] || Trials::of( $shop->ID ) && Trials::remove( $shop->ID ) ) {
 					$gone += wp_delete_post( $shop->ID, true ) ? 1 : 0;
 				} else {
 					$kept[] = StoreAppApi::text( $shop->post_title ) . ' mağazasının kaydı duruyor. Mağaza kapanınca Codela Merkez’den silin.';
@@ -296,6 +296,7 @@ final class Care {
 			}
 			delete_user_meta( $user->ID, self::SEEN );
 			delete_user_meta( $user->ID, self::QUIET );
+			Links::forget( $user->ID );
 		}
 		return [ 'items_removed' => $gone > 0, 'items_retained' => (bool) $kept, 'messages' => $kept, 'done' => true ];
 	}

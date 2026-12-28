@@ -186,6 +186,12 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-55 WordPress sitem var
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-16, P1-17 · Durum: Tamam
+- İş: WordPress ve WooCommerce sitesi olan üye onu Codela hesabına ekler, panelini oradan açar.
+- Kabul: Eksikler dışarıdan görülür ve sitenin kendi sayfasına götürür. Sitenin yöneticisi onaylamadan mağaza eklenmez. Panel başka bir temada açılır. Site hesaptan çıkınca sitede bir şey değişmez.
+- Açılmadan önce: "Üye olan herkes" seçilmeden bu sürüm WordPress.org'da yayınlanmış olmalı; oradaki eski sürümde panel yok. `readme.txt` içindeki "Codela account" bölümüne codela.dev'in gizlilik sayfası yazılmalı.
+
 ### P1-54 Ürünlerini getir: Shopier, Excel ve CSV
 - Sahip: Claude · Önkoşul: P1-52 · Durum: Tamam (Shopier gerçek hesapla deneme bekliyor)
 - Sonuç: Başka yerdeki ürünler fotoğrafı, fiyatı, stoğu, beden ve rengiyle panelden gelir; deneme mağazasında da.

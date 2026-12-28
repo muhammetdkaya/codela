@@ -4,6 +4,7 @@ import { esc, icon, money, typed, when, tap, val, row, info, group, field, unit,
 import { talkRow } from 'codela-merkez/support';
 import { trialCard, enter } from 'codela-merkez/trials';
 import { bell, reopen } from 'codela-merkez/care';
+import { panelOf } from 'codela-merkez/link';
 import { view as openView, ready as openReady, submit as openStore } from 'codela-merkez/open';
 
 const path = id => 'shops/' + id, at = ( s, page = '' ) => `magaza/${ s.id }${ page ? '/' + page : '' }`;
@@ -35,7 +36,8 @@ function overview( s ) {
 	return ( place ? `<p class="over">${ esc( place ) }</p>` : '' ) + title( s.name )
 		+ ( s.trial ? trialCard( s ) : health( s ) )
 		+ ( s.renew ? tap( { to: at( s, s.renew.what === 'hosting' ? 'hosting' : 'alanadi' ), cls: 'job' }, `<i>${ icon( 'calendar', 22 ) }</i><span class="grow">${ due( s.renew ) }<small>${ s[ s.renew.what ].firm ? `Ödeme ${ esc( s[ s.renew.what ].firm ) } hesabında` : 'Ödeme firmanın kendi sayfasında' }</small></span><span>Bak</span>` ) : '' )
-		+ ( s.trial ? '' : group( [ row( { to: at( s, 'hosting' ) }, 'cloud', 'Hosting', val( s.hosting.plan || s.hosting.firm ) ), row( { to: at( s, 'alanadi' ) }, 'link', 'Alan adı', val( s.address && s.domain.firm ? s.domain.firm : '' ) ) ] ) )
+		+ ( s.linked && s.owner?.email === boot.email ? `<div class="cta">${ tap( { href: panelOf( s ), cls: 'primary' }, 'Mağaza paneline gir' ) }</div>` : '' )
+		+ ( s.trial || s.linked ? '' : group( [ row( { to: at( s, 'hosting' ) }, 'cloud', 'Hosting', val( s.hosting.plan || s.hosting.firm ) ), row( { to: at( s, 'alanadi' ) }, 'link', 'Alan adı', val( s.address && s.domain.firm ? s.domain.firm : '' ) ) ] ) )
 		+ ( s.talks.length ? `<div class="group">${ s.talks.map( talkRow ).join( '' ) }</div>` : '' )
 		+ ( boot.team && ! s.trial?.mine ? group( [ s.owner && `<div class="row stack">${ icon( 'people', 21 ) }<span class="grow"><small>Müşteri</small>${ esc( s.owner.name ) }<br>${ esc( s.owner.email ) }</span></div>`, s.access > 0 && info( 'lock', 'Giriş izni', until( s.access ) + ' gününe kadar' ), row( { to: 'destek/yeni/' + s.id }, 'message', 'Müşteriye yaz' ) ] ) : '' );
 }
@@ -67,7 +69,7 @@ export const home = { root: true, load: 'home', act: into, submit: openStore, gh
 	},
 };
 /** From the first page the owner goes straight into the store's own panel. */
-export const corner = d => [ d?.shop?.address && d.shop.stage === 'open' && tap( { href: `https://${ d.shop.address }/panel/`, cls: 'sf-ui-icon-button', extra: { 'aria-label': 'Mağaza paneline git' } }, icon( 'store', 22 ) ), bell() ];
+export const corner = d => [ d?.shop?.address && d.shop.stage === 'open' && tap( { href: panelOf( d.shop ), cls: 'sf-ui-icon-button', extra: { 'aria-label': 'Mağaza paneline git' } }, icon( 'store', 22 ) ), bell() ];
 
 const base = { tab: '', load: p => path( p.id ), ghost: () => ghosts( 4 ) };
 export const shop = { ...base, back: '', view: overview, ready: look, act: into,

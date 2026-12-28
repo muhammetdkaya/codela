@@ -34,6 +34,11 @@ final class Api {
 		self::route( 'shops/(?P<id>\d+)/enter', 'POST', 'shop_enter', $id );
 		self::route( 'shops/(?P<id>\d+)/access', 'POST', 'shop_access', $id + [ 'on' => [ 'type' => 'boolean', 'required' => true ] ] );
 		self::route( 'shops/(?P<id>\d+)/rest', 'POST', 'shop_rest', $id + [ 'on' => [ 'type' => 'boolean', 'required' => true ] ] );
+		self::route( 'shops/(?P<id>\d+)/drop', 'POST', 'shop_drop', $id );
+		self::route( 'link', 'GET', 'link' );
+		self::route( 'link', 'POST', 'link_see', [ 'address' => [ 'type' => 'string', 'required' => true, 'maxLength' => 300 ] ] );
+		self::route( 'link/start', 'POST', 'link_start' );
+		self::route( 'link/finish', 'POST', 'link_finish' );
 		self::route( 'notices', 'GET', 'notices' );
 		self::route( 'notices', 'POST', 'notices_seen', [ 'at' => [ 'type' => 'integer', 'minimum' => 0, 'required' => true ] ] );
 		self::route( 'me', 'POST', 'me', [ 'letters' => [ 'type' => 'boolean', 'required' => true ] ] );
@@ -72,6 +77,7 @@ final class Api {
 			'shops' => array_map( [ Shops::class, 'row' ], $shops ),
 			'shop'  => ! $team && 1 === count( $shops ) ? Shops::detail( $shops[0] ) : null,
 			'open'  => Trials::may_open(),
+			'link'  => Links::may(),
 		];
 	}
 
@@ -135,6 +141,34 @@ final class Api {
 			return self::missing();
 		}
 		return Trials::rest( $shop->ID, (bool) $request['on'] ) ? Shops::detail( $shop ) : StoreAppApi::fail( 'late', 409 );
+	}
+
+	/* ------------------------------------------------------------ A site the member already has */
+
+	private static function closed(): \WP_Error {
+		return StoreAppApi::fail( 'closed', 403 );
+	}
+
+	public static function link() {
+		return Links::may() ? Links::state() : self::closed();
+	}
+
+	public static function link_see( \WP_REST_Request $request ) {
+		return Links::may() ? Links::see( (string) $request['address'] ) : self::closed();
+	}
+
+	public static function link_start() {
+		return Links::may() ? Links::start() : self::closed();
+	}
+
+	public static function link_finish() {
+		$shop = Links::may() ? Links::finish() : self::closed();
+		return is_wp_error( $shop ) ? $shop : new \WP_REST_Response( Shops::detail( $shop ), 201 );
+	}
+
+	public static function shop_drop( \WP_REST_Request $request ) {
+		$shop = Shops::get( (int) $request['id'] );
+		return $shop && Links::drop( $shop->ID ) ? [ 'removed' => true ] : self::missing();
 	}
 
 	public static function notices(): array {

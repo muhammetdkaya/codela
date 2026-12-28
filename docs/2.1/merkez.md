@@ -75,6 +75,16 @@ Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme da
 
 **Herkese açmadan önce:** sahte üyeliğe karşı e-posta doğrulaması, aydınlatma metni ve yer sağlayıcı bildirimi (hukukçu).
 
+## WordPress sitem var (P1-55)
+
+- "Mağazanı aç" sayfasının altında; mağazası olan üye için Ayarlar'da. Deneme mağazası açabilen herkes kullanır (`Links::may()`), hesap başına en çok 5 site.
+- **Dışarıdan bakış** (`class-links.php`): adres ziyaretçi gibi açılır, WordPress kendi veri kapısını söyler, oradan WooCommerce ve Codela'nın olup olmadığı okunur. Üyenin yazdığı adrese yalnız `wp_safe_remote_*` ile çıkılır; site kendisi hakkında ancak aynı alan adını (www dahil) söyleyebilir. On dakikada en çok 15 bakış.
+- Eksik olan, sitenin kendi eklenti sayfasında eklenir. Codela sitede ne eksik gördüğünü kendisi söyler (`codela/v1/account`): WooCommerce yok, kapalı ya da 9.0'dan eski; kalıcı bağlantılar kapalı; `/panel/` adresinde sayfa var.
+- **Onay:** üye 15 dakikalık, bir kez geçen bir anahtarla kendi sitesinin yönetimine gider. Yönetici "Ekle" deyince panel açılır ve anahtarın özeti sitede saklanır. Üye geri dönünce Merkez siteye sorar; site anahtarı tanırsa mağaza kaydı açılır. Site codela.dev'e hiçbir şey göndermez.
+- Eklenen mağazanın hostingi ve alan adı bizim işimiz değildir, bu satırlar görünmez. "Hesabımdan çıkar" yalnız Merkez'deki kaydı kaldırır. Ekip hosting bilgisini yazarsa mağaza ötekiler gibi olur.
+- Yeni kurulan Codela'da bütün modüller kapalı gelir; sitedeki eklentilerle iki kez aynı iş yapılmaz.
+- Yalnız alan adının ana adresindeki siteler eklenir; `site.com/magaza` gibi klasördekiler eklenmez.
+
 ## Henüz olmayanlar
 
 Denemenin satışa açılması (ekranları var, hostinge kopyalama ve ödeme yok), ödeme linki ve hosting bağlantısı, alan adı alma, yedek listesi ve geri yükleme, uzaktan güncelleme, mağazanın bütün verisini Merkez'den indirme.

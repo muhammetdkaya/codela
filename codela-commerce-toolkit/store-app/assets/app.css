@@ -80,13 +80,16 @@ h2{font-size:22px;line-height:1.2;letter-spacing:-.043em;font-weight:700;margin:
 .primary,.outline{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:54px;border-radius:99px;font-size:16px;font-weight:700;letter-spacing:-.025em;text-decoration:none}
 .primary{color:#251b10;background:var(--gold);box-shadow:inset 0 1px 0 #ffffff4f}
 .outline{border:1px solid var(--detail);background:var(--panel);color:var(--ink)}
-.quiet{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;margin:8px auto 0;padding:0 16px;color:var(--sub);font-size:14.5px}
+.quiet{text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;margin:8px auto 0;padding:0 16px;color:var(--sub);font-size:14.5px}
 .quiet.danger{color:var(--red)}
 .meter{height:10px;margin:18px 4px 22px;border-radius:10px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
 .meter i{display:block;height:100%;border-radius:inherit;background:var(--gold);transition:width .5s}
 .primary:active,.outline:active{transform:scale(.985)}
 .primary:disabled{opacity:.5}
 .cta{margin-top:22px}
+/* A single question on a page of its own (account.php). */
+.ask .over{color:var(--sub);font-size:15px}
+.ask #screen{max-width:480px;margin:0 auto;padding-top:calc(48px + env(safe-area-inset-top))}
 @media(min-width:801px){.cta>*{max-width:360px}}
 @media(max-width:800px){
   .cta.fixed{position:fixed;z-index:15;left:0;right:0;bottom:0;margin:0;padding:22px 20px calc(16px + var(--safe));background:linear-gradient(to top,var(--base) 62%,transparent)}
