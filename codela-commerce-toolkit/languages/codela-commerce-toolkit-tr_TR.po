@@ -784,7 +784,7 @@ msgstr "Kargo"
 #: data/module-strings.php:14 includes/helpers.php:616
 #: modules/shipping/cargo-tracking/class-module.php:58
 msgid "Cargo Tracking"
-msgstr "Kargo Takibi"
+msgstr "Kargo takibi"
 
 #: core/preset-handler.php:588
 msgid "Cargo Tracking templates"
@@ -845,7 +845,7 @@ msgstr "Özel Kargo Firması Ekle"
 
 #: data/module-strings.php:15
 msgid "Cart Recovery"
-msgstr "Sepet Kurtarma"
+msgstr "Sepet hatırlatma"
 
 #: modules/cart-recovery/views/manage.php:65
 msgid "Cart record deleted."
@@ -885,7 +885,7 @@ msgstr "Ödeme Sayfası (Checkout) Modu"
 
 #: data/module-strings.php:16
 msgid "Advanced Checkout"
-msgstr "Gelişmiş Ödeme"
+msgstr "Adım adım ödeme"
 
 #: includes/helpers.php:1554 includes/helpers.php:1566
 msgid "City"
@@ -1608,7 +1608,7 @@ msgstr "E-posta Bildirimi"
 
 #: modules/kvkk/views/settings.php:200
 msgid "Email Notifications"
-msgstr "E-posta Bildirimleri"
+msgstr "E-posta"
 
 #: modules/cart-recovery/views/settings.php:150
 msgid "Email Recovery"
@@ -2220,7 +2220,7 @@ msgstr "Bireysel Alt Yazı"
 #: modules/taksit/class-module.php:82 modules/taksit/class-module.php:101
 #: modules/taksit/class-module.php
 msgid "Payment Plans"
-msgstr "Ödeme Planları"
+msgstr "Taksit"
 
 #: core/preset-handler.php:292
 msgid "Payment plan defaults"
@@ -2310,7 +2310,7 @@ msgstr "Az önce"
 
 #: data/module-strings.php:24
 msgid "Privacy & Consent"
-msgstr "Gizlilik ve İzin Yönetimi"
+msgstr "Yasal metinler"
 
 #: core/preset-handler.php:608
 msgid "Privacy & consent texts"
@@ -2396,7 +2396,7 @@ msgstr "Canlı Aktivite"
 
 #: data/module-strings.php:25
 msgid "Live Visitor Counter"
-msgstr "Canlı Ziyaretçiler"
+msgstr "Canlı ziyaretçiler"
 
 #: core/preset-handler.php:344
 msgid "Live visitor defaults"
@@ -3270,7 +3270,7 @@ msgstr "Ödeme Bildirimi"
 
 #: data/module-strings.php:27 modules/notifications/views/manage.php:111
 msgid "Payment Reminder"
-msgstr "Ödeme Hatırlatma"
+msgstr "Ödeme hatırlatma"
 
 #: modules/shipping/cargo-tracking/views/manage.php:265
 msgid "Payment pending"
@@ -3929,7 +3929,7 @@ msgstr "SMS Bildirimi"
 
 #: modules/kvkk/views/settings.php:184
 msgid "SMS Notifications"
-msgstr "SMS Bildirimleri"
+msgstr "SMS"
 
 #: modules/cart-recovery/views/settings.php:226
 msgid "SMS Recovery"
@@ -4432,7 +4432,7 @@ msgstr "Kargo Bilgileri"
 
 #: modules/shipping/cargo-tracking/class-module.php:412
 msgid "Shipment Tracking"
-msgstr "Kargo Takip"
+msgstr "Kargo takibi"
 
 #: includes/helpers.php:1224
 msgid "Shipment notification sent"
@@ -4579,7 +4579,7 @@ msgstr "Hâlâ Beklemede"
 
 #: data/module-strings.php:31
 msgid "Stock Alert"
-msgstr "Stok Uyarıları"
+msgstr "Stok uyarıları"
 
 #: modules/shipping/stock-alert/views/settings.php:124
 msgid "Stock alerts are sent to this address."
@@ -6027,7 +6027,7 @@ msgstr "Fatura çıktısı, muhasebe dışa aktarımı ve teklif/PDF yönetimi."
 
 #: modules/finance/quote-pdf/module.php
 msgid "Quote & PDF"
-msgstr "Teklif & PDF"
+msgstr "Teklif"
 
 #: modules/finance/quote-pdf/module.php
 msgid "Manage custom quote requests and printable PDF output."
@@ -6055,7 +6055,7 @@ msgstr "Ürün ve sepet sayfalarında taksit seçeneklerini gösterin."
 
 #: modules/helpdesk/module.php
 msgid "Support Inbox"
-msgstr "Destek Kutusu"
+msgstr "Destek kutusu"
 
 #: modules/helpdesk/module.php
 msgid "Order-linked customer messaging and basic support inbox."
@@ -6063,7 +6063,7 @@ msgstr "Siparişe bağlı müşteri mesajlaşması ve temel destek kutusu."
 
 #: modules/marketplace-sync/module.php
 msgid "Stock & Price Sync"
-msgstr "CSV Eşitleme"
+msgstr "CSV eşitleme"
 
 #: modules/marketplace-sync/module.php
 msgid "CSV-based stock and price synchronization with external feeds."
@@ -6079,7 +6079,7 @@ msgstr "Stokta olmayan ürünler tekrar geldiğinde müşterileri bilgilendirin.
 
 #: modules/shipping/delay-monitor/module.php
 msgid "Cargo Delay Monitor"
-msgstr "Kargo Gecikmesi"
+msgstr "Kargo gecikmesi"
 
 #: modules/shipping/delay-monitor/module.php
 msgid "Monitors and alerts for delivery delays after shipping."
@@ -6087,7 +6087,7 @@ msgstr "Kargoya verildikten sonra teslimat gecikmelerini izler ve uyarır."
 
 #: modules/notifications/module.php
 msgid "Notification Center"
-msgstr "Bildirim Merkezi"
+msgstr "Müşteri bildirimleri"
 
 #: modules/notifications/module.php
 msgid ""
@@ -6107,7 +6107,7 @@ msgstr "Yöneticilere email bildirimleri gönderin."
 
 #: modules/notifications/whatsapp/module.php
 msgid "WhatsApp Alerts"
-msgstr "WhatsApp Bildirimleri"
+msgstr "WhatsApp"
 
 #: modules/notifications/whatsapp/module.php
 msgid "Send order notifications and alerts via WhatsApp Business API."
@@ -6119,7 +6119,7 @@ msgstr "SMS üzerinden sipariş bildirimleri gönderin."
 
 #: modules/bank-transfer/module.php
 msgid "Payment Collection"
-msgstr "Ödeme Tahsilatı"
+msgstr "Tahsilat"
 
 #: modules/bank-transfer/module.php
 msgid "EFT/wire transfer notification form and automated payment reminders."
@@ -6131,7 +6131,7 @@ msgstr "Bekleyen havale/EFT siparişi olan müşterilere otomatik hatırlatma g�
 
 #: modules/bank-transfer/eft-notify/module.php
 msgid "Bank Transfer Notification Form"
-msgstr "Havale/EFT Bildirim Formu"
+msgstr "Havale bildirimi"
 
 #: modules/bank-transfer/eft-notify/module.php
 msgid ""
@@ -6154,7 +6154,7 @@ msgstr "Ödeme onayı, metin yönetimi ve veri talep akışları."
 
 #: modules/checkout/module.php
 msgid "Smart Checkout"
-msgstr "Akıllı Ödeme"
+msgstr "Ödeme sayfası"
 
 #: modules/checkout/module.php
 msgid "Multi-step checkout, address management and order extras."
@@ -6162,7 +6162,7 @@ msgstr "Çok adımlı ödeme, adres yönetimi ve sipariş eklentileri."
 
 #: modules/checkout/address/module.php
 msgid "Regional Address Layer"
-msgstr "Bölgesel Adres Katmanı"
+msgstr "İl, ilçe, mahalle"
 
 #: modules/checkout/address/module.php
 msgid ""
@@ -6173,7 +6173,7 @@ msgstr ""
 
 #: modules/checkout/gift-wrap/module.php
 msgid "Gift Wrap & Note"
-msgstr "Hediye Paketi & Not"
+msgstr "Hediye paketi ve not"
 
 #: modules/checkout/gift-wrap/module.php
 msgid "Gift wrap option and gift note field at cart/checkout."
@@ -6189,7 +6189,7 @@ msgstr ""
 
 #: modules/fraud/module.php
 msgid "Order Protection"
-msgstr "Sipariş Koruması"
+msgstr "Sipariş koruması"
 
 #: modules/fraud/module.php
 msgid "Flags suspicious orders using simple rule sets."
@@ -6197,7 +6197,7 @@ msgstr "Basit kural setleri kullanarak şüpheli siparişleri işaretler."
 
 #: modules/growth/module.php
 msgid "Conversion Tools"
-msgstr "Dönüşüm Araçları"
+msgstr "Satış araçları"
 
 #: modules/growth/module.php
 msgid ""
@@ -6213,7 +6213,7 @@ msgstr "Ürün sayfalarında gerçek zamanlı ziyaretçi sayısı gösterin."
 
 #: modules/review-request/module.php
 msgid "Review Collector"
-msgstr "Değerlendirme Toplayıcı"
+msgstr "Yorum isteme"
 
 #: modules/review-request/module.php
 msgid "Automatically request product reviews after delivery."
@@ -10839,7 +10839,7 @@ msgstr ""
 
 #: codex-added-review-request
 msgid "How was your order?"
-msgstr "Siparisiniz nasildi?"
+msgstr "Siparişiniz nasıldı?"
 
 #: codex-added-review-request
 msgid ""
@@ -10855,19 +10855,7 @@ msgid ""
 "\n"
 "Thank you,\n"
 "{shop_name}"
-msgstr ""
-"Merhaba {billing_first_name},\n"
-"\n"
-"#{order_id} numarali siparisiniz tamamlanali {days_since_order} gun oldu.\n"
-"\n"
-"Deneyiminizi paylasir misiniz? Geri bildiriminiz bize ve diger musterilere "
-"yardimci olur.\n"
-"\n"
-"Yorum birakin:\n"
-"{review_url}\n"
-"\n"
-"Tesekkurler,\n"
-"{shop_name}"
+msgstr "Merhaba {billing_first_name},\n\n#{order_id} numaralı siparişiniz tamamlanalı {days_since_order} gün oldu.\n\nDeneyiminizi paylaşır mısınız? Yorumunuz bize ve diğer müşterilere yardımcı olur.\n\nYorum bırakın:\n{review_url}\n\nTeşekkürler,\n{shop_name}"
 
 #: codex-added-review-request
 msgid ""
@@ -10880,48 +10868,39 @@ msgid ""
 "\n"
 "Thank you,\n"
 "{shop_name}"
-msgstr ""
-"Merhaba {billing_first_name},\n"
-"\n"
-"#{order_id} numarali siparisiniz nasildi?\n"
-"\n"
-"Lutfen yorum birakin:\n"
-"{review_url}\n"
-"\n"
-"Tesekkurler,\n"
-"{shop_name}"
+msgstr "Merhaba {billing_first_name},\n\n#{order_id} numaralı siparişiniz nasıldı?\n\nLütfen yorum bırakın:\n{review_url}\n\nTeşekkürler,\n{shop_name}"
 
 #: codex-added-review-request
 msgid "Days Between Requests"
-msgstr "Istekler Arasi Gun"
+msgstr "İki İstek Arası Gün"
 
 #: codex-added-review-request
 msgid "Repeated requests are sent only after the interval above has passed."
-msgstr "Tekrar istekleri yalnizca yukaridaki sure gectikten sonra gonderilir."
+msgstr "Tekrar istekleri yalnızca yukarıdaki süre geçtikten sonra gönderilir."
 
 #: codex-added-review-request
 msgid "Review invitation sent to customer."
-msgstr "Musteriye yorum daveti gonderildi."
+msgstr "Müşteriye yorum daveti gönderildi."
 
 #: codex-added-review-request
 msgid "No linked order items match the review request product filter."
-msgstr "Bagli siparis kalemleri yorum istegi urun filtresiyle eslesmiyor."
+msgstr "Bağlı sipariş kalemleri yorum isteği ürün filtresiyle eşleşmiyor."
 
 #: codex-added-review-request
 msgid "Review request sent immediately by canvas automation."
-msgstr "Yorum istegi canvas otomasyonu tarafindan hemen gonderildi."
+msgstr "Yorum isteği canvas otomasyonu tarafından hemen gönderildi."
 
 #: codex-added-accounting-csv
 msgid "Excel-compatible order accounting and tax summary export."
-msgstr "Excel uyumlu siparis muhasebe ve vergi ozeti aktarimi."
+msgstr "Excel uyumlu sipariş muhasebe ve vergi özeti aktarımı."
 
 #: codex-added-accounting-csv
 msgid "Adds the shipping amount as a separate row in the CSV."
-msgstr "Kargo tutarini CSV'de ayri bir satir olarak ekler."
+msgstr "Kargo tutarını CSV'de ayrı bir satır olarak ekler."
 
 #: codex-added-accounting-csv
 msgid "Summary (Day + Payment + Tax)"
-msgstr "Ozet (Gun + Odeme + Vergi)"
+msgstr "Özet (Gün + Ödeme + Vergi)"
 
 #: codex-added-accounting-csv
 msgid "No tax"
@@ -10929,43 +10908,43 @@ msgstr "Vergi yok"
 
 #: codex-added-notifications
 msgid "Saved - enter a new value to replace"
-msgstr "Kayitli - degistirmek icin yeni deger girin"
+msgstr "Kayıtlı - değiştirmek için yeni değer girin"
 
 #: codex-added-notifications
 msgid "SMS connection test completed successfully."
-msgstr "SMS baglanti testi basariyla tamamlandi."
+msgstr "SMS bağlantı testi başarıyla tamamlandı."
 
 #: codex-added-notifications
 msgid "WhatsApp connection test completed successfully."
-msgstr "WhatsApp baglanti testi basariyla tamamlandi."
+msgstr "WhatsApp bağlantı testi başarıyla tamamlandı."
 
 #: codex-added-notifications
 msgid "Test message sent successfully."
-msgstr "Test mesaji basariyla gonderildi."
+msgstr "Test mesajı başarıyla gönderildi."
 
 #: codex-added-notifications
 msgid "Please wait before sending another test message."
-msgstr "Lutfen baska bir test mesaji gondermeden once bekleyin."
+msgstr "Lütfen başka bir test mesajı göndermeden önce bekleyin."
 
 #: codex-added-notifications
 msgid "Please enter a phone number."
-msgstr "Lutfen bir telefon numarasi girin."
+msgstr "Lütfen bir telefon numarası girin."
 
 #: codex-added-notifications
 msgid "Please enter a valid email address."
-msgstr "Lutfen gecerli bir e-posta adresi girin."
+msgstr "Lütfen geçerli bir e-posta adresi girin."
 
 #: codex-added-notifications
 msgid "Invalid email address."
-msgstr "Gecersiz e-posta adresi."
+msgstr "Geçersiz e-posta adresi."
 
 #: codex-added-notifications
 msgid "Email message is empty."
-msgstr "E-posta mesaji bos."
+msgstr "E-posta mesajı boş."
 
 #: codex-added-notifications
 msgid "Email could not be sent."
-msgstr "E-posta gonderilemedi."
+msgstr "E-posta gönderilemedi."
 
 #: codex-added-notifications
 msgid "Email notification test"
@@ -10973,11 +10952,11 @@ msgstr "E-posta bildirim testi"
 
 #: codex-added-notifications
 msgid "Email notification test completed successfully."
-msgstr "E-posta bildirim testi basariyla tamamlandi."
+msgstr "E-posta bildirim testi başarıyla tamamlandı."
 
 #: codex-added-notifications
 msgid "Test email sent successfully."
-msgstr "Test e-postasi basariyla gonderildi."
+msgstr "Test e-postası başarıyla gönderildi."
 
 #: codex-added-notifications
 msgid "Twilio WhatsApp API credentials (SID, Token or Number) are missing."
@@ -10985,11 +10964,11 @@ msgstr "Twilio WhatsApp API bilgileri (SID, Token veya Numara) eksik."
 
 #: codex-added-notifications
 msgid "Twilio error: %s"
-msgstr "Twilio hatasi: %s"
+msgstr "Twilio hatası: %s"
 
 #: codex-added-notifications
 msgid "Order summary email could not be sent."
-msgstr "Siparis ozeti e-postasi gonderilemedi."
+msgstr "Sipariş özeti e-postası gönderilemedi."
 
 #: codex-added-notifications
 msgid "%1$s x %2$s"
@@ -11285,7 +11264,7 @@ msgstr "Tüm şablon alanlarını temizler. Şablonlar tekrar doldurulana kadar 
 #: data/module-strings.php:34 includes/module-i18n.php:134
 #: modules/notifications/order-notifications/module.php:5
 msgid "Order Notifications"
-msgstr "Sipariş Bildirimleri"
+msgstr "Sipariş mesajları"
 
 #: data/module-strings.php:65 includes/module-i18n.php:135
 #: modules/notifications/order-notifications/module.php:6
@@ -11921,7 +11900,7 @@ msgstr "Sonuçlar"
 #: includes/module-i18n.php:68
 #: modules/finance/accounting-export/views/settings.php:50
 msgid "Accounting Export"
-msgstr "Muhasebe Dışa Aktarımı"
+msgstr "Excel’e aktar"
 
 #: includes/module-i18n.php:69
 msgid "Excel-compatible order CSV export for accounting workflows."
@@ -11938,7 +11917,7 @@ msgstr "Siparişler için harici oluşturulan fatura PDF bağlantılarını sakl
 
 #: includes/module-i18n.php:89
 msgid "Documents & Reports"
-msgstr "Belgeler ve Raporlar"
+msgstr "Fatura ve muhasebe"
 
 #: includes/module-i18n.php:90
 msgid "Invoice PDF links, accounting CSV export and quote/PDF management."
@@ -21906,15 +21885,15 @@ msgstr "Dolu bloklar · yüksek kontrast"
 
 #: includes/module-i18n.php
 msgid "Urgency Badge"
-msgstr "Aciliyet Rozeti"
+msgstr "Aciliyet rozeti"
 
 #: includes/module-i18n.php
 msgid "Delivery Estimate"
-msgstr "Teslimat Tahmini"
+msgstr "Teslimat tahmini"
 
 #: includes/module-i18n.php
 msgid "Trust Badges"
-msgstr "Güven Rozetleri"
+msgstr "Güven rozetleri"
 
 #: includes/module-i18n.php
 msgid "Low-stock scarcity and campaign countdown badges on product pages."
@@ -22240,7 +22219,7 @@ msgid "My Account and product page"
 msgstr "Hesabım ve ürün sayfası"
 
 msgid "Customer Portal"
-msgstr "Müşteri Paneli"
+msgstr "Hesabım sayfası"
 
 msgid "Codela layout for My Account, order pages and the product gallery."
 msgstr "Hesabım, sipariş sayfaları ve ürün galerisi için Codela görünümü."
@@ -22346,7 +22325,7 @@ msgid "Position is set with the other widgets under Conversion Tools › Placeme
 msgstr "Konumu, diğer widget'larla birlikte Dönüşüm Araçları › Yerleşim bölümünden ayarlanır."
 
 msgid "WhatsApp Chat Button"
-msgstr "WhatsApp Sohbet Butonu"
+msgstr "WhatsApp düğmesi"
 
 msgid "Lets customers ask about a product on WhatsApp with one tap; the message includes the product name and link."
 msgstr "Müşteriler bir ürünü tek dokunuşla WhatsApp'tan sorar; mesajda ürün adı ve bağlantısı hazır gelir."
@@ -22430,7 +22409,7 @@ msgid "Detect again"
 msgstr "Yeniden algıla"
 
 msgid "Shipping Progress"
-msgstr "Kargo İlerleme"
+msgstr "Kargo ilerleme çubuğu"
 
 msgid "Shows how much is left for free shipping on the product page, cart and checkout, with a progress bar."
 msgstr "Ürün sayfası, sepet ve ödemede ücretsiz kargoya ne kadar kaldığını ilerleme çubuğuyla gösterir."
@@ -22485,13 +22464,13 @@ msgid "API token"
 msgstr "API anahtarı"
 
 msgid "Ads & Analytics"
-msgstr "Reklam ve Ölçüm"
+msgstr "Reklam ve ölçüm"
 
 msgid "Bring Trendyol and N11 orders into the store and keep stock the same everywhere."
 msgstr "Trendyol ve N11 siparişleri mağazaya düşer, stok her yerde aynı kalır."
 
 msgid "Cargo Labels"
-msgstr "Kargo Barkodu"
+msgstr "Kargo barkodu"
 
 msgid "Check the connection"
 msgstr "Bağlantıyı kontrol et"
@@ -22591,7 +22570,7 @@ msgstr "Netgsm hesabınızda onaylı gönderici adı henüz yok."
 
 #: includes/module-i18n.php
 msgid "Card Payment"
-msgstr "Kartla Ödeme"
+msgstr "Kartla ödeme"
 
 #: includes/module-i18n.php
 msgid "Take card payments through your own iyzico or PayTR account. The money goes straight to it."
@@ -22638,7 +22617,7 @@ msgid "Bring your products from Shopier or an Excel file, with their photos and 
 msgstr "Ürünlerini fotoğrafları ve seçenekleriyle Shopier’den ya da Excel dosyasından getir."
 
 msgid "Store Pickup"
-msgstr "Mağazadan Teslim"
+msgstr "Mağazadan teslim"
 
 msgid "Let customers collect their order from your store and tell them when it is ready."
 msgstr "Müşteri siparişini mağazandan alır, hazır olunca haber verirsin."
@@ -22774,3 +22753,414 @@ msgstr "Siparişinizin bir kısmı yola çıktı"
 
 msgid "These have been handed to the carrier:"
 msgstr "Kargoya verilen ürünler:"
+
+msgid "Set Invoice PDF Visibility"
+msgstr "Fatura PDF Görünürlüğünü Ayarla"
+
+msgid "Enable or disable protected invoice PDF delivery for a selected channel."
+msgstr "Seçilen yerde fatura PDF'ini açar ya da kapatır."
+
+msgid "Choose which customer-facing channel should deliver the protected invoice PDF."
+msgstr "Müşterinin fatura PDF'ini nereden alacağını seçin."
+
+msgid "Choose whether protected invoice delivery should be active or paused for the selected channel."
+msgstr "Seçilen yerde fatura verilsin mi, duraklatılsın mı, seçin."
+
+msgid "Import Invoice PDF"
+msgstr "Fatura PDF'ini İçe Al"
+
+msgid "Import an invoice PDF from an allowed HTTPS host into private order storage."
+msgstr "İzin verilen bir HTTPS adresindeki fatura PDF'ini siparişe ekler."
+
+msgid "Enter an allowed HTTPS PDF URL. The file is verified, imported and stored privately; the URL is not exposed to the customer."
+msgstr "İzin verilen bir HTTPS PDF adresi yazın. Dosya kontrol edilir ve gizli saklanır, müşteri adresi görmez."
+
+msgid "Send the verified private invoice PDF to the linked order customer as an attachment."
+msgstr "Fatura PDF'ini siparişin müşterisine e-posta ekinde gönderir."
+
+msgid "Invoice PDF URLs cannot contain embedded credentials."
+msgstr "Fatura PDF adresinde kullanıcı adı ya da şifre olamaz."
+
+msgid "Invoice PDF URL is not safe to fetch."
+msgstr "Fatura PDF adresi güvenli değil."
+
+msgid "The invoice order is invalid."
+msgstr "Faturanın siparişi geçersiz."
+
+msgid "The current invoice state could not be verified."
+msgstr "Faturanın şu anki durumu doğrulanamadı."
+
+msgid "Another invoice operation is in progress for this order. Please retry."
+msgstr "Bu siparişte başka bir fatura işlemi sürüyor. Lütfen yeniden deneyin."
+
+msgid "The selected PDF file is not readable."
+msgstr "Seçilen PDF dosyası okunamıyor."
+
+msgid "The uploaded PDF could not be verified."
+msgstr "Yüklenen PDF doğrulanamadı."
+
+msgid "Invoice PDF size is outside the allowed limit."
+msgstr "Fatura PDF'inin boyutu sınırın dışında."
+
+msgid "Only PDF files can be uploaded."
+msgstr "Yalnızca PDF dosyası yüklenebilir."
+
+msgid "The uploaded file is not a valid PDF."
+msgstr "Yüklenen dosya geçerli bir PDF değil."
+
+msgid "The uploaded file MIME type is not PDF."
+msgstr "Yüklenen dosyanın türü PDF değil."
+
+msgid "The uploaded PDF could not be opened."
+msgstr "Yüklenen PDF açılamadı."
+
+msgid "The uploaded PDF is incomplete or invalid."
+msgstr "Yüklenen PDF eksik ya da bozuk."
+
+msgid "The temporary uploaded PDF could not be read. Please upload it again."
+msgstr "Yüklenen PDF okunamadı. Lütfen yeniden yükleyin."
+
+msgid "The temporary uploaded PDF changed before it could be stored. Please upload it again."
+msgstr "Yüklenen PDF saklanmadan önce değişti. Lütfen yeniden yükleyin."
+
+msgid "The PDF is incomplete or invalid."
+msgstr "PDF eksik ya da bozuk."
+
+msgid "The file MIME type is not PDF."
+msgstr "Dosyanın türü PDF değil."
+
+msgid "The PDF MIME type could not be verified."
+msgstr "PDF'in türü doğrulanamadı."
+
+msgid "Private invoice artifact cleanup requires retry."
+msgstr "Eski fatura dosyası silinemedi, yeniden denenmesi gerekiyor."
+
+msgid "Previous invoice artifact cleanup is still pending."
+msgstr "Önceki fatura dosyasının silinmesi bekleniyor."
+
+msgid "Invoice cleanup tracking could not be updated."
+msgstr "Fatura temizliği kaydedilemedi."
+
+msgid "Invoice access was revoked, but protected-file cleanup is still pending."
+msgstr "Fatura erişime kapatıldı, dosyanın silinmesi bekleniyor."
+
+msgid "Invoice access was revoked, but cleanup finalization is still pending."
+msgstr "Fatura erişime kapatıldı, temizliğin bitmesi bekleniyor."
+
+msgid "The legacy invoice link was retired and cannot restore a deleted invoice."
+msgstr "Eski fatura linki kaldırıldı, silinen faturayı geri getiremez."
+
+msgid "Private invoice storage is unavailable."
+msgstr "Faturaların saklandığı yere ulaşılamıyor."
+
+msgid "The invoice record could not be verified on the order."
+msgstr "Siparişteki fatura kaydı doğrulanamadı."
+
+msgid "The invoice record could not be saved on the order."
+msgstr "Fatura kaydı siparişe yazılamadı."
+
+msgid "Invoice PDF came from the invoice firm."
+msgstr "Fatura PDF'i fatura firmasından geldi."
+
+msgid "Invoice PDF could not be saved to private storage."
+msgstr "Fatura PDF'i saklanamadı."
+
+msgid "Private storage returned an invalid invoice record."
+msgstr "Saklanan fatura kaydı geçersiz."
+
+msgid "Remote invoice import is unavailable."
+msgstr "Başka adresten fatura alma kullanılamıyor."
+
+msgid "Invoice PDF could not be downloaded from the approved host."
+msgstr "Fatura PDF'i izin verilen adresten indirilemedi."
+
+msgid "The approved URL did not return a PDF file."
+msgstr "İzin verilen adres bir PDF dosyası vermedi."
+
+msgid "The remote invoice PDF exceeds the allowed limit."
+msgstr "Adresteki fatura PDF'i boyut sınırını aşıyor."
+
+msgid "The remote invoice PDF was not downloaded completely."
+msgstr "Adresteki fatura PDF'i tam indirilemedi."
+
+msgid "Legacy invoice PDF was migrated to private storage."
+msgstr "Eski fatura PDF'i gizli alana taşındı."
+
+msgid "Invoice PDF was imported into private storage."
+msgstr "Fatura PDF'i gizli alana alındı."
+
+msgid "The legacy invoice cannot restore an invoice that was removed."
+msgstr "Eski fatura, kaldırılan bir faturayı geri getiremez."
+
+msgid "No legacy invoice PDF is available to migrate."
+msgstr "Taşınacak eski fatura PDF'i yok."
+
+msgid "The legacy invoice attachment path is invalid."
+msgstr "Eski faturanın dosya yolu geçersiz."
+
+msgid "The legacy invoice attachment is outside WordPress uploads."
+msgstr "Eski fatura dosyası WordPress yüklemelerinin dışında."
+
+msgid "Security notice: the original Media Library attachment may remain publicly reachable. Review and remove it if it is not used elsewhere."
+msgstr "Güvenlik uyarısı: Ortam Kitaplığı'ndaki asıl dosya herkese açık kalmış olabilir. Kontrol edin, başka yerde kullanılmıyorsa silin."
+
+msgid "Legacy public invoice attachment requires review."
+msgstr "Herkese açık eski fatura dosyası kontrol edilmeli."
+
+msgid "Invoice access has been revoked and protected-file cleanup is pending."
+msgstr "Fatura erişime kapatıldı, dosyanın silinmesi bekleniyor."
+
+msgid "No private invoice PDF is available for this order."
+msgstr "Bu siparişte saklanan fatura PDF'i yok."
+
+msgid "Invoice PDF failed its integrity check."
+msgstr "Fatura PDF'i bütünlük kontrolünden geçmedi."
+
+msgid "Invoice PDF could not be prepared."
+msgstr "Fatura PDF'i hazırlanamadı."
+
+msgid "Invoice PDF imported by canvas automation."
+msgstr "Fatura PDF'i otomasyonla içe alındı."
+
+msgid "Order #%d invoice PDF was imported into private storage."
+msgstr "#%d numaralı siparişin fatura PDF'i gizli alana alındı."
+
+msgid "Invoice PDF imported for order #%d."
+msgstr "#%d numaralı siparişin fatura PDF'i içe alındı."
+
+msgid "Order #%d invoice PDF was sent as a private email attachment."
+msgstr "#%d numaralı siparişin fatura PDF'i e-posta ekinde gönderildi."
+
+msgid "Order ID is missing."
+msgstr "Sipariş numarası eksik."
+
+msgid "You are not allowed to manage this order invoice."
+msgstr "Bu siparişin faturasını yönetme yetkiniz yok."
+
+msgid "Invoice PDF operation failed."
+msgstr "Fatura PDF işlemi olmadı."
+
+msgid "Public invoice PDF URLs are no longer stored. Upload or import the PDF into private storage."
+msgstr "Herkese açık fatura adresleri artık saklanmıyor. PDF'i yükleyin ya da içe alın."
+
+msgid "Choose a PDF file to upload."
+msgstr "Yüklenecek PDF dosyasını seçin."
+
+msgid "The PDF upload did not complete successfully."
+msgstr "PDF yüklemesi tamamlanamadı."
+
+msgid "Invoice PDF stored privately."
+msgstr "Fatura PDF'i gizli saklandı."
+
+msgid "Invoice PDF was stored securely."
+msgstr "Fatura PDF'i güvenle saklandı."
+
+msgid "Legacy invoice PDF migrated to private storage."
+msgstr "Eski fatura PDF'i gizli alana taşındı."
+
+msgid "Legacy invoice PDF was migrated securely."
+msgstr "Eski fatura PDF'i güvenle taşındı."
+
+msgid "No invoice PDF was stored for this order."
+msgstr "Bu siparişe fatura PDF'i eklenmemiş."
+
+msgid "Invoice access could not be revoked on the order."
+msgstr "Siparişte fatura erişimi kapatılamadı."
+
+msgid "Invoice PDF was removed securely."
+msgstr "Fatura PDF'i güvenle kaldırıldı."
+
+msgid "Invoice access revoked; protected-file cleanup pending."
+msgstr "Fatura erişime kapatıldı, dosyanın silinmesi bekleniyor."
+
+msgid "Invoice PDF removed."
+msgstr "Fatura PDF'i kaldırıldı."
+
+msgid "Invoice PDF is unavailable."
+msgstr "Fatura PDF'ine şu an ulaşılamıyor."
+
+msgid "Invoice PDF could not be sent because output had already started."
+msgstr "Sayfa yazılmaya başladığı için fatura PDF'i gönderilemedi."
+
+msgid "Invoice PDF downloaded through protected access."
+msgstr "Fatura PDF'i indirildi."
+
+msgid "PDF Size"
+msgstr "PDF Boyutu"
+
+msgid "Stored At"
+msgstr "Saklanma Zamanı"
+
+msgid "Invoice Cleanup Pending"
+msgstr "Fatura Temizliği Bekliyor"
+
+msgid "Invoice Migration Required"
+msgstr "Faturanın Taşınması Gerekiyor"
+
+msgid "Invoice Stored Privately"
+msgstr "Fatura Gizli Saklanıyor"
+
+msgid "Protected-file Cleanup Pending"
+msgstr "Dosyanın Silinmesi Bekleniyor"
+
+msgid "Legacy Invoice Found"
+msgstr "Eski Fatura Bulundu"
+
+msgid "Downloads are protected by order access checks."
+msgstr "Faturayı yalnızca siparişin sahibi indirebilir."
+
+msgid "Customer access is revoked. Retry removal to finish encrypted-file cleanup."
+msgstr "Müşteri erişimi kapatıldı. Dosyanın silinmesi için kaldırmayı yeniden deneyin."
+
+msgid "Migrate the old public link before customer access."
+msgstr "Müşteriye açmadan önce eski linki taşıyın."
+
+msgid "No private PDF is stored yet."
+msgstr "Henüz PDF eklenmedi."
+
+msgid "PDF only, maximum %s. The file is not added to the Media Library."
+msgstr "Yalnızca PDF, en çok %s. Dosya Ortam Kitaplığı'na eklenmez."
+
+msgid "Replace Invoice"
+msgstr "Faturayı Değiştir"
+
+msgid "Upload Invoice"
+msgstr "Fatura Yükle"
+
+msgid "Migrate Legacy PDF"
+msgstr "Eski PDF'i Taşı"
+
+msgid "Retry Cleanup"
+msgstr "Temizliği Yeniden Dene"
+
+msgid "Invoice operation failed."
+msgstr "Fatura işlemi olmadı."
+
+msgid "Choose a PDF file first."
+msgstr "Önce bir PDF dosyası seçin."
+
+msgid "Uploading and validating PDF…"
+msgstr "PDF yükleniyor ve kontrol ediliyor…"
+
+msgid "Migrating legacy invoice…"
+msgstr "Eski fatura taşınıyor…"
+
+msgid "Remove this invoice PDF from the order?"
+msgstr "Bu fatura PDF'i siparişten kaldırılsın mı?"
+
+msgid "The protected PDF document is attached to this email."
+msgstr "Faturanız bu e-postanın ekinde."
+
+msgid "Your invoice PDF document is securely attached to this email."
+msgstr "Fatura PDF'iniz bu e-postanın ekinde."
+
+msgid "No quotes yet"
+msgstr "Henüz teklif yok"
+
+msgid "When you request a quote, you can follow its status here."
+msgstr "Teklif istediğinizde durumunu buradan izlersiniz."
+
+msgid "%s requires Pro. Upgrade before this channel can send order notifications."
+msgstr "%s Pro sürümde çalışır. Bu kanaldan mesaj göndermek için yükseltin."
+
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
+msgid "Private invoice encryption uses deployment-supplied key material."
+msgstr "Fatura şifrelemesi sunucuda tanımlı anahtarı kullanıyor."
+
+msgid "Private invoice encryption currently uses a non-autoloaded WordPress database key; an external keyring provides stronger backup isolation."
+msgstr "Fatura şifrelemesi WordPress veritabanındaki anahtarı kullanıyor. Anahtarı veritabanının dışında tutmak yedekleri daha güvenli yapar."
+
+msgid "Private Invoice PDF is installed but currently disabled in module settings."
+msgstr "Fatura PDF kurulu ama ayarlarından kapatılmış."
+
+msgid "Private Invoice PDF is enabled but customer delivery is disabled for both My Account and email."
+msgstr "Fatura PDF açık ama müşteri faturayı ne Hesabım'dan ne e-postadan alabiliyor."
+
+msgid "Private Invoice PDF is working, but its encryption key is stored with the WordPress database."
+msgstr "Fatura PDF çalışıyor, şifreleme anahtarı WordPress veritabanında duruyor."
+
+msgid "Private Invoice PDF has recent storage or delivery evidence."
+msgstr "Fatura PDF yakın zamanda kullanıldı, çalışıyor."
+
+msgid "Private Invoice PDF is configured, but no recent invoice evidence exists yet."
+msgstr "Fatura PDF hazır, henüz fatura eklenmedi."
+
+msgid "An active module and administrator approval are required."
+msgstr "Modülün açık olması ve yönetici onayı gerekir."
+
+msgid "Standalone Brain (Preview)"
+msgstr "Brain kendi adresinde (Önizleme)"
+
+msgid "Open Brain outside WordPress administration. Exclude /brain/ from page caching before enabling."
+msgstr "Brain WordPress yönetimine girmeden /brain/ adresinde açılır. Açmadan önce bu adresi sayfa önbelleğinin dışında tutun."
+
+msgid "Open Brain"
+msgstr "Brain'i aç"
+
+msgid "Requires WooCommerce"
+msgstr "WooCommerce gerekir"
+
+msgid "WooCommerce is inactive. Commerce modules are paused and saved selections are preserved."
+msgstr "WooCommerce kapalı. Mağaza modülleri duraklatıldı, seçimleriniz duruyor."
+
+msgid "Dashboard"
+msgstr "Hesabım"
+
+msgid "Downloads"
+msgstr "İndirilenler"
+
+msgid "Log out"
+msgstr "Çıkış yap"
+
+msgid "Back to site"
+msgstr "Siteye dön"
+
+msgid "WordPress administration"
+msgstr "WordPress yönetimi"
+
+msgid "WooCommerce 9.0 or later must be active for this theme package or site profile."
+msgstr "Bu tema paketi ya da site türü için WooCommerce 9.0 ya da daha yenisi açık olmalı."
+
+msgid "Invalid theme settings section or values."
+msgstr "Tema ayarı bölümü ya da değeri geçersiz."
+
+msgid "There is no newer compatible theme version available."
+msgstr "Daha yeni uyumlu bir tema sürümü yok."
+
+msgid "Out of stock"
+msgstr "Tükendi"
+
+msgid "Enable Codela SEO metadata and sitemap controls"
+msgstr "Codela'nın Google bilgilerini ve site haritasını aç"
+
+msgid "Another SEO plugin is active. Codela SEO output is paused."
+msgstr "Başka bir SEO eklentisi açık. Codela'nınki duraklatıldı."
+
+msgid "Empty fields use automatic values. The preview below is already applied to public pages; manual entries are optional."
+msgstr "Boş alanlar kendiliğinden dolar. Aşağıdaki önizleme sayfalarda zaten kullanılıyor, elle yazmak zorunda değilsiniz."
+
+msgid "Automatic:"
+msgstr "Kendiliğinden:"
+
+msgid "Notify participating search engines about public page updates"
+msgstr "Sayfalar değişince arama motorlarına haber ver"
+
+msgid "Settings could not be saved."
+msgstr "Ayarlar kaydedilemedi."
+
+msgid "The /brain/ address is already in use. Existing content was not changed."
+msgstr "/brain/ adresi kullanılıyor. Var olan içerik değişmedi."
+
+msgid "Invalid color."
+msgstr "Renk geçersiz."
+
+msgid "The everyday settings are in the store app. The full list is below."
+msgstr "Günlük ayarları mağaza panelinde. Tam liste aşağıda."
+
+msgid "Open in the store app"
+msgstr "Panelde aç"
+
+msgid "All settings"
+msgstr "Bütün ayarlar"

@@ -431,3 +431,13 @@
 /* Clickable card */
 .cdl-has-detail { cursor: pointer; }
 .cdl-has-detail:hover { box-shadow: 0 14px 28px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.03); transform: none; }
+
+/* A module whose everyday settings are in the store app */
+.cdl-in-panel { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 20px 24px; margin-bottom: 16px; }
+.cdl-in-panel h3 { margin: 0 0 4px; font-size: 16px; }
+.cdl-in-panel p { margin: 0; color: var(--cdl-color-mid); font-size: 14px; }
+.cdl-in-panel > div { flex: 1 1 260px; }
+.cdl-all-settings > summary { display: flex; align-items: center; min-height: 48px; padding: 0 8px; color: var(--cdl-color-mid); font-size: 14px; font-weight: 600; cursor: pointer; }
+.cdl-all-settings > summary::after { content: ''; width: 7px; height: 7px; margin: -4px 0 0 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cdl-all-settings[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.cdl-all-settings > summary:focus-visible { outline: 2px solid currentColor; border-radius: 10px; }

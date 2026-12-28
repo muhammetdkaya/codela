@@ -20,6 +20,7 @@ import * as P from 'codela-panel/products';
 import * as S from 'codela-panel/settings';
 import * as V from 'codela-panel/storefront';
 import * as M from 'codela-panel/modules';
+import { tune } from 'codela-panel/tune';
 import * as C from 'codela-panel/money';
 import * as K from 'codela-panel/people';
 import * as R from 'codela-panel/reports';
@@ -47,7 +48,7 @@ const routes = [
 	[ 'ayarlar/baglantilar', Y.links ], ...brought( 'routes' ), ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ),
 	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
 	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),
-	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ],
+	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ], [ 'ayarlar/moduller/:slug/ayar', tune ],
 ];
 
 /** A helper has the pages of the duty, the modules' own among them; the server refuses the rest whatever this list says. */

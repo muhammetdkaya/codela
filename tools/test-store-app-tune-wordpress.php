@@ -1,0 +1,98 @@
+<?php
+/**
+ * P1-61: a module's own settings in the panel. One keeping for WordPress and the panel, few of them open there.
+ *   wp eval-file tools/test-store-app-tune-wordpress.php <owner-login>
+ */
+use Codela\Includes\StoreApp;
+use Codela\Includes\StoreAppTune;
+use Codela\Includes\StorePanel;
+
+if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
+$checked = 0;
+$expect  = static function ( $condition, string $message, $seen = null ) use ( &$checked ) { ++$checked; if ( ! $condition ) { WP_CLI::error( 'Modül ayarları kabulü: ' . $message . ( null === $seen ? '' : ' ' . wp_json_encode( $seen, JSON_UNESCAPED_UNICODE ) ) ); } };
+$owner   = get_user_by( 'login', (string) ( $args[0] ?? '' ) );
+$expect( $owner instanceof WP_User && StorePanel::is_owner( $owner ), 'Mağaza sahibi hesabı bulunamadı.' );
+$registry = \Codela\Core\ModuleRegistry::instance();
+$slugs    = [ 'delivery-eta', 'free-shipping-bar', 'trust-badges', 'urgency-badge', 'live-visitor', 'whatsapp-button', 'cart-recovery', 'review-request', 'eft-notify', 'payment-reminder', 'checkout-pro', 'gift-wrap', 'invoice-pdf', 'quote-pdf', 'cargo-tracking', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud' ];
+$names    = [ 'codela_settings', 'codela_active_modules', 'codela_disabled_modules', 'codela_cargo_settings', 'codela_public_contact', 'codela_identity_review_required' ];
+foreach ( $slugs as $slug ) { $names[] = 'codela_' . str_replace( '-', '_', $slug ) . '_settings'; }
+$kept = array_combine( $names, array_map( static fn( $name ) => get_option( $name, null ), $names ) );
+register_shutdown_function( static function () use ( &$kept ): void { foreach ( $kept as $name => $value ) { null === $value ? delete_option( $name ) : update_option( $name, $value ); } } );
+update_option( 'codela_settings', [ StoreApp::SETTING => 1 ] + (array) $kept['codela_settings'] );
+$GLOBALS['wp_rest_server'] = null;
+$call = static function ( string $method, string $path, array $body = [] ): array {
+	$request = new WP_REST_Request( $method, '/codela/v1/panel/modules' . $path );
+	foreach ( $body as $key => $value ) { $request->set_param( $key, $value ); }
+	$response = rest_do_request( $request );
+	return [ $response->get_status(), $response->get_data() ];
+};
+$save = static fn( string $slug, array $answers ): array => $call( 'POST', "/$slug/settings", [ 'answers' => $answers ] );
+$all  = static fn( string $slug ): array => ( new ReflectionMethod( StoreAppTune::module( $slug ), 'checkout-pro' === $slug ? 'cfg' : 'get_settings' ) )->invoke( StoreAppTune::module( $slug ) );
+$row  = static function ( string $slug ) use ( $call ): array { foreach ( $call( 'GET', '' )[1]['rows'] as $top ) { foreach ( [ $top, ...$top['kids'] ] as $one ) { if ( $slug === $one['slug'] ) { return $one; } } } return []; };
+if ( PHP_VERSION_ID < 80100 ) { $all = static function ( string $slug ): array { $read = new ReflectionMethod( StoreAppTune::module( $slug ), 'checkout-pro' === $slug ? 'cfg' : 'get_settings' ); $read->setAccessible( true ); return $read->invoke( StoreAppTune::module( $slug ) ); }; }
+
+wp_set_current_user( 0 );
+$expect( 401 === $call( 'GET', '/helpdesk/settings' )[0] && 401 === $save( 'helpdesk', [] )[0], 'Ziyaretçi açabildi.' );
+wp_set_current_user( $owner->ID );
+$registry->deactivate( 'payment-reminder' );
+$expect( 404 === $save( 'payment-reminder', [ 'email_subject' => 'x' ] )[0], 'Kapalı modülün ayarı değişti.' );
+foreach ( [ 'growth', 'bank-transfer', 'checkout', 'finance', 'shipping', ...$slugs ] as $slug ) { $expect( 200 === $call( 'POST', "/$slug", [ 'slug' => $slug, 'on' => true ] )[0], "$slug açılmadı." ); }
+
+/* On means on: this one is paused in its own settings until somebody turns it on. */
+$expect( ! empty( $all( 'payment-reminder' )['enabled'] ) && $row( 'payment-reminder' )['on'] && $row( 'payment-reminder' )['tune'], 'Ödeme hatırlatma açıldı ama çalışmıyor.', $row( 'payment-reminder' ) );
+update_option( 'codela_cart_recovery_settings', [ 'enabled' => 0 ] + $all( 'cart-recovery' ) );
+$expect( ! $row( 'cart-recovery' )['on'], 'WordPress’te duraklatılan modül açık görünüyor.' );
+$call( 'POST', '/cart-recovery', [ 'slug' => 'cart-recovery', 'on' => true ] );
+$expect( $row( 'cart-recovery' )['on'] && ! empty( $all( 'cart-recovery' )['enabled'] ), 'Duraklatılan modül panelden açılmadı.' );
+
+/* Saving a page as it is changes nothing, in any module; what is not on the page stays as well. */
+$same = static fn( $what ) => json_decode( str_replace( '\r\n', '\n', wp_json_encode( $what ) ), true );
+foreach ( $slugs as $slug ) {
+	delete_option( 'cargo-tracking' === $slug ? 'codela_cargo_settings' : 'codela_' . str_replace( '-', '_', $slug ) . '_settings' );
+	'payment-reminder' === $slug && $call( 'POST', "/$slug", [ 'slug' => $slug, 'on' => true ] );
+	$before = $all( $slug );
+	$seen   = $call( 'GET', "/$slug/settings" );
+	$expect( 200 === $seen[0] && $seen[1]['values'] && '' === $seen[1]['wordpress'], "$slug sayfası açılmadı.", $seen );
+	$again = $save( $slug, $seen[1]['values'] + [ 'enabled' => 0, 'admin_email' => 'baska@example.com', 'block_threshold' => 1 ] );
+	$expect( 200 === $again[0] && $same( $before ) == $same( array_intersect_key( $all( $slug ), $before ) ) && $same( $seen[1]['values'] ) == $same( $again[1]['values'] ), "$slug olduğu gibi kaydedilince değişti.", [ $before, $all( $slug ) ] );
+}
+
+/* What is written is read, bounded and cleaned by the module itself. */
+$seen = $save( 'delivery-eta', [ 'cutoff_hour' => 14, 'cutoff_minute' => 30, 'transit_min' => 4, 'transit_max' => 2, 'working_days' => [ 1, 3, 9 ], 'holidays' => "2099-04-23\nyarın", 'show_timer' => 0 ] )[1]['values'];
+$expect( [ 14, 30, 4, 4, [ 1, 3 ], '2099-04-23', 0 ] === [ $seen['cutoff_hour'], $seen['cutoff_minute'], $seen['transit_min'], $seen['transit_max'], $seen['working_days'], $seen['holidays'], $seen['show_timer'] ], 'Teslimat tahmini yanlış okundu.', $seen );
+$seen = $save( 'review-request', [ 'delay_days' => 999, 'email_body' => "Merhaba <script>x</script>{billing_first_name}\n{review_url}", 'email_subject' => [ 'dizi' ] ] )[1]['values'];
+$expect( 90 === $seen['delay_days'] && ! str_contains( $seen['email_body'], '<script' ) && str_contains( $seen['email_body'], '{review_url}' ) && '' === $seen['email_subject'], 'Yorum isteme temizlenmedi.', $seen );
+$seen = $save( 'payment-reminder', [ 'reminders' => [ [ 'hours' => 48, 'label' => '2 gün sonra' ], [ 'hours' => 6, 'label' => '6 saat sonra' ] ] ] )[1]['values'];
+$expect( [ 6, 48 ] === array_column( $seen['reminders'], 'hours' ) && ! empty( $all( 'payment-reminder' )['enabled'] ), 'Hatırlatmalar sıraya girmedi.', $seen['reminders'] );
+$tiers = [ [ 'min_amount' => 0, 'max_amount' => 0, 'coupon_enabled' => 1, 'coupon_type' => 'percent', 'coupon_value' => 15, 'expiry_hours' => 48 ] ];
+$expect( 15.0 === (float) $save( 'cart-recovery', [ 'coupon_segments' => $tiers ] )[1]['values']['coupon_segments'][0]['coupon_value'], 'Sepet kuponu kaydedilmedi.' );
+$expect( 29.9 === (float) $save( 'gift-wrap', [ 'fee_amount' => '29.90', 'note_enabled' => 0 ] )[1]['values']['fee_amount'], 'Hediye paketi ücreti yanlış.' );
+$badges = $call( 'GET', '/trust-badges/settings' )[1]['values']['badges'];
+$badges[0] = [ 'label' => 'Güvenli <b>ödeme</b>', 'icon' => 'yok' ] + $badges[0];
+$badges = $save( 'trust-badges', [ 'badges' => $badges ] )[1]['values']['badges'];
+$expect( 4 === count( $badges ) && 'Güvenli ödeme' === $badges[0]['label'] && '' === $badges[0]['icon'], 'Rozet temizlenmedi.', $badges[0] );
+
+/* Protection: a name on a list turns the list on, and a high amount alone is enough to look. */
+$save( 'fraud', [ 'blacklist_emails' => "kotu@example.com\n", 'whitelisted_emails' => '', 'max_amount_enabled' => 1, 'max_amount' => '7500' ] );
+$seen = $all( 'fraud' );
+$expect( $seen['blacklist_enabled'] && $seen['max_amount_score'] >= $seen['review_threshold'] && 7500.0 === (float) $seen['max_amount'], 'Sipariş koruması yazılanı uygulamıyor.', $seen );
+$save( 'fraud', [ 'blacklist_emails' => '', 'blacklist_phones' => '' ] );
+$expect( '' !== trim( $all( 'fraud' )['blacklist_ips'] ) || ! $all( 'fraud' )['blacklist_enabled'], 'Boş liste açık kaldı.' );
+
+/* Checkout: the company's questions; the tax number is asked only when it can be kept safely. */
+$seen = $save( 'checkout-pro', [ 'company_name' => 'ask', 'tax_office' => 'no', 'max_saved_addresses' => 3 ] )[1]['values'];
+$expect( [ 'ask', 'no', 3 ] === [ $seen['company_name'], $seen['tax_office'], $seen['max_saved_addresses'] ], 'Fatura soruları kaydedilmedi.', $seen );
+$save( 'checkout-pro', [ 'business_id' => 'no' ] );
+$seen = $save( 'checkout-pro', [ 'business_id' => 'must' ] );
+$safe = codela_identity_production_writes_ready();
+$expect( $safe ? 200 === $seen[0] : 409 === $seen[0] && 'panel_secure' === ( $seen[1]['code'] ?? '' ) && 'no' === $call( 'GET', '/checkout-pro/settings' )[1]['values']['business_id'], 'Vergi no güvenli saklanamazken soruldu.', $seen );
+$expect( empty( $all( 'checkout-pro' )['billing_show_personal_id'] ) === empty( $all( 'checkout-pro' )['personal_id_capture_purpose'] ), 'TC kimlik no panelden değişti.' );
+
+/* The button writes to the shop's own number when it has none of its own. */
+update_option( 'codela_public_contact', [ 'whatsapp' => '+905321112233' ] );
+$expect( '905321112233' === $call( 'GET', '/whatsapp-button/settings' )[1]['values']['number'] || '' !== $all( 'whatsapp-button' )['phone'], 'WhatsApp düğmesi mağazanın numarasını kullanmıyor.', $call( 'GET', '/whatsapp-button/settings' )[1]['values'] );
+
+/* Those that need keys, rates or legal texts are not opened here. */
+$registry->activate( 'kvkk' );
+$expect( 404 === $call( 'GET', '/kvkk/settings' )[0] && 404 === $save( 'kvkk', [ 'x' => 1 ] )[0], 'Yasal metinler mağaza sahibine açıldı.' );
+WP_CLI::success( "Modül ayarları kabulü geçti ($checked kontrol)." );

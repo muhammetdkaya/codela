@@ -27,6 +27,6 @@ for path in root.rglob('*'):
 with (root / 'languages/codela-commerce-toolkit-tr_TR.mo').open('rb') as stream:
     tr = gettext.GNUTranslations(stream)
 assert tr.gettext('All modules are free') == 'Tüm modüller ücretsiz'
-assert tr.gettext('Advanced Checkout') == 'Gelişmiş Ödeme'
+assert tr.gettext('Advanced Checkout') == 'Adım adım ödeme'
 assert tr.gettext('All webhook nodes are available.') == 'Tüm webhook düğümleri kullanılabilir.'
 print(f'Free edition package checks passed for {version}.')

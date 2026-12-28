@@ -52,23 +52,34 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
+    protected function panel_keys(): array {
+        return [ 'label', 'fee_enabled', 'fee_amount', 'note_enabled' ];
+    }
+
+    /** That flag stops nothing here, so on means on. */
+    public function paused(): bool {
+        return false;
+    }
+
+    protected function clean( array $in ): array {
+        return [
+            // The form has no such field; the switch is the module's own.
+            'enabled'          => array_key_exists( 'enabled', $in ) && empty( $in['enabled'] ) ? 0 : 1,
+            'label'            => sanitize_text_field( $in['label'] ?? '' ),
+            'fee_enabled'      => codela_checkbox_value( sanitize_text_field( $in['fee_enabled'] ?? '' ) ),
+            'fee_amount'       => (float) str_replace( ',', '.', sanitize_text_field( (string) ( $in['fee_amount'] ?? '0' ) ) ),
+            'fee_label'        => sanitize_text_field( $in['fee_label'] ?? '' ),
+            'note_enabled'     => codela_checkbox_value( sanitize_text_field( $in['note_enabled'] ?? '' ) ),
+            'note_label'       => sanitize_text_field( $in['note_label'] ?? '' ),
+            'note_placeholder' => sanitize_text_field( $in['note_placeholder'] ?? '' ),
+        ];
+    }
+
     public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
-
-        $new = [
-            'enabled'          => array_key_exists( 'enabled', $_POST ) ? 1 : 0,
-            'label'            => sanitize_text_field( wp_unslash( $_POST['label'] ?? '' ) ),
-            'fee_enabled'      => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['fee_enabled'] ?? '' ) ) ),
-            'fee_amount'       => (float) str_replace( ',', '.', sanitize_text_field( wp_unslash( (string) ( $_POST['fee_amount'] ?? '0' ) ) ) ),
-            'fee_label'        => sanitize_text_field( wp_unslash( $_POST['fee_label'] ?? '' ) ),
-            'note_enabled'     => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['note_enabled'] ?? '' ) ) ),
-            'note_label'       => sanitize_text_field( wp_unslash( $_POST['note_label'] ?? '' ) ),
-            'note_placeholder' => sanitize_text_field( wp_unslash( $_POST['note_placeholder'] ?? '' ) ),
-        ];
-
-        $this->save_settings( $new );
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-gift-wrap', [ 'updated' => '1' ] );
     }
 

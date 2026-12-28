@@ -85,21 +85,25 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
+    protected function panel_keys(): array {
+        return [ 'show_in_myaccount', 'show_in_email' ];
+    }
+
+    protected function clean( array $in ): array {
+        $current = $this->get_settings();
+        return [
+            'enabled'           => array_key_exists( 'enabled', $in ) ? codela_checkbox_value( sanitize_text_field( $in['enabled'] ?? '' ) ) : ( ! empty( $current['enabled'] ) ? 1 : 0 ),
+            'show_in_myaccount' => codela_checkbox_value( sanitize_text_field( $in['show_in_myaccount'] ?? '' ) ),
+            'show_in_email'     => codela_checkbox_value( sanitize_text_field( $in['show_in_email'] ?? '' ) ),
+            'allowed_pdf_hosts' => $this->sanitize_allowed_pdf_hosts( $in['allowed_pdf_hosts'] ?? '' ),
+        ];
+    }
+
     public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
-
-        $current = $this->get_settings();
-        $new = [
-            'enabled'           => array_key_exists( 'enabled', $_POST ) ? codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['enabled'] ?? '' ) ) ) : ( ! empty( $current['enabled'] ) ? 1 : 0 ),
-            'show_in_myaccount' => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['show_in_myaccount'] ?? '' ) ) ),
-            'show_in_email'     => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['show_in_email'] ?? '' ) ) ),
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized via sanitize_allowed_pdf_hosts() (host allowlist parser).
-            'allowed_pdf_hosts' => $this->sanitize_allowed_pdf_hosts( wp_unslash( $_POST['allowed_pdf_hosts'] ?? '' ) ),
-        ];
-
-        $this->save_settings( $new );
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-invoice-pdf', [ 'updated' => '1' ] );
     }
 

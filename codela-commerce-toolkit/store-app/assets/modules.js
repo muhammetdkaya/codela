@@ -87,14 +87,14 @@ export const module = { tab: 'ayarlar', back: 'ayarlar/moduller', load, ghost: (
 			// It asks for an address first, so it is opened on its own page.
 			if ( k.slug === 'store-pickup' ) return tap( { to: 'ayarlar/kargo/teslim', cls: 'duo' }, `<span class="grow kid">${ text }</span>` + val( k.on ? 'Açık' : 'Kapalı' ) + icon( 'next', 16 ) );
 			if ( ! m.on ) return `<div class="duo"><span class="grow kid">${ text }</span></div>`;
-			return `<div class="duo${ k.on ? '' : ' dim' }">${ k.on && k.settings ? tap( { href: k.settings, cls: 'grow kid' }, text ) : `<span class="grow kid">${ text }</span>` }${ tap( { act: 'turn:' + k.slug, extra: { role: 'switch', 'aria-checked': String( k.on ), 'aria-label': x.name } }, '<span class="switch"></span>' ) }</div>`;
+			return `<div class="duo${ k.on ? '' : ' dim' }">${ k.tune ? tap( { to: `ayarlar/moduller/${ k.slug }/ayar`, cls: 'grow kid' }, text + icon( 'next', 14 ) ) : k.on && k.settings ? tap( { href: k.settings, cls: 'grow kid' }, text ) : `<span class="grow kid">${ text }</span>` }${ tap( { act: 'turn:' + k.slug, extra: { role: 'switch', 'aria-checked': String( k.on ), 'aria-label': x.name } }, '<span class="switch"></span>' ) }</div>`;
 		};
 		const kids = m.kids.length ? group( m.kids.map( kid ), 'kids' ) : '';
 		const mute = [ m, ...m.kids ].some( x => x.mute ) ? muteRow() : '';
 		const work = m.slug === 'cart-recovery' && boot.links ? group( [ row( { to: 'siparisler/sepetler' }, 'cart', 'Sepette kalanlar' ) ] ) : m.firm != null ? group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bağlantılar' ) ] ) : '';
 		if ( ! m.on && m.firm === false && ! boot.duty ) return title( w.name, w.about ) + `<div class="cta open">${ tap( { to: 'ayarlar/baglantilar', cls: 'primary' }, icon( 'link', 19 ) + 'Firmanı bağla' ) }</div>`;
 		if ( ! m.on ) return title( w.name, w.about ) + `<div class="cta open">${ tap( { act: 'turn:' + m.slug, cls: 'primary' }, icon( 'plus', 19 ) + 'Etkinleştir' ) }</div>` + kids;
-		return title( w.name, m.kids.length ? '' : w.about ) + mute + work + kids + group( [ m.settings && row( { href: m.settings }, 'sliders', 'Ayarları' ), tap( { act: 'turn:' + m.slug, cls: 'row danger' }, icon( 'x', 21 ) + '<span class="grow">Modülü kapat</span>' ) ] ) + ( slug === 'kvkk' ? hint( 'Kapatırsan ödeme sayfasında sözleşme onayı sorulmaz.' ) : '' );
+		return title( w.name, m.kids.length ? '' : w.about ) + mute + work + kids + group( [ m.tune ? row( { to: `ayarlar/moduller/${ m.slug }/ayar` }, 'sliders', 'Ayarları' ) : m.settings && row( { href: m.settings }, 'sliders', 'Ayarları' ), tap( { act: 'turn:' + m.slug, cls: 'row danger' }, icon( 'x', 21 ) + '<span class="grow">Modülü kapat</span>' ) ] ) + ( slug === 'kvkk' ? hint( 'Kapatırsan ödeme sayfasında sözleşme onayı sorulmaz.' ) : '' );
 	},
 	act( { rows }, name, slug ) {
 		if ( name === 'mail' ) return openMail();

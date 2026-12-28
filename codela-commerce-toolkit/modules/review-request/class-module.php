@@ -36,39 +36,44 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
-    public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
-        if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( esc_html__( 'Unauthorized access', 'codela-commerce-toolkit' ) );
-        }
-        check_admin_referer( 'codela_save_module_settings' );
+    protected function panel_keys(): array {
+        return [ 'delay_days', 'max_requests', 'request_interval_days', 'email_enabled', 'email_subject', 'email_body', 'whatsapp_enabled', 'whatsapp_msg', 'sms_enabled', 'sms_msg' ];
+    }
 
-        $new = [
-            'enabled'               => ! empty( $_POST['enabled'] ) ? 1 : 0,
-            'delay_days'            => max( 1, min( 90, absint( wp_unslash( $_POST['delay_days'] ?? 7 ) ) ) ),
-            'request_interval_days' => max( 1, min( 90, absint( wp_unslash( $_POST['request_interval_days'] ?? 7 ) ) ) ),
-            'all_products'          => ! empty( $_POST['all_products'] ) ? 1 : 0,
-            'target_categories'     => array_map( 'absint', (array) wp_unslash( $_POST['target_categories'] ?? [] ) ),
-            'email_enabled'         => ! empty( $_POST['email_enabled'] ) ? 1 : 0,
-            'email_subject'         => sanitize_text_field( wp_unslash( $_POST['email_subject'] ?? '' ) ),
-            'email_body'            => sanitize_textarea_field( wp_unslash( $_POST['email_body'] ?? '' ) ),
-            'whatsapp_enabled'      => ! empty( $_POST['whatsapp_enabled'] ) ? 1 : 0,
-            'whatsapp_msg'          => sanitize_textarea_field( wp_unslash( $_POST['whatsapp_msg'] ?? '' ) ),
-            'sms_enabled'           => ! empty( $_POST['sms_enabled'] ) ? 1 : 0,
-            'sms_msg'               => sanitize_textarea_field( wp_unslash( $_POST['sms_msg'] ?? '' ) ),
-            'max_requests'          => max( 1, min( 5, absint( wp_unslash( $_POST['max_requests'] ?? 1 ) ) ) ),
+    protected function clean( array $in ): array {
+        return [
+            'enabled'               => ! empty( $in['enabled'] ) ? 1 : 0,
+            'delay_days'            => max( 1, min( 90, absint( $in['delay_days'] ?? 7 ) ) ),
+            'request_interval_days' => max( 1, min( 90, absint( $in['request_interval_days'] ?? 7 ) ) ),
+            'all_products'          => ! empty( $in['all_products'] ) ? 1 : 0,
+            'target_categories'     => array_map( 'absint', (array) ( $in['target_categories'] ?? [] ) ),
+            'email_enabled'         => ! empty( $in['email_enabled'] ) ? 1 : 0,
+            'email_subject'         => sanitize_text_field( $in['email_subject'] ?? '' ),
+            'email_body'            => sanitize_textarea_field( $in['email_body'] ?? '' ),
+            'whatsapp_enabled'      => ! empty( $in['whatsapp_enabled'] ) ? 1 : 0,
+            'whatsapp_msg'          => sanitize_textarea_field( $in['whatsapp_msg'] ?? '' ),
+            'sms_enabled'           => ! empty( $in['sms_enabled'] ) ? 1 : 0,
+            'sms_msg'               => sanitize_textarea_field( $in['sms_msg'] ?? '' ),
+            'max_requests'          => max( 1, min( 5, absint( $in['max_requests'] ?? 1 ) ) ),
         ];
+    }
 
-        $this->save_settings( $new );
-
-        if ( ! empty( $new['enabled'] ) ) {
+    protected function keep( array $s ): void {
+        $this->save_settings( $s );
+        if ( ! empty( $s['enabled'] ) ) {
             if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
                 wp_schedule_event( time() + 600, 'daily', self::CRON_HOOK );
             }
         } else {
             wp_clear_scheduled_hook( self::CRON_HOOK );
         }
+    }
 
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-review-request', [ 'updated' => '1' ] );
     }
 

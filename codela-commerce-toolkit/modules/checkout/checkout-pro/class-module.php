@@ -605,9 +605,8 @@ class Module extends \Codela\Core\ModuleBase {
     /* ─────────────────────────────────────────────────────────────
        SETTINGS SAVE
     ───────────────────────────────────────────────────────────── */
-    public function handle_save_settings(): void {
-        if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Insufficient permissions.', 'codela-commerce-toolkit' ) );
-        check_admin_referer( 'codela_save_module_settings' );
+    /** Only what is given changes. Returns what could not be kept: 'purpose_required', 'storage_required' or ''. */
+    private function take( array $in ): string {
         $decoded_option = codela_b64_unserialize( get_option( 'codela_checkout_pro_settings', null ) );
         $raw_settings   = is_array( $decoded_option ) ? $decoded_option : [];
         $raw_policy     = $this->raw_identity_collection_policy( $raw_settings );
@@ -619,22 +618,22 @@ class Module extends \Codela\Core\ModuleBase {
             $current_visible = isset( $raw_policy[ $field ] )
                 ? ! empty( $raw_policy[ $field ]['show'] )
                 : ! empty( $current[ $visible_key ] );
-            $invoice_visible_values[ $visible_key ] = array_key_exists( $visible_key, $_POST )
-                ? ( ! empty( $_POST[ $visible_key ] ) ? 1 : 0 )
+            $invoice_visible_values[ $visible_key ] = array_key_exists( $visible_key, $in )
+                ? ( ! empty( $in[ $visible_key ] ) ? 1 : 0 )
                 : ( $current_visible ? 1 : 0 );
 
             $required_key = $required_field['setting'];
             $current_required = isset( $raw_policy[ $field ] )
                 ? ! empty( $raw_policy[ $field ]['required'] )
                 : ! empty( $current[ $required_key ] );
-            $invoice_required_values[ $required_key ] = array_key_exists( $required_key, $_POST )
-                ? ( ! empty( $_POST[ $required_key ] ) ? 1 : 0 )
+            $invoice_required_values[ $required_key ] = array_key_exists( $required_key, $in )
+                ? ( ! empty( $in[ $required_key ] ) ? 1 : 0 )
                 : ( $current_required ? 1 : 0 );
             if ( empty( $invoice_visible_values[ $visible_key ] ) ) {
                 $invoice_required_values[ $required_key ] = 0;
             }
         }
-        $personal_id_validation_mode = sanitize_key( wp_unslash( (string) ( $_POST['personal_id_validation_mode'] ?? ( $current['personal_id_validation_mode'] ?? 'strict' ) ) ) );
+        $personal_id_validation_mode = sanitize_key( (string) ( $in['personal_id_validation_mode'] ?? ( $current['personal_id_validation_mode'] ?? 'strict' ) ) );
         if ( ! in_array( $personal_id_validation_mode, [ 'strict', 'format_only' ], true ) ) {
             $personal_id_validation_mode = 'strict';
         }
@@ -645,7 +644,7 @@ class Module extends \Codela\Core\ModuleBase {
         // forced back off and an admin error is surfaced. "Just turn on the
         // field" is intentionally not sufficient.
         $capture_purposes            = $this->personal_id_capture_purposes();
-        $personal_id_capture_purpose = sanitize_key( wp_unslash( (string) ( $_POST['personal_id_capture_purpose'] ?? ( $current['personal_id_capture_purpose'] ?? '' ) ) ) );
+        $personal_id_capture_purpose = sanitize_key( (string) ( $in['personal_id_capture_purpose'] ?? ( $current['personal_id_capture_purpose'] ?? '' ) ) );
         if ( ! array_key_exists( $personal_id_capture_purpose, $capture_purposes ) ) {
             $personal_id_capture_purpose = '';
         }
@@ -657,8 +656,8 @@ class Module extends \Codela\Core\ModuleBase {
             && codela_identity_production_writes_ready();
         if ( ! $identity_writes_ready ) {
             $intent_changed = [
-                'billing_show_personal_id' => ! empty( $_POST['billing_show_personal_id_intent_changed'] ),
-                'billing_show_business_id' => ! empty( $_POST['billing_show_business_id_intent_changed'] ),
+                'billing_show_personal_id' => ! empty( $in['billing_show_personal_id_intent_changed'] ),
+                'billing_show_business_id' => ! empty( $in['billing_show_business_id_intent_changed'] ),
             ];
             [ $invoice_visible_values, $invoice_required_values, $identity_storage_missing ] =
                 $this->preserve_identity_intent_during_storage_outage(
@@ -680,7 +679,7 @@ class Module extends \Codela\Core\ModuleBase {
         $s = [
             'enabled'                => 1,
             'settings_schema_version'=> 2,
-            'max_saved_addresses'    => max( 1, min( 10, absint( wp_unslash( $_POST['max_saved_addresses'] ?? 5 ) ) ) ),
+            'max_saved_addresses'    => max( 1, min( 10, absint( $in['max_saved_addresses'] ?? ( $current['max_saved_addresses'] ?? 5 ) ) ) ),
             'billing_fields_enabled' => 1,
             'billing_required'       => $invoice_any_required,
             'billing_show_personal_id'     => $invoice_visible_values['billing_show_personal_id'],
@@ -697,14 +696,49 @@ class Module extends \Codela\Core\ModuleBase {
         update_option( 'codela_checkout_pro_settings', 'b64:' . base64_encode( maybe_serialize( $s ) ), false );
         $this->_cfg = null; // Reset cache
 
+        return $personal_id_purpose_missing ? 'purpose_required' : ( $identity_storage_missing ? 'storage_required' : '' );
+    }
+
+    /** The invoice questions of the checkout, each as one answer. The national ID number needs a legal purpose, so it stays in WordPress. */
+    private const PANEL_ASKS = [ 'company_name', 'business_id', 'tax_office' ];
+
+    public function panel_values(): array {
+        $s = $this->cfg();
+        $values = [ 'max_saved_addresses' => (int) $s['max_saved_addresses'] ];
+        foreach ( self::PANEL_ASKS as $field ) {
+            $values[ $field ] = empty( $s[ 'billing_show_' . $field ] ) ? 'no' : ( empty( $s[ 'billing_required_' . $field ] ) ? 'ask' : 'must' );
+        }
+        return $values;
+    }
+
+    public function panel_change( array $answers ): string {
+        $in = array_intersect_key( $answers, [ 'max_saved_addresses' => 0 ] );
+        foreach ( array_intersect( self::PANEL_ASKS, array_keys( $answers ) ) as $field ) {
+            $in[ 'billing_show_' . $field ]     = 'no' === $answers[ $field ] ? 0 : 1;
+            $in[ 'billing_required_' . $field ] = 'must' === $answers[ $field ] ? 1 : 0;
+        }
+        if ( isset( $answers['business_id'] ) && $answers['business_id'] !== $this->panel_values()['business_id'] ) {
+            $in['billing_show_business_id_intent_changed'] = 1;
+        }
+        return '' === $this->take( $in ) ? '' : 'secure';
+    }
+
+    /** On means on here: there is no second switch. */
+    public function paused(): bool {
+        return false;
+    }
+
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- take() sanitizes every field it uses.
+        $notice = $this->take( wp_unslash( $_POST ) );
+
         // Saving these settings is a deliberate review of identity collection, so
         // the persistent review notice (P0.1) is resolved.
         delete_option( 'codela_identity_review_required' );
-
-        if ( $personal_id_purpose_missing ) {
-            set_transient( 'codela_cp_identity_notice_' . get_current_user_id(), 'purpose_required', 60 );
-        } elseif ( $identity_storage_missing ) {
-            set_transient( 'codela_cp_identity_notice_' . get_current_user_id(), 'storage_required', 60 );
+        if ( '' !== $notice ) {
+            set_transient( 'codela_cp_identity_notice_' . get_current_user_id(), $notice, 60 );
         }
 
         $this->redirect_back( 'codela-checkout-pro' );

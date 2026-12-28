@@ -151,13 +151,14 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
-    public function handle_save_settings(): void {
-        if ( ! current_user_can('manage_options') ) wp_die( esc_html__( 'Unauthorized access.', 'codela-commerce-toolkit' ) );
-        check_admin_referer( 'codela_save_module_settings' );
+    protected function panel_keys(): array {
+        return [ 'reminders', 'email_enabled', 'email_subject', 'email_body', 'whatsapp_enabled', 'whatsapp_msg', 'sms_enabled', 'sms_msg' ];
+    }
 
+    protected function clean( array $in ): array {
         $reminders = [];
-        $hours_arr = array_map( 'intval', (array) wp_unslash( $_POST['reminder_hours'] ?? [] ) );
-        $label_arr = array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['reminder_labels'] ?? [] ) );
+        $hours_arr = array_map( 'intval', (array) ( $in['reminder_hours'] ?? array_column( (array) ( $in['reminders'] ?? [] ), 'hours' ) ) );
+        $label_arr = array_map( 'sanitize_text_field', (array) ( $in['reminder_labels'] ?? array_column( (array) ( $in['reminders'] ?? [] ), 'label' ) ) );
 
         foreach ( $hours_arr as $i => $h ) {
             if ( $h > 0 ) {
@@ -169,22 +170,24 @@ class Module extends \Codela\Core\ModuleBase {
         }
         usort( $reminders, fn($a,$b) => $a['hours'] <=> $b['hours'] );
 
-        $new = [
-            'enabled'            => ! empty( $_POST['enabled'] )          ? 1 : 0,
+        return [
+            'enabled'            => ! empty( $in['enabled'] )          ? 1 : 0,
             'reminders'          => $reminders,
-            'email_enabled'      => ! empty( $_POST['email_enabled'] )    ? 1 : 0,
-            'email_subject'      => sanitize_text_field( wp_unslash( $_POST['email_subject'] ?? '' ) ),
-            'email_body'         => sanitize_textarea_field( wp_unslash( $_POST['email_body'] ?? '' ) ),
-            'whatsapp_enabled'   => ! empty( $_POST['whatsapp_enabled'] ) ? 1 : 0,
-            'whatsapp_msg'       => sanitize_textarea_field( wp_unslash( $_POST['whatsapp_msg'] ?? '' ) ),
-            'sms_enabled'        => ! empty( $_POST['sms_enabled'] )      ? 1 : 0,
-            'sms_msg'            => sanitize_textarea_field( wp_unslash( $_POST['sms_msg'] ?? '' ) ),
-            'max_reminders'      => max( 1, absint( wp_unslash( $_POST['max_reminders'] ?? 3 ) ) ),
+            'email_enabled'      => ! empty( $in['email_enabled'] )    ? 1 : 0,
+            'email_subject'      => sanitize_text_field( $in['email_subject'] ?? '' ),
+            'email_body'         => sanitize_textarea_field( $in['email_body'] ?? '' ),
+            'whatsapp_enabled'   => ! empty( $in['whatsapp_enabled'] ) ? 1 : 0,
+            'whatsapp_msg'       => sanitize_textarea_field( $in['whatsapp_msg'] ?? '' ),
+            'sms_enabled'        => ! empty( $in['sms_enabled'] )      ? 1 : 0,
+            'sms_msg'            => sanitize_textarea_field( $in['sms_msg'] ?? '' ),
+            'max_reminders'      => max( 1, absint( $in['max_reminders'] ?? 3 ) ),
         ];
+    }
 
-        update_option( 'codela_payment_reminder_settings', $new, false );
+    protected function keep( array $s ): void {
+        update_option( 'codela_payment_reminder_settings', $s, false );
         $this->unschedule_all_order_reminders();
-        if ( ! empty( $new['enabled'] ) ) {
+        if ( ! empty( $s['enabled'] ) ) {
             // Dispatch re-scheduling asynchronously to avoid PHP timeout on stores
             // with hundreds/thousands of pending orders. Falls back to sync if AS unavailable.
             if ( $this->can_use_action_scheduler() && function_exists( 'as_enqueue_async_action' ) ) {
@@ -195,6 +198,13 @@ class Module extends \Codela\Core\ModuleBase {
             set_transient( 'codela_pr_schedule_sync', 1, 15 * MINUTE_IN_SECONDS );
         }
         $this->maybe_schedule_cron();
+    }
+
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-payment-reminder', ['updated' => '1'] );
     }
 

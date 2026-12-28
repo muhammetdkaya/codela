@@ -246,8 +246,23 @@ button.row:active,a.row:active{background:var(--alt)}
 @media(hover:hover){.mod:hover{background:var(--alt)}}
 a.duo{color:inherit;text-decoration:none;padding-right:16px}a.duo>.kid{flex:1 1 auto;min-width:0}a.duo>.val{flex:none;margin-right:6px}
 .duo>.kid{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
-.kid>span:last-child{flex:1;min-width:0}.kid b,.kid small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kid>span:not(.icon){flex:1;min-width:0}.kid>.icon:last-child{flex:none;color:var(--muted)}.kid b,.kid small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kids .duo+.duo::before{left:51px}
+/* A module's own settings */
+.option:has([type=checkbox]:checked)>.switch{background:var(--on)}.option:has([type=checkbox]:checked)>.switch::after{transform:translateX(18px)}
+.tick>.grow{line-height:1.3}.tick small{white-space:normal;margin-top:1px}
+.row+[data-when]>:first-child::before,.field+[data-when]>:first-child::before,[data-when]:not([hidden])+.field::before,[data-when]:not([hidden])+.row::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
+[data-when] .group.bare{border:0;border-radius:0;background:none;box-shadow:none}[data-when]>.bare::before{top:0}
+.bare{position:relative}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:8px}
+.week label{display:grid;place-items:center;height:44px;border-radius:14px;color:var(--sub);font-size:14.5px;cursor:pointer}
+.week input{position:absolute;opacity:0;pointer-events:none}
+.week label:has(:checked){background:var(--solid);color:var(--ink);font-weight:600}
+.week label:has(:focus-visible){outline:2px solid var(--amber);outline-offset:-2px}
+[data-form=tune] .tall textarea{min-height:50px}
+.tags{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 14px;scrollbar-width:none}.tags::-webkit-scrollbar{display:none}
+.tags button{flex:none;display:flex;align-items:center;gap:5px;min-height:34px;padding:0 12px 0 9px;border:1px solid var(--line);border-radius:99px;color:var(--sub);font-size:13.5px}
+form [data-when]>.group{margin-top:16px}form [data-when]>.bare{margin-top:0}
 .duo.dim .kid>.icon{color:var(--muted)}
 .cta.open{margin:4px 0 20px}
 .pair{display:flex;gap:10px}.pair>*{flex:1;min-width:0}

@@ -75,13 +75,14 @@ class Module extends \Codela\Core\ModuleBase {
         return 0 !== $digit ? $ones[ $digit ] : ( $tens[ $n - $digit ] ?? "'a" );
     }
 
-    public function handle_save_settings(): void {
-        check_admin_referer( 'codela_save_module_settings' );
-        $this->verify_save_request();
+    protected function panel_keys(): array {
+        return [ 'cutoff_hour', 'cutoff_minute', 'transit_min', 'transit_max', 'working_days', 'holidays', 'show_timer', 'msg_before', 'msg_after', 'msg_eta' ];
+    }
 
+    protected function clean( array $in ): array {
         $working = [];
-        if ( isset( $_POST['working_days'] ) && is_array( $_POST['working_days'] ) ) {
-            foreach ( array_map( 'absint', wp_unslash( $_POST['working_days'] ) ) as $d ) {
+        if ( isset( $in['working_days'] ) && is_array( $in['working_days'] ) ) {
+            foreach ( array_map( 'absint', $in['working_days'] ) as $d ) {
                 $d = (int) $d;
                 if ( $d >= 1 && $d <= 7 ) {
                     $working[] = $d;
@@ -93,26 +94,31 @@ class Module extends \Codela\Core\ModuleBase {
             $working = [ 1, 2, 3, 4, 5 ];
         }
 
-        $transit_min = max( 0, min( 60, absint( wp_unslash( $_POST['transit_min'] ?? 1 ) ) ) );
-        $transit_max = max( 0, min( 60, absint( wp_unslash( $_POST['transit_max'] ?? 2 ) ) ) );
+        $transit_min = max( 0, min( 60, absint( $in['transit_min'] ?? 1 ) ) );
+        $transit_max = max( 0, min( 60, absint( $in['transit_max'] ?? 2 ) ) );
         if ( $transit_max < $transit_min ) {
             $transit_max = $transit_min;
         }
 
-        $s = [
-            'cutoff_hour'    => max( 0, min( 23, absint( wp_unslash( $_POST['cutoff_hour'] ?? 16 ) ) ) ),
-            'cutoff_minute'  => max( 0, min( 59, absint( wp_unslash( $_POST['cutoff_minute'] ?? 0 ) ) ) ),
+        return [
+            'cutoff_hour'    => max( 0, min( 23, absint( $in['cutoff_hour'] ?? 16 ) ) ),
+            'cutoff_minute'  => max( 0, min( 59, absint( $in['cutoff_minute'] ?? 0 ) ) ),
             'transit_min'    => $transit_min,
             'transit_max'    => $transit_max,
             'working_days'   => $working,
-            'holidays'       => $this->sanitize_holidays( sanitize_textarea_field( wp_unslash( $_POST['holidays'] ?? '' ) ) ),
-            'msg_before'     => sanitize_text_field( wp_unslash( $_POST['msg_before'] ?? '' ) ),
-            'msg_after'      => sanitize_text_field( wp_unslash( $_POST['msg_after'] ?? '' ) ),
-            'msg_eta'        => sanitize_text_field( wp_unslash( $_POST['msg_eta'] ?? '' ) ),
-            'show_timer'     => empty( $_POST['show_timer'] ) ? 0 : 1,
+            'holidays'       => $this->sanitize_holidays( sanitize_textarea_field( $in['holidays'] ?? '' ) ),
+            'msg_before'     => sanitize_text_field( $in['msg_before'] ?? '' ),
+            'msg_after'      => sanitize_text_field( $in['msg_after'] ?? '' ),
+            'msg_eta'        => sanitize_text_field( $in['msg_eta'] ?? '' ),
+            'show_timer'     => empty( $in['show_timer'] ) ? 0 : 1,
         ];
+    }
 
-        $this->save_settings( $s );
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-delivery-eta' );
     }
 

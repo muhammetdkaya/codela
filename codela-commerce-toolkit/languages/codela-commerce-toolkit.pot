@@ -20197,3 +20197,414 @@ msgstr ""
 
 msgid "These have been handed to the carrier:"
 msgstr ""
+
+msgid "Set Invoice PDF Visibility"
+msgstr ""
+
+msgid "Enable or disable protected invoice PDF delivery for a selected channel."
+msgstr ""
+
+msgid "Choose which customer-facing channel should deliver the protected invoice PDF."
+msgstr ""
+
+msgid "Choose whether protected invoice delivery should be active or paused for the selected channel."
+msgstr ""
+
+msgid "Import Invoice PDF"
+msgstr ""
+
+msgid "Import an invoice PDF from an allowed HTTPS host into private order storage."
+msgstr ""
+
+msgid "Enter an allowed HTTPS PDF URL. The file is verified, imported and stored privately; the URL is not exposed to the customer."
+msgstr ""
+
+msgid "Send the verified private invoice PDF to the linked order customer as an attachment."
+msgstr ""
+
+msgid "Invoice PDF URLs cannot contain embedded credentials."
+msgstr ""
+
+msgid "Invoice PDF URL is not safe to fetch."
+msgstr ""
+
+msgid "The invoice order is invalid."
+msgstr ""
+
+msgid "The current invoice state could not be verified."
+msgstr ""
+
+msgid "Another invoice operation is in progress for this order. Please retry."
+msgstr ""
+
+msgid "The selected PDF file is not readable."
+msgstr ""
+
+msgid "The uploaded PDF could not be verified."
+msgstr ""
+
+msgid "Invoice PDF size is outside the allowed limit."
+msgstr ""
+
+msgid "Only PDF files can be uploaded."
+msgstr ""
+
+msgid "The uploaded file is not a valid PDF."
+msgstr ""
+
+msgid "The uploaded file MIME type is not PDF."
+msgstr ""
+
+msgid "The uploaded PDF could not be opened."
+msgstr ""
+
+msgid "The uploaded PDF is incomplete or invalid."
+msgstr ""
+
+msgid "The temporary uploaded PDF could not be read. Please upload it again."
+msgstr ""
+
+msgid "The temporary uploaded PDF changed before it could be stored. Please upload it again."
+msgstr ""
+
+msgid "The PDF is incomplete or invalid."
+msgstr ""
+
+msgid "The file MIME type is not PDF."
+msgstr ""
+
+msgid "The PDF MIME type could not be verified."
+msgstr ""
+
+msgid "Private invoice artifact cleanup requires retry."
+msgstr ""
+
+msgid "Previous invoice artifact cleanup is still pending."
+msgstr ""
+
+msgid "Invoice cleanup tracking could not be updated."
+msgstr ""
+
+msgid "Invoice access was revoked, but protected-file cleanup is still pending."
+msgstr ""
+
+msgid "Invoice access was revoked, but cleanup finalization is still pending."
+msgstr ""
+
+msgid "The legacy invoice link was retired and cannot restore a deleted invoice."
+msgstr ""
+
+msgid "Private invoice storage is unavailable."
+msgstr ""
+
+msgid "The invoice record could not be verified on the order."
+msgstr ""
+
+msgid "The invoice record could not be saved on the order."
+msgstr ""
+
+msgid "Invoice PDF came from the invoice firm."
+msgstr ""
+
+msgid "Invoice PDF could not be saved to private storage."
+msgstr ""
+
+msgid "Private storage returned an invalid invoice record."
+msgstr ""
+
+msgid "Remote invoice import is unavailable."
+msgstr ""
+
+msgid "Invoice PDF could not be downloaded from the approved host."
+msgstr ""
+
+msgid "The approved URL did not return a PDF file."
+msgstr ""
+
+msgid "The remote invoice PDF exceeds the allowed limit."
+msgstr ""
+
+msgid "The remote invoice PDF was not downloaded completely."
+msgstr ""
+
+msgid "Legacy invoice PDF was migrated to private storage."
+msgstr ""
+
+msgid "Invoice PDF was imported into private storage."
+msgstr ""
+
+msgid "The legacy invoice cannot restore an invoice that was removed."
+msgstr ""
+
+msgid "No legacy invoice PDF is available to migrate."
+msgstr ""
+
+msgid "The legacy invoice attachment path is invalid."
+msgstr ""
+
+msgid "The legacy invoice attachment is outside WordPress uploads."
+msgstr ""
+
+msgid "Security notice: the original Media Library attachment may remain publicly reachable. Review and remove it if it is not used elsewhere."
+msgstr ""
+
+msgid "Legacy public invoice attachment requires review."
+msgstr ""
+
+msgid "Invoice access has been revoked and protected-file cleanup is pending."
+msgstr ""
+
+msgid "No private invoice PDF is available for this order."
+msgstr ""
+
+msgid "Invoice PDF failed its integrity check."
+msgstr ""
+
+msgid "Invoice PDF could not be prepared."
+msgstr ""
+
+msgid "Invoice PDF imported by canvas automation."
+msgstr ""
+
+msgid "Order #%d invoice PDF was imported into private storage."
+msgstr ""
+
+msgid "Invoice PDF imported for order #%d."
+msgstr ""
+
+msgid "Order #%d invoice PDF was sent as a private email attachment."
+msgstr ""
+
+msgid "Order ID is missing."
+msgstr ""
+
+msgid "You are not allowed to manage this order invoice."
+msgstr ""
+
+msgid "Invoice PDF operation failed."
+msgstr ""
+
+msgid "Public invoice PDF URLs are no longer stored. Upload or import the PDF into private storage."
+msgstr ""
+
+msgid "Choose a PDF file to upload."
+msgstr ""
+
+msgid "The PDF upload did not complete successfully."
+msgstr ""
+
+msgid "Invoice PDF stored privately."
+msgstr ""
+
+msgid "Invoice PDF was stored securely."
+msgstr ""
+
+msgid "Legacy invoice PDF migrated to private storage."
+msgstr ""
+
+msgid "Legacy invoice PDF was migrated securely."
+msgstr ""
+
+msgid "No invoice PDF was stored for this order."
+msgstr ""
+
+msgid "Invoice access could not be revoked on the order."
+msgstr ""
+
+msgid "Invoice PDF was removed securely."
+msgstr ""
+
+msgid "Invoice access revoked; protected-file cleanup pending."
+msgstr ""
+
+msgid "Invoice PDF removed."
+msgstr ""
+
+msgid "Invoice PDF is unavailable."
+msgstr ""
+
+msgid "Invoice PDF could not be sent because output had already started."
+msgstr ""
+
+msgid "Invoice PDF downloaded through protected access."
+msgstr ""
+
+msgid "PDF Size"
+msgstr ""
+
+msgid "Stored At"
+msgstr ""
+
+msgid "Invoice Cleanup Pending"
+msgstr ""
+
+msgid "Invoice Migration Required"
+msgstr ""
+
+msgid "Invoice Stored Privately"
+msgstr ""
+
+msgid "Protected-file Cleanup Pending"
+msgstr ""
+
+msgid "Legacy Invoice Found"
+msgstr ""
+
+msgid "Downloads are protected by order access checks."
+msgstr ""
+
+msgid "Customer access is revoked. Retry removal to finish encrypted-file cleanup."
+msgstr ""
+
+msgid "Migrate the old public link before customer access."
+msgstr ""
+
+msgid "No private PDF is stored yet."
+msgstr ""
+
+msgid "PDF only, maximum %s. The file is not added to the Media Library."
+msgstr ""
+
+msgid "Replace Invoice"
+msgstr ""
+
+msgid "Upload Invoice"
+msgstr ""
+
+msgid "Migrate Legacy PDF"
+msgstr ""
+
+msgid "Retry Cleanup"
+msgstr ""
+
+msgid "Invoice operation failed."
+msgstr ""
+
+msgid "Choose a PDF file first."
+msgstr ""
+
+msgid "Uploading and validating PDF…"
+msgstr ""
+
+msgid "Migrating legacy invoice…"
+msgstr ""
+
+msgid "Remove this invoice PDF from the order?"
+msgstr ""
+
+msgid "The protected PDF document is attached to this email."
+msgstr ""
+
+msgid "Your invoice PDF document is securely attached to this email."
+msgstr ""
+
+msgid "No quotes yet"
+msgstr ""
+
+msgid "When you request a quote, you can follow its status here."
+msgstr ""
+
+msgid "%s requires Pro. Upgrade before this channel can send order notifications."
+msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "Private invoice encryption uses deployment-supplied key material."
+msgstr ""
+
+msgid "Private invoice encryption currently uses a non-autoloaded WordPress database key; an external keyring provides stronger backup isolation."
+msgstr ""
+
+msgid "Private Invoice PDF is installed but currently disabled in module settings."
+msgstr ""
+
+msgid "Private Invoice PDF is enabled but customer delivery is disabled for both My Account and email."
+msgstr ""
+
+msgid "Private Invoice PDF is working, but its encryption key is stored with the WordPress database."
+msgstr ""
+
+msgid "Private Invoice PDF has recent storage or delivery evidence."
+msgstr ""
+
+msgid "Private Invoice PDF is configured, but no recent invoice evidence exists yet."
+msgstr ""
+
+msgid "An active module and administrator approval are required."
+msgstr ""
+
+msgid "Standalone Brain (Preview)"
+msgstr ""
+
+msgid "Open Brain outside WordPress administration. Exclude /brain/ from page caching before enabling."
+msgstr ""
+
+msgid "Open Brain"
+msgstr ""
+
+msgid "Requires WooCommerce"
+msgstr ""
+
+msgid "WooCommerce is inactive. Commerce modules are paused and saved selections are preserved."
+msgstr ""
+
+msgid "Dashboard"
+msgstr ""
+
+msgid "Downloads"
+msgstr ""
+
+msgid "Log out"
+msgstr ""
+
+msgid "Back to site"
+msgstr ""
+
+msgid "WordPress administration"
+msgstr ""
+
+msgid "WooCommerce 9.0 or later must be active for this theme package or site profile."
+msgstr ""
+
+msgid "Invalid theme settings section or values."
+msgstr ""
+
+msgid "There is no newer compatible theme version available."
+msgstr ""
+
+msgid "Out of stock"
+msgstr ""
+
+msgid "Enable Codela SEO metadata and sitemap controls"
+msgstr ""
+
+msgid "Another SEO plugin is active. Codela SEO output is paused."
+msgstr ""
+
+msgid "Empty fields use automatic values. The preview below is already applied to public pages; manual entries are optional."
+msgstr ""
+
+msgid "Automatic:"
+msgstr ""
+
+msgid "Notify participating search engines about public page updates"
+msgstr ""
+
+msgid "Settings could not be saved."
+msgstr ""
+
+msgid "The /brain/ address is already in use. Existing content was not changed."
+msgstr ""
+
+msgid "Invalid color."
+msgstr ""
+
+msgid "The everyday settings are in the store app. The full list is below."
+msgstr ""
+
+msgid "Open in the store app"
+msgstr ""
+
+msgid "All settings"
+msgstr ""

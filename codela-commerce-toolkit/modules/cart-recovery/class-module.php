@@ -1141,34 +1141,40 @@ class Module extends \Codela\Core\ModuleBase {
         exit;
     }
 
+    protected function panel_keys(): array {
+        return [ 'delay_minutes', 'max_sends', 'cooldown_hours', 'coupon_segments', 'email_enabled', 'email_subject', 'email_body', 'whatsapp_enabled', 'whatsapp_msg', 'sms_enabled', 'sms_msg' ];
+    }
+
+    protected function clean( array $in ): array {
+        return [
+            'enabled'          => ! empty( $in['enabled'] ) ? 1 : 0,
+            'delay_minutes'    => max( 1, absint( $in['delay_minutes'] ?? 60 ) ),
+            'cooldown_hours'   => max( 1, absint( $in['cooldown_hours'] ?? 24 ) ),
+            'max_sends'        => max( 1, min( 10, absint( $in['max_sends'] ?? 2 ) ) ),
+            'require_explicit_optin' => 1,
+            'email_enabled'    => ! empty( $in['email_enabled'] ) ? 1 : 0,
+            'email_subject'    => sanitize_text_field( $in['email_subject'] ?? '' ),
+            'email_body'       => $this->normalize_message_newlines( wp_kses_post( $in['email_body'] ?? '' ) ),
+            'whatsapp_enabled' => ! empty( $in['whatsapp_enabled'] ) ? 1 : 0,
+            'whatsapp_msg'     => $this->normalize_message_newlines( sanitize_textarea_field( $in['whatsapp_msg'] ?? '' ) ),
+            'sms_enabled'      => ! empty( $in['sms_enabled'] ) ? 1 : 0,
+            'sms_msg'          => $this->normalize_message_newlines( sanitize_textarea_field( $in['sms_msg'] ?? '' ) ),
+            'retention_days'   => max( 1, min( 365, absint( $in['retention_days'] ?? 30 ) ) ),
+            'unconsented_retention_minutes' => max( 15, min( 1440, absint( $in['unconsented_retention_minutes'] ?? 120 ) ) ),
+            'coupon_segments'  => $this->sanitize_coupon_segments( $in['coupon_segments'] ?? [] ),
+        ];
+    }
+
+    protected function keep( array $s ): void {
+        $this->save_settings( $s );
+        $this->ensure_cron_schedule( true );
+    }
+
     public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
-
-        $new = [
-            'enabled'          => ! empty( $_POST['enabled'] ) ? 1 : 0,
-            'delay_minutes'    => max( 1, absint( wp_unslash( $_POST['delay_minutes'] ?? 60 ) ) ),
-            'cooldown_hours'   => max( 1, absint( wp_unslash( $_POST['cooldown_hours'] ?? 24 ) ) ),
-            'max_sends'        => max( 1, min( 10, absint( wp_unslash( $_POST['max_sends'] ?? 2 ) ) ) ),
-            'require_explicit_optin' => 1,
-            'email_enabled'    => ! empty( $_POST['email_enabled'] ) ? 1 : 0,
-            'email_subject'    => sanitize_text_field( wp_unslash( $_POST['email_subject'] ?? '' ) ),
-            'email_body'       => $this->normalize_message_newlines( wp_kses_post( wp_unslash( $_POST['email_body'] ?? '' ) ) ),
-            'whatsapp_enabled' => ! empty( $_POST['whatsapp_enabled'] ) ? 1 : 0,
-            'whatsapp_msg'     => $this->normalize_message_newlines( sanitize_textarea_field( wp_unslash( $_POST['whatsapp_msg'] ?? '' ) ) ),
-            'sms_enabled'      => ! empty( $_POST['sms_enabled'] ) ? 1 : 0,
-            'sms_msg'          => $this->normalize_message_newlines( sanitize_textarea_field( wp_unslash( $_POST['sms_msg'] ?? '' ) ) ),
-            'retention_days'   => max( 1, min( 365, absint( wp_unslash( $_POST['retention_days'] ?? 30 ) ) ) ),
-            'unconsented_retention_minutes' => max( 15, min( 1440, absint( wp_unslash( $_POST['unconsented_retention_minutes'] ?? 120 ) ) ) ),
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Sanitized element-by-element in sanitize_coupon_segments().
-            'coupon_segments'  => $this->sanitize_coupon_segments( wp_unslash( $_POST['coupon_segments'] ?? [] ) ),
-        ];
-
-        $this->save_settings( $new );
-
-        $this->ensure_cron_schedule( true );
-
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-cart-recovery', [ 'updated' => '1' ] );
     }
 
