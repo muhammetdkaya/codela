@@ -1,6 +1,6 @@
 /** Ödeme yöntemleri and Kargo ücreti: how customers pay and what delivery costs them. */
 import { boot, post, remember, forget } from 'codela-panel/api';
-import { esc, icon, tap, val, row, toggle, group, hint, label, title, ghosts, save, field, unit, option, typed, toast } from 'codela-panel/ui';
+import { esc, icon, tap, val, row, toggle, group, hint, label, title, ghosts, save, field, area, unit, option, typed, toast } from 'codela-panel/ui';
 
 const child = page => ( { tab: 'ayarlar', back: 'ayarlar', ghost: () => ghosts( 4 ), ...page } );
 function kept( key, data, message = 'Kaydedildi', next = 'back' ) {
@@ -42,9 +42,18 @@ export const account = child( { back: 'ayarlar/odeme', load: () => 'payment',
 } );
 
 const modes = [ [ 'threshold', 'Belirli tutardan sonra ücretsiz' ], [ 'fixed', 'Her siparişte aynı ücret' ], [ 'free', 'Hep ücretsiz' ] ];
+/** The customer collects the order: on its own page, whatever the fee is. */
+const pickupRow = s => group( [ row( { to: 'ayarlar/kargo/teslim' }, 'store', 'Mağazadan teslim', val( s.pickup.on ? 'Açık' : 'Kapalı' ) ) ] );
 export const shipping = child( { load: () => 'shipping',
-	view: s => s.mode === 'custom' ? title( 'Kargo ücreti' ) + group( [ row( { href: s.link }, 'truck', 'WordPress’te düzenle' ) ] ) + hint( 'Kargon bölgeye, ürüne veya firmaya göre özel kurulmuş. Bozulmasın diye buradan değişmez.' )
+	view: s => s.mode === 'custom' ? title( 'Kargo ücreti' ) + group( [ row( { href: s.link }, 'truck', 'WordPress’te düzenle' ) ] ) + hint( 'Kargon bölgeye, ürüne veya firmaya göre özel kurulmuş. Bozulmasın diye buradan değişmez.' ) + pickupRow( s )
 		: title( 'Kargo ücreti', 'Müşterin sepette bunu görür.' ) + `<form data-form="shipping"><div role="radiogroup" aria-label="Kargo ücreti">${ group( modes.map( ( [ key, name ] ) => option( 'mode', key, name, key === ( s.mode === 'none' ? 'threshold' : s.mode ) ) ), 'plain' ) }</div>
-			${ group( [ unit( 'fee', 'Kargo ücreti', typed( s.fee ), boot.currency, { placeholder: '79,90' } ), unit( 'limit', 'Ücretsiz sınırı', typed( s.limit ), boot.currency, { placeholder: '1.500' } ) ], 'money' ) }${ save() }</form>`,
+			${ group( [ unit( 'fee', 'Kargo ücreti', typed( s.fee ), boot.currency, { placeholder: '79,90' } ), unit( 'limit', 'Ücretsiz sınırı', typed( s.limit ), boot.currency, { placeholder: '1.500' } ) ], 'money' ) }${ save() }</form>` + pickupRow( s ),
 	submit: ( _, data ) => post( 'shipping', data ).then( answer => kept( 'shipping', answer ) ),
 } );
+export const pickup = child( { back: 'ayarlar/kargo', load: () => 'shipping',
+	view: ( { pickup: p } ) => title( 'Mağazadan teslim', 'Müşterin ödeme sayfasında bunu seçer, siparişini senden alır.' ) + `<form>${ group( [ area( 'address', 'Nereden alacak?', p.address, { required: true, maxlength: 300, rows: 3 } ), field( 'hours', 'Ne zaman?', p.hours, { maxlength: 120, placeholder: 'Hafta içi 10.00–18.00' } ) ] ) }${ hint( 'Sipariş hazır olunca müşteriye bu adresle haber verirsin.' ) }${ save( p.on ? 'Kaydet' : 'Mağazadan teslimi aç' ) }</form>`
+		+ ( p.on ? '<button type="button" class="quiet danger" data-act="off">Mağazadan teslimi kapat</button>' : '' ),
+	submit: ( { pickup: p }, data ) => turnPickup( { on: true, ...data }, p.on ? 'Kaydedildi' : 'Mağazadan teslim açıldı' ),
+	act: ( _, name ) => name === 'off' ? turnPickup( { on: false }, 'Mağazadan teslim kapandı' ) : null,
+} );
+const turnPickup = ( data, message ) => post( 'shipping/pickup', data ).then( answer => { boot.pickup = answer.pickup.on; forget( 'modules' ); return kept( 'shipping', answer, message ); } );

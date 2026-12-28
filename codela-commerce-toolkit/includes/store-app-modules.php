@@ -22,7 +22,7 @@ final class StoreAppModules {
 		'growth', 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar',
 		'cart-recovery', 'review-request', 'bank-transfer', 'eft-notify', 'payment-reminder',
 		'checkout', 'checkout-pro', 'card-payment', 'address', 'gift-wrap', 'finance', 'invoice-pdf', 'accounting-export', 'quote-pdf',
-		'shipping', 'cargo-tracking', 'cargo-label', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
+		'shipping', 'cargo-tracking', 'cargo-label', 'store-pickup', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
 		'e-invoice', 'marketplaces', 'measurement',
 	];
 

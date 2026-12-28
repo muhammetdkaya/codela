@@ -14,6 +14,14 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### Mağazadan teslim (P1-56)
+
+- Ayarlar › Kargo ücreti › Mağazadan teslim. Adres ve saat yazılır; ilk adres mağazanın kendi adresidir. Ayrı bir modüldür (`modules/shipping/store-pickup/`), Kargo takibi'nin altında durur.
+- Ödeme sayfasına kargo bölgesine dokunmadan eklenir (`woocommerce_package_rates`). Mağaza WooCommerce'in kendi elden teslimini kullanıyorsa ikinci bir seçenek çıkmaz, siparişi aynı adımlardan geçer.
+- Kapıda ödeme bu seçenekte "Mağazada öde" olur.
+- Adımlar: Hazırlanacak → "Hazır, müşteriye haber ver" → Müşteri alacak → Teslim edildi. Ortadaki durum `wc-pickup`tır ve ilk kullanıldığı günden sonra modül kapansa da tanınır.
+- Müşteriye e-posta gider; Netgsm bağlı mağazada SMS de gider ("Mağazada hazır").
+
 ### Ürünlerini getir (P1-54)
 
 - Ürünler › ⋯ ve boş mağazada "Ürün ekle"nin altında. İki kaynak: Shopier (kişisel erişim anahtarı) ve Excel/CSV dosyası.
@@ -302,6 +310,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-options.php` | Beden ve renk: seçenekleri kurma, değiştirme, kaldırma |
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
+| `modules/shipping/store-pickup/` | Mağazadan teslim: ödeme sayfasındaki seçenek, sipariş durumu, müşteriye e-posta |
 | `includes/store-app-link.php` | Ödeme linki: ürün listesi ve linkin mağazada açılması |
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |

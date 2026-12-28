@@ -1307,6 +1307,18 @@ final class MyAccountLayout {
 			];
 		}
 
+		if ( \Codela\Modules\StorePickup\Pickup::STATUS === $status ) {
+			$where = \Codela\Modules\StorePickup\Pickup::where( $order );
+			return [
+				'type'        => 'shipping',
+				'title'       => __( 'Your order is ready', 'codela-commerce-toolkit' ),
+				'description' => implode( ' · ', array_filter( $where ) ),
+				'label'       => __( 'View order', 'codela-commerce-toolkit' ),
+				'url'         => $order_url,
+				'external'    => false,
+			];
+		}
+
 		if ( 'shipped' === $status ) {
 			$tracking_url = '';
 			$carrier      = sanitize_key( (string) $order->get_meta( '_codela_cargo_carrier', true ) );

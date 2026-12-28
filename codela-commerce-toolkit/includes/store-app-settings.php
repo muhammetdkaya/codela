@@ -129,7 +129,7 @@ final class StoreAppSettings {
 	}
 
 	/** One place for the details customers see; an empty one shows what the contact page still says. */
-	private static function contact(): ?array {
+	public static function contact(): ?array {
 		if ( ! function_exists( 'codela_public_contact' ) ) {
 			return null;
 		}

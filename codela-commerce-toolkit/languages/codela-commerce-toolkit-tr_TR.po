@@ -22636,3 +22636,48 @@ msgstr "Ürün getirme"
 #: includes/module-i18n.php
 msgid "Bring your products from Shopier or an Excel file, with their photos and options."
 msgstr "Ürünlerini fotoğrafları ve seçenekleriyle Shopier’den ya da Excel dosyasından getir."
+
+msgid "Store Pickup"
+msgstr "Mağazadan Teslim"
+
+msgid "Let customers collect their order from your store and tell them when it is ready."
+msgstr "Müşteri siparişini mağazandan alır, hazır olunca haber verirsin."
+
+msgid "Pick up from the store"
+msgstr "Mağazadan teslim"
+
+msgid "Pay in the store"
+msgstr "Mağazada öde"
+
+msgid "You pay when you collect your order."
+msgstr "Ödemenizi siparişinizi alırken yaparsınız."
+
+msgid "Ready for pickup"
+msgstr "Teslim almaya hazır"
+
+msgid "Ready for pickup (Customer)"
+msgstr "Teslim almaya hazır (Müşteri)"
+
+msgid "Your order is ready"
+msgstr "Siparişiniz hazır"
+
+msgid "We will write to you when it is ready."
+msgstr "Hazır olunca size yazacağız."
+
+msgid "Order ready for pickup"
+msgstr "Sipariş teslim almaya hazır"
+
+msgid "Sent to the customer when the order can be collected from the store."
+msgstr "Sipariş mağazadan alınabilir olunca müşteriye gider."
+
+msgid "Your {site_title} order #{order_number} is ready"
+msgstr "{site_title} siparişiniz #{order_number} hazır"
+
+msgid "Your order is ready. You can collect it here:"
+msgstr "Siparişiniz hazır. Buradan teslim alabilirsiniz:"
+
+msgid "The customer sees this at the checkout and in the message that the order is ready."
+msgstr "Müşteri bunu ödeme sayfasında ve sipariş hazır mesajında görür."
+
+msgid "Opening hours"
+msgstr "Çalışma saatleri"

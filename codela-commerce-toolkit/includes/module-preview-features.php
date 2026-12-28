@@ -164,6 +164,7 @@ function codela_module_preview_features( string $slug ): string {
             $order->update_meta_data( '_codela_cargo_date', time() );
             $add( 'cargo-tracking', static function( $module ) use ( $order ) { $module->render_my_account_tracking( $order ); return ''; } );
             $add( 'cargo-label', static fn() => \Codela\Includes\StoreAppConnections::picture( 'cargo-label' ) );
+            $add( 'store-pickup', static fn() => \Codela\Modules\StorePickup\Pickup::picture() );
             $head .= $flow_css;
             $add( 'stock-alert', static fn( $module ) => codela_module_preview_messages( $module->preview_messages( $product ) ) );
             $add( 'delay-monitor', static fn( $module ) => codela_module_preview_messages( $module->preview_messages( $order ) ) );

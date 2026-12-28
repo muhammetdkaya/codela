@@ -31,6 +31,7 @@ const words = {
 	shipping: [ 'Kargo takibi', 'Takip, gecikme ve stok uyarısı', 'truck', 'Takip numarasını müşteriye gösterir, ilerlemeyen gönderiyi ve azalan stoku haber verir.' ],
 	'cargo-tracking': [ 'Kargo takibi', 'Takip numarası ve mesajı', 'truck' ],
 	'cargo-label': [ 'Kargo barkodu', 'Fiyatları karşılaştır, barkod çıkar', 'barcode' ],
+	'store-pickup': [ 'Mağazadan teslim', 'Müşteri siparişini senden alır', 'store' ],
 	'delay-monitor': [ 'Kargo gecikmesi', 'Geciken kargoda haber ver', 'clock' ],
 	'stock-alert': [ 'Stok uyarıları', 'Azalınca sana haber ver', 'box' ],
 	'marketplace-sync': [ 'CSV eşitleme', 'Tedarikçiden stok ve fiyat', 'refresh', 'Tedarikçinin dosyasını okur, eşleşen ürünlerin stok ve fiyatını günceller.' ],
@@ -82,6 +83,8 @@ export const module = { tab: 'ayarlar', back: 'ayarlar/moduller', load, ghost: (
 			const x = say( k ), text = `${ icon( x.icon, 21 ) }<span><b>${ esc( x.name ) }</b><small>${ esc( x.sub ) }</small></span>`;
 			// Nothing to switch before a firm is connected; connecting it opens the module.
 			if ( k.firm === false && ! boot.duty ) return tap( { to: 'ayarlar/baglantilar', cls: 'duo' }, `<span class="grow kid">${ text }</span>` + val( 'Bağla' ) + icon( 'next', 16 ) );
+			// It asks for an address first, so it is opened on its own page.
+			if ( k.slug === 'store-pickup' ) return tap( { to: 'ayarlar/kargo/teslim', cls: 'duo' }, `<span class="grow kid">${ text }</span>` + val( k.on ? 'Açık' : 'Kapalı' ) + icon( 'next', 16 ) );
 			if ( ! m.on ) return `<div class="duo"><span class="grow kid">${ text }</span></div>`;
 			return `<div class="duo${ k.on ? '' : ' dim' }">${ k.on && k.settings ? tap( { href: k.settings, cls: 'grow kid' }, text ) : `<span class="grow kid">${ text }</span>` }${ tap( { act: 'turn:' + k.slug, extra: { role: 'switch', 'aria-checked': String( k.on ), 'aria-label': x.name } }, '<span class="switch"></span>' ) }</div>`;
 		};

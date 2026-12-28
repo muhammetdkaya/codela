@@ -23,7 +23,7 @@ final class StoreAppPeople {
 	private const RETURN_CARGO = 'codela_panel_return_cargo';
 
 	/** Orders that make someone a customer; unpaid attempts and cancelled ones do not. */
-	private const COUNTED = [ 'wc-processing', 'wc-on-hold', 'wc-completed', 'wc-shipped', 'wc-kargoda', 'wc-refunded' ];
+	private const COUNTED = [ 'wc-processing', 'wc-on-hold', 'wc-completed', 'wc-shipped', 'wc-kargoda', 'wc-pickup', 'wc-refunded' ];
 
 	/** What the owner may do with a request, by its kind and where it stands. */
 	private const STEPS = [

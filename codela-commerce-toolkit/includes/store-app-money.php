@@ -14,6 +14,7 @@ namespace Codela\Includes;
 
 use Codela\Modules\CardPayment\Cards;
 use Codela\Modules\CardPayment\Gateway;
+use Codela\Modules\StorePickup\Pickup;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -46,6 +47,7 @@ final class StoreAppMoney {
 			'fee'   => $text( 20 ),
 			'limit' => $text( 20 ),
 		] );
+		Pickup::register();
 		$route( 'settings/seller', 'POST', 'save_seller', [ 'address' => $text( 500 ) ] + array_fill_keys( [ 'legal_name', 'phone', 'email', 'tax_office', 'tax_number', 'mersis_number' ], $text( 200 ) ) );
 	}
 
@@ -248,6 +250,7 @@ final class StoreAppMoney {
 			'fee'   => $short( $now['fee'] ),
 			'limit' => $short( $now['limit'] ),
 			'link'  => admin_url( 'admin.php?page=wc-settings&tab=shipping' ),
+			'pickup' => Pickup::page(),
 		];
 	}
 

@@ -83,6 +83,7 @@ export const words = {
 	edit_address: 'Alıcı, adres, ilçe ve il boş kalmasın.',
 	phone_off: 'Mağazanın sunucusu bildirim gönderemiyor.',
 	phone_sent: 'Bildirim gitmedi. Biraz sonra yeniden dene.',
+	pickup: 'Müşterinin geleceği adresi yaz.',
 	couponcode: 'Kodu harf ve rakamla yaz, en az 3 karakter. Örneğin BAHAR20.',
 	taken: 'Bu kod başka bir kuponda var.',
 	percent: 'Yüzdeyi 1 ile 100 arasında yaz.',

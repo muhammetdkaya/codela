@@ -11,6 +11,7 @@ namespace Codela\Includes;
 
 use Codela\Modules\CargoLabel\Geliver;
 use Codela\Modules\Marketplaces\Markets;
+use Codela\Modules\StorePickup\Pickup;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -27,6 +28,7 @@ final class StoreAppApi {
 		'ready'  => [ 'processing' ],
 		'wait'   => [ 'on-hold', 'pending' ],
 		'ship'   => [ 'shipped', 'kargoda' ],
+		'pickup' => [ Pickup::STATUS ],
 		'done'   => [ 'completed' ],
 		'closed' => [ 'refunded', 'cancelled', 'failed' ],
 	];
@@ -47,7 +49,7 @@ final class StoreAppApi {
 		self::route( 'orders', 'GET', 'orders', 'edit_shop_orders', $listing );
 		self::route( 'orders/(?P<id>\d+)', 'GET', 'order', 'edit_shop_orders', $id );
 		self::route( 'orders/(?P<id>\d+)', 'POST', 'order_action', 'edit_shop_orders', $id + [
-			'do'       => [ 'type' => 'string', 'required' => true, 'enum' => [ 'confirm', 'ship', 'finish', 'cancel', 'note', 'unnote' ] ],
+			'do'       => [ 'type' => 'string', 'required' => true, 'enum' => [ 'confirm', 'ship', 'call', 'finish', 'cancel', 'note', 'unnote' ] ],
 			'from'     => [ 'type' => 'string', 'default' => '' ],
 			'carrier'  => [ 'type' => 'string', 'default' => '' ],
 			'tracking' => [ 'type' => 'string', 'default' => '', 'maxLength' => 60 ],
@@ -177,8 +179,8 @@ final class StoreAppApi {
 		[ $state ] = self::state( $order );
 		return match ( $state ) {
 			'wire', 'wait' => 'confirm',
-			'ready'        => $order->needs_shipping_address() || self::has_physical( $order ) ? 'ship' : 'finish',
-			'ship'         => 'finish',
+			'ready'        => Pickup::is( $order ) ? 'call' : ( $order->needs_shipping_address() || self::has_physical( $order ) ? 'ship' : 'finish' ),
+			'ship', 'pickup' => 'finish',
 			default        => '',
 		};
 	}
@@ -196,7 +198,7 @@ final class StoreAppApi {
 	/** Only an order nobody has paid for may be cancelled here, also one that was turned away at the door; paid money goes back through İade (StoreAppRefund). */
 	private static function can_cancel( \WC_Order $order ): bool {
 		return ! Markets::is( $order ) && ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true )
-			|| 'cod' === $order->get_payment_method() && ( 'processing' === $order->get_status() || ! $order->get_date_paid() && in_array( $order->get_status(), self::ORDER_FILTERS['ship'], true ) );
+			|| 'cod' === $order->get_payment_method() && ( 'processing' === $order->get_status() || ! $order->get_date_paid() && in_array( $order->get_status(), [ ...self::ORDER_FILTERS['ship'], Pickup::STATUS ], true ) );
 	}
 
 	public static function image( $product, string $size = 'woocommerce_thumbnail' ): string {
@@ -326,6 +328,7 @@ final class StoreAppApi {
 			'fees'      => $fees,
 			'refunded'  => (float) $order->get_total_refunded(),
 			'physical'  => self::has_physical( $order ),
+			'pickup'    => Pickup::is( $order ) ? Pickup::where( $order ) : null,
 			'to'        => trim( $order->{"get_formatted_{$address}_full_name"}() ),
 			'phone'     => $phone,
 			'email'     => $order->get_billing_email(),
@@ -405,6 +408,8 @@ final class StoreAppApi {
 			$order->update_status( 'processing', '', true );
 		} elseif ( 'finish' === $do ) {
 			$order->update_status( 'completed', '', true );
+		} elseif ( 'call' === $do ) {
+			Pickup::call( $order );
 		} else {
 			$sent = self::ship( $order, sanitize_key( $request['carrier'] ), sanitize_text_field( $request['tracking'] ), (bool) $request['notify'] );
 			if ( is_wp_error( $sent ) ) {
@@ -946,7 +951,7 @@ final class StoreAppApi {
 				$jobs[] = [ 'kind' => 'stock', 'product' => $product->get_id(), 'name' => self::text( $product->get_name() ), 'left' => (int) self::stock( $product ), 'options' => $short, 'count' => count( $low ) ];
 			}
 		}
-		$orders = (int) array_sum( array_map( 'wc_orders_count', [ 'processing', 'on-hold', 'completed', 'shipped' ] ) );
+		$orders = (int) array_sum( array_map( 'wc_orders_count', array_intersect( [ 'processing', 'on-hold', 'completed', 'shipped', Pickup::STATUS ], self::live_statuses() ) ) );
 		/** Whoever runs the store for its owner may add what its own part of the page needs. */
 		return (array) apply_filters( 'codela_store_app_home', self::hours() + self::newborn( $orders ) + [
 			'count'     => $day['count'],

@@ -219,6 +219,11 @@ function codela_get_module_i18n( string $slug ) : array {
 				'name' => __( 'Stock Alert', 'codela-commerce-toolkit' ),
 				'desc' => __( 'Notify store administrators when products reach low-stock or out-of-stock conditions.', 'codela-commerce-toolkit' ),
 			];
+		case 'store-pickup':
+			return [
+				'name' => __( 'Store Pickup', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Let customers collect their order from your store and tell them when it is ready.', 'codela-commerce-toolkit' ),
+			];
 		case 'store-appearance':
 			return [
 				'name' => __( 'Customer Portal', 'codela-commerce-toolkit' ),

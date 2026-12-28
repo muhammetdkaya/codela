@@ -186,6 +186,15 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-57 Fiyattaki ₺ işaretinin yeri
+- Sahip: Claude · Önkoşul: yok · Durum: Tamam (codela-storefront #376)
+- İş: Açılan sepette ve aramada fiyat, mağazanın para birimi ayarına göre yazılır.
+
+### P1-56 Mağazadan teslim
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-12 · Durum: Tamam
+- İş: Müşteri siparişini mağazadan alır; panelde hazır olunca haber verilir, alınınca kapanır.
+- Kabul: Ödeme sayfasında kargonun yanında seçenek olur, adres ve saat yazar. Hazır denince müşteriye bir kez e-posta gider (Netgsm bağlıysa SMS). Sipariş kargoya verilemez. Modül kapanınca yarım kalan sipariş ilerleyebilir.
+
 ### P1-55 WordPress sitem var
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-16, P1-17 · Durum: Tamam
 - İş: WordPress ve WooCommerce sitesi olan üye onu Codela hesabına ekler, panelini oradan açar.

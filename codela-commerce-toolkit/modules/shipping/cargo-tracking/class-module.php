@@ -621,7 +621,7 @@ class Module extends \Codela\Core\ModuleBase {
 
         // Cancelled/refunded orders render no tracking card at all, so the
         // header must keep its status chip rather than a dead button.
-        if ( -1 === self::tracking_step_index( (string) $order->get_status() ) ) {
+        if ( -1 === self::tracking_step_index( (string) $order->get_status() ) || \Codela\Modules\StorePickup\Pickup::is( $order ) ) {
             return $markup;
         }
 
@@ -636,6 +636,8 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     public function render_my_account_tracking( $order ) {
+        // Nothing is sent when the customer collects the order.
+        if ( \Codela\Modules\StorePickup\Pickup::is( $order ) ) return;
         $order_id = $order->get_id();
         $status   = $order->get_status();
         $is_failed = 'failed' === $status;
