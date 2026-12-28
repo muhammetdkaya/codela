@@ -31,7 +31,10 @@ const step = { confirm: [ 'bank', 'onay' ], ship: [ 'truck', 'kargo' ], finish: 
 const stepName = o => o.next === 'confirm' ? ( o.state === 'wire' ? 'Havaleyi kontrol et' : 'Ödemeyi kontrol et' ) : o.next === 'ship' ? 'Kargoya ver' : o.state === 'ready' ? 'Tamamlandı olarak işaretle' : 'Teslim edildi olarak işaretle';
 const paidText = o => o.refunded >= o.total && o.total ? 'İade edildi' : o.refunded ? 'Kısmi iade' : o.paidAt ? 'Ödendi' : [ 'cancelled', 'failed' ].includes( o.state ) ? 'Alınmadı' : 'Bekleniyor';
 
-export const order = { ...base, back: 'siparisler',
+/** Behind the “…” of an order and of its delivery page. */
+const tools = ( _, o ) => o.canEdit ? [ { to: at( o ) + '/duzenle', name: 'Siparişi düzenle', icon: 'edit' } ] : [];
+
+export const order = { ...base, back: 'siparisler', menu: tools,
 	view( o ) {
 		const unpaid = ! o.paidAt && [ 'wire', 'wait' ].includes( o.state );
 		return title( 'Sipariş #' + o.number, when( o.at, true ) ) +
@@ -82,7 +85,7 @@ export const delivery = child( 'Teslimat', o => group( [
 	info( 'truck', 'Kargo firması', o.cargo.carriers.find( c => c.id === o.cargo.carrier )?.name || o.cargo.carrier ),
 	info( 'list', 'Takip no', o.cargo.tracking ),
 	o.cargo.url && row( { href: o.cargo.url, extra: { target: '_blank', rel: 'noopener' } }, 'map', 'Kargom nerede?' ),
-] ) : '' ), { sub: false } );
+] ) : '' ), { sub: false, menu: tools } );
 
 export const payment = child( 'Ödeme', o => group( [
 	info( 'card', 'Yöntem', o.method || 'Belirtilmedi' ),
@@ -95,7 +98,7 @@ export const payment = child( 'Ödeme', o => group( [
 	act: async ( o, name ) => name === 'send' ? void await share( o.payUrl, 'Sipariş #' + o.number ) : null,
 } );
 
-export const history = child( 'Geçmiş', o => group( o.history.map( h => stack( 'clock', when( h.at, true ), [ h.text ] ) ) ) || blank( 'clock', 'Henüz bir şey olmadı.' ) );
+export const history = child( 'Geçmiş', o => group( o.history.map( h => stack( 'clock', when( h.at, true ), h.text.split( '\n' ) ) ) ) || blank( 'clock', 'Henüz bir şey olmadı.' ) );
 
 export const note = child( 'Mağaza notu', o => ( o.notes.length ? group( o.notes.map( n => `<div class="row stack"><span class="grow"><small>${ esc( when( n.at, true ) ) }</small>${ esc( n.text ).replace( /\n/g, '<br>' ) }</span><button type="button" data-act="unnote:${ n.id }" aria-label="Notu sil">${ icon( 'trash', 20 ) }</button></div>` ), 'plain' ) : '' ) +
 	`<form data-form="note"${ o.notes.length ? ' style="margin-top:16px"' : '' }>${ group( [ area( 'text', 'Not', '', { maxlength: 1000, placeholder: 'Paketleme veya teslimat notu', required: true } ) ] ) }${ hint( 'Müşteri görmez.' ) }${ save() }</form>`, {

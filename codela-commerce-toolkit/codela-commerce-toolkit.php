@@ -166,6 +166,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-people.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-reports.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-coupons.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-refund.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-edit.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-notices.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-link.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-brain.php';

@@ -43,7 +43,7 @@ const parentOf = spot => typeof spot.page.back === 'function' ? spot.page.back( 
 function drawHeader() {
 	// A page may bring a header of its own (Brain: what is being said).
 	if ( here.page.bar ) { header.innerHTML = here.page.bar(); return; }
-	const inner = ! rooted( here ), menu = here.page.menu && data !== null;
+	const inner = ! rooted( here ), menu = data !== null && here.page.menu?.( here.filter, data ).length;
 	const start = inner
 		? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="back" aria-label="Geri">${ icon( 'back', 24 ) }</button>`
 		: `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft sf-menu-trigger" data-act="menu" aria-label="Menü" aria-expanded="false" aria-controls="drawer"><span class="sf-menu-mark"><span></span><span></span></span></button>`;

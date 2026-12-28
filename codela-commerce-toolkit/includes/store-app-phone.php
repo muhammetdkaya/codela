@@ -92,7 +92,7 @@ final class StoreAppPhone {
 		}
 		if ( ! is_array( $parts ) || 'https' !== ( $parts['scheme'] ?? '' ) || isset( $parts['port'] ) || isset( $parts['user'] ) || ! preg_match( self::SERVICES, strtolower( $parts['host'] ?? '' ) )
 			|| 65 !== strlen( $key ) || "\x04" !== $key[0] || ! openssl_pkey_get_public( self::pem( $key ) ) || 16 !== strlen( self::unpack( (string) $request['auth'] ) ) ) {
-			return StoreAppApi::fail( 'phone' );
+			return StoreAppApi::fail( 'phone_address' );
 		}
 		$me  = get_current_user_id();
 		$id  = substr( hash( 'sha256', $endpoint ), 0, 16 );

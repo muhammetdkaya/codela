@@ -77,6 +77,7 @@ final class StoreAppApi {
 		StoreAppReports::register();
 		StoreAppCoupons::register();
 		StoreAppRefund::register();
+		StoreAppEdit::register();
 		StoreAppNotices::register();
 		StoreAppLink::register();
 		StoreAppBrain::register();
@@ -111,6 +112,28 @@ final class StoreAppApi {
 			return self::fail( 'missing', 404 );
 		}
 		return wc_rest_check_post_permissions( 'shop_order', 'edit', $id ) ? $order : self::fail( 'forbidden', 403 );
+	}
+
+	/**
+	 * One change at a time for an order: a second tap, a second person and a refund wait outside.
+	 * The order is read behind the lock, so what has just ended is already in it.
+	 */
+	public static function alone( int $id, callable $run ) {
+		global $wpdb;
+		$lock = 'codela_refund_' . substr( md5( DB_NAME . $wpdb->prefix . $id ), 0, 24 );
+		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $lock ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A lock, not data.
+			return self::fail( 'changed', 409 );
+		}
+		try {
+			return $run();
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A lock, not data.
+		}
+	}
+
+	/** The neighbourhood is kept by the address module beside WooCommerce's own fields. */
+	public static function neighborhood( \WC_Order $order, string $side ): string {
+		return (string) $order->get_meta( "_codela_{$side}_neighborhood" );
 	}
 
 	private static function in_review( \WC_Order $order ): bool {
@@ -252,6 +275,7 @@ final class StoreAppApi {
 		$region  = WC()->countries->get_states( $country )[ $region ] ?? $region;
 		$lines   = array_values( array_filter( [
 			$order->{"get_{$address}_company"}(),
+			self::neighborhood( $order, $address ),
 			$order->{"get_{$address}_address_1"}(),
 			$order->{"get_{$address}_address_2"}(),
 			trim( implode( ' ', array_filter( [ $order->{"get_{$address}_postcode"}(), $order->{"get_{$address}_city"}() ] ) ) . ( $region ? ', ' . $region : '' ), ', ' ),
@@ -277,6 +301,7 @@ final class StoreAppApi {
 			'next'      => self::next_step( $order ),
 			'canCancel' => self::can_cancel( $order ),
 			'canRefund' => StoreAppRefund::open( $order ),
+			'canEdit'   => StoreAppEdit::open( $order ),
 			'refunds'   => StoreAppRefund::past( $order ),
 			'items'     => $items,
 			'shipping'  => (float) $order->get_shipping_total() + (float) $order->get_shipping_tax(),
