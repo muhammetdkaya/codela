@@ -350,7 +350,13 @@ class Module extends \Codela\Core\ModuleBase {
 
     /** @return true|\WP_Error */
     public function app_reply( int $id, string $text ) {
-        return $this->send_admin_reply( $id, $this->trim_ticket_text( sanitize_textarea_field( $text ), 5000 ) );
+        $approved = 'approved' === get_post_meta( $id, '_ticket_status', true );
+        $done     = $this->send_admin_reply( $id, $this->trim_ticket_text( sanitize_textarea_field( $text ), 5000 ) );
+        // Writing to someone whose return was approved does not take the approval back.
+        if ( $approved && ! is_wp_error( $done ) ) {
+            update_post_meta( $id, '_ticket_status', 'approved' );
+        }
+        return $done;
     }
 
     /** @return true|\WP_Error */

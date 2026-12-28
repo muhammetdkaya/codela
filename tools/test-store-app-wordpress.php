@@ -226,7 +226,13 @@ add_filter( 'pre_wp_mail', $post, 10, 2 );
 $expect( 200 === $status && 2 === count( $talk['messages'] ) && $talk['messages'][1]['mine'] && ! $talk['waiting'], 'Cevap kaydedilmedi.' );
 $expect( (bool) array_filter( $letters, static fn( $mail ) => in_array( 'alici@example.com', (array) $mail['to'], true ) ), 'Müşteriye haber gitmedi.' );
 $expect( 'approved' === ( $call( 'POST', 'messages/' . $ticket, [ 'to' => 'approved', 'from' => $talk['status'], 'count' => 2 ] )[1]['status'] ?? '' ), 'İade onaylanmadı.' );
-$expect( 200 === $call( 'POST', 'messages/' . $ticket, [ 'to' => 'resolved', 'from' => 'approved', 'count' => 2 ] )[0] && 409 === $call( 'POST', 'messages/' . $ticket, [ 'text' => 'Geç kaldım' ] )[0], 'Kapanan konuşmaya yazıldı.' );
+// The cargo code is a message, stays with the request, and is ready for the next one. An answer does not take the approval back.
+$expect( 400 === $call( 'POST', "messages/$ticket/cargo", [ 'carrier' => 'Aras Kargo', 'code' => '<b>' ] )[0] && 400 === $call( 'POST', "messages/$ticket/cargo", [ 'carrier' => ' ', 'code' => '123456' ] )[0], 'Boş ya da bozuk iade kodu gitti.' );
+$kept_code = get_option( 'codela_panel_return_cargo', null );
+[ $status, $talk ] = $call( 'POST', "messages/$ticket/cargo", [ 'carrier' => 'Aras Kargo', 'code' => ' IADE-123456 ' ] );
+$expect( 200 === $status && 'approved' === $talk['status'] && 3 === count( $talk['messages'] ) && str_contains( end( $talk['messages'] )['text'], 'IADE-123456 (Aras Kargo)' ) && 'IADE-123456' === $talk['cargo']['code'] && 'Aras Kargo' === $talk['cargo']['last']['carrier'], 'İade kargo kodu müşteriye gitmedi.' );
+null === $kept_code ? delete_option( 'codela_panel_return_cargo' ) : update_option( 'codela_panel_return_cargo', $kept_code, false );
+$expect( 200 === $call( 'POST', 'messages/' . $ticket, [ 'to' => 'resolved', 'from' => 'approved', 'count' => 3 ] )[0] && 409 === $call( 'POST', "messages/$ticket/cargo", [ 'carrier' => 'Aras Kargo', 'code' => '123456' ] )[0] && 409 === $call( 'POST', 'messages/' . $ticket, [ 'text' => 'Geç kaldım' ] )[0], 'Kapanan konuşmaya yazıldı.' );
 remove_filter( 'pre_wp_mail', $post, 10 );
 
 // Müşteriler: one line per e-mail, the page by order number.
