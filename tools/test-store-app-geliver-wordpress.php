@@ -284,6 +284,74 @@ $gone = $number( $none );
 $expect( 200 === ( $void = $call( 'POST', $to( $none, '/cancel' ) ) )[0] && null === $void[1]['parcel'] && ! isset( $g->ships[ $gone ] ) && $void[1]['canEdit'], 'Barkod iptal olmadı.', $void );
 $expect( 'panel_changed' === $call( 'POST', $to( $none, '/cancel' ) )[1]['code'] && 'panel_changed' === $call( 'POST', $to( $order, '/cancel' ) )[1]['code'], 'Olmayan ya da yoldaki barkod iptal edildi.' );
 
+/* ------------------------------------------------------------ Coming back (P1-51) */
+
+$desk = '\\Codela\\Modules\\Helpdesk\\Module';
+if ( ! class_exists( $desk ) ) { require_once CODELA_PLUGIN_DIR . 'modules/helpdesk/class-module.php'; }
+$expect( 200 === $call( 'POST', 'modules/helpdesk', [ 'on' => true ] )[0] || codela_is_module_active( 'helpdesk' ), 'Mesajlar açılmadı.' );
+if ( ! codela_is_module_active( 'helpdesk' ) ) { update_option( 'codela_active_modules', array_merge( (array) get_option( 'codela_active_modules' ), [ 'helpdesk' ] ) ); Codela\Core\ModuleRegistry::instance()->flush(); }
+( new $desk( null ) )->register_cpt();
+$tickets = [];
+$claim   = static function ( ?WC_Order $about, string $status = 'approved', string $type = 'return' ) use ( &$tickets ): int {
+	$ticket = wp_insert_post( [ 'post_type' => 'codela_ticket', 'post_status' => 'publish', 'post_title' => 'İade talebi' ] );
+	foreach ( [ '_ticket_order_id' => $about ? $about->get_id() : 0, '_ticket_status' => $status, '_ticket_type' => $type, '_ticket_last_update' => time() ] as $name => $value ) { update_post_meta( $ticket, $name, $value ); }
+	return $tickets[] = $ticket;
+};
+$home = static fn( int $ticket, string $more = '' ): string => "messages/$ticket/cargo/label$more";
+$sold = $sell();
+$sold->update_status( 'completed' );
+$asks = $claim( $sold, 'in-review' );
+$expect( ! $call( 'GET', $home( $asks ) )[1]['open'] && 'panel_changed' === $call( 'POST', $home( $asks ), [ 'desi' => 1 ] )[1]['code'], 'Onaylanmayan iadeye kargo fiyatı soruldu.' );
+foreach ( [ $claim( $sold, 'approved', 'support' ), $claim( null ), 999999999 ] as $odd ) { $expect( 404 === $call( 'GET', $home( $odd ) )[0] && 404 === $call( 'POST', $home( $odd ), [ 'desi' => 1 ] )[0], 'İade olmayan konuşmaya kargo açıldı.', $odd ); }
+update_post_meta( $asks, '_ticket_status', 'approved' );
+$g->log = [];
+$way    = $call( 'POST', $home( $asks ), [ 'desi' => 2 ] )[1];
+$sent   = array_values( array_filter( $g->log, static fn( $l ) => [ 'POST', '/shipments' ] === [ $l[0], $l[1] ] ) )[0][2];
+$expect( true === $sent['isReturn'] && ! isset( $sent['order'], $sent['productPaymentOnDelivery'] ) && '+905320000000' === $sent['recipientAddress']['phone'] && $g->sender === $sent['senderAddressID'] && '2' === $sent['weight'], 'İade gönderisi Geliver’e yanlış gitti.', $sent );
+$expect( $way['open'] && 0.0 === (float) $way['due'] && 58.35 === $way['offers'][0]['price'] && ! $way['given'], 'İade fiyatları yanlış.', $way );
+// A request named in the body or beside the order's own address opens nothing.
+$expect( 'panel_changed' === $call( 'POST', $to( $sold ), [ 'desi' => 1, 'ticket' => $asks ] )[1]['code'], 'Siparişin kapısından iade kargosu istendi.' );
+$expect( 'panel_changed' === $call( 'POST', $home( $asks, '/buy' ), [ 'offer' => $way['offers'][0]['id'], 'price' => 1 ] )[1]['code'], 'İade görülmeyen fiyatla alındı.' );
+$paid    = $g->charged;
+$g->lose = true;
+$code    = $call( 'POST', $home( $asks, '/buy' ), [ 'offer' => $way['offers'][0]['id'], 'price' => $way['offers'][0]['price'] ] );
+$g->lose = false;
+$talk    = $call( 'GET', 'messages/' . $asks )[1];
+$expect( 200 === $code[0] && $paid + 1 === $g->charged && $code[1]['given'] && 'PTT Kargo' === $code[1]['label']['firm'], 'İade barkodu alınmadı.', $code );
+$expect( 1 === count( $talk['messages'] ) && str_contains( $talk['messages'][0]['text'], '64124002705 (PTT Kargo)' ) && str_contains( $talk['messages'][0]['text'], 'https://labels3.geliver.io/' ) && 'approved' === $talk['status'] && '64124002705' === $talk['cargo']['code'], 'Kod müşteriye gitmedi.', $talk );
+$expect( null === $call( 'GET', 'orders/' . $sold->get_id() )[1]['parcel'] && 'completed' === $state( $sold ), 'İade barkodu siparişin kendi barkodu sayıldı.' );
+$expect( 'panel_changed' === $call( 'POST', $home( $asks, '/buy' ), [ 'offer' => $way['offers'][0]['id'], 'price' => $way['offers'][0]['price'] ] )[1]['code'] && 'panel_changed' === $call( 'POST', $home( $asks ), [ 'desi' => 1 ] )[1]['code'] && $paid + 1 === $g->charged, 'Aynı iadeye ikinci kod alındı.' );
+$expect( ( (array) get_option( 'codela_panel_return_cargo', [] ) + [ 'code' => '' ] )['code'] !== '64124002705', 'Tek seferlik kod sonraki iadeye önerildi.' );
+
+// The parcel moves: a signed notice for it finds the request, and the order hears what matters.
+$ship   = (string) get_post_meta( $asks, '_codela_geliver_id', true );
+$notice = static function ( string $id ): int {
+	$body    = wp_json_encode( [ 'event' => 'TRACK_UPDATED', 'data' => [ 'id' => $id ] ] );
+	$request = new WP_REST_Request( 'POST', '/codela/v1/geliver' );
+	$request->set_body( $body );
+	$time = (string) time();
+	$request->set_header( 'x-geliver-timestamp', $time );
+	$request->set_header( 'x-geliver-delivery-id', 'teslim-51' );
+	$request->set_header( 'x-geliver-signature', 'v1=' . hash_hmac( 'sha256', "$time.teslim-51.$body", 'imza-anahtari' ) );
+	return rest_do_request( $request )->get_status();
+};
+$g->ships[ $ship ]['trackingStatus'] = [ 'trackingStatusCode' => 'TRANSIT', 'trackingSubStatusCode' => 'package_accepted' ];
+$expect( 200 === $notice( $ship ) && 'TRANSIT' === $call( 'GET', $home( $asks ) )[1]['label']['state'] && 'completed' === $state( $sold ), 'Yola çıkan iade görülmedi ya da siparişi değiştirdi.' );
+$expect( 'panel_changed' === $call( 'POST', $home( $asks, '/cancel' ) )[1]['code'], 'Yoldaki iade iptal edildi.' );
+$g->ships[ $ship ]['trackingStatus']['trackingStatusCode'] = 'DELIVERED';
+update_post_meta( $asks, '_codela_geliver', [ 'seen' => time() - 7200 ] + get_post_meta( $asks, '_codela_geliver', true ) );
+StoreAppGeliver::sweep();
+$heard = array_filter( $call( 'GET', 'orders/' . $sold->get_id() )[1]['history'], static fn( $h ) => str_contains( $h['text'], 'İade paketi mağazaya ulaştı' ) );
+$expect( 'DELIVERED' === $call( 'GET', 'messages/' . $asks )[1]['cargo']['parcel']['state'] && 1 === count( $heard ) && ! metadata_exists( 'post', $asks, '_codela_geliver_open' ), 'Ulaşan iade görülmedi.', $heard );
+
+// Not wanted any more: the label goes, and the code with it.
+$drop = $claim( $sold );
+$way  = $call( 'POST', $home( $drop ), [ 'desi' => 1 ] )[1]['offers'][0];
+$expect( $call( 'POST', $home( $drop, '/buy' ), [ 'offer' => $way['id'], 'price' => $way['price'] ] )[1]['given'], 'İkinci iade için kod alınmadı.' );
+$void = $call( 'POST', $home( $drop, '/cancel' ) );
+$expect( 200 === $void[0] && null === $void[1]['label'] && ! $void[1]['given'] && $void[1]['open'] && '' === $call( 'GET', 'messages/' . $drop )[1]['cargo']['code'], 'İptal edilen iade kargosu duruyor.', $void );
+foreach ( $tickets as $ticket ) { wp_delete_post( $ticket, true ); }
+
 /* ------------------------------------------------------------ Who may */
 
 StoreAppTeam::keep_role( true );

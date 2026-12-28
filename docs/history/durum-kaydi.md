@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-51 İade barkodu
+
+- Yapılan: Mesajlar'daki onaylanmış iadede "İade kargosu": fiyatlar, kod, müşteriye mesaj, paketin durumu, iptal. Müşterinin konuşmasındaki adresler artık dokunulabilir.
+- Bulunan ve düzeltilen: 320 piksel ekranda konuşma sayfası 6 piksel yana kayıyordu.
+- Denendi: `tools/test-store-app-geliver-wordpress.php` (onaysız istek, kaybolan cevap, ikinci alım, imzalı haber, saatlik kontrol, iptal), ekip kapıları; tarayıcıda Geliver taklidiyle 320, 393 ve 1280 piksel.
+- Denenmedi: gerçek Geliver hesabı.
+
 ## 28 Aralık 2026 — P1-50 Toplu kargo barkodu
 
 - Yapılan: Siparişler menüsünde "Toplu barkod" ve "Barkodları yazdır".

@@ -3,6 +3,7 @@ import { post, remember, forget } from 'codela-panel/api';
 import { esc, icon, money, when, tap, val, row, info, stack, group, hint, label, title, blank, ghosts, toast, field, select, save } from 'codela-panel/ui';
 import { orderRow, digits } from 'codela-panel/orders';
 import { muteRow, openMail } from 'codela-panel/modules';
+import { homing } from 'codela-panel/geliver';
 
 const letters = name => ( String( name ).trim().split( /\s+/ ).map( w => [ ...w ][ 0 ] ).slice( 0, 2 ).join( '' ) || '?' ).toLocaleUpperCase( 'tr' );
 const face = name => `<span class="face" aria-hidden="true">${ esc( letters( name ) ) }</span>`;
@@ -35,10 +36,16 @@ function kept( t, message ) {
 	toast( message );
 	return 'stay';
 }
+/** Bought at Geliver it has a page of its own that follows the parcel; a code of the shop's own is only a code. */
+function cargoRow( { id, cargo: c } ) {
+	if ( ! c || ! c.open && ! c.code && ! c.parcel ) return '';
+	if ( c.parcel || c.geliver && c.open && ! c.code ) return row( { to: `mesajlar/${ id }/iade-kargosu` }, 'truck', 'İade kargosu', val( c.parcel ? homing( c.parcel ) : 'Kod ver', c.parcel?.state === 'DELIVERED' ? 'green' : '' ) );
+	return c.open ? row( { to: `mesajlar/${ id }/kargo` }, 'truck', 'İade kargo kodu', val( c.code || 'Ver' ) ) : info( 'truck', 'İade kargo kodu', c.code );
+}
 export const message = { tab: 'mesajlar', back: 'mesajlar', live: true, end: true, load: p => path( p.id ), ghost: () => ghosts( 4 ),
 	view( t ) {
 		const said = t.messages.map( m => `<div class="bubble${ m.mine ? ' mine' : '' }"><span class="sr">${ m.mine ? 'Sen' : esc( t.name ) }: </span>${ esc( m.text ) }<small>${ esc( when( m.at, true ) ) }</small></div>` ).join( '' );
-		return title( t.name || 'Müşteri', states[ t.status ] || '' ) + group( [ t.order ? row( { to: 'siparisler/' + t.order.id }, 'bag', t.subject || kind( t ), val( '#' + t.order.number ) ) : info( 'message', t.subject || kind( t ), '' ), t.type === 'return' && t.status === 'approved' && t.order && row( { to: `siparisler/${ t.order.id }/iade` }, 'undo', 'Parayı iade et' ), ( t.cargo?.open || t.cargo?.code ) && ( t.cargo.open ? row( { to: `mesajlar/${ t.id }/kargo` }, 'truck', 'İade kargo kodu', val( t.cargo.code || 'Ver' ) ) : info( 'truck', 'İade kargo kodu', t.cargo.code ) ) ] ) +
+		return title( t.name || 'Müşteri', states[ t.status ] || '' ) + group( [ t.order ? row( { to: 'siparisler/' + t.order.id }, 'bag', t.subject || kind( t ), val( '#' + t.order.number ) ) : info( 'message', t.subject || kind( t ), '' ), t.type === 'return' && t.status === 'approved' && t.order && row( { to: `siparisler/${ t.order.id }/iade` }, 'undo', 'Parayı iade et' ), cargoRow( t ) ] ) +
 			`<div class="talk" role="log">${ said }</div>` + ( t.files.length ? `<div class="files">${ t.files.map( ( url, i ) => `<a href="${ esc( url ) }" target="_blank" rel="noopener" aria-label="Fotoğraf ${ i + 1 }"><img src="${ esc( url ) }" alt="" loading="lazy"></a>` ).join( '' ) }</div>` : '' ) +
 			( t.closed ? hint( 'Bu konuşma kapandı. Yeniden açarsan yazabilirsin.' ) : `<form class="compose" data-form="reply"><textarea name="text" rows="1" maxlength="5000" required aria-label="Cevabın" placeholder="${ t.mail ? 'Cevabın, e-postayla haber gider' : 'Cevabın hesabında görünür' }"></textarea><button type="submit" aria-label="Gönder">${ icon( 'send', 22 ) }</button></form>` );
 	},

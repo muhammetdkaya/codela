@@ -44,7 +44,7 @@ const parentOf = spot => typeof spot.page.back === 'function' ? spot.page.back( 
 function drawHeader() {
 	// A page may bring a header of its own (Brain: what is being said).
 	if ( here.page.bar ) { header.innerHTML = here.page.bar(); return; }
-	const inner = ! rooted( here ), menu = data !== null && here.page.menu?.( here.filter, data ).length;
+	const inner = ! rooted( here ), menu = data !== null && here.page.menu?.( here.filter, data, here.params ).length;
 	const start = inner
 		? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="back" aria-label="Geri">${ icon( 'back', 24 ) }</button>`
 		// Somebody with two pages has them both at the bottom: there is no side menu to open.
@@ -172,7 +172,7 @@ addEventListener( 'popstate', event => {
 /** Menu behind the header's right button. */
 function closeTools() { $( '.pop' )?.remove(); }
 function openTools() {
-	const items = here.page.menu( here.filter, data );
+	const items = here.page.menu( here.filter, data, here.params );
 	document.body.insertAdjacentHTML( 'beforeend', `<div class="pop"><button type="button" data-act="untools" aria-label="Kapat"></button><div class="pop-in" role="menu">${ items.map( x => ! x ? '<hr>' : tap( { ...x, cls: 'pop-item' + ( x.on ? ' on' : '' ), extra: { role: 'menuitem' } }, ( x.icon ? icon( x.icon, 21 ) : '' ) + `<span>${ esc( x.name ) }</span>` + ( x.on ? icon( 'check', 18 ) : '' ) ) ).join( '' ) }</div></div>` );
 	$( '.pop-in a, .pop-in button' )?.focus( { preventScroll: true } );
 }

@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-51 İade barkodu
+- Sahip: Claude · Önkoşul: P1-42 · Durum: Tamam; gerçek Geliver hesabıyla denenmedi
+- Sonuç: Onaylanan iadede kargo kodu Geliver'den alınır, müşteriye mesaj olarak gider, dönen paketin nerede olduğu panelde görünür.
+- Kabul: Onaylanmayan isteğe kod alınmaz. Kod yalnız görülen fiyatla, bir kez alınır; cevap kaybolursa ikinci kez ücret gitmez. İade kargosu siparişin kendi barkodunu ve durumunu değiştirmez. Mesaj gitmezse kod kaybolmaz, yeniden gönderilir. İptal edilince kod da kalkar.
+
 ### P1-50 Toplu kargo barkodu
 - Sahip: Claude · Önkoşul: P1-42 · Durum: Tamam; gerçek Geliver hesabıyla denenmedi
 - Sonuç: Hazırlanacak siparişlerin fiyatları tek listede görünür, barkodları arka arkaya çıkar ve tek dosyada yazdırılır.
