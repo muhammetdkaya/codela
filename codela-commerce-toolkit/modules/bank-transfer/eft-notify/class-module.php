@@ -981,11 +981,12 @@ class Module extends \Codela\Core\ModuleBase {
         return (int) $attachment_id;
     }
 
-    public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
-        check_admin_referer( 'codela_save_module_settings' );
-        $this->verify_save_request();
-        $auto_status_input = sanitize_key( wp_unslash( $_POST['auto_status'] ?? '' ) );
+    protected function panel_keys(): array {
+        return [ 'allow_upload', 'allow_resubmit', 'notify_admin_email' ];
+    }
+
+    protected function clean( array $in ): array {
+        $auto_status_input = sanitize_key( $in['auto_status'] ?? '' );
         $auto_status = function_exists( 'codela_normalize_wc_order_status_slug' )
             ? codela_normalize_wc_order_status_slug( $auto_status_input )
             : $auto_status_input;
@@ -1004,22 +1005,28 @@ class Module extends \Codela\Core\ModuleBase {
             $auto_status = '';
         }
 
-        $new = [
+        return [
             'enabled'               => 1,
-            'allow_upload'          => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['allow_upload'] ?? '' ) ) ),
-            'max_upload_mb'         => min( 20, max( 1, absint( wp_unslash( $_POST['max_upload_mb'] ?? 5 ) ) ) ),
-            'auto_order_note'       => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['auto_order_note'] ?? '' ) ) ),
+            'allow_upload'          => codela_checkbox_value( sanitize_text_field( $in['allow_upload'] ?? '' ) ),
+            'max_upload_mb'         => min( 20, max( 1, absint( $in['max_upload_mb'] ?? 5 ) ) ),
+            'auto_order_note'       => codela_checkbox_value( sanitize_text_field( $in['auto_order_note'] ?? '' ) ),
             'auto_status'           => $auto_status,
-            'allow_resubmit'        => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['allow_resubmit'] ?? '' ) ) ),
-            'notify_admin_email'    => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['notify_admin_email'] ?? '' ) ) ),
-            'notify_admin_whatsapp' => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['notify_admin_whatsapp'] ?? '' ) ) ),
-            'notify_admin_sms'      => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['notify_admin_sms'] ?? '' ) ) ),
-            'admin_email_subject'   => sanitize_text_field( wp_unslash( $_POST['admin_email_subject'] ?? '' ) ),
-            'admin_email_body'      => sanitize_textarea_field( wp_unslash( $_POST['admin_email_body'] ?? '' ) ),
-            'admin_whatsapp_msg'    => sanitize_textarea_field( wp_unslash( $_POST['admin_whatsapp_msg'] ?? '' ) ),
-            'admin_sms_msg'         => sanitize_textarea_field( wp_unslash( $_POST['admin_sms_msg'] ?? '' ) ),
+            'allow_resubmit'        => codela_checkbox_value( sanitize_text_field( $in['allow_resubmit'] ?? '' ) ),
+            'notify_admin_email'    => codela_checkbox_value( sanitize_text_field( $in['notify_admin_email'] ?? '' ) ),
+            'notify_admin_whatsapp' => codela_checkbox_value( sanitize_text_field( $in['notify_admin_whatsapp'] ?? '' ) ),
+            'notify_admin_sms'      => codela_checkbox_value( sanitize_text_field( $in['notify_admin_sms'] ?? '' ) ),
+            'admin_email_subject'   => sanitize_text_field( $in['admin_email_subject'] ?? '' ),
+            'admin_email_body'      => sanitize_textarea_field( $in['admin_email_body'] ?? '' ),
+            'admin_whatsapp_msg'    => sanitize_textarea_field( $in['admin_whatsapp_msg'] ?? '' ),
+            'admin_sms_msg'         => sanitize_textarea_field( $in['admin_sms_msg'] ?? '' ),
         ];
-        $this->save_settings( $new );
+    }
+
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-eft-notify', [ 'updated' => '1' ] );
     }
 

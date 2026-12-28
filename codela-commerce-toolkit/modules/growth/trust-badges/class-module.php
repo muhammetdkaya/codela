@@ -80,13 +80,13 @@ class Module extends \Codela\Core\ModuleBase {
         return [ 'badges' => $badges ];
     }
 
-    public function handle_save_settings(): void {
-        check_admin_referer( 'codela_save_module_settings' );
-        $this->verify_save_request();
+    protected function panel_keys(): array {
+        return [ 'badges' ];
+    }
 
+    protected function clean( array $in ): array {
         $icons = array_keys( self::badge_icons() );
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each whitelisted slot field is sanitized below; sanitizing the whole structure as text would strip valid percent-encoded image URLs.
-        $post  = ( isset( $_POST['badges'] ) && is_array( $_POST['badges'] ) ) ? array_values( wp_unslash( $_POST['badges'] ) ) : [];
+        $post  = ( isset( $in['badges'] ) && is_array( $in['badges'] ) ) ? array_values( $in['badges'] ) : [];
 
         $badges = [];
         for ( $i = 0; $i < self::MAX_SLOTS; $i++ ) {
@@ -106,8 +106,14 @@ class Module extends \Codela\Core\ModuleBase {
                 'label'     => isset( $slot['label'] ) ? sanitize_text_field( $slot['label'] ) : '',
             ];
         }
+        return [ 'badges' => $badges ];
+    }
 
-        $this->save_settings( [ 'badges' => $badges ] );
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-trust-badges' );
     }
 

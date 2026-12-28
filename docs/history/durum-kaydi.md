@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-61 Modül ayarları panelde
+
+- Yapılan: 19 modülün günlük ayarları panelde açılıyor; WordPress'teki modül adları panelle aynı; İngilizce kalan 137 yazı ve Türkçe harfsiz yazılmış 25 yazı (yorum isteme e-postası dahil) düzeltildi.
+- Düzelen hata: panelden açılan "Ödeme hatırlatma" kendi içindeki ikinci anahtar kapalı olduğu için çalışmıyordu.
+- Denendi: `tools/test-store-app-tune-wordpress.php` (modüller açıkken ve hepsi kapalıyken), ekip kabulü; tarayıcıda telefon ve bilgisayar.
+- Yorum isteme metnini kaydetmiş mağazada eski yazı durur; kaydetmemişte yenisi kendiliğinden gelir.
+
 ## 28 Aralık 2026 — P1-60 ETBİS kaydı ve üyelik metinleri
 
 - Yapılan: `modules/kvkk/class-etbis.php`, panelde ETBİS sayfası; Merkez'de `class-terms.php` ve "Üyelik metinleri" sayfası.

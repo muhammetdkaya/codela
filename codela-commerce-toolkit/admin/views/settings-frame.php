@@ -389,6 +389,22 @@ if ( ! empty( $codela_menu_only ) ) {
                         require_once $base_dir . '/src/Module.php';
                     }
 
+                    // What the store owner changes in the store app is told first; the whole form stays one tap away.
+                    $in_panel = \Codela\Includes\StoreAppTune::address( $current_tab );
+                    if ( '' !== $in_panel ) {
+                        ?>
+                        <div class="codela-card cdl-in-panel">
+                            <div>
+                                <h3><?php echo esc_html( codela_get_module_display_meta( $current_tab )['title'] ); ?></h3>
+                                <p><?php esc_html_e( 'The everyday settings are in the store app. The full list is below.', 'codela-commerce-toolkit' ); ?></p>
+                            </div>
+                            <a class="codela-btn codela-btn-primary" href="<?php echo esc_url( $in_panel ); ?>"><?php esc_html_e( 'Open in the store app', 'codela-commerce-toolkit' ); ?></a>
+                        </div>
+                        <details class="cdl-all-settings" <?php echo $saved || $error ? 'open' : ''; ?>>
+                            <summary><?php esc_html_e( 'All settings', 'codela-commerce-toolkit' ); ?></summary>
+                        <?php
+                    }
+
                     try {
                         require $mod_file;
                     } catch ( \Throwable $e ) {
@@ -401,6 +417,7 @@ if ( ! empty( $codela_menu_only ) ) {
                         }
                         echo '</div>';
                     }
+                    echo '' !== $in_panel ? '</details>' : '';
                 } else {
                     ?>
                     <div class="codela-card">

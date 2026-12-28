@@ -302,23 +302,34 @@ class Module extends \Codela\Core\ModuleBase {
         return $s;
     }
 
+    protected function panel_keys(): array {
+        return [ 'catalog_mode', 'hide_price', 'catalog_btn_txt', 'valid_days', 'note' ];
+    }
+
+    protected function clean( array $in ): array {
+        return [
+            'company_name'    => sanitize_text_field( $in['company_name'] ?? '' ),
+            'company_address' => sanitize_textarea_field( $in['company_address'] ?? '' ),
+            'company_tax'     => sanitize_text_field( $in['company_tax'] ?? '' ),
+            'note'            => sanitize_textarea_field( $in['note'] ?? '' ),
+            'valid_days'      => max( 1, absint( $in['valid_days'] ?? 7 ) ),
+            'catalog_mode'    => ! empty( $in['catalog_mode'] ) ? 1 : 0,
+            'catalog_type'    => sanitize_key( $in['catalog_type'] ?? 'all' ),
+            'catalog_ids'     => sanitize_text_field( $in['catalog_ids'] ?? '' ),
+            'catalog_btn_txt' => sanitize_text_field( $in['catalog_btn_txt'] ?? __( 'Request a Quote', 'codela-commerce-toolkit' ) ),
+            'hide_price'      => ! empty( $in['hide_price'] ) ? 1 : 0,
+        ];
+    }
+
+    protected function keep( array $s ): void {
+        update_option( 'codela_quote_pdf_settings', 'b64:' . base64_encode( maybe_serialize( $s ) ), false );
+    }
+
     public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
-        $new = [
-            'company_name'    => sanitize_text_field( wp_unslash( $_POST['company_name'] ?? '' ) ),
-            'company_address' => sanitize_textarea_field( wp_unslash( $_POST['company_address'] ?? '' ) ),
-            'company_tax'     => sanitize_text_field( wp_unslash( $_POST['company_tax'] ?? '' ) ),
-            'note'            => sanitize_textarea_field( wp_unslash( $_POST['note'] ?? '' ) ),
-            'valid_days'      => max( 1, absint( wp_unslash( $_POST['valid_days'] ?? 7 ) ) ),
-            'catalog_mode'    => ! empty( $_POST['catalog_mode'] ) ? 1 : 0,
-            'catalog_type'    => sanitize_key( wp_unslash( $_POST['catalog_type'] ?? 'all' ) ),
-            'catalog_ids'     => sanitize_text_field( wp_unslash( $_POST['catalog_ids'] ?? '' ) ),
-            'catalog_btn_txt' => sanitize_text_field( wp_unslash( $_POST['catalog_btn_txt'] ?? __( 'Request a Quote', 'codela-commerce-toolkit' ) ) ),
-            'hide_price'      => ! empty( $_POST['hide_price'] ) ? 1 : 0,
-        ];
-        update_option( 'codela_quote_pdf_settings', 'b64:' . base64_encode( maybe_serialize( $new ) ), false );
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-quote-pdf', [ 'updated' => '1' ] );
     }
 

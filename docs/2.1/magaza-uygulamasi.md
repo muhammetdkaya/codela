@@ -14,6 +14,17 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### Modül ayarları (P1-61)
+
+- Modülün sayfasında adına ya da "Ayarları" satırına dokununca `ayarlar/moduller/<modül>/ayar` açılır: birkaç alan, tek "Kaydet". Prototipteki yerinde açılan satır yerine sayfa: her ayar için ayrı sayfaya gidip gelmek gerekmez.
+- **Tek kayıt, tek okuma.** Modül sınıfı yazılanı `clean()` ile okur, `keep()` ile saklar; WordPress formu da panel de bunlardan geçer. Panelden değişebilecekler `panel_keys()` listesidir, başka alan yok sayılır. Yeni modülde üçü yazılır, yazıları ve düzeni `store-app/assets/tune.js` içindeki `pages` tutar.
+- **Açık demek çalışıyor demektir.** Bazı modüllerin kendi içinde ikinci bir anahtarı vardır (`enabled`). Kapalıysa panel modülü "Kapalı" gösterir, açınca o anahtar da açılır. Ödeme hatırlatma ilk hâlinde böyle kapalı geliyordu.
+- Mesajlardaki `{recovery_link}` gibi kodlar "[sepet linki]" diye görünür, düğmeyle eklenir. Linki silinen hatırlatma kaydedilmez. WordPress'te HTML ile tasarlanmış e-posta metni orada değişir.
+- SMS ve WhatsApp seçenekleri yalnız o modül açıksa görünür.
+- Sipariş korumasında listeye ad yazmak listeyi açar; "Yüksek tutarı incele" tek başına incelemeye yeter.
+- WhatsApp düğmesi, kendi numarası yazılmadıysa mağazanın iletişim bilgisindeki numarayı kullanır.
+- TC kimlik no (hukuki amaç ister), kargo takip adresleri, teklif kategorileri, farklı tutarlara ayrı kupon, saklama süreleri WordPress'tedir. Oradaki modül sayfasında önce "Panelde aç", altında kapalı duran "Bütün ayarlar" vardır; panel kapalı mağazada liste hep açıktır.
+
 ### ETBİS kaydı (P1-60)
 
 - Satıcı bilgileri'nin altında. Kayıt ETBİS'in kendi sitesinde yapılır; mağaza sahibi verdiği linki ya da HTML parçasını buraya yapıştırır, link mağazanın en altında "ETBİS" diye çıkar (Codela Storefront teması).
@@ -334,6 +345,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-options.php` | Beden ve renk: seçenekleri kurma, değiştirme, kaldırma |
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
+| `includes/store-app-tune.php`, `store-app/assets/tune.js` | Modül ayarları: kapısı, sayfaları |
 | `modules/kvkk/class-etbis.php` | ETBİS linki: okuma, hatırlatma, mağazanın altındaki bağlantı |
 | `modules/shipping/cargo-tracking/class-parcels.php` | Parçalı kargo: paketler, kalan ürünler, müşteriye e-posta |
 | `modules/growth/back-in-stock/` | Stok gelince haber: ürün sayfasındaki kutu, bekleyenler, tek seferlik e-posta |

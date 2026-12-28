@@ -20,19 +20,26 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
+    protected function panel_keys(): array {
+        return [ 'notify_admin_email', 'notify_customer_email' ];
+    }
+
+    protected function clean( array $in ): array {
+        return [
+            'notify_admin_email'      => ! empty( $in['notify_admin_email'] ) ? 1 : 0,
+            'notify_admin_whatsapp'   => ! empty( $in['notify_admin_whatsapp'] ) ? 1 : 0,
+            'notify_admin_sms'        => ! empty( $in['notify_admin_sms'] ) ? 1 : 0,
+            'notify_customer_email'   => ! empty( $in['notify_customer_email'] ) ? 1 : 0,
+            'notify_customer_whatsapp'=> ! empty( $in['notify_customer_whatsapp'] ) ? 1 : 0,
+            'notify_customer_sms'     => ! empty( $in['notify_customer_sms'] ) ? 1 : 0,
+        ];
+    }
+
     public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
-        $new = [
-            'notify_admin_email'      => ! empty( $_POST['notify_admin_email'] ) ? 1 : 0,
-            'notify_admin_whatsapp'   => ! empty( $_POST['notify_admin_whatsapp'] ) ? 1 : 0,
-            'notify_admin_sms'        => ! empty( $_POST['notify_admin_sms'] ) ? 1 : 0,
-            'notify_customer_email'   => ! empty( $_POST['notify_customer_email'] ) ? 1 : 0,
-            'notify_customer_whatsapp'=> ! empty( $_POST['notify_customer_whatsapp'] ) ? 1 : 0,
-            'notify_customer_sms'     => ! empty( $_POST['notify_customer_sms'] ) ? 1 : 0,
-        ];
-        $this->save_settings( $new );
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-helpdesk', [ 'updated' => '1' ] );
     }
 

@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class StoreAppModules {
 
 	private const OWNER = [
-		'growth', 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar', 'back-in-stock',
+		'growth', 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar', 'back-in-stock', 'whatsapp-button',
 		'cart-recovery', 'review-request', 'bank-transfer', 'eft-notify', 'payment-reminder',
 		'checkout', 'checkout-pro', 'card-payment', 'address', 'gift-wrap', 'finance', 'invoice-pdf', 'accounting-export', 'quote-pdf',
 		'shipping', 'cargo-tracking', 'cargo-label', 'store-pickup', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
@@ -33,6 +33,7 @@ final class StoreAppModules {
 	private const MONEY = [ 'bank-transfer', 'eft-notify', 'payment-reminder', 'card-payment' ];
 
 	public static function register(): void {
+		StoreAppTune::register();
 		StoreAppApi::route( 'modules/mail', 'POST', 'open_mail', StorePanel::CAP, [], self::class );
 		StoreAppApi::route( 'modules', 'GET', 'modules', StorePanel::CAP, [], self::class );
 		StoreAppApi::route( 'modules/(?P<slug>[a-z0-9-]+)', 'POST', 'turn', StorePanel::CAP, [
@@ -45,15 +46,17 @@ final class StoreAppModules {
 		$registry = ModuleRegistry::instance();
 		$shown    = codela_get_module_display_meta( $slug );
 		$page     = sanitize_key( (string) ( $module['page'] ?? '' ) );
+		$on       = $registry->is_active( $slug ) && ! StoreAppTune::paused( $slug );
 		return [
 			'slug'     => $slug,
 			'name'     => StoreAppApi::text( (string) ( $shown['title'] ?? '' ) ?: (string) $module['name'] ),
 			'about'    => StoreAppApi::text( (string) ( $shown['subtitle'] ?? '' ) ?: (string) $module['desc'] ),
-			'on'       => $registry->is_active( $slug ),
+			'on'       => $on,
+			// Its own settings are changed here, in the panel.
+			'tune'     => $on && StoreAppTune::has( $slug ),
 			// A child keeps its own choice while the module above it is off.
 			'chosen'   => $registry->is_selected( $slug ),
-			// On, but its e-mails go nowhere.
-			'mute'     => in_array( $slug, self::MAILERS, true ) && $registry->is_active( $slug ) && ! self::mail_works(),
+			'mute'     => $on && self::mute( $slug ),
 			// Works through an outside firm: whether one is connected. null for every other module.
 			'firm'     => StoreAppConnections::linked( $slug ),
 			'settings' => $page && current_user_can( 'manage_options' ) ? StoreAppConnections::settings( $slug ) : '',
@@ -67,6 +70,11 @@ final class StoreAppModules {
 
 	private static function usable( ?array $module, string $slug ): bool {
 		return $module && ! ( StoreAppTeam::duty() && in_array( $slug, self::MONEY, true ) ) && ( current_user_can( 'manage_options' ) || in_array( $slug, self::OWNER, true ) ) && empty( $module['settings_only'] ) && ModuleRegistry::instance()->can_activate( $slug );
+	}
+
+	/** It writes to people, but its e-mails go nowhere. */
+	public static function mute( string $slug ): bool {
+		return in_array( $slug, self::MAILERS, true ) && ! self::mail_works();
 	}
 
 	public static function mail_works(): bool {
@@ -127,6 +135,10 @@ final class StoreAppModules {
 			codela_enable_module( $slug );
 		}
 		$saved = $on ? $registry->activate( $slug ) : $registry->deactivate( $slug );
+		if ( $saved && $on && StoreAppTune::paused( $slug ) ) {
+			// On means on here: some modules also have a switch of their own, and one of them is off at first.
+			StoreAppTune::module( $slug )->resume();
+		}
 		if ( $saved && $on && in_array( $slug, self::MAILERS, true ) ) {
 			self::start_mail();
 		}

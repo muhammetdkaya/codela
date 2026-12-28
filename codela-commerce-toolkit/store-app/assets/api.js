@@ -26,6 +26,7 @@ export const words = {
 	phone: 'Telefonu 0532 000 00 00 gibi yaz.',
 	color: 'Renk kaydedilemedi.',
 	parent: 'Önce üstteki modülü aç.',
+	secure: 'Vergi numarası sorulamıyor: güvenlik anahtarı kurulmamış. Site yöneticine söyle.',
 	iban: 'IBAN’ı kontrol et: TR ile başlar, 26 karakterdir.',
 	account: 'Hesap sahibini ve bankayı yaz.',
 	noiban: 'Önce para gelecek hesabını ekle.',

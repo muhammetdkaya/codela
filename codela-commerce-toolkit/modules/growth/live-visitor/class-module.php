@@ -139,21 +139,28 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
-    public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
-        check_admin_referer( 'codela_save_module_settings' );
-        $this->verify_save_request();
+    protected function panel_keys(): array {
+        return [ 'min_display', 'counter_text' ];
+    }
 
+    protected function clean( array $in ): array {
         $s = [
-            'counter_text'   => sanitize_text_field( wp_unslash( $_POST['counter_text'] ?? '{n} active viewer(s) on this product' ) ),
-            'min_display'    => max( 1, min( self::MAX_MIN_DISPLAY, absint( wp_unslash( $_POST['min_display'] ?? 2 ) ) ) ),
-            'disable_mobile' => isset( $_POST['disable_mobile'] ) ? 1 : 0,
+            'counter_text'   => sanitize_text_field( $in['counter_text'] ?? '{n} active viewer(s) on this product' ),
+            'min_display'    => max( 1, min( self::MAX_MIN_DISPLAY, absint( $in['min_display'] ?? 2 ) ) ),
+            'disable_mobile' => ! empty( $in['disable_mobile'] ) ? 1 : 0,
         ];
         if ( '' === trim( $s['counter_text'] ) ) {
             $s['counter_text'] = '{n} active viewer(s) on this product';
         }
 
-        $this->save_settings( $s );
+        return $s;
+    }
+
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-live-visitor' );
     }
 

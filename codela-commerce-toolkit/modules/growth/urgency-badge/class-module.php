@@ -52,29 +52,35 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
-    public function handle_save_settings(): void {
-        check_admin_referer( 'codela_save_module_settings' );
-        $this->verify_save_request();
+    protected function panel_keys(): array {
+        return [ 'stock_threshold', 'hide_exact', 'stock_msg' ];
+    }
 
-        $mode = sanitize_key( wp_unslash( $_POST['timer_mode'] ?? 'evergreen' ) );
+    protected function clean( array $in ): array {
+        $mode = sanitize_key( $in['timer_mode'] ?? 'evergreen' );
         if ( ! in_array( $mode, [ 'fixed', 'evergreen' ], true ) ) {
             $mode = 'evergreen';
         }
 
-        $s = [
-            'stock_enable'    => isset( $_POST['stock_enable'] ) ? 1 : 0,
-            'stock_threshold' => max( 1, min( 100, absint( wp_unslash( $_POST['stock_threshold'] ?? 5 ) ) ) ),
-            'stock_msg'       => sanitize_text_field( wp_unslash( $_POST['stock_msg'] ?? '' ) ),
-            'hide_exact'      => isset( $_POST['hide_exact'] ) ? 1 : 0,
-            'timer_enable'    => isset( $_POST['timer_enable'] ) ? 1 : 0,
+        return [
+            'stock_enable'    => ! empty( $in['stock_enable'] ) ? 1 : 0,
+            'stock_threshold' => max( 1, min( 100, absint( $in['stock_threshold'] ?? 5 ) ) ),
+            'stock_msg'       => sanitize_text_field( $in['stock_msg'] ?? '' ),
+            'hide_exact'      => ! empty( $in['hide_exact'] ) ? 1 : 0,
+            'timer_enable'    => ! empty( $in['timer_enable'] ) ? 1 : 0,
             'timer_mode'      => $mode,
-            'timer_end'       => sanitize_text_field( wp_unslash( $_POST['timer_end'] ?? '' ) ),
-            'timer_hours'     => max( 1, min( 8760, absint( wp_unslash( $_POST['timer_hours'] ?? 24 ) ) ) ),
-            'timer_msg'       => sanitize_text_field( wp_unslash( $_POST['timer_msg'] ?? '' ) ),
-            'disable_mobile'  => isset( $_POST['disable_mobile'] ) ? 1 : 0,
+            'timer_end'       => sanitize_text_field( $in['timer_end'] ?? '' ),
+            'timer_hours'     => max( 1, min( 8760, absint( $in['timer_hours'] ?? 24 ) ) ),
+            'timer_msg'       => sanitize_text_field( $in['timer_msg'] ?? '' ),
+            'disable_mobile'  => ! empty( $in['disable_mobile'] ) ? 1 : 0,
         ];
+    }
 
-        $this->save_settings( $s );
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-urgency-badge' );
     }
 

@@ -84,6 +84,48 @@ abstract class ModuleBase implements ModuleInterface {
         );
     }
 
+    /**
+     * The settings as they are kept, read from what was written: the form in
+     * WordPress, or the kept settings with a few answers from the store app.
+     * Every field it takes is sanitized here.
+     */
+    protected function clean( array $in ): array {
+        return $this->get_settings();
+    }
+
+    /** Keeps them, and does what has to follow: a schedule, a cache. */
+    protected function keep( array $s ): void {
+        $this->save_settings( $s );
+    }
+
+    // -- The same settings in the store app ----------------------------------
+
+    /** What the store owner may change there. Everything else is changed in WordPress. */
+    protected function panel_keys(): array {
+        return [];
+    }
+
+    /** What the owner sees of them; an empty list when there is nothing to set there. */
+    public function panel_values(): array {
+        return array_intersect_key( $this->get_settings(), array_flip( $this->panel_keys() ) );
+    }
+
+    /** Only the answers that are given change. Returns '' or an error code of the store app. */
+    public function panel_change( array $answers ): string {
+        $this->keep( $this->clean( array_intersect_key( $answers, array_flip( $this->panel_keys() ) ) + $this->get_settings() ) );
+        return '';
+    }
+
+    /** Some modules can be paused in their own settings: then being on is not enough. */
+    public function paused(): bool {
+        $s = $this->get_settings();
+        return array_key_exists( 'enabled', $s ) && empty( $s['enabled'] );
+    }
+
+    public function resume(): void {
+        $this->keep( $this->clean( [ 'enabled' => 1 ] + $this->get_settings() ) );
+    }
+
     // -- Save Request Handling -----------------------------------------------
 
     protected function verify_save_request( ?string $nonce_action = null ): void {

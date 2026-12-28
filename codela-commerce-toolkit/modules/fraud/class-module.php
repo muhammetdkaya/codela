@@ -100,68 +100,84 @@ class Module extends \Codela\Core\ModuleBase {
         return $settings;
     }
 
-    public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry so it is self-evident (the central
-        // settings dispatcher also verifies before dispatch — defense in depth).
-        check_admin_referer( 'codela_save_module_settings' );
-        $this->verify_save_request();
+    protected function panel_keys(): array {
+        return [ 'action_on_block', 'max_amount_enabled', 'max_amount', 'blacklist_emails', 'blacklist_phones', 'whitelisted_emails', 'notify_admin_email' ];
+    }
 
+    /** Writing a name on a list is what turns the list on, and an amount that is asked about is enough on its own. */
+    public function panel_change( array $answers ): string {
+        $s = array_intersect_key( $answers, array_flip( $this->panel_keys() ) ) + $this->get_settings();
+        $s['blacklist_enabled'] = '' !== trim( $s['blacklist_emails'] . $s['blacklist_phones'] . $s['blacklist_ips'] ) ? 1 : 0;
+        $s['whitelist_enabled'] = $this->has_whitelist_entries( $s ) ? 1 : 0;
+        if ( ! empty( $s['max_amount_enabled'] ) ) {
+            $s['max_amount_score'] = max( (int) $s['max_amount_score'], (int) $s['review_threshold'] );
+        }
+        $this->keep( $this->clean( $s ) );
+        return '';
+    }
+
+    protected function clean( array $in ): array {
         $current = $this->get_settings();
         $new = [
-            'enabled'                   => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['enabled'] ?? '' ) ) ),
+            'enabled'                   => codela_checkbox_value( sanitize_text_field( $in['enabled'] ?? '' ) ),
 
-            'address_repeat_enabled'    => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['address_repeat_enabled'] ?? '' ) ) ),
-            'address_repeat_days'       => max( 1, absint( wp_unslash( $_POST['address_repeat_days']  ?? $current['address_repeat_days'] ?? 30 ) ) ),
-            'address_repeat_count'      => max( 1, absint( wp_unslash( $_POST['address_repeat_count'] ?? $current['address_repeat_count'] ?? 3  ) ) ),
-            'address_repeat_score'      => max( 0, min( 100, absint( wp_unslash( $_POST['address_repeat_score'] ?? $current['address_repeat_score'] ?? 40 ) ) ) ),
+            'address_repeat_enabled'    => codela_checkbox_value( sanitize_text_field( $in['address_repeat_enabled'] ?? '' ) ),
+            'address_repeat_days'       => max( 1, absint( $in['address_repeat_days']  ?? $current['address_repeat_days'] ?? 30 ) ),
+            'address_repeat_count'      => max( 1, absint( $in['address_repeat_count'] ?? $current['address_repeat_count'] ?? 3 ) ),
+            'address_repeat_score'      => max( 0, min( 100, absint( $in['address_repeat_score'] ?? $current['address_repeat_score'] ?? 40 ) ) ),
 
-            'ip_repeat_enabled'         => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['ip_repeat_enabled'] ?? '' ) ) ),
-            'ip_repeat_days'            => max( 1, absint( wp_unslash( $_POST['ip_repeat_days']  ?? $current['ip_repeat_days'] ?? 7 ) ) ),
-            'ip_repeat_count'           => max( 1, absint( wp_unslash( $_POST['ip_repeat_count'] ?? $current['ip_repeat_count'] ?? 5 ) ) ),
-            'ip_repeat_score'           => max( 0, min( 100, absint( wp_unslash( $_POST['ip_repeat_score'] ?? $current['ip_repeat_score'] ?? 30 ) ) ) ),
+            'ip_repeat_enabled'         => codela_checkbox_value( sanitize_text_field( $in['ip_repeat_enabled'] ?? '' ) ),
+            'ip_repeat_days'            => max( 1, absint( $in['ip_repeat_days']  ?? $current['ip_repeat_days'] ?? 7 ) ),
+            'ip_repeat_count'           => max( 1, absint( $in['ip_repeat_count'] ?? $current['ip_repeat_count'] ?? 5 ) ),
+            'ip_repeat_score'           => max( 0, min( 100, absint( $in['ip_repeat_score'] ?? $current['ip_repeat_score'] ?? 30 ) ) ),
 
-            'min_amount_enabled'        => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['min_amount_enabled'] ?? '' ) ) ),
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Cast to (float) is sufficient numeric sanitization.
-            'min_amount'                => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['min_amount_enabled'] ?? '' ) ) ) ? max( 1, (float) wp_unslash( $_POST['min_amount'] ?? $current['min_amount'] ?? 1 ) ) : max( 0, (float) wp_unslash( $_POST['min_amount'] ?? $current['min_amount'] ?? 0 ) ),
-            'min_amount_score'          => max( 0, min( 100, absint( wp_unslash( $_POST['min_amount_score'] ?? $current['min_amount_score'] ?? 20 ) ) ) ),
+            'min_amount_enabled'        => codela_checkbox_value( sanitize_text_field( $in['min_amount_enabled'] ?? '' ) ),
+            'min_amount'                => codela_checkbox_value( sanitize_text_field( $in['min_amount_enabled'] ?? '' ) ) ? max( 1, (float) ( $in['min_amount'] ?? $current['min_amount'] ?? 1 ) ) : max( 0, (float) ( $in['min_amount'] ?? $current['min_amount'] ?? 0 ) ),
+            'min_amount_score'          => max( 0, min( 100, absint( $in['min_amount_score'] ?? $current['min_amount_score'] ?? 20 ) ) ),
 
-            'max_amount_enabled'        => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['max_amount_enabled'] ?? '' ) ) ),
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Cast to (float) is sufficient numeric sanitization.
-            'max_amount'                => max( 0, (float) wp_unslash( $_POST['max_amount'] ?? $current['max_amount'] ?? 5000 ) ),
-            'max_amount_score'          => max( 0, min( 100, absint( wp_unslash( $_POST['max_amount_score'] ?? $current['max_amount_score'] ?? 30 ) ) ) ),
+            'max_amount_enabled'        => codela_checkbox_value( sanitize_text_field( $in['max_amount_enabled'] ?? '' ) ),
+            'max_amount'                => max( 0, (float) ( $in['max_amount'] ?? $current['max_amount'] ?? 5000 ) ),
+            'max_amount_score'          => max( 0, min( 100, absint( $in['max_amount_score'] ?? $current['max_amount_score'] ?? 30 ) ) ),
 
-            'blocked_countries_enabled' => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['blocked_countries_enabled'] ?? '' ) ) ),
-            'blocked_countries'         => sanitize_text_field( wp_unslash( $_POST['blocked_countries'] ?? $current['blocked_countries'] ?? '' ) ),
-            'blocked_countries_score'   => max( 0, min( 100, absint( wp_unslash( $_POST['blocked_countries_score'] ?? $current['blocked_countries_score'] ?? 100 ) ) ) ),
-            'blacklist_enabled'         => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['blacklist_enabled'] ?? '' ) ) ),
-            'blacklist_ips'             => sanitize_textarea_field( wp_unslash( $_POST['blacklist_ips'] ?? $current['blacklist_ips'] ?? '' ) ),
-            'blacklist_emails'          => sanitize_textarea_field( wp_unslash( $_POST['blacklist_emails'] ?? $current['blacklist_emails'] ?? '' ) ),
-            'blacklist_phones'          => sanitize_textarea_field( wp_unslash( $_POST['blacklist_phones'] ?? $current['blacklist_phones'] ?? '' ) ),
-            'whitelist_enabled'         => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['whitelist_enabled'] ?? '' ) ) ),
+            'blocked_countries_enabled' => codela_checkbox_value( sanitize_text_field( $in['blocked_countries_enabled'] ?? '' ) ),
+            'blocked_countries'         => sanitize_text_field( $in['blocked_countries'] ?? $current['blocked_countries'] ?? '' ),
+            'blocked_countries_score'   => max( 0, min( 100, absint( $in['blocked_countries_score'] ?? $current['blocked_countries_score'] ?? 100 ) ) ),
+            'blacklist_enabled'         => codela_checkbox_value( sanitize_text_field( $in['blacklist_enabled'] ?? '' ) ),
+            'blacklist_ips'             => sanitize_textarea_field( $in['blacklist_ips'] ?? $current['blacklist_ips'] ?? '' ),
+            'blacklist_emails'          => sanitize_textarea_field( $in['blacklist_emails'] ?? $current['blacklist_emails'] ?? '' ),
+            'blacklist_phones'          => sanitize_textarea_field( $in['blacklist_phones'] ?? $current['blacklist_phones'] ?? '' ),
+            'whitelist_enabled'         => codela_checkbox_value( sanitize_text_field( $in['whitelist_enabled'] ?? '' ) ),
 
-            'review_threshold'          => max( 1, min( 100, absint( wp_unslash( $_POST['review_threshold'] ?? 40 ) ) ) ),
-            'block_threshold'           => max( 1, min( 100, absint( wp_unslash( $_POST['block_threshold']  ?? 80 ) ) ) ),
+            'review_threshold'          => max( 1, min( 100, absint( $in['review_threshold'] ?? 40 ) ) ),
+            'block_threshold'           => max( 1, min( 100, absint( $in['block_threshold']  ?? 80 ) ) ),
 
-            'action_on_block'           => in_array( sanitize_key( wp_unslash( $_POST['action_on_block'] ?? '' ) ), [ 'on-hold', 'cancelled', 'failed' ], true ) ? sanitize_key( wp_unslash( $_POST['action_on_block'] ) ) : 'on-hold',
+            'action_on_block'           => in_array( sanitize_key( $in['action_on_block'] ?? '' ), [ 'on-hold', 'cancelled', 'failed' ], true ) ? sanitize_key( $in['action_on_block'] ) : 'on-hold',
 
-            'notify_admin_email'        => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['notify_admin_email'] ?? '' ) ) ),
-            'notify_admin_whatsapp'     => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['notify_admin_whatsapp'] ?? '' ) ) ),
-            'notify_admin_sms'          => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['notify_admin_sms'] ?? '' ) ) ),
+            'notify_admin_email'        => codela_checkbox_value( sanitize_text_field( $in['notify_admin_email'] ?? '' ) ),
+            'notify_admin_whatsapp'     => codela_checkbox_value( sanitize_text_field( $in['notify_admin_whatsapp'] ?? '' ) ),
+            'notify_admin_sms'          => codela_checkbox_value( sanitize_text_field( $in['notify_admin_sms'] ?? '' ) ),
 
             'admin_email'               => $this->get_admin_email_recipient( [] ),
             'admin_sms'                 => $this->get_admin_sms_recipient( [] ),
             'block_message'             => '',
             'show_block_message'        => 1,
-            'excluded_user_ids'          => sanitize_text_field( wp_unslash( $_POST['excluded_user_ids'] ?? $current['excluded_user_ids'] ?? '' ) ),
-            'whitelisted_emails'         => sanitize_textarea_field( wp_unslash( $_POST['whitelisted_emails'] ?? $current['whitelisted_emails'] ?? '' ) ),
-            'min_account_age_days'       => max( 0, absint( wp_unslash( $_POST['min_account_age_days'] ?? $current['min_account_age_days'] ?? 0 ) ) ),
+            'excluded_user_ids'          => sanitize_text_field( $in['excluded_user_ids'] ?? $current['excluded_user_ids'] ?? '' ),
+            'whitelisted_emails'         => sanitize_textarea_field( $in['whitelisted_emails'] ?? $current['whitelisted_emails'] ?? '' ),
+            'min_account_age_days'       => max( 0, absint( $in['min_account_age_days'] ?? $current['min_account_age_days'] ?? 0 ) ),
         ];
 
         if ( $new['review_threshold'] > $new['block_threshold'] ) {
             $new['review_threshold'] = $new['block_threshold'];
         }
 
-        $this->save_settings( $new );
+        return $new;
+    }
+
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-fraud', [ 'updated' => '1' ] );
     }
 

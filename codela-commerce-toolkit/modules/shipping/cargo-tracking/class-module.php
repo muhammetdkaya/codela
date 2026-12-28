@@ -1802,42 +1802,54 @@ class Module extends \Codela\Core\ModuleBase {
         }
     }
 
-    public function handle_save_settings(): void {
-        if ( ! current_user_can( 'manage_options' ) ) wp_die( 'Unauthorized access.' );
-        check_admin_referer( 'codela_save_module_settings' );
+    protected function panel_keys(): array {
+        return [ 'show_in_email' ];
+    }
 
+    protected function clean( array $in ): array {
         $urls = [];
 
-        if ( ! empty( $_POST['carriers'] ) && is_array( $_POST['carriers'] ) ) {
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Each field is unslashed + sanitized individually in the loop body.
-            foreach ( $_POST['carriers'] as $slug => $entry ) {
+        // The form names its rows "carriers"; kept settings come with the name they are kept under.
+        $carriers = $in['carriers'] ?? ( $in['custom_track_urls'] ?? [] );
+        if ( is_array( $carriers ) ) {
+            foreach ( $carriers as $slug => $entry ) {
                 if ( ! is_array( $entry ) ) {
                     continue;
                 }
-                $slug  = sanitize_key( wp_unslash( (string) $slug ) );
-                $label = sanitize_text_field( wp_unslash( $entry['label'] ?? '' ) );
-                $url   = self::sanitize_track_url_template( wp_unslash( (string) ( $entry['track_url'] ?? '' ) ) );
+                $slug  = sanitize_key( (string) $slug );
+                $label = sanitize_text_field( $entry['label'] ?? '' );
+                $url   = self::sanitize_track_url_template( (string) ( $entry['track_url'] ?? '' ) );
                 if ( $slug && $label ) {
                     $urls[ $slug ] = [
                         'label'     => $label,
                         'track_url' => $url,
-                    ];
+                    ] + ( empty( $entry['logo_color'] ) ? [] : [ 'logo_color' => (string) sanitize_hex_color( $entry['logo_color'] ) ] );
                 }
             }
         }
-        $s = [
-            'notify_whatsapp'    => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['notify_whatsapp'] ?? '' ) ) ),
-            'notify_sms'         => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['notify_sms'] ?? '' ) ) ),
-            'auto_status'        => self::normalize_order_status_setting( sanitize_key( wp_unslash( $_POST['auto_status'] ?? 'shipped' ) ) ),
-            'whatsapp_msg'       => wp_kses_post( wp_unslash( $_POST['whatsapp_msg'] ?? '' ) ),
-            'sms_msg'            => sanitize_textarea_field( wp_unslash( $_POST['sms_msg'] ?? '' ) ),
+        return [
+            'notify_whatsapp'    => codela_checkbox_value( sanitize_text_field( $in['notify_whatsapp'] ?? '' ) ),
+            'notify_sms'         => codela_checkbox_value( sanitize_text_field( $in['notify_sms'] ?? '' ) ),
+            'auto_status'        => self::normalize_order_status_setting( sanitize_key( $in['auto_status'] ?? 'shipped' ) ),
+            'whatsapp_msg'       => wp_kses_post( $in['whatsapp_msg'] ?? '' ),
+            'sms_msg'            => sanitize_textarea_field( $in['sms_msg'] ?? '' ),
             'custom_track_urls'  => $urls,
-            'show_in_email'      => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['show_in_email'] ?? '' ) ) ),
-            'preparing_alert_hours' => max( 1, min( 336, absint( wp_unslash( $_POST['preparing_alert_hours'] ?? 24 ) ) ) ),
-            'wa_default_code'    => sanitize_text_field( wp_unslash( $_POST['wa_default_code'] ?? ( $_POST['wa_default_country'] ?? ( $this->get_settings()['wa_default_code'] ?? '90' ) ) ) ),
+            'show_in_email'      => codela_checkbox_value( sanitize_text_field( $in['show_in_email'] ?? '' ) ),
+            'preparing_alert_hours' => max( 1, min( 336, absint( $in['preparing_alert_hours'] ?? 24 ) ) ),
+            'wa_default_code'    => sanitize_text_field( $in['wa_default_code'] ?? ( $in['wa_default_country'] ?? ( $this->get_settings()['wa_default_code'] ?? '90' ) ) ),
         ];
+    }
+
+    protected function keep( array $s ): void {
         update_option( 'codela_cargo_settings', 'b64:' . base64_encode( maybe_serialize( $s ) ), false );
         delete_transient( 'codela_cargo_stats_cache' );
+    }
+
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-cargo-tracking', [ 'updated' => '1' ] );
     }
 }

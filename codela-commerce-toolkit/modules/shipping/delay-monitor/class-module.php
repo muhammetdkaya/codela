@@ -103,34 +103,41 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
+    protected function panel_keys(): array {
+        return [ 'delay_days', 'notify_admin_email', 'email_enabled', 'email_subject', 'email_body', 'whatsapp_enabled', 'whatsapp_msg', 'sms_enabled', 'sms_msg' ];
+    }
+
+    protected function clean( array $in ): array {
+        return [
+            'delay_days'            => min( 30, max( 1, absint( $in['delay_days'] ?? 7 ) ) ),
+            'check_interval'        => sanitize_key( $in['check_interval'] ?? 'daily' ),
+            'email_enabled'         => ! empty( $in['email_enabled'] ) ? 1 : 0,
+            'email_subject'         => sanitize_text_field( $in['email_subject'] ?? '' ),
+            'email_body'            => sanitize_textarea_field( $in['email_body'] ?? '' ),
+            'whatsapp_enabled'      => ! empty( $in['whatsapp_enabled'] ) ? 1 : 0,
+            'whatsapp_msg'          => sanitize_textarea_field( $in['whatsapp_msg'] ?? '' ),
+            'sms_enabled'           => ! empty( $in['sms_enabled'] ) ? 1 : 0,
+            'sms_msg'               => sanitize_textarea_field( $in['sms_msg'] ?? '' ),
+            'notify_admin_email'    => ! empty( $in['notify_admin_email'] ) ? 1 : 0,
+            'notify_admin_whatsapp' => ! empty( $in['notify_admin_whatsapp'] ) ? 1 : 0,
+            'notify_admin_sms'      => ! empty( $in['notify_admin_sms'] ) ? 1 : 0,
+            'admin_email'           => sanitize_email( $in['admin_email'] ?? '' ),
+            'admin_email_subject'   => sanitize_text_field( $in['admin_email_subject'] ?? '' ),
+            'auto_note'             => ! empty( $in['auto_note'] ) ? 1 : 0,
+        ];
+    }
+
+    protected function keep( array $s ): void {
+        $this->save_settings( $s );
+        wp_clear_scheduled_hook( self::CRON_HOOK );
+        $this->maybe_schedule_cron( $s['check_interval'] );
+    }
+
     public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
-
-        $new = [
-            'delay_days'            => min( 30, max( 1, absint( wp_unslash( $_POST['delay_days'] ?? 7 ) ) ) ),
-            'check_interval'        => sanitize_key( wp_unslash( $_POST['check_interval'] ?? 'daily' ) ),
-            'email_enabled'         => ! empty( $_POST['email_enabled'] ) ? 1 : 0,
-            'email_subject'         => sanitize_text_field( wp_unslash( $_POST['email_subject'] ?? '' ) ),
-            'email_body'            => sanitize_textarea_field( wp_unslash( $_POST['email_body'] ?? '' ) ),
-            'whatsapp_enabled'      => ! empty( $_POST['whatsapp_enabled'] ) ? 1 : 0,
-            'whatsapp_msg'          => sanitize_textarea_field( wp_unslash( $_POST['whatsapp_msg'] ?? '' ) ),
-            'sms_enabled'           => ! empty( $_POST['sms_enabled'] ) ? 1 : 0,
-            'sms_msg'               => sanitize_textarea_field( wp_unslash( $_POST['sms_msg'] ?? '' ) ),
-            'notify_admin_email'    => ! empty( $_POST['notify_admin_email'] ) ? 1 : 0,
-            'notify_admin_whatsapp' => ! empty( $_POST['notify_admin_whatsapp'] ) ? 1 : 0,
-            'notify_admin_sms'      => ! empty( $_POST['notify_admin_sms'] ) ? 1 : 0,
-            'admin_email'           => sanitize_email( wp_unslash( $_POST['admin_email'] ?? '' ) ),
-            'admin_email_subject'   => sanitize_text_field( wp_unslash( $_POST['admin_email_subject'] ?? '' ) ),
-            'auto_note'             => ! empty( $_POST['auto_note'] ) ? 1 : 0,
-        ];
-
-        $this->save_settings( $new );
-
-        wp_clear_scheduled_hook( self::CRON_HOOK );
-        $this->maybe_schedule_cron( $new['check_interval'] );
-
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-delay-monitor', [ 'updated' => '1' ] );
     }
 

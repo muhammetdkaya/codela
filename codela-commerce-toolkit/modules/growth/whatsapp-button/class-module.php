@@ -34,18 +34,36 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
+    protected function panel_keys(): array {
+        return [ 'show_product', 'show_floating', 'label', 'msg_product' ];
+    }
+
+    public function panel_values(): array {
+        return parent::panel_values() + [ 'number' => $this->number() ];
+    }
+
+    /** The number written here, or the shop's own WhatsApp number from its contact details. */
+    private function number(): string {
+        $own = (string) $this->get_settings()['phone'];
+        return '' !== $own ? $own : self::normalize_phone( (string) ( codela_public_contact()['whatsapp'] ?? '' ) );
+    }
+
+    protected function clean( array $in ): array {
+        return [
+            'phone'         => self::normalize_phone( sanitize_text_field( $in['phone'] ?? '' ) ),
+            'label'         => sanitize_text_field( $in['label'] ?? '' ),
+            'msg_product'   => sanitize_text_field( $in['msg_product'] ?? '' ),
+            'msg_general'   => sanitize_text_field( $in['msg_general'] ?? '' ),
+            'show_product'  => empty( $in['show_product'] ) ? 0 : 1,
+            'show_floating' => empty( $in['show_floating'] ) ? 0 : 1,
+        ];
+    }
+
     public function handle_save_settings(): void {
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
-
-        $this->save_settings( [
-            'phone'         => self::normalize_phone( sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ) ),
-            'label'         => sanitize_text_field( wp_unslash( $_POST['label'] ?? '' ) ),
-            'msg_product'   => sanitize_text_field( wp_unslash( $_POST['msg_product'] ?? '' ) ),
-            'msg_general'   => sanitize_text_field( wp_unslash( $_POST['msg_general'] ?? '' ) ),
-            'show_product'  => empty( $_POST['show_product'] ) ? 0 : 1,
-            'show_floating' => empty( $_POST['show_floating'] ) ? 0 : 1,
-        ] );
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-whatsapp-button' );
     }
 
@@ -58,7 +76,7 @@ class Module extends \Codela\Core\ModuleBase {
 
     /** wa.me link with the message; '' when no number is set. */
     public function chat_url( string $message, string $phone = '' ): string {
-        $phone = '' !== $phone ? $phone : (string) $this->get_settings()['phone'];
+        $phone = '' !== $phone ? $phone : $this->number();
         if ( '' === $phone ) {
             return '';
         }
@@ -85,7 +103,7 @@ class Module extends \Codela\Core\ModuleBase {
 
     /** Admin preview: the button as it will look (a sample number when none is set yet). */
     public function preview_markup(): string {
-        $phone = '' !== (string) $this->get_settings()['phone'] ? '' : '905000000000';
+        $phone = '' !== $this->number() ? '' : '905000000000';
         return $this->render_markup( __( 'Linen shirt', 'codela-commerce-toolkit' ), home_url( '/' ), $phone );
     }
 
@@ -120,7 +138,7 @@ class Module extends \Codela\Core\ModuleBase {
 
     public function enqueue_assets() {
         $s = $this->get_settings();
-        if ( '' === (string) $s['phone'] ) {
+        if ( '' === $this->number() ) {
             return;
         }
         $on_product = ! empty( $s['show_product'] ) && function_exists( 'is_product' ) && is_product();

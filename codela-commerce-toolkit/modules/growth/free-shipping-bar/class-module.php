@@ -49,19 +49,27 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
+    protected function panel_keys(): array {
+        return [ 'show_product', 'show_cart', 'show_checkout', 'warn_paid', 'msg_progress', 'msg_done', 'msg_warn' ];
+    }
+
+    protected function clean( array $in ): array {
+        return [
+            'show_product'   => empty( $in['show_product'] ) ? 0 : 1,
+            'show_cart'      => empty( $in['show_cart'] ) ? 0 : 1,
+            'show_checkout'  => empty( $in['show_checkout'] ) ? 0 : 1,
+            'warn_paid'      => empty( $in['warn_paid'] ) ? 0 : 1,
+            'msg_progress'   => sanitize_text_field( $in['msg_progress'] ?? '' ),
+            'msg_done'       => sanitize_text_field( $in['msg_done'] ?? '' ),
+            'msg_warn'       => sanitize_text_field( $in['msg_warn'] ?? '' ),
+        ];
+    }
+
     public function handle_save_settings(): void {
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
-
-        $this->save_settings( [
-            'show_product'   => empty( $_POST['show_product'] ) ? 0 : 1,
-            'show_cart'      => empty( $_POST['show_cart'] ) ? 0 : 1,
-            'show_checkout'  => empty( $_POST['show_checkout'] ) ? 0 : 1,
-            'warn_paid'      => empty( $_POST['warn_paid'] ) ? 0 : 1,
-            'msg_progress'   => sanitize_text_field( wp_unslash( $_POST['msg_progress'] ?? '' ) ),
-            'msg_done'       => sanitize_text_field( wp_unslash( $_POST['msg_done'] ?? '' ) ),
-            'msg_warn'       => sanitize_text_field( wp_unslash( $_POST['msg_warn'] ?? '' ) ),
-        ] );
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-free-shipping-bar' );
     }
 

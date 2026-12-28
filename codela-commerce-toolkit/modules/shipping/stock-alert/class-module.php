@@ -48,34 +48,39 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
-    public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
-        check_admin_referer( 'codela_save_module_settings' );
-        $this->verify_save_request();
+    protected function panel_keys(): array {
+        return [ 'notify_no_stock', 'notify_low_stock', 'low_stock_threshold' ];
+    }
 
-        $new = [
-            'notify_no_stock'      => ! empty( $_POST['notify_no_stock'] )  ? 1 : 0,
-            'notify_low_stock'     => ! empty( $_POST['notify_low_stock'] ) ? 1 : 0,
-            'low_stock_threshold'  => max( -1, absint( wp_unslash( $_POST['low_stock_threshold'] ?? 5 ) ) ),
-            'email_enabled'        => ! empty( $_POST['email_enabled'] )    ? 1 : 0,
+    protected function clean( array $in ): array {
+        return [
+            'notify_no_stock'      => ! empty( $in['notify_no_stock'] )  ? 1 : 0,
+            'notify_low_stock'     => ! empty( $in['notify_low_stock'] ) ? 1 : 0,
+            'low_stock_threshold'  => max( -1, absint( $in['low_stock_threshold'] ?? 5 ) ),
+            'email_enabled'        => ! empty( $in['email_enabled'] )    ? 1 : 0,
             'email_to'             => sanitize_email( get_option( 'admin_email', '' ) ),
             'email_cc'             => '',
-            'email_subject_nostock'=> sanitize_text_field( wp_unslash( $_POST['email_subject_nostock'] ?? '' ) ),
-            'email_subject_low'    => sanitize_text_field( wp_unslash( $_POST['email_subject_low']    ?? '' ) ),
-            'email_body_nostock'   => sanitize_textarea_field( wp_unslash( $_POST['email_body_nostock'] ?? '' ) ),
-            'email_body_low'       => sanitize_textarea_field( wp_unslash( $_POST['email_body_low']    ?? '' ) ),
-            'whatsapp_enabled'     => ! empty( $_POST['whatsapp_enabled'] ) ? 1 : 0,
+            'email_subject_nostock'=> sanitize_text_field( $in['email_subject_nostock'] ?? '' ),
+            'email_subject_low'    => sanitize_text_field( $in['email_subject_low']    ?? '' ),
+            'email_body_nostock'   => sanitize_textarea_field( $in['email_body_nostock'] ?? '' ),
+            'email_body_low'       => sanitize_textarea_field( $in['email_body_low']    ?? '' ),
+            'whatsapp_enabled'     => ! empty( $in['whatsapp_enabled'] ) ? 1 : 0,
             'whatsapp_phone'       => '',
-            'whatsapp_msg_nostock' => sanitize_textarea_field( wp_unslash( $_POST['whatsapp_msg_nostock'] ?? '' ) ),
-            'whatsapp_msg_low'     => sanitize_textarea_field( wp_unslash( $_POST['whatsapp_msg_low'] ?? '' ) ),
-            'sms_enabled'          => ! empty( $_POST['sms_enabled'] ) ? 1 : 0,
+            'whatsapp_msg_nostock' => sanitize_textarea_field( $in['whatsapp_msg_nostock'] ?? '' ),
+            'whatsapp_msg_low'     => sanitize_textarea_field( $in['whatsapp_msg_low'] ?? '' ),
+            'sms_enabled'          => ! empty( $in['sms_enabled'] ) ? 1 : 0,
             'sms_phone'            => '',
-            'sms_msg_nostock'      => sanitize_textarea_field( wp_unslash( $_POST['sms_msg_nostock'] ?? '' ) ),
-            'sms_msg_low'          => sanitize_textarea_field( wp_unslash( $_POST['sms_msg_low'] ?? '' ) ),
-            'cooldown_hours'       => max( 0, absint( wp_unslash( $_POST['cooldown_hours'] ?? 24 ) ) ),
+            'sms_msg_nostock'      => sanitize_textarea_field( $in['sms_msg_nostock'] ?? '' ),
+            'sms_msg_low'          => sanitize_textarea_field( $in['sms_msg_low'] ?? '' ),
+            'cooldown_hours'       => max( 0, absint( $in['cooldown_hours'] ?? 24 ) ),
         ];
+    }
 
-        $this->save_settings( $new );
+    public function handle_save_settings(): void {
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
+        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
         $this->redirect_back( 'codela-stock-alert', ['updated' => '1'] );
     }
 

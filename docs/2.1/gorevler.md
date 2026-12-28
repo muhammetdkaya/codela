@@ -186,6 +186,12 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-61 Modül ayarları panelde
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-52 · Durum: Tamam
+- İş: Modülün günlük ayarları prototipteki gibi panelde açılır. WordPress'te tam liste kalır, modül adları iki yerde aynıdır.
+- Kabul: Panel ve WordPress aynı kaydı aynı metotla yazar. Sayfa olduğu gibi kaydedilince hiçbir şey değişmez. Anahtar, oran ve hukuki metin isteyen modüller mağaza sahibine açılmaz.
+- Kalan: sipariş mesajları (Müşteri bildirimleri), taksit oranları ve yasal metinler WordPress'te.
+
 ### P1-60 ETBİS kaydı ve üyelik metinleri
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-17 · Durum: Tamam (yeri hazır; metinleri hukukçu yazacak)
 - İş: Satıştaki mağazaya ETBİS kaydı hatırlatılır, verdiği link mağazanın altında görünür. Merkez'de üyelik sözleşmesi ve aydınlatma metni için yer açılır.
