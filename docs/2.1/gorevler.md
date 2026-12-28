@@ -186,8 +186,13 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-41 Ekip ve yetkiler
+- Sahip: Claude · Önkoşul: P1-40 · Durum: Tamam
+- Sonuç: Mağaza sahibi yardımcısını davet eder; yardımcı panelde yalnız görevini görür ve yapar.
+- Kabul: Panelin her kapısı her görevle denenir, listede olmayan kapalıdır. wp-admin ve WooCommerce kapıları kapalıdır, ödünç yetki istekten sonra kalmaz. Görev, davet e-postasından şifre konunca başlar. Çıkarılan kişi hemen dışarıda kalır.
+
 ### P1-40 Bağlantılar ve Ekip ekranları
-- Sahip: Claude · Önkoşul: P1-10 · Durum: Görseli tamam, bağlantılar P3-4 ile, ekip ayrı görevle çalışır hale gelecek
+- Sahip: Claude · Önkoşul: P1-10 · Durum: Görseli tamam; ekip P1-41 ile çalışıyor, bağlantılar P3-4 ile çalışacak
 - Sonuç: Taslaktaki iki sayfa panelde görünür.
 - Kabul: Satış yapan mağazanın sahibi görmez, sayfa hiçbir bilgi almaz.
 

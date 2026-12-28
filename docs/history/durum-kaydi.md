@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-41 Ekip ve yetkiler
+
+- Yapılan: davet, dört görev, sunucuda ayrı yetki, göreve göre menü, çıkarma. Rol yalnız `read` taşır; panel kapıları görev listesiyle açılır.
+- Denendi: `tools/test-store-app-team-wordpress.php` (77 kapı, altı kişi); tarayıcıda davetten şifreye ve panele, 320, 393 ve 1280 piksel, aydınlık ve koyu; wp-admin adresleri kapalı.
+- Denenmedi: gerçek posta kutusuna giden davet.
+
 ## 28 Aralık 2026 — P1-40 Bağlantılar ve Ekip ekranları
 
 - Yapılan: iki sayfanın görseli. Çalışmıyorlar; deneme mağazasında ve yöneticide görünür.

@@ -56,7 +56,7 @@ function total( screen ) {
 
 export const payLink = { tab: 'siparisler', back: 'siparisler', load: () => SOURCE, ghost: () => title( 'Ödeme linki' ) + ghosts(),
 	view: data => title( 'Ödeme linki', 'Müşterin açar, adresini yazar, öder.' )
-		+ ( ! data.open ? group( [ row( { to: 'ayarlar/durum' }, 'store', 'Mağazan kapalı, link çalışmaz' ) ], 'before' ) : ! data.pay ? group( [ row( { to: 'ayarlar/odeme' }, 'card', 'Önce ödeme yöntemi aç' ) ], 'before' ) : '' )
+		+ ( ! data.open ? group( [ row( { to: 'ayarlar/durum' }, 'store', 'Mağazan kapalı, link çalışmaz' ) ], 'before' ) : ! data.pay ? ( group( [ row( { to: 'ayarlar/odeme' }, 'card', 'Önce ödeme yöntemi aç' ) ], 'before' ) || hint( 'Önce mağaza sahibi ödeme yöntemi açmalı.' ) ) : '' )
 		+ byVoice( data ) + basket.view( data ) + main( { act: 'send' }, 'share', 'Önce ürün seç' ),
 	ready: screen => total( screen ),
 	async act( data, name, id, screen ) {

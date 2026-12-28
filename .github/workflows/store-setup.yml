@@ -223,6 +223,7 @@ jobs:
           wp eval-file tools/test-store-app-reviews-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-yorum.log"
           wp eval-file tools/test-store-app-new-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-yeni.log"
           wp eval-file tools/test-store-app-carts-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-sepet.log"
+          wp eval-file tools/test-store-app-team-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-ekip.log"
           wp eval-file tools/test-store-app-link-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-link.log"
           wp eval-file tools/test-store-app-brain-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-brain.log"
           wp eval-file tools/test-store-app-options-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-secenek.log"

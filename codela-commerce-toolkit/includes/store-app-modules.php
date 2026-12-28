@@ -28,6 +28,9 @@ final class StoreAppModules {
 	/** These tell someone by e-mail, and every Codela e-mail leaves through the "E-posta" module. */
 	private const MAILERS = [ 'helpdesk', 'cart-recovery', 'review-request', 'eft-notify', 'payment-reminder', 'delay-monitor', 'stock-alert', 'fraud' ];
 
+	/** How the shop is paid: not for a helper to turn on or off. */
+	private const MONEY = [ 'bank-transfer', 'eft-notify', 'payment-reminder' ];
+
 	public static function register(): void {
 		StoreAppApi::route( 'modules/mail', 'POST', 'open_mail', StorePanel::CAP, [], self::class );
 		StoreAppApi::route( 'modules', 'GET', 'modules', StorePanel::CAP, [], self::class );
@@ -60,7 +63,7 @@ final class StoreAppModules {
 	}
 
 	private static function usable( ?array $module, string $slug ): bool {
-		return $module && ( current_user_can( 'manage_options' ) || in_array( $slug, self::OWNER, true ) ) && empty( $module['settings_only'] ) && ModuleRegistry::instance()->can_activate( $slug );
+		return $module && ! ( StoreAppTeam::duty() && in_array( $slug, self::MONEY, true ) ) && ( current_user_can( 'manage_options' ) || in_array( $slug, self::OWNER, true ) ) && empty( $module['settings_only'] ) && ModuleRegistry::instance()->can_activate( $slug );
 	}
 
 	public static function mail_works(): bool {

@@ -896,9 +896,9 @@ class Module extends \Codela\Core\ModuleBase {
             return false;
         }
 
-        // The customer who wrote it, or the store owner; both only files that belong to this ticket.
+        // The customer who wrote it, or whoever answers for the store; both only files that belong to this ticket.
         $ticket = get_post( $ticket_id );
-        $owner  = \Codela\Includes\StoreApp::enabled() && current_user_can( \Codela\Includes\StorePanel::CAP );
+        $owner  = \Codela\Includes\StoreApp::enabled() && ( current_user_can( \Codela\Includes\StorePanel::CAP ) || \Codela\Includes\StoreAppTeam::talks() );
         if ( ! $ticket || 'codela_ticket' !== $ticket->post_type || ! $owner && (int) $ticket->post_author !== get_current_user_id() ) {
             return false;
         }

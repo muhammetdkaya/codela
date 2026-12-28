@@ -36,6 +36,7 @@ final class StoreApp {
 		StoreAppCoupons::boot();
 		StoreAppLink::boot();
 		StoreAppPhone::boot();
+		StoreAppTeam::boot();
 		foreach ( [ 'woocommerce_new_order', 'woocommerce_order_status_changed', 'woocommerce_order_refunded', 'woocommerce_delete_order', 'woocommerce_trash_order' ] as $hook ) {
 			add_action( $hook, [ StoreAppApi::class, 'flush_day' ] );
 		}
@@ -88,15 +89,20 @@ final class StoreApp {
 			wp_safe_redirect( wp_login_url( self::url( $path ) ) );
 			exit;
 		}
-		if ( ! current_user_can( StorePanel::CAP ) ) {
+		if ( ! StoreAppTeam::may_enter() ) {
 			wp_die(
 				esc_html__( 'This page is for the store owner.', 'codela-commerce-toolkit' ),
 				esc_html__( 'My store', 'codela-commerce-toolkit' ),
 				[ 'response' => 403, 'link_url' => esc_url( home_url( '/' ) ), 'link_text' => esc_html__( 'Back to the store', 'codela-commerce-toolkit' ) ]
 			);
 		}
+		// A helper's day starts on the page of the duty.
+		if ( '' === $path && '' !== StoreAppTeam::start( StoreAppTeam::duty() ) ) {
+			wp_safe_redirect( self::url( StoreAppTeam::start( StoreAppTeam::duty() ) ) );
+			exit;
+		}
 		/** Whoever runs the store for its owner may add a `note` (text, sub, warn, to) and the owner's `account` address; `to` names a page it brings itself. */
-		$boot = (array) apply_filters( 'codela_store_app_boot', self::boot_data() );
+		$boot = (array) StoreAppTeam::with( static fn() => apply_filters( 'codela_store_app_boot', self::boot_data() ) );
 		/** They may also bring pages: their own module in place of store-app/assets/own.js, and its styles. */
 		self::page( (array) apply_filters( 'codela_store_app_page', [
 			'boot'    => $boot,
@@ -137,6 +143,16 @@ final class StoreApp {
 
 	/** The bottom menu, the side menu and what waits under "Diğer sayfalar". Nothing is locked; a page only joins when it has something to show. */
 	private static function menus( int $stage, bool $support ): array {
+		$me = [ 'hesabim' => [ 'Profil ve görünüm', 'people' ] ];
+		// A helper has the pages of the duty and nothing beside them.
+		switch ( StoreAppTeam::narrow() ) {
+			case 'cargo':
+				return [ 'tabs' => [ 'siparisler' => [ 'Siparişler', 'bag', false, 'ready' ], 'hesabim' => [ 'Profil', 'people' ] ], 'menu' => [], 'rest' => [] ];
+			case 'products':
+				return [ 'tabs' => [ 'urunler' => [ 'Ürünler', 'box' ], 'hesabim' => [ 'Profil', 'people' ] ], 'menu' => [], 'rest' => [] ];
+			case 'support':
+				return [ 'tabs' => [ 'mesajlar' => [ 'Mesajlar', 'inbox', ! $support, 'waiting' ], 'siparisler' => [ 'Siparişler', 'bag' ], 'musteriler' => [ 'Müşteriler', 'people' ] ], 'menu' => [ 'urunler/yorumlar' => [ 'Yorumlar', 'star' ] ] + $me, 'rest' => [] ];
+		}
 		$orders = [ 'siparisler' => [ 'Siparişler', 'bag', false, 'ready' ] ];
 		$shop   = [ 'vitrin' => [ 'Vitrin', 'brush' ] ];
 		$side   = [
@@ -187,7 +203,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'edit', 'bill', 'new', 'carts', 'soon', 'reviews', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'edit', 'bill', 'new', 'carts', 'soon', 'team', 'reviews', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;
@@ -200,9 +216,10 @@ final class StoreApp {
 
 	/** What the app needs before its first request. Nothing here is secret beyond the signed-in user's own nonce. */
 	public static function boot_data(): array {
-		$user  = wp_get_current_user();
-		$stage = self::stage();
-		return [
+		$user   = wp_get_current_user();
+		$stage  = self::stage();
+		$narrow = StoreAppTeam::narrow();
+		return StoreAppApi::counts() + [
 			'root'     => esc_url_raw( rest_url( StoreAppApi::NS . '/panel/' ) ),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 			'base'     => (string) wp_parse_url( self::url(), PHP_URL_PATH ),
@@ -213,15 +230,15 @@ final class StoreApp {
 			'decimals' => wc_get_price_decimals(),
 			'comma'    => wc_get_price_decimal_separator(),
 			'timezone' => wp_timezone_string(),
-			'ready'    => (int) wc_orders_count( 'processing' ),
-			'waiting'  => StoreAppPeople::waiting(),
-			'fresh'    => StoreAppNotices::fresh(),
 			'support'  => StoreAppPeople::support_on(),
-			'links'    => true,
-			'carts'    => StoreAppCarts::on(),
+			'links'    => ! $narrow,
+			'carts'    => ! $narrow && StoreAppCarts::on(),
+			// Whose panel this is: '' for the owner, else the duty of a helper. `team` says whether people can be invited.
+			'duty'     => StoreAppTeam::duty(),
+			'team'     => StoreAppTeam::duty() ? '' : ( StoreAppTeam::on() ? 'on' : 'soon' ),
 			// Screens that do not work yet: a shop that sells never shows them to its owner.
 			'preview'  => current_user_can( 'manage_options' ),
-			'phone'    => StoreAppPhone::boot_data(),
+			'phone'    => StoreAppTeam::duty() ? null : StoreAppPhone::boot_data(),
 			'stage'    => $stage['stage'],
 			'joined'   => $stage['at'] > time() - 3 * DAY_IN_SECONDS ? array_keys( array_filter( self::JOINS, static fn( $day ) => $day > $stage['from'] && $day <= $stage['stage'] ) ) : [],
 			'can'      => [

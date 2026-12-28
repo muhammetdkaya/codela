@@ -37,6 +37,10 @@ final class StoreAppBill {
 	private static function to( \WC_Order $order ): array {
 		$class  = '\\Codela\\Modules\\CheckoutPro\\Module';
 		$extra  = codela_is_module_active( 'checkout-pro' ) && class_exists( $class ) ? ( new $class( null ) )->app_bill( $order ) : [ 'company' => '', 'office' => '', 'field' => '', 'masked' => '', 'key' => '' ];
+		// The whole number and the file are handed out by wp-admin's own doors, which know only the owner.
+		if ( StoreAppTeam::duty() ) {
+			$extra['key'] = '';
+		}
 		$region = WC()->countries->get_states( $order->get_billing_country() )[ $order->get_billing_state() ] ?? $order->get_billing_state();
 		return array_map( [ StoreAppApi::class, 'text' ], $extra ) + [
 			'person'  => trim( $order->get_formatted_billing_full_name() ),
@@ -50,6 +54,11 @@ final class StoreAppBill {
 		];
 	}
 
+	private static function file( ?object $files, \WC_Order $order ): ?array {
+		$file = $files ? $files->app_invoice( $order ) : null;
+		return $file && StoreAppTeam::duty() ? [ 'url' => '' ] + $file : $file;
+	}
+
 	private static function page( \WC_Order $order ): array {
 		$files = self::files();
 		return [
@@ -60,7 +69,7 @@ final class StoreAppBill {
 			'on'     => (bool) $files,
 			'offer'  => ! $files && StoreAppModules::offered( 'finance' ),
 			'shown'  => $files && $files->app_shown(),
-			'file'   => $files ? $files->app_invoice( $order ) : null,
+			'file'   => self::file( $files, $order ),
 			'mail'   => is_email( $order->get_billing_email() ) && StoreAppModules::mail_works(),
 			'reveal' => admin_url( 'admin-ajax.php', 'relative' ),
 		];

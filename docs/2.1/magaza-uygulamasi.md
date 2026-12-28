@@ -30,12 +30,22 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
 - Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. **İade kargo kodu (P1-35):** onaylanan istekte mağaza sahibi kargo firmasının verdiği kodu yazar, kod müşteriye konuşmada mesaj olarak gider. Son yazılan kod bir sonraki istekte hazır gelir. Kod üretmek kargo firmasına bağlantı ister (P3-4). Onaylı istekte yazışmak onayı geri almaz.
 
-### Bağlantılar, Ekip ve yetkiler: önce görsel (P1-40)
+### Ekip ve yetkiler (P1-41)
+
+- Dört görev: kargo, ürün, müşteri sorumlusu ve mağaza yöneticisi. Herkes kendi hesabıyla girer, menüsünde yalnız görevinin sayfaları olur.
+- **Hesabın kendisinde yetki yoktur.** Rol (`codela_store_helper`) yalnız `read` taşır. wp-admin, WooCommerce'in veri kapıları ve diğer eklentiler bu hesaba kapalıdır.
+- **Kapılar tek tek açılır.** `StoreAppTeam::DOORS` görevin girebildiği panel kapılarını sayar, listede olmayan kapalıdır; sonradan eklenen kapı da kapalı doğar. Gereken WooCommerce yetkisi yalnız o kapı cevap verirken ödünç verilir. Yeni kapı ekleyen, hem bu listeye hem testteki tabloya yazar.
+- Kargo sorumlusu ödeme onaylamaz, iptal ve iade etmez, ciroyu görmez. Müşteri sorumlusu iade isteğini onaylamaz. Yönetici; ekip, ödeme yöntemleri, satıcı bilgileri ve sahibin kendi bildirimleri dışında her şeyi yapar.
+- **Davet:** e-postaya bir gün geçerli şifre koyma adresi gider. Görev, kişi o adresten şifresini koyunca başlar. Daha önce aynı e-postayla hesabı olan da şifresini yeniden koyar: o adresle önceden hesap açmış yabancı panele giremesin diye. Adres bu arada değişirse davet geçmez.
+- Çıkarılan kişinin oturumu hemen kapanır, hesabı müşteri hesabı olarak kalır. Sahip ve yöneticiler bu sayfadan değişmez. En çok 20 kişi.
+- Siparişin geçmişinde ve notlarda işi başkası yaptıysa adı yazar.
+- Deneme mağazasında sayfa görünür, davet satışa açılınca (`codela_store_app_team`).
+
+### Bağlantılar: önce görsel (P1-40)
 
 - Karar (Muhammet, 28 Aralık 2026): önce ekranlar panelde görünür, arkası sonra bağlanır.
-- İki sayfa da `boot.preview` ile açılır: yalnız deneme mağazası ve yönetici görür. Satış yapan mağazanın sahibine çalışmayan sayfa gösterilmez. Hiçbir alan bilgi almaz, her sayfa "yakında" der.
-- **Bağlantılar:** kargo, pazaryeri, fatura, reklam ve SMS firmaları; her birinde bağlanınca ne olacağı ve hangi bilginin isteneceği. İstenen bilgiler firma bağlanırken firmanın kendi belgesinden yeniden doğrulanacak.
-- **Ekip:** dört görev. Çalışır hale gelirken yetkinin sunucuda ayrılması gerekir: bugün panel tek yetkiyle (`StorePanel::CAP`) açılır, ayar kapıları da onu ister. Kargo sorumlusunun ciroyu, ayarları ve wp-admin'i görmemesi için ayar yetkisi ayrı olmalı.
+- `boot.preview` ile açılır: yalnız deneme mağazası ve yönetici görür. Satış yapan mağazanın sahibine çalışmayan sayfa gösterilmez. Hiçbir alan bilgi almaz, her sayfa "yakında" der.
+- Kargo, pazaryeri, fatura, reklam ve SMS firmaları; her birinde bağlanınca ne olacağı ve hangi bilginin isteneceği. İstenen bilgiler firma bağlanırken firmanın kendi belgesinden yeniden doğrulanacak.
 
 ### Sepette kalanlar (P1-39)
 
@@ -171,7 +181,8 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-reviews.php`, `store-app/assets/reviews.js` | Yorumlar |
 | `includes/store-app-new.php`, `store-app/assets/new.js` | Yeni sipariş |
 | `includes/store-app-carts.php`, `store-app/assets/carts.js` | Sepette kalanlar |
-| `store-app/assets/soon.js` | Henüz çalışmayan ekranlar: Bağlantılar, Ekip ve yetkiler |
+| `includes/store-app-team.php`, `store-app/assets/team.js` | Ekip ve yetkiler: görevler, kapılar, davet |
+| `store-app/assets/soon.js` | Henüz çalışmayan ekran: Bağlantılar |
 | `includes/store-app-bill.php`, `store-app/assets/bill.js` | Fatura bilgileri ve PDF |
 | `includes/store-app-edit.php`, `store-app/assets/edit.js` | Siparişi düzenle |
 | `store-app/assets/machine.js` | Adresler, geçişler, dokunuşlar, görünüm. Codela Merkez ile ortak |

@@ -107,7 +107,9 @@ final class StoreAppPeople {
 		if ( $ticket['closed'] ) {
 			return [ 'reopen' ];
 		}
-		return self::STEPS[ in_array( $ticket['type'], [ 'return', 'exchange' ], true ) ? 'return' : 'other' ][ $ticket['status'] ] ?? [ 'resolved' ];
+		$steps = self::STEPS[ in_array( $ticket['type'], [ 'return', 'exchange' ], true ) ? 'return' : 'other' ][ $ticket['status'] ] ?? [ 'resolved' ];
+		// Whether something comes back is money: the owner or the manager says yes or no.
+		return StoreAppTeam::narrow() ? array_values( array_diff( $steps, [ 'approved', 'rejected' ] ) ) : $steps;
 	}
 
 	private static function plain( array $ticket ): array {
