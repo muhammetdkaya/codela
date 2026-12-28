@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-25 Ödeme linki
+
+- Yapılan: Siparişler'den ve ürün sayfasından ödeme linki; müşteri tarafında sepeti dolduran adres; ödemesi yarım kalan siparişin linkini gönderme.
+- Denendi: `tools/test-store-app-link-wordpress.php` 32 kontrol (link gerçek adresinden açılıp sepete bakıldı); tarayıcıda seçimden kasaya bütün yol. Denenmeyen: gerçek telefonun paylaş penceresi, WhatsApp önizlemesi.
+
 ## 28 Aralık 2026 — P1-24 Panelde iade ve bildirimler
 
 - Yapılan: siparişten iade (ürün seçerek ya da tutar yazarak), karta geri gönderme, kapıdan dönen siparişin iptali, Bildirimler sayfası ve ana sayfadaki zil.

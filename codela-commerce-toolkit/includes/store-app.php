@@ -29,6 +29,7 @@ final class StoreApp {
 		add_action( 'parse_request', [ self::class, 'dispatch' ], 1 );
 		add_action( 'rest_api_init', [ StoreAppApi::class, 'register' ] );
 		StoreAppCoupons::boot();
+		StoreAppLink::boot();
 		foreach ( [ 'woocommerce_new_order', 'woocommerce_order_status_changed', 'woocommerce_order_refunded', 'woocommerce_delete_order', 'woocommerce_trash_order' ] as $hook ) {
 			add_action( $hook, [ StoreAppApi::class, 'flush_day' ] );
 		}
@@ -137,7 +138,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'notices', 'own' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'notices', 'link', 'own' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;
@@ -166,6 +167,7 @@ final class StoreApp {
 			'waiting'  => StoreAppPeople::waiting(),
 			'fresh'    => StoreAppNotices::fresh(),
 			'support'  => StoreAppPeople::support_on(),
+			'links'    => true,
 			'sold'     => self::sold(),
 			'selling'  => (bool) ( wp_count_posts( 'product' )->publish ?? 0 ),
 			'can'      => [

@@ -193,7 +193,7 @@ function codela_trial_note(): array {
 		? [ 'text' => 1 === $left ? 'Denemenin son günü' : 'Deneme · ' . $left . ' gün kaldı', 'sub' => codela_trial_seen(), 'to' => 'deneme' ]
 		: [ 'text' => 'Deneme süren doldu', 'sub' => 'Ürünlerin duruyor, değişiklik kapalı', 'warn' => true ] + ( codela_trial_plan_shown() ? [ 'to' => 'magaza-ac' ] : [] );
 }
-add_filter( 'codela_store_app_boot', static fn( $boot ) => [ 'account' => codela_trial_account(), 'note' => codela_trial_note() ] + (array) $boot );
+add_filter( 'codela_store_app_boot', static fn( $boot ) => [ 'account' => codela_trial_account(), 'note' => codela_trial_note(), 'links' => false ] + (array) $boot );
 /** The panel's pages that exist only in a trial store: panel.js and panel.css beside this file. */
 add_filter( 'codela_store_app_page', static function ( $page ) {
 	$file = static fn( string $name ): string => CODELA_TRIAL_STORE['site'] . '/' . basename( dirname( __DIR__ ) ) . '/rules/' . $name . '?v=' . (int) @filemtime( __DIR__ . '/' . $name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Only a version number.
