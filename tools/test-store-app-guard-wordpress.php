@@ -20,7 +20,7 @@ $turn = static function ( array $more, array $less = [] ) use ( $kept ): void {
 	update_option( 'codela_active_modules', array_values( array_diff( array_unique( array_merge( (array) $kept['codela_active_modules'], $more ) ), $less ) ) );
 	Codela\Core\ModuleRegistry::instance()->flush();
 };
-$turn( [ 'fraud', 'helpdesk', 'cargo-tracking' ] );
+$turn( [ 'fraud', 'helpdesk', 'shipping', 'cargo-tracking' ] );
 foreach ( [ 'fraud', 'helpdesk', 'shipping/cargo-tracking' ] as $folder ) { require_once CODELA_PLUGIN_DIR . "modules/$folder/class-module.php"; }
 if ( ! post_type_exists( 'codela_ticket' ) ) { register_post_type( 'codela_ticket' ); }
 $GLOBALS['wp_rest_server'] = null;
@@ -84,7 +84,7 @@ $expect( 'review' === $data['next'] && [ [ 'kind' => 'text', 'text' => 'Eski kay
 $turn( [], [ 'fraud' ] );
 $data = $call( 'GET', 'orders/' . $held->get_id() )[1];
 $expect( 'confirm' === $data['next'] && null === $data['guard'] && ! $line( 'guard' ), 'Modül kapalıyken sipariş incelemede kaldı.', $data['next'] );
-$turn( [ 'fraud', 'helpdesk', 'cargo-tracking' ] );
+$turn( [ 'fraud', 'helpdesk', 'shipping', 'cargo-tracking' ] );
 
 /* ------------------------------------------------ Behind an answer */
 $buyer  = wp_insert_user( [ 'user_login' => 'inceleme-deneme', 'user_email' => 'inceleme-deneme@example.com', 'user_pass' => wp_generate_password(), 'display_name' => 'Kaan', 'role' => 'customer' ] );
