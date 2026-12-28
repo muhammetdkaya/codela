@@ -18,6 +18,7 @@ export const words = {
 	weight: 'Ağırlığı 1,5 gibi yaz.',
 	category: 'Kategori kaydedilemedi.',
 	carrier: 'Kargo firmasını seç.',
+	percent: 'Yüzde 0 ile 100 arasında bir sayı yaz. Örnek: 2,99',
 	photo: 'Fotoğraf yüklenemedi. JPG, PNG veya WebP dene.',
 	file: 'Dosya yüklenemedi. PDF, ZIP, ses, video, görsel ya da Office dosyası dene.',
 	filesize: 'Dosya bu site için çok büyük. Sıkıştırıp dene ya da ikiye böl.',

@@ -14,6 +14,7 @@ use Codela\Modules\CargoLabel\Geliver;
 use Codela\Modules\CargoTracking\Parcels;
 use Codela\Modules\Kvkk\Etbis;
 use Codela\Modules\Marketplaces\Markets;
+use Codela\Modules\Profit\Ledger;
 use Codela\Modules\StorePickup\Pickup;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -79,6 +80,7 @@ final class StoreAppApi {
 			'sku'         => [ 'type' => 'string', 'maxLength' => 60 ],
 			'barcode'     => [ 'type' => 'string', 'maxLength' => 20 ],
 			'weight'      => [ 'type' => 'string' ],
+			'cost'        => [ 'type' => 'string', 'maxLength' => 20 ],
 			'variants'    => [ 'type' => 'object' ],
 		];
 		self::route( 'products', 'POST', 'product_create', 'publish_products', $fields );
@@ -91,6 +93,7 @@ final class StoreAppApi {
 		StoreAppMoney::register();
 		StoreAppPeople::register();
 		StoreAppReports::register();
+		StoreAppFigures::register();
 		StoreAppCoupons::register();
 		StoreAppRefund::register();
 		StoreAppEdit::register();
@@ -666,6 +669,8 @@ final class StoreAppApi {
 			'shipped'     => ! $product->is_virtual(),
 			'reviews'     => StoreAppReviews::of( $product->get_id() ),
 			'waiting'     => Waiting::count( $product ),
+			// What a piece costs the shop is nobody's business but the owner's; not sent unless it is asked for.
+			'cost'        => Ledger::on() && ! StoreAppTeam::narrow() ? [ 'value' => wc_format_localized_price( (string) Ledger::cost( $product->get_id() ) ) ] : null,
 		] + StoreAppGoods::of( $product ) + [
 			'view'        => (string) $product->get_permalink(),
 			'edit'        => StoreAppTeam::duty() ? '' : html_entity_decode( (string) get_edit_post_link( $product->get_id(), 'raw' ) ),
@@ -772,6 +777,10 @@ final class StoreAppApi {
 			}
 			$product->set_weight( $weight );
 		}
+		$cost = $sent( 'cost' ) && Ledger::on() && ! StoreAppTeam::narrow() ? (string) $request['cost'] : null;
+		if ( null !== $cost && null === StorePanel::parse_price( $cost ) ) {
+			return self::fail( 'price' );
+		}
 		if ( $sent( 'photos' ) ) {
 			$photos = array_values( array_unique( array_filter( array_map( 'absint', (array) $request['photos'] ), 'wp_attachment_is_image' ) ) );
 			$product->set_image_id( $photos[0] ?? 0 );
@@ -807,6 +816,9 @@ final class StoreAppApi {
 			$variation->save();
 		}
 		$id = $product->save();
+		if ( null !== $cost ) {
+			Ledger::set_cost( $id, $cost );
+		}
 		if ( ! $id ) {
 			return self::fail( 'failed', 500 );
 		}

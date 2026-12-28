@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-66 Dönüşüm hunisi, kârlılık ve Excel
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Yeni modüller: Ziyaretçi sayacı, Kârlılık. Yeni tablo: `codela_visit_steps` (kaldırmada silinir).
+- Biten: Raporlar › Dönüşüm hunisi, Kârlılık (giderler, ürün maliyeti, ne kazandırdı), Excel'e aktar; ürünün Fiyat sayfasında "Maliyeti".
+- Doğrulama: `tools/test-store-app-figures-wordpress.php` (25 denetim), `tools/test-xlsx.mjs` (7), indirilen dosya openpyxl ve LibreOffice ile açıldı; tarayıcıda yedi ziyaretçiyle sayım, temanın sayfa geçişi dahil.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
 ## 28 Aralık 2026 — P1-65 Şüpheli siparişi inceleme ve cevap önerisi
 
 - Bileşen: eklenti 1.2.67, sürüm yükseltilmedi.

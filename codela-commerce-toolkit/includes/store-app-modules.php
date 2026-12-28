@@ -19,9 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class StoreAppModules {
 
 	private const OWNER = [
-		'growth', 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar', 'back-in-stock', 'whatsapp-button',
+		'growth', 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar', 'back-in-stock', 'visitor-count', 'whatsapp-button',
 		'cart-recovery', 'review-request', 'bank-transfer', 'eft-notify', 'payment-reminder',
-		'checkout', 'checkout-pro', 'card-payment', 'address', 'gift-wrap', 'finance', 'invoice-pdf', 'accounting-export', 'quote-pdf',
+		'checkout', 'checkout-pro', 'card-payment', 'address', 'gift-wrap', 'finance', 'invoice-pdf', 'accounting-export', 'profit', 'quote-pdf',
 		'shipping', 'cargo-tracking', 'cargo-label', 'store-pickup', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
 		'e-invoice', 'marketplaces', 'measurement',
 	];

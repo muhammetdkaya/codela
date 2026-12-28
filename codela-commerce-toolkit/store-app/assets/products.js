@@ -89,12 +89,14 @@ export const price = child( 'Fiyat', p => {
 	const body = ! p.variants.length ? group( [ pair( p.priceInput, p.saleInput ) ] )
 		: same ? group( [ pair( p.variants[ 0 ].price, p.variants[ 0 ].sale ) ] ) + hint( `Bütün seçeneklerde aynı (${ p.variants.length } seçenek).` ) + ( p.variants.length > 1 ? group( [ row( { act: 'apart' }, 'layers', 'Her seçeneğe ayrı fiyat' ) ] ) : '' )
 			: p.variants.map( v => `<h3 class="label">${ esc( v.name ) }</h3>` + group( [ pair( v.price, v.sale, v.id + '.' ) ] ) ).join( '' );
-	return `<form data-form="price" data-same="${ same ? 1 : '' }">${ body }${ save() }</form>`;
+	const cost = p.cost ? group( [ unit( 'cost', 'Maliyeti', typed( p.cost.value ), boot.currency, { placeholder: 'Yalnız sen görürsün' } ) ] ) : '';
+	return `<form data-form="price" data-same="${ same ? 1 : '' }">${ body }${ cost }${ save() }</form>`;
 }, {
 	act( p, name ) { if ( name === 'apart' ) { apart = p.id; return 'stay'; } },
 	submit( p, data, form ) {
-		if ( ! p.variants.length ) return change( p, { price: data.price, sale: data.sale } );
-		return change( p, { variants: Object.fromEntries( p.variants.map( v => [ v.id, form.dataset.same ? { price: data.price, sale: data.sale } : { price: data[ v.id + '.price' ], sale: data[ v.id + '.sale' ] } ] ) ) } );
+		const cost = p.cost ? { cost: data.cost } : {};
+		if ( ! p.variants.length ) return change( p, { price: data.price, sale: data.sale, ...cost } );
+		return change( p, { ...cost, variants: Object.fromEntries( p.variants.map( v => [ v.id, form.dataset.same ? { price: data.price, sale: data.sale } : { price: data[ v.id + '.price' ], sale: data[ v.id + '.sale' ] } ] ) ) } );
 	},
 } );
 

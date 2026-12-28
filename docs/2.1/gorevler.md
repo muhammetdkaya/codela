@@ -186,6 +186,12 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-66 Dönüşüm hunisi, kârlılık ve Excel
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-17 · Durum: Tamam
+- İş: Raporlar'da üç sayfa: mağazaya girenlerin kaçı aldı, giderler düşünce ne kaldı, siparişler Excel dosyası olarak. Her biri bir modüldür (`visitor-count`, `profit`, `accounting-export`) ve kendi sayfasından açılır.
+- Kabul: Sayaç çerez kullanmaz, kimseyi tanımaz. Maliyeti yazılmamış ürün varsa sayfa bunu söyler. Excel dosyasındaki tutarlar sayı, sipariş numarası ve adlar yazı olarak durur.
+- Kalan: pazaryerinin gerçek kesintisi ve Geliver'in gerçek kargo ücreti (şimdi satıcı ortalamasını yazar).
+
 ### P1-65 Şüpheli siparişi inceleme ve cevap önerisi
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-9, P1-16 · Durum: Tamam
 - İş: Sipariş korumasının durdurduğu siparişin nedenleri panelde okunur ve karar orada verilir. Müşteri mesajına, siparişin durumundan yazılan hazır cevap önerilir.

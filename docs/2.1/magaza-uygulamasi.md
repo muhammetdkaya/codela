@@ -31,6 +31,16 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Cevap önerisi siparişin durumundan yazılır** (`people.js`, `idea()`). Yalnız siparişte cevabı olan sorularda çıkar: kargo, zaman, hasarlı ürün, teşekkür. Genel bir kibarlık cümlesi önerilmez. Satıcı gönderir ya da düzeltir; kendiliğinden giden mesaj yoktur.
 - **İade isteğinde kart kararı sorar:** Onayla, Reddet. Karttaki seçenekler "…" menüsünde yinelenmez.
 
+### Dönüşüm hunisi, kârlılık ve Excel (P1-66)
+
+- **Kapalı modülün sayfası kendini anlatır.** Raporlar'daki satır "Başlat" yazar; sayfası bir cümle ve bir düğmedir. Düğme modülü ve gerekirse grubunu açar. Grupta satıcının uyuttuğu başka modül varsa grup kendiliğinden açılmaz.
+- **Sayaç kişiyi değil günü tutar.** Ziyaretçinin cihazına bir şey yazılmaz. Gün içinde kişi, o günün gizli anahtarıyla yapılmış bir özettir (`codela_visit_steps.who`). Gün bitince anahtar değişir, özetler sayılıp silinir; geriye günde beş sayı kalır. Botlar, mağaza ekibi ve "beni izleme" diyen tarayıcılar sayılmaz.
+- **Kim nerede sayılır:** girme ve ürüne bakma tarayıcıdan bildirilir (`count.js`, önbellekli sayfada da çalışır), sepet, ödeme ve sipariş sunucuda sayılır.
+- **Huni öğüdü** yüz ziyaretten önce çıkmaz; tek ve en zayıf adım için söylenir.
+- **Kârlılık** satışın iadeler düşülmüş toplamından ürün maliyetini, kargoyu, kart ve pazaryeri kesintisini ve reklamı düşer. Maliyet WooCommerce'in kendi maliyet alanındadır (`_cogs_total_value`), bugünkü maliyetle hesaplanır. Vergi, kira ve maaş dahil değildir; sayfa bunu yazar.
+- **Maliyeti yalnız satıcı görür.** Ürünler görevindeki yardımcıya gönderilmez.
+- **Excel dosyası telefonda yazılır** (`xlsx.js`); sunucu yalnız satırları verir. Yazı hiçbir zaman formül olmaz. Telefonda paylaşım penceresi açılır, bilgisayarda iner.
+
 ### Modül ayarları (P1-61)
 
 - Modülün sayfasında adına ya da "Ayarları" satırına dokununca `ayarlar/moduller/<modül>/ayar` açılır: birkaç alan, tek "Kaydet". Prototipteki yerinde açılan satır yerine sayfa: her ayar için ayrı sayfaya gidip gelmek gerekmez.
@@ -363,6 +373,9 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
 | `includes/store-app-goods.php`, `store-app/assets/goods.js` | Ürün türü, indirilecek dosyalar, Google görünümü, kargosuz sepetin ödeme sayfası |
+| `includes/store-app-figures.php`, `store-app/assets/figures.js` | Dönüşüm hunisi, kârlılık, Excel |
+| `modules/growth/visitor-count/`, `modules/finance/profit/` | Ziyaretçi sayacı; satıştan kalanın hesabı |
+| `store-app/assets/xlsx.js` | Excel dosyası yazma |
 | `includes/store-app-tune.php`, `store-app/assets/tune.js` | Modül ayarları: kapısı, sayfaları |
 | `modules/kvkk/class-etbis.php` | ETBİS linki: okuma, hatırlatma, mağazanın altındaki bağlantı |
 | `modules/shipping/cargo-tracking/class-parcels.php` | Parçalı kargo: paketler, kalan ürünler, müşteriye e-posta |

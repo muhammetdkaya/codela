@@ -68,7 +68,7 @@ final class StoreAppReports {
 	}
 
 	/** Products of these orders with returns taken off, best seller first. */
-	private static function products( array $ids ): array {
+	public static function goods( array $ids ): array {
 		global $wpdb;
 		$found = [];
 		$parts = [ 'i.order_id' => '' ];
@@ -102,14 +102,36 @@ final class StoreAppReports {
 		}
 		$found = array_filter( $found, static fn( array $row ): bool => $row['count'] > 0 );
 		usort( $found, static fn( array $a, array $b ): int => [ $b['count'], $b['total'] ] <=> [ $a['count'], $a['total'] ] );
+		return $found;
+	}
+
+	private static function products( array $ids ): array {
+		$found = self::goods( $ids );
 		return [
 			'units' => array_sum( array_column( $found, 'count' ) ),
 			'rows'  => array_map( [ self::class, 'product' ], array_slice( $found, 0, self::TOP ) ),
 		];
 	}
 
+	/** The first day of a period, today included. */
+	public static function start( string $period ): \DateTimeImmutable {
+		return ( new \DateTimeImmutable( 'today', wp_timezone() ) )->modify( '-' . ( self::DAYS[ $period ] - 1 ) . ' days' );
+	}
+
+	/** Paid orders of a period: id => what is left of the total after returns. */
+	public static function sales( string $period ): array {
+		$paid = StoreAppApi::paid_statuses();
+		$out  = [];
+		foreach ( self::orders( self::start( $period ) ) as $row ) {
+			if ( in_array( substr( $row->status, 3 ), $paid, true ) ) {
+				$out[ (int) $row->id ] = (float) $row->total;
+			}
+		}
+		return $out;
+	}
+
 	/** The product as it is called today; one that was deleted keeps the name on the order. */
-	private static function product( array $row ): array {
+	public static function product( array $row ): array {
 		$product = $row['id'] ? wc_get_product( $row['id'] ) : null;
 		$known   = $product instanceof \WC_Product && 'trash' !== $product->get_status();
 		$image   = $known && $product->get_image_id() ? wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_thumbnail' ) : '';
@@ -235,7 +257,7 @@ final class StoreAppReports {
 			$report = self::build( $period );
 			set_transient( self::CACHE . $period, $report, 5 * MINUTE_IN_SECONDS );
 		}
-		return $report + [ 'started' => StoreApp::sold() ] + ( 'day' === $period ? StoreAppApi::hours() : [] );
+		return $report + StoreAppFigures::of( $period ) + [ 'started' => StoreApp::sold() ] + ( 'day' === $period ? StoreAppApi::hours() : [] );
 	}
 }
 // phpcs:enable

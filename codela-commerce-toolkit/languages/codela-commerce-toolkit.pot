@@ -20617,3 +20617,27 @@ msgstr ""
 
 msgid "Order protection: checked and marked as clean."
 msgstr ""
+
+msgid "Visitor Counter"
+msgstr ""
+
+msgid "Counts how many people enter the store and how far they get, without cookies."
+msgstr ""
+
+msgid "Profit"
+msgstr ""
+
+msgid "Takes the cost of the goods, cargo, card fees and ads off your sales and shows what is left."
+msgstr ""
+
+msgid "What is left of your sales"
+msgstr ""
+
+msgid "Costs are written and the result is read in the store panel, under Reports."
+msgstr ""
+
+msgid "How far your visitors get"
+msgstr ""
+
+msgid "The numbers are in the store panel, under Reports. No cookie is set and nobody can be recognised from them."
+msgstr ""

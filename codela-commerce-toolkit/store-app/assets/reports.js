@@ -8,9 +8,11 @@ const periods = {
 	all: [ 'week', '7 gün', 'Son 7 gün', 'önceki 7 güne göre' ],
 	ay: [ 'month', '30 gün', 'Son 30 gün', 'önceki 30 güne göre' ],
 };
-const pick = filter => periods[ filter ] || periods.all;
+export const pick = filter => periods[ filter ] || periods.all;
 const load = ( _, filter ) => `reports?period=${ pick( filter )[ 0 ] }`;
-const number = n => Number( n ).toLocaleString( 'tr-TR', { maximumFractionDigits: 2 } );
+export const number = n => Number( n ).toLocaleString( 'tr-TR', { maximumFractionDigits: 2 } );
+/** 0,8 but 12: a small share needs its decimal. */
+export const percent = share => '%' + ( share * 100 ).toLocaleString( 'tr-TR', { maximumFractionDigits: share < .1 ? 1 : 0 } );
 const from = s => ( { ad: s.name + ' reklamı', site: s.name, direct: 'Doğrudan gelen', manual: 'Elle eklenen', unknown: 'Bilinmeyen' }[ s.kind ] );
 
 const tabs = filter => `<div class="segs" role="group" aria-label="Dönem">${ Object.entries( periods ).map( ( [ key, [ , name ] ] ) => tap( { act: 'filter:' + key, cls: 'seg', extra: { 'aria-pressed': String( pick( filter ) === periods[ key ] ) } }, name ) ).join( '' ) }</div>`;
@@ -27,9 +29,13 @@ export const reports = {
 			+ `<div class="sales"><small data-sub>${ name }</small><strong data-total>${ money( d.total ) }</strong><span data-delta>${ change( d.total, d.before, versus ) }</span></div>${ day ? hours( d ) : daily( d.days ) }`
 			+ `<dl class="stats">${ stats.map( ( [ label, value ] ) => `<div><dt>${ label }</dt><dd>${ esc( value ) }</dd></div>` ).join( '' ) }</dl>`
 			+ group( [
+				'visitor-count' in d.tools && row( deep( 'huni' ), 'filter', 'Dönüşüm hunisi', val( d.steps ? percent( d.steps.order / ( d.steps.visit || 1 ) ) : 'Başlat' ) ),
 				d.waiting.count && row( { act: 'open:siparisler:wait' }, 'bank', 'Ödeme bekleyen', val( money( d.waiting.total ), 'warn' ) ),
 				d.products.length && row( deep( 'urunler' ), 'box', 'En çok satanlar', val( d.products[ 0 ].name ) ),
 				d.sources[ 0 ] && d.sources[ 0 ].kind !== 'unknown' && row( deep( 'kaynak' ), 'store', 'Satış nereden geldi', val( from( d.sources[ 0 ] ) ) ),
+			] ) + group( [
+				'profit' in d.tools && row( deep( 'karlilik' ), 'bank', 'Kârlılık', val( d.tools.profit ? '' : 'Başlat' ) ),
+				'accounting-export' in d.tools && row( { to: 'raporlar/excel' }, 'doc', 'Excel’e aktar' ),
 			] );
 	},
 	ready: readable,

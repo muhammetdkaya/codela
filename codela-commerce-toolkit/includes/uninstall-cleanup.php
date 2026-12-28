@@ -350,6 +350,7 @@ if ( ! function_exists( 'codela_cleanup_current_site_data' ) ) {
             $wpdb->prefix . 'codela_consent_events',
             $wpdb->prefix . 'codela_identity_audit',
             $wpdb->prefix . 'codela_waiting',
+            $wpdb->prefix . 'codela_visit_steps',
         ];
         foreach ( $tables as $table ) {
             $wpdb->query( "DROP TABLE IF EXISTS `{$table}`" );
