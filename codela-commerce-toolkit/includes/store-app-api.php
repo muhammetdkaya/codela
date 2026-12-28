@@ -320,11 +320,19 @@ final class StoreAppApi {
 			'method'    => $order->get_payment_method_title(),
 			'payUrl'    => $order->needs_payment() ? $order->get_checkout_payment_url() : '',
 			'paidAt'    => $paid ? $paid->getTimestamp() : 0,
+			'told'      => self::told( $order ),
 			'cargo'     => self::cargo( $order ),
 			'notes'     => $notes,
 			'history'   => $history,
 			'edit'      => html_entity_decode( $order->get_edit_order_url() ),
 		];
+	}
+
+	/** The buyer's word that the money was sent, with the receipt; only while it is being waited for. */
+	private static function told( \WC_Order $order ): ?array {
+		$class = '\Codela\Modules\EftNotify\Module';
+		$told  = in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) && codela_is_module_active( 'eft-notify' ) && class_exists( $class ) ? $class::app_of( $order->get_id() ) : null;
+		return $told ? array_merge( $told, [ 'bank' => self::text( $told['bank'] ), 'amount' => self::text( $told['amount'] ) ] ) : null;
 	}
 
 	/** Tracking belongs to the cargo module; without it the order is only marked as shipped. */
@@ -884,14 +892,18 @@ final class StoreAppApi {
 	public static function home(): array {
 		$day  = self::day();
 		$jobs = [];
-		$ids  = static fn( array $statuses, array $extra = [] ): array => wc_get_orders( $extra + [ 'type' => 'shop_order', 'status' => $statuses, 'limit' => 3, 'return' => 'ids', 'paginate' => true, 'orderby' => 'date', 'order' => 'ASC' ] )->orders;
+		// What only the owner can say yes or no to stands on its own; the lines below do not repeat it.
+		$asks  = array_slice( array_merge( StoreAppPeople::claims( 2 ), StoreAppNotices::sent( 2 ) ), 0, 2 );
+		$shown = static fn( bool $orders ): array => array_column( array_filter( $asks, static fn( $ask ) => $orders === ( 'transfer' === $ask['kind'] ) ), 'id' );
+		$ids   = static fn( array $statuses, array $extra = [] ): array => wc_get_orders( $extra + [ 'type' => 'shop_order', 'status' => $statuses, 'limit' => 3, 'return' => 'ids', 'paginate' => true, 'orderby' => 'date', 'order' => 'ASC' ] )->orders;
 		foreach ( [ 'ready' => 'processing', 'wait' => 'on-hold' ] as $kind => $status ) {
-			$count = (int) wc_orders_count( $status );
-			if ( $count ) {
-				$jobs[] = [ 'kind' => $kind, 'count' => $count, 'orders' => array_map( static fn( $id ) => wc_get_order( $id )->get_order_number(), $ids( [ $status ] ) ) ];
+			$skip  = 'wait' === $kind ? $shown( true ) : [];
+			$count = (int) wc_orders_count( $status ) - count( $skip );
+			if ( $count > 0 ) {
+				$jobs[] = [ 'kind' => $kind, 'count' => $count, 'orders' => array_map( static fn( $id ) => wc_get_order( $id )->get_order_number(), $ids( [ $status ], $skip ? [ 'exclude' => $skip ] : [] ) ) ];
 			}
 		}
-		$reply = StoreAppPeople::job();
+		$reply = StoreAppPeople::job( $shown( false ) );
 		if ( $reply ) {
 			$jobs[] = $reply;
 		}
@@ -910,6 +922,7 @@ final class StoreAppApi {
 			'products'  => self::shelf(),
 			'waiting'   => StoreAppPeople::waiting(),
 			'fresh'     => StoreAppNotices::fresh(),
+			'asks'      => $asks,
 			'jobs'      => $jobs,
 			'ready'     => (int) wc_orders_count( 'processing' ),
 		] );

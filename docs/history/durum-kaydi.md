@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-36 Karar senin kartları
+
+- Yapılan: Panel'de karar kartları, Ödeme sayfasında havale bildirimi ve dekont.
+- Denendi: `tools/test-store-app-asks-wordpress.php`; tarayıcıda 320, 393 ve 1280 piksel, aydınlık ve koyu.
+
 ## 28 Aralık 2026 — P1-35 İade kargo kodu
 
 - Yapılan: iade kargo kodu sayfası. Düzeltilen: onaylı iadede müşteriye yazınca "Parayı iade et" satırı kayboluyordu.

@@ -79,10 +79,27 @@ final class StoreAppPeople {
 		return $desk ? $desk->app_ticket( $id ) : null;
 	}
 
-	/** The customers waiting for an answer, as one line of the day's list. */
-	public static function job(): ?array {
-		$count = self::waiting();
-		$first = self::asking();
+	/** Returns and exchanges that wait for a yes or a no, the oldest first. */
+	public static function claims( int $most ): array {
+		$found = [];
+		foreach ( array_reverse( array_filter( self::asking(), static fn( $ticket ) => $ticket['order'] && in_array( $ticket['type'], [ 'return', 'exchange' ], true ) ) ) as $line ) {
+			$ticket = self::desk()?->app_ticket( $line['id'], true );
+			$order  = $ticket ? wc_get_order( $ticket['order']['id'] ) : null;
+			if ( $order instanceof \WC_Order && in_array( 'approved', self::steps( $ticket ), true ) ) {
+				$row     = StoreAppApi::order_row( $order );
+				$found[] = [ 'kind' => $ticket['type'], 'id' => $ticket['id'], 'name' => StoreAppApi::text( $ticket['name'] ), 'goods' => $row['goods'], 'total' => $row['total'], 'from' => $ticket['status'], 'count' => count( $ticket['messages'] ) ];
+			}
+			if ( count( $found ) === $most ) {
+				break;
+			}
+		}
+		return $found;
+	}
+
+	/** The customers waiting for an answer, as one line of the day's list; the ones already shown above it are left out. */
+	public static function job( array $shown = [] ): ?array {
+		$count = self::waiting() - count( $shown );
+		$first = array_values( array_filter( self::asking(), static fn( $ticket ) => ! in_array( $ticket['id'], $shown, true ) ) );
 		return $first ? [ 'kind' => 'reply', 'count' => $count, 'id' => $first[0]['id'], 'names' => array_values( array_unique( array_map( static fn( $ticket ) => StoreAppApi::text( $ticket['name'] ), array_slice( $first, 0, 3 ) ) ) ) ] : null;
 	}
 

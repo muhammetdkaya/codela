@@ -94,7 +94,10 @@ export const payment = child( 'Ödeme', o => group( [
 	o.paidAt && info( 'clock', 'Ödendi', when( o.paidAt, true ) ),
 	info( 'tag', 'Tutar', money( o.total ) ),
 	...o.refunds.map( r => info( 'undo', 'İade · ' + when( r.at, true ), '-' + money( r.amount ) ) ),
-] ) + ( o.payUrl ? group( [ row( { act: 'send' }, 'share', 'Ödeme linkini gönder' ) ] ) : '' ) + ( o.next === 'confirm' ? main( { to: at( o ) + '/onay' }, 'bank', stepName( o ) ) : '' ), {
+] ) + ( o.told ? group( [
+	stack( 'message', 'Müşteri parayı gönderdiğini yazdı', [ [ o.told.bank, o.told.amount ].filter( Boolean ).join( ' · ' ), when( o.told.at, true ) ].filter( Boolean ) ),
+	o.told.receipt && row( { href: o.told.receipt, extra: { target: '_blank', rel: 'noopener' } }, 'receipt', 'Dekontu aç' ),
+] ) : '' ) + ( o.payUrl ? group( [ row( { act: 'send' }, 'share', 'Ödeme linkini gönder' ) ] ) : '' ) + ( o.next === 'confirm' ? main( { to: at( o ) + '/onay' }, 'bank', stepName( o ) ) : '' ), {
 	sub: false,
 	act: async ( o, name ) => name === 'send' ? void await share( o.payUrl, 'Sipariş #' + o.number ) : null,
 } );
