@@ -17,8 +17,8 @@ function stockText( p ) {
 const priceText = p => p.price === null ? 'Fiyat yok' : ( p.upto > p.price ? money( p.price ) + ' – ' + money( p.upto ) : money( p.price ) );
 export const productRow = p => { const [ text, tone ] = stockText( p ); return tap( { to: at( p ), cls: 'item' }, `${ picture( p.image ) }<span class="grow"><b>${ esc( p.name || 'Adsız ürün' ) }</b><small>${ p.sample ? '<span class="tag">Örnek</span>' : '' }${ esc( priceText( p ) ) }</small></span><span class="end"><small class="${ tone }">${ esc( text ) }</small></span>` ); };
 
-/** Under "Ürün ekle" while there is nothing yet: products may already live somewhere else. */
-export const others = () => brought( 'adds' ).map( one => tap( { to: one.to, cls: 'quiet' }, esc( one.long ) ) ).join( '' );
+/** Under "Ürün ekle" while there is nothing yet: products may already live somewhere else, or there is no idea yet. */
+export const others = () => brought( 'adds' ).map( one => tap( { to: one.to, cls: 'quiet' }, esc( one.long ) ) ).join( '' ) + tap( { to: 'urunler/fikir', cls: 'quiet' }, 'Ne satacağımı bulalım' );
 
 export const products = {
 	tab: 'urunler',
@@ -178,16 +178,19 @@ export const photos = child( 'Fotoğraflar', p => ( boot.can.upload ? pickers : 
 
 /** Kept while the app is open: leaving the page halfway loses nothing. */
 let draft = null;
-const fresh = () => ( { step: 1, photos: [], form: {} } );
+const fresh = () => ( { step: 1, photos: [], form: {}, kind: 'goods' } );
+/** An idea (ideas.js) becomes the new product: its name is written, what it is goes with it. */
+export const plan = ( name, kind ) => { draft = { ...fresh(), step: 2, form: { name }, kind }; };
+const planned = { service: [ 'people', 'Hizmet ya da ders', 'Kargo ve açık adres sorulmaz.' ], file: [ 'doc', 'Dosya', 'Sıradaki sayfada dosyayı seçersin.' ] };
 
 export const newProduct = { tab: 'urunler', back: 'urunler', ghost: () => ghosts( 3 ),
 	view() {
 		draft ||= fresh();
 		if ( draft.step === 1 && boot.can.upload ) return title( 'Fotoğrafını ekle', 'Yeni ürün' ) + pickers + `<div class="cta">${ tap( { act: 'step:2', cls: 'outline' }, 'Fotoğrafsız devam et' ) }</div>`;
-		const f = draft.form;
+		const f = draft.form, kind = planned[ draft.kind ];
 		return title( 'Yeni ürün' ) + `<div class="photos">${ draft.photos.map( x => `<span class="shot${ x.id ? '' : ' busy' }"><img src="${ esc( x.url ) }" alt=""></span>` ).join( '' ) }${ boot.can.upload ? `<label class="shot add picker" aria-label="Fotoğraf ekle">${ icon( 'plus', 24 ) }<input type="file" accept="${ types }" multiple data-photos></label>` : '' }</div>
 			<form data-form="new">${ group( [ field( 'name', 'Ürün adı', f.name, { required: true, maxlength: 200 } ), area( 'description', 'Açıklama', f.description, { maxlength: 5000, placeholder: 'İsteğe bağlı' } ), `<label class="field"><span>Kategori</span><input name="newCategory" value="${ esc( f.newCategory ) }" list="cats" maxlength="80" autocomplete="off" placeholder="İsteğe bağlı"></label><datalist id="cats"></datalist>` ] ) }
-			${ group( [ unit( 'price', 'Satış fiyatı', f.price, boot.currency, { required: true } ), field( 'stock', 'Stok adedi', f.stock, { inputmode: 'numeric', placeholder: 'Boşsa sayılmaz' } ) ] ) }${ save( 'Ürünü ekle' ) }</form>`;
+			${ group( [ unit( 'price', 'Satış fiyatı', f.price, boot.currency, { required: true } ), field( 'stock', 'Stok adedi', f.stock, { inputmode: 'numeric', placeholder: 'Boşsa sayılmaz' } ) ] ) }${ kind ? group( [ info( kind[ 0 ], 'Tür', kind[ 1 ] ) ] ) + hint( kind[ 2 ] ) : '' }${ save( 'Ürünü ekle' ) }</form>`;
 	},
 	ready( screen ) {
 		const list = screen.querySelector( '#cats' );
@@ -210,9 +213,11 @@ export const newProduct = { tab: 'urunler', back: 'urunler', ghost: () => ghosts
 		const ids = draft.photos.map( x => x.id ).filter( Boolean );
 		// Without a picture it waits as a draft: a shop window with an empty frame sells nothing.
 		const made = await post( 'products', { ...data, photos: ids, visible: ids.length > 0 } );
+		const { kind } = draft;
 		draft.photos.forEach( x => URL.revokeObjectURL( x.url ) );
 		draft = null;
-		store( made, ids.length ? 'Ürün eklendi, yayında' : 'Taslak olarak eklendi. Fotoğrafı eksik.' );
+		if ( kind === 'file' ) { store( made, 'Ürün eklendi. Şimdi dosyayı seç.' ); return 'replace:urunler/' + made.id + '/dosya'; }
+		store( kind === 'service' ? await post( 'products/' + made.id + '/kind', { kind } ) : made, ids.length ? 'Ürün eklendi, yayında' : 'Taslak olarak eklendi. Fotoğrafı eksik.' );
 		return 'replace:urunler/' + made.id;
 	},
 };

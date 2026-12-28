@@ -168,8 +168,8 @@ expect(owner.go(shop['go'])[2].get('Location') == STORE + '/panel/' and list(own
 expect(all(cookie.path == STORE[len(URL):] + '/' for cookie in owner.jar), 'oturum çerezi başka yere de gidiyor')
 visitor.go(shop['go'])
 expect(not list(visitor.jar), 'geçiş ikinci kez kullanıldı')
-# "Nasıl başlamak istersin?" cevabı yalnız iki sayfayı açar.
-for word, page in {'yeni': 'urunler/yeni/', 'getir': 'urunler/getir/', 'https://example.com': '', '../../wp-admin/': ''}.items():
+# "Nasıl başlamak istersin?" cevabı yalnız üç sayfayı açar.
+for word, page in {'yeni': 'urunler/yeni/', 'getir': 'urunler/getir/', 'fikir': 'urunler/fikir/', 'https://example.com': '', '../../wp-admin/': ''}.items():
     fresh = wp(f'return Trials::pass({ID});', MEMBER)
     expect(owner.go(fresh + '&ac=' + urllib.parse.quote(word))[2].get('Location') == STORE + '/panel/' + page, 'mağaza istenen sayfada açılmadı: ' + word)
 expect(owner.go(OTHER + '/panel/')[0] == 302, 'sahibi başka mağazaya girdi')

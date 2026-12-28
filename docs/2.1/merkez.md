@@ -14,7 +14,7 @@ Güncelleme: 28 Aralık 2026. Müşterinin Codela hesabı: `codela.dev/merkez/`.
 
 - **Codela Commerce Toolkit ister** (`Requires Plugins`). Sayfa kabuğunu, düğmeleri, fotoğraf işlemeyi ve hata kodlarını mağaza panelinden alır; böylece ikisi hep aynı görünür. Öteki her şey `codela-merkez/` içindedir. Codela'da Merkez'e ait tek şey, siteyi hesaba bağlayan onaydır (`includes/store-app-account.php`).
 - **codela.dev'e nasıl gider:** dağıtım hesabı yalnız Codela'nın klasörüne yazabilir. Bu yüzden kod Codela'nın sürümüyle birlikte `companions/codela-merkez/` altında gider; `plugins/codela-merkez/codela-merkez.php` tek satırla oraya bağlanır. İki eklenti hep aynı sürümden çalışır. Başka bir siteye kurulacaksa `codela-merkez/` klasörü olduğu gibi eklentidir.
-- **Geçiş kendiliğinden:** `private-modules/merkez/` artık yalnız taşıyıcıdır. İlk açılışta o tek dosyayı yazar, eklentiyi açar, kendini kapatır. Yazamazsa Merkez modül olarak çalışmayı sürdürür ve on dakika sonra yeniden dener. codela.dev taşındıktan sonra silinir. P1-62'den önceki bir sürüme geri dönülürse Merkez, Codela › Modüller'den yeniden açılır.
+- **Geçiş bitti:** codela.dev 28 Aralık 2026'da taşındı, geçişi yapan modül silindi. `plugins/codela-merkez/codela-merkez.php` kaybolursa yeniden yazılır: `codela-merkez/codela-merkez.php` dosyasının başlığı ve altında `require_once CODELA_PLUGIN_DIR . 'companions/codela-merkez/codela-merkez.php';` satırı. P1-62'den önceki bir sürüme geri dönülürse Merkez, Codela › Modüller'den yeniden açılır.
 - Kayıtlar, adresler ve ayarlar aynı adlarla durur; taşınınca hiçbir şey değişmez. Eklenti silinse de kayıtlar silinmez.
 - Deneme mağazalarında çalışmaz.
 
