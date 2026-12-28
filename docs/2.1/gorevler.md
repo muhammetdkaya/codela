@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-68 Teslimatta kaybolan ilçe ve mahalle
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: yok · Durum: Tamam
+- İş: Müşteri "teslimat adresim farklı" demeden sipariş verince siparişin teslimat ilçesi ve mahallesi boş kalıyordu. Fatura adresindeki ilçe ve mahalle teslimata da yazılır.
+- Kabul: Ödeme sayfasından verilen siparişte teslimat ilçesi ve mahallesi dolu; başka adrese giden sipariş ve kayıtlı adresler eskisi gibi.
+
 ### P1-64 Ürün türü ve Google görünümü
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-9 · Durum: Tamam
 - İş: Panelde ürünün türü seçilir: ürün, hizmet ya da ders, dosya. Ürünün Google'da görünen başlığı, açıklaması ve adresi panelden yazılır.

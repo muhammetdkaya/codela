@@ -251,6 +251,17 @@ class Module extends \Codela\Core\ModuleBase {
             }
         }
 
+        // Sent to the billing address: WooCommerce has already copied it over, but the mirrored
+        // delivery fields of the closed form are empty and must not wipe the district out again.
+        if ( empty( $posted['ship_to_different_address'] ) && array_key_exists( 'shipping_address_1', $posted ) ) {
+            foreach ( [ 'city', 'neighborhood' ] as $field ) {
+                if ( isset( $posted[ 'billing_' . $field ] ) ) {
+                    $posted[ 'shipping_' . $field ] = $posted[ 'billing_' . $field ];
+                    $_POST[ 'shipping_' . $field ]  = $posted[ 'billing_' . $field ];
+                }
+            }
+        }
+
         return $posted;
     }
 
