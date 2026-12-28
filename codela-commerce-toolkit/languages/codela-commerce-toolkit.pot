@@ -20170,3 +20170,30 @@ msgstr ""
 
 msgid "Nobody is waiting right now."
 msgstr ""
+
+msgid "Parcels"
+msgstr ""
+
+msgid "Parcel %d"
+msgstr ""
+
+msgid "The rest is being prepared and will follow in another parcel."
+msgstr ""
+
+msgid "In this parcel: %s. The rest was sent before."
+msgstr ""
+
+msgid "Order partly shipped"
+msgstr ""
+
+msgid "Sent to the customer when a part of the order has left the store."
+msgstr ""
+
+msgid "A part of your {site_title} order #{order_number} is on its way"
+msgstr ""
+
+msgid "A part of your order is on its way"
+msgstr ""
+
+msgid "These have been handed to the carrier:"
+msgstr ""

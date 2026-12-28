@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-59 Parçalı kargo
+
+- Yapılan: `modules/shipping/cargo-tracking/class-parcels.php`, panelde "Bir kısmını gönder" sayfası.
+- Bulunan ve düzeltilen: kargo görevlisi mağazadan teslim siparişinde "Hazır, müşteriye haber ver" düğmesini görmüyordu (P1-56).
+- Denendi: `tools/test-store-app-parcels-wordpress.php`, bütün panel testleri; tarayıcıda iki paketli sipariş.
+- Denenmedi: gerçek Geliver hesabıyla kalan ürünlere barkod.
+
 ## 28 Aralık 2026 — P1-58 Stok gelince haber
 
 - Yapılan: yeni modül `modules/growth/back-in-stock/`. Temada kutu, telefonda satın alma düğmesinin yerine geçer (codela-storefront).

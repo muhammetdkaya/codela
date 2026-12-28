@@ -14,6 +14,15 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### Parçalı kargo (P1-59)
+
+- Siparişin "…" menüsünde "Bir kısmını gönder". Bu paketteki adetler seçilir, kalanlar "Hazırlanacak"ta bekler; durum "Bir kısmı yolda" yazar. Hepsi seçilirse olağan kargo adımıdır.
+- Kargo takibi modülünün parçasıdır (`class-parcels.php`). Paketler siparişin `_codela_parcels` kaydında durur; son paketin numarası siparişin her zamanki takip numarasıdır, bu yüzden öteki modüller değişmeden çalışır.
+- Kalanlar için Geliver'den barkod çıkarsa içinde yalnız kalan ürünler ve onların ağırlığı yazar.
+- Kapıda ödemeli sipariş bölünmez: para tek pakette alınır. Barkodu çıkmış sipariş de bölünmez, önce barkod iptal edilir.
+- Bir kısmı yola çıkan siparişin ürünleri ve adetleri düzenlenmez. Kalan ürün iade edilirse sipariş kendiliğinden "Kargoda" olur.
+- Müşteri her pakette e-posta alır; sipariş sayfasında paketler tek tek yazar.
+
 ### Stok gelince haber (P1-58)
 
 - Satış araçları'nda ayrı bir modül (`modules/growth/back-in-stock/`), kapalı gelir. Ürün sayfasında satın alma düğmesinin yerinde bir e-posta kutusu; seçenekli üründe tükenen beden seçilince çıkar.
@@ -318,6 +327,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-options.php` | Beden ve renk: seçenekleri kurma, değiştirme, kaldırma |
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
+| `modules/shipping/cargo-tracking/class-parcels.php` | Parçalı kargo: paketler, kalan ürünler, müşteriye e-posta |
 | `modules/growth/back-in-stock/` | Stok gelince haber: ürün sayfasındaki kutu, bekleyenler, tek seferlik e-posta |
 | `modules/shipping/store-pickup/` | Mağazadan teslim: ödeme sayfasındaki seçenek, sipariş durumu, müşteriye e-posta |
 | `includes/store-app-link.php` | Ödeme linki: ürün listesi ve linkin mağazada açılması |

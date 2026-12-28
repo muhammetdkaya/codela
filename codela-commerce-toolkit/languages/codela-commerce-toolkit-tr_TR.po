@@ -22747,3 +22747,30 @@ msgstr "Stok girildikten iki dakika sonra e-posta gider. Haber gidince adres sil
 
 msgid "Nobody is waiting right now."
 msgstr "Şu anda bekleyen yok."
+
+msgid "Parcels"
+msgstr "Paketler"
+
+msgid "Parcel %d"
+msgstr "%d. paket"
+
+msgid "The rest is being prepared and will follow in another parcel."
+msgstr "Kalan ürünler hazırlanıyor, ayrı bir paketle gelecek."
+
+msgid "In this parcel: %s. The rest was sent before."
+msgstr "Bu pakette: %s. Diğerleri daha önce gönderildi."
+
+msgid "Order partly shipped"
+msgstr "Siparişin bir kısmı kargoda"
+
+msgid "Sent to the customer when a part of the order has left the store."
+msgstr "Siparişin bir kısmı kargoya verilince müşteriye gider."
+
+msgid "A part of your {site_title} order #{order_number} is on its way"
+msgstr "{site_title} siparişiniz #{order_number}: bir kısmı yola çıktı"
+
+msgid "A part of your order is on its way"
+msgstr "Siparişinizin bir kısmı yola çıktı"
+
+msgid "These have been handed to the carrier:"
+msgstr "Kargoya verilen ürünler:"

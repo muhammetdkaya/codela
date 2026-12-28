@@ -3,7 +3,7 @@ import { boot, post, remember, forget } from 'codela-panel/api';
 import { parcel } from 'codela-panel/geliver';
 import * as market from 'codela-panel/market';
 import { brought } from 'codela-panel/parts';
-import { esc, icon, money, when, picture, tap, val, row, info, stack, group, hint, title, blank, ghosts, main, save, area, field, choice, share, toast } from 'codela-panel/ui';
+import { esc, icon, money, when, picture, tap, val, row, info, stack, group, hint, label, title, blank, ghosts, main, save, area, field, choice, stepper, share, toast } from 'codela-panel/ui';
 
 const names = { review: 'İncelemede', ready: 'Hazırlanacak', wire: 'Havale bekliyor', wait: 'Ödeme bekliyor', ship: 'Kargoda', pickup: 'Müşteri alacak', done: 'Teslim edildi', refunded: 'İade edildi', cancelled: 'İptal edildi', failed: 'Ödeme olmadı' };
 const tones = { review: 'red', ready: 'amber', wire: 'amber', wait: 'amber', ship: 'green', pickup: 'green', done: 'green', failed: 'red' };
@@ -42,7 +42,7 @@ const paidText = o => o.refunded >= o.total && o.total ? 'İade edildi' : o.refu
 const bills = { here: 'Eklendi', none: 'Ekle', free: 'Kes', making: 'Hazırlanıyor', made: 'Kesildi', sent: 'Gönderildi', failed: 'Kesilemedi', unsure: 'Kontrol et' };
 
 /** Behind the “…” of an order and of its delivery page. */
-const tools = ( _, o ) => o.canEdit ? [ { to: at( o ) + '/duzenle', name: 'Siparişi düzenle', icon: 'edit' } ] : [];
+const tools = ( _, o ) => [ o.canEdit && { to: at( o ) + '/duzenle', name: 'Siparişi düzenle', icon: 'edit' }, o.left.length && { to: at( o ) + '/parca', name: 'Bir kısmını gönder', icon: 'layers' } ].filter( Boolean );
 
 export const order = { ...base, back: 'siparisler', menu: tools,
 	view( o ) {
@@ -95,6 +95,11 @@ export const customer = child( o => o.name || 'Müşteri', o => group( [
 	o.email && row( { href: 'mailto:' + o.email }, 'mail', o.email ),
 ] ) + group( [ o.email && row( { to: 'musteriler/' + o.id }, 'bag', 'Bütün siparişleri' ) ] ) || blank( 'people', 'İletişim bilgisi yok.' ), { sub: false } );
 
+/** Each parcel with what is in it; what still waits is said under them. */
+const parcels = o => o.parcels.map( ( x, n ) => label( `${ n + 1 }. paket · ${ when( x.at, true ) }` ) + group( [
+	stack( 'box', x.firm || 'Kargoya verildi', x.items.map( i => `${ i.name } × ${ i.qty }` ) ),
+	x.tracking && ( x.url ? row( { href: x.url, extra: { target: '_blank', rel: 'noopener' } }, 'map', x.tracking, val( 'Nerede?' ) ) : info( 'list', 'Takip no', x.tracking ) ),
+] ) ).join( '' ) + ( o.state === 'ready' ? hint( 'Kalan ürünler hazırlanmayı bekliyor.' ) : '' );
 export const delivery = child( 'Teslimat', o => o.pickup ? group( [
 	info( 'people', 'Alacak kişi', o.name ),
 	o.phone && row( { href: 'tel:' + o.phone.replace( /[^\d+]/g, '' ) }, 'call', o.phone, val( 'Ara' ) ),
@@ -104,7 +109,7 @@ export const delivery = child( 'Teslimat', o => o.pickup ? group( [
 	o.phone && info( 'phone', 'Telefon', o.phone ),
 	o.address.length ? stack( 'map', 'Adres', o.address ) : '',
 	o.address.length ? tap( { act: 'copy', cls: 'row', extra: { 'data-text': [ o.to || o.name, ...o.address, o.phone ].filter( Boolean ).join( '\n' ) } }, icon( 'copy', 21 ) + '<span class="grow">Adresi kopyala</span>' ) : '',
-] ) + ( o.note ? group( [ stack( 'message', 'Müşterinin notu', [ o.note ] ) ] ) : '' ) + ( o.cargo.tracking ? group( [
+] ) + ( o.note ? group( [ stack( 'message', 'Müşterinin notu', [ o.note ] ) ] ) : '' ) + ( o.parcels.length ? parcels( o ) : o.cargo.tracking ? group( [
 	info( 'truck', 'Kargo firması', o.cargo.carriers.find( c => c.id === o.cargo.carrier )?.name || o.cargo.carrier ),
 	info( 'list', 'Takip no', o.cargo.tracking ),
 	o.cargo.url && row( { href: o.cargo.url, extra: { target: '_blank', rel: 'noopener' } }, 'map', 'Kargom nerede?' ),
@@ -154,27 +159,40 @@ const away = o => [ 'ship', 'pickup' ].includes( o.state );
 export const cancel = confirmPage( o => o.canCancel, o => away( o ) ? 'Teslim alınmadı mı?' : 'Siparişi iptal et', o => o.state === 'pickup' ? 'Müşteri gelmedi. Sipariş iptal olur, ürünler stoğa geri döner.' : o.state === 'ship' ? 'Kapıda ödeme alınmadı. Sipariş iptal olur, ürünler stoğa geri döner.' : 'Ürünler stoğa geri döner, müşteriye e-posta gider.', 'Siparişi iptal et', 'x', o => act( o, 'cancel', {}, 'Sipariş iptal edildi' ) );
 
 const LAST = 'codela.panel.carrier';
-export const ship = child( 'Kargoya ver', o => {
-	if ( o.next !== 'ship' ) return past();
-	if ( ! o.cargo.on ) return group( [ info( 'people', 'Alıcı', o.to || o.name ), info( 'map', 'Şehir', o.city ) ] ) + ( boot.duty === 'cargo' ? '' : hint( 'Müşteriye kargo takip numarası göndermek için Codela’da Kargo Takibi modülünü aç.' ) ) + main( { act: 'yes' }, 'truck', 'Kargoya verildi' );
+/** Who carries it, under which number, and whether the customer hears of it. */
+function carriage( o ) {
 	let last = ''; try { last = localStorage.getItem( LAST ) || ''; } catch {}
 	const now = o.cargo.carrier || o.parcel?.carrier || ( o.cargo.carriers.some( c => c.id === last ) ? last : '' );
 	const list = [ ...o.cargo.carriers ].sort( ( a, b ) => ( b.id === now ) - ( a.id === now ) ), pickCarrier = c => choice( 'carrier:' + c.id, c.name, c.id === now );
-	return `<form data-form="ship"><input type="hidden" name="carrier" value="${ esc( now ) }"><div role="radiogroup" aria-label="Kargo firması" data-carriers>${ group( [ ...list.slice( 0, 5 ).map( pickCarrier ), list.length > 6 && `<button type="button" class="row off" data-act="others"><span class="grow">Diğer firmalar</span>${ icon( 'down', 18 ) }</button><div data-others hidden>${ list.slice( 5 ).map( pickCarrier ).join( '' ) }</div>` ] ) }</div>
-		<div style="margin-top:16px">${ group( [ field( 'tracking', 'Takip no', o.cargo.tracking || o.parcel?.tracking || '', { placeholder: 'İsteğe bağlı', autocapitalize: 'characters', spellcheck: 'false', maxlength: 60 } ), `<button type="button" class="row" role="switch" aria-checked="true" data-act="flip:notify"><span class="grow">Müşteriye haber ver</span><span class="switch"></span></button>` ], 'plain' ) }<input type="hidden" name="notify" value="1"></div>${ save( 'Kargoya ver', 'truck' ) }</form>`;
+	return `<input type="hidden" name="carrier" value="${ esc( now ) }"><div role="radiogroup" aria-label="Kargo firması" data-carriers>${ group( [ ...list.slice( 0, 5 ).map( pickCarrier ), list.length > 6 && `<button type="button" class="row off" data-act="others"><span class="grow">Diğer firmalar</span>${ icon( 'down', 18 ) }</button><div data-others hidden>${ list.slice( 5 ).map( pickCarrier ).join( '' ) }</div>` ] ) }</div>
+		<div style="margin-top:16px">${ group( [ field( 'tracking', 'Takip no', o.cargo.tracking || o.parcel?.tracking || '', { placeholder: 'İsteğe bağlı', autocapitalize: 'characters', spellcheck: 'false', maxlength: 60 } ), `<button type="button" class="row" role="switch" aria-checked="true" data-act="flip:notify"><span class="grow">Müşteriye haber ver</span><span class="switch"></span></button>` ], 'plain' ) }<input type="hidden" name="notify" value="1"></div>`;
+}
+function pickOne( name, value, screen ) {
+	if ( name === 'others' ) { screen.querySelector( '[data-act=others]' ).remove(); screen.querySelector( '[data-others]' ).hidden = false; return 'none'; }
+	if ( name !== 'carrier' ) return;
+	screen.querySelector( '[name=carrier]' ).value = value;
+	screen.querySelectorAll( '[data-carriers] [role=radio]' ).forEach( el => el.setAttribute( 'aria-checked', String( el.dataset.act === 'carrier:' + value ) ) );
+	return 'none';
+}
+function carried( data ) {
+	if ( data.tracking.trim() && ! data.carrier ) throw Object.assign( new Error( 'Kargo firmasını seç.' ), { field: '' } );
+	try { if ( data.carrier ) localStorage.setItem( LAST, data.carrier ); } catch {}
+	return { carrier: data.carrier, tracking: data.tracking.trim(), notify: data.notify === '1' };
+}
+export const ship = child( 'Kargoya ver', o => {
+	if ( o.next !== 'ship' ) return past();
+	if ( ! o.cargo.on ) return group( [ info( 'people', 'Alıcı', o.to || o.name ), info( 'map', 'Şehir', o.city ) ] ) + ( boot.duty === 'cargo' ? '' : hint( 'Müşteriye kargo takip numarası göndermek için Codela’da Kargo Takibi modülünü aç.' ) ) + main( { act: 'yes' }, 'truck', 'Kargoya verildi' );
+	return `<form data-form="ship">${ carriage( o ) }${ save( 'Kargoya ver', 'truck' ) }</form>`;
 }, {
-	act( o, name, value, screen ) {
-		if ( name === 'yes' ) return act( o, 'ship', {}, 'Kargoya verildi' );
-		if ( name === 'others' ) { screen.querySelector( '[data-act=others]' ).remove(); screen.querySelector( '[data-others]' ).hidden = false; return 'none'; }
-		if ( name === 'carrier' ) {
-			screen.querySelector( '[name=carrier]' ).value = value;
-			screen.querySelectorAll( '[data-carriers] [role=radio]' ).forEach( el => el.setAttribute( 'aria-checked', String( el.dataset.act === 'carrier:' + value ) ) );
-			return 'none';
-		}
-	},
+	act: ( o, name, value, screen ) => name === 'yes' ? act( o, 'ship', {}, 'Kargoya verildi' ) : pickOne( name, value, screen ),
+	submit: ( o, data ) => act( o, 'ship', carried( data ), 'Kargoya verildi' ),
+} );
+/** Some of it now, the rest later. */
+export const part = child( 'Bir kısmını gönder', o => ! o.left.length ? past()
+	: `<form data-form="part">${ label( 'Bu pakette ne var?' ) }${ group( o.left.map( x => stepper( 'n' + x.id, x.name, x.qty, { max: x.qty } ) ) ) }${ hint( 'Kalanlar “Hazırlanacak”ta bekler, sonra ayrı paketle gider.' ) }<div style="margin-top:16px">${ carriage( { ...o, cargo: { ...o.cargo, tracking: '' } } ) }</div>${ save( 'Bu paketi kargoya ver', 'truck' ) }</form>`, {
+	act: ( _, name, value, screen ) => pickOne( name, value, screen ),
 	submit( o, data ) {
-		if ( data.tracking.trim() && ! data.carrier ) throw Object.assign( new Error( 'Kargo firmasını seç.' ), { field: '' } );
-		try { if ( data.carrier ) localStorage.setItem( LAST, data.carrier ); } catch {}
-		return act( o, 'ship', { carrier: data.carrier, tracking: data.tracking.trim(), notify: data.notify === '1' }, 'Kargoya verildi' );
+		const items = Object.fromEntries( o.left.map( x => [ x.id, Math.min( x.qty, Math.max( 0, parseInt( data[ 'n' + x.id ], 10 ) || 0 ) ) ] ) );
+		return act( o, 'part', { items, sent: o.parcels.length, ...carried( data ) }, 'Paket kargoya verildi' );
 	},
 } );
