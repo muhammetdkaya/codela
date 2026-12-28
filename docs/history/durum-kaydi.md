@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-78 Brain ile ürün bulma
+
+- Benzer adları sayılarıyla ayıran test eski kodda durdu. Düzeltmeden sonra tam ad, ürün yetkisi, stok kodu, sipariş numarası ve eylemler yerel mağazada denendi.
+- 5.000 ürün, 20.000 siparişli yapay mağazada üç tam ad aynı sekiz ürünü gösteriyordu. Düzeltmeyle üçü de tek ve doğru sonuç verdi. Sunucu içi aynı üç istek bir ölçümde 521–582 ms sürerken değişiklikle 8–39 ms sürdü. Bu ölçüm ağ ve tarayıcıyı içermez.
+- İlk ürün 320, 393 ve 1280 pikselde açık ve koyu görünümle Brain'e yazılarak bulundu. Sürümler değişmedi, müşteri yayını yok. Dağıtım sonucu birleşme sonrasında doğrulanacak.
+
 ## 28 Aralık 2026 — P1-77 Değişiklik geçmişi ve kişisel veri araçları
 
 - WordPress dışa aktarma ve silme araçlarına paneldeki hesap bağları eklendi. Eski kod yeni kabulde durdu. Yerelde ekip, aynı numaralı ürün, tekrar, kapalı panel, iki sayfa kayıt ve Brain işleri denendi.

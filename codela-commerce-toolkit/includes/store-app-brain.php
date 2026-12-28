@@ -254,7 +254,7 @@ final class StoreAppBrain {
 		if ( ! $said['words'] ) {
 			return [ 'kind' => 'empty' ];
 		}
-		return self::wish( $said, (int) $request['pick'] ) ?? self::find( $said ) ?? [ 'kind' => 'none' ];
+		return self::wish( $said, (int) $request['pick'] ) ?? self::find( $said, trim( (string) $request['q'] ) ) ?? [ 'kind' => 'none' ];
 	}
 
 	/** Something to be done: shown as old and new, never done here. */
@@ -483,10 +483,23 @@ final class StoreAppBrain {
 
 	/* -------------------------------------------------------------- Find */
 
-	private static function find( array $said ): ?array {
+	private static function find( array $said, string $title ): ?array {
 		$text = $said['text'];
 		if ( preg_match( '/\bmagazam\w* (gor|goster|bak)|\bsitem\w* (gor|goster|bak)/', $text ) ) {
 			return [ 'kind' => 'visit' ];
+		}
+		// A complete title can include a number or belong to a product older than the fuzzy search window.
+		// Leave bare numbers, #order and single stock codes to the usual lookups.
+		if ( $said['names'] && current_user_can( 'edit_products' ) && ! str_starts_with( $title, '#' ) && ( count( $said['own'] ) > 1 || ! preg_match( '/[0-9-]/', $title ) ) ) {
+			global $wpdb;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Only IDs of matching products; same visibility as shelf().
+			$exact = array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
+				"SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status IN ( 'publish', 'draft', 'pending', 'private' ) AND post_title = %s ORDER BY ID DESC",
+				$title
+			) ) );
+			if ( $exact ) {
+				return [ 'kind' => 'products', 'products' => self::goods( $exact ), 'count' => count( $exact ) ];
+			}
 		}
 		$one  = self::numbered( $said );
 		if ( $one ) {

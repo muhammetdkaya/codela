@@ -186,6 +186,11 @@ Güncelleme: 28 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-78 Brain'de tam ürün adı
+- Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-77 · Durum: Tamam
+- İş: Tam ürün adıyla aramada eski ürünleri ve sayılı adları bul.
+- Kabul: Aynı sözcükleri taşıyan iki sayılı ad ayrılır. Yetkisi olmayan ürün göremez. Sipariş numarası, stok kodu ve eylemler korunur.
+
 ### P1-77 Panel geçmişindeki hesap bağları
 - Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-75 · Durum: Tamam
 - İş: WordPress kişisel veri araçları, işlem yapan ve ekip işleminin konusu olan hesabı da kapsasın.
