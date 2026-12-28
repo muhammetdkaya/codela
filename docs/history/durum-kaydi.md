@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-58 Stok gelince haber
+
+- Yapılan: yeni modül `modules/growth/back-in-stock/`. Temada kutu, telefonda satın alma düğmesinin yerine geçer (codela-storefront).
+- Denendi: `tools/test-store-app-waiting-wordpress.php`, modül önizlemeleri; tarayıcıda telefon ve bilgisayar, tek ve seçenekli ürün.
+
 ## 28 Aralık 2026 — P1-56 Mağazadan teslim
 
 - Yapılan: yeni modül `modules/shipping/store-pickup/`. Panelde ayar sayfası, sipariş adımı ve "Müşteri alacak" süzgeci. Kargo takip çubuğu bu siparişlerde çıkmaz.

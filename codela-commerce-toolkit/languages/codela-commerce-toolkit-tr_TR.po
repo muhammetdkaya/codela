@@ -22681,3 +22681,69 @@ msgstr "Müşteri bunu ödeme sayfasında ve sipariş hazır mesajında görür.
 
 msgid "Opening hours"
 msgstr "Çalışma saatleri"
+
+msgid "Back in Stock"
+msgstr "Stok gelince haber"
+
+msgid "Customers leave their email on a sold-out product and hear once when it is back."
+msgstr "Müşteri tükenen üründe e-postasını bırakır, ürün gelince bir kez haber alır."
+
+msgid "Back in stock requests"
+msgstr "Stok haberi istekleri"
+
+msgid "That did not work. Please try again."
+msgstr "Olmadı. Lütfen yeniden deneyin."
+
+msgid "That did not work. Please try again later."
+msgstr "Olmadı. Lütfen daha sonra yeniden deneyin."
+
+msgid "Tell me when it is back"
+msgstr "Gelince haber ver"
+
+msgid "Tell me"
+msgstr "Haber ver"
+
+msgid "Your email"
+msgstr "E-postanız"
+
+msgid "We use your email only for this message and delete it afterwards."
+msgstr "E-postanızı yalnız bu haber için kullanır, sonra sileriz."
+
+msgid "Done. We will write to you when it is back."
+msgstr "Tamam. Ürün gelince size yazacağız."
+
+msgid "Please check your email address."
+msgstr "E-posta adresinizi kontrol edin."
+
+msgid "It is back already. Refresh the page."
+msgstr "Ürün geldi bile. Sayfayı yenileyin."
+
+msgid "Back in stock"
+msgstr "Yeniden stokta"
+
+msgid "Sent once to those who asked to hear when a sold-out product is back."
+msgstr "Tükenen ürün gelince haber isteyenlere bir kez gider."
+
+msgid "{product_name} is back"
+msgstr "{product_name} yeniden stokta"
+
+msgid "It is back in stock"
+msgstr "Beklediğiniz ürün geldi"
+
+msgid "You asked us to tell you when this product is back:"
+msgstr "Gelince haber vermemizi istediğiniz ürün:"
+
+msgid "See the product"
+msgstr "Ürüne bak"
+
+msgid "We have deleted your email from this list. You will not hear about it again."
+msgstr "E-postanızı bu listeden sildik. Bunun için bir daha yazmayacağız."
+
+msgid "Waiting for a product"
+msgstr "Ürün bekleyenler"
+
+msgid "They are told by email two minutes after the stock is entered. Each address is deleted once the message has gone."
+msgstr "Stok girildikten iki dakika sonra e-posta gider. Haber gidince adres silinir."
+
+msgid "Nobody is waiting right now."
+msgstr "Şu anda bekleyen yok."

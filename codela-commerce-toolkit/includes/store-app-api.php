@@ -9,6 +9,7 @@
 
 namespace Codela\Includes;
 
+use Codela\Modules\BackInStock\Waiting;
 use Codela\Modules\CargoLabel\Geliver;
 use Codela\Modules\Marketplaces\Markets;
 use Codela\Modules\StorePickup\Pickup;
@@ -611,6 +612,7 @@ final class StoreAppApi {
 			'weightUnit'  => (string) get_option( 'woocommerce_weight_unit', 'kg' ),
 			'shipped'     => ! $product->is_virtual(),
 			'reviews'     => StoreAppReviews::of( $product->get_id() ),
+			'waiting'     => Waiting::count( $product ),
 			'view'        => (string) $product->get_permalink(),
 			'edit'        => StoreAppTeam::duty() ? '' : html_entity_decode( (string) get_edit_post_link( $product->get_id(), 'raw' ) ),
 		];

@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-58 Stok gelince haber
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: yok · Durum: Tamam
+- İş: Müşteri tükenen üründe (ya da bedende) e-postasını bırakır, ürün gelince bir kez haber alır.
+- Kabul: Herkese bir kez gider. Yanlışlıkla girilip geri alınan stok haber olmaz. Haber gidince adres silinir. Panelde yalnız kaç kişinin beklediği görünür.
+
 ### P1-57 Fiyattaki ₺ işaretinin yeri
 - Sahip: Claude · Önkoşul: yok · Durum: Tamam (codela-storefront #376)
 - İş: Açılan sepette ve aramada fiyat, mağazanın para birimi ayarına göre yazılır.
