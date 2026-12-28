@@ -30,6 +30,15 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
 - Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. İade kargo kodu henüz yoktur.
 
+### Siparişi düzenle (P1-33)
+
+- Siparişin "…" menüsündedir. Kargoya verilene kadar adres, para gelene kadar adet değişir. Kapıda ödemede adet kargoya kadar açıktır.
+- **Ödenmiş siparişte adet değişmez;** eksilen ürünün parası İade'den döner. Aynı fiyatlı başka beden ya da renge çevirmek paradan bağımsızdır, ödenmiş siparişte de olur.
+- **Parça satıldığı fiyattan sayılır,** ürünün bugünkü fiyatından değil. İndirim adetle birlikte azalır; indirimli siparişte adet artmaz. Kargo ücreti değişmez.
+- Düğmedeki tutarla siparişin yeni tutarı kuruşu kuruşuna aynıdır: satırlar sunucuda WooCommerce'in yuvarlamasıyla hesaplanıp ekrana gider.
+- Stok yalnız bu satır stoktan düşmüşse oynar. Müşteri iki adres vermediyse teslimatla fatura adresi birlikte değişir.
+- İade ve düzenleme aynı kilidi kullanır; eski ekrandan gelen değişiklik kabul edilmez. Ne değiştiği siparişin geçmişine yazılır, adresin kendisi yazılmaz.
+
 ### Telefona bildirim (P1-31)
 
 - Yeni sipariş, havale bildirimi ve destek mesajı panel kapalıyken de telefona düşer. Kart ödemesi beklenen sipariş haber verilmez; her sipariş bir kez haber olur. Mağaza sahibinin kendi girdiği sipariş haber olmaz.
@@ -120,6 +129,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin. Codela Merkez ile ortak |
+| `includes/store-app-edit.php`, `store-app/assets/edit.js` | Siparişi düzenle |
 | `store-app/assets/machine.js` | Adresler, geçişler, dokunuşlar, görünüm. Codela Merkez ile ortak |
 | `store-app/assets/app.js` | Mağaza panelinin sayfaları ve menüdeki sayılar |
 | `store-app/assets/{home,orders,products,settings,storefront,modules,money,people,reports,campaigns}.js` | Ekranlar |
@@ -149,4 +159,4 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 3 | Codela Merkez paneli (P1-16) | codela.dev'de, kapalı gelir; ayrı belge: [merkez.md](merkez.md) |
 | 4 | Üyelik ve deneme mağazası, hosting ve alan adı bağlantısı | Sırada, tek tek |
 
-Henüz olmayanlar: iade kargo kodu, fatura, sipariş düzenleme. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.
+Henüz olmayanlar: iade kargo kodu, fatura. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.

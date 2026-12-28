@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-33 Siparişi düzenle
+
+- Yapılan: adet, ürün çıkarma, aynı fiyatlı beden/renk değişimi, teslimat bilgisi. Düzeltilen: panelde teslimat adresinde mahalle yoktu; telefon numarası hatasında yanlış cümle çıkıyordu.
+- Denendi: `tools/test-store-app-edit-wordpress.php`; vergili ve vergisiz siparişler, tarayıcıda 320, 393 ve 1280 piksel.
+
 ## 28 Aralık 2026 — P1-32 Merkez konuşmasına fotoğraf
 
 - Yapılan: destek konuşmasında fotoğraf gönderme, mühürlü saklama, bilgilerini indirme dosyasında fotoğraflar.

@@ -183,19 +183,9 @@ final class StoreAppRefund {
 		return [ $items, $all ? $parts['full'] : min( $parts['rest'], round( $sum, wc_get_price_decimals() ) ) ];
 	}
 
+	/** Money goes back once. */
 	public static function create( \WP_REST_Request $request ) {
-		global $wpdb;
-		// Money goes back once: a second tap, or a second person, is told that the order is changing.
-		// The order is read behind the lock, so another refund that has just ended is already in it.
-		$lock = 'codela_refund_' . substr( md5( DB_NAME . $wpdb->prefix . (int) $request['id'] ), 0, 24 );
-		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $lock ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A lock, not data.
-			return StoreAppApi::fail( 'changed', 409 );
-		}
-		try {
-			return self::give_back( $request );
-		} finally {
-			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A lock, not data.
-		}
+		return StoreAppApi::alone( (int) $request['id'], static fn() => self::give_back( $request ) );
 	}
 
 	private static function give_back( \WP_REST_Request $request ) {
