@@ -5,6 +5,7 @@ import { start, badge, looks, chooseLook } from 'codela-panel/machine';
 import * as M from 'codela-merkez/shops';
 import * as D from 'codela-merkez/support';
 import * as T from 'codela-merkez/trials';
+import * as C from 'codela-merkez/care';
 import { bar } from 'codela-merkez/open';
 
 Object.assign( words, {
@@ -22,27 +23,28 @@ Object.assign( words, {
 	busy: 'Mağazan hazırlanıyor. Birkaç saniye sonra yeniden dene.',
 	place: 'Deneme mağazaları bu sitede kurulamıyor. Nedeni Ayarlar › Deneme mağazaları sayfasında yazar.',
 	start: 'Site klasörüne yazılamadı. Hosting alanın dolmuş olabilir.',
+	late: 'Deneme günlerin bitti. Devam etmek için bize yaz.',
 	slow: 'Az önce yazdın. Yarım dakika sonra yeniden dene.',
 } );
 
 const letter = boot.name.trim().charAt( 0 ).toLocaleUpperCase( 'tr' );
-const settings = { root: true,
+const settings = { root: true, ready: C.known,
 	view: () => title( 'Ayarlar' ) + `<div class="group who"><i>${ esc( letter ) }</i><span class="grow"><b>${ esc( boot.name ) }</b><small>${ esc( boot.email ) }</small></span></div><h2 class="list-label">Görünüm</h2>` + looks()
-		+ ( boot.team ? group( [ row( { to: 'ayarlar/deneme' }, 'store', 'Deneme mağazaları' ) ] ) : '' )
+		+ ( boot.team ? '' : C.ownSettings().join( '' ) ) + ( boot.team ? group( [ row( { to: 'ayarlar/deneme' }, 'store', 'Deneme mağazaları' ) ] ) : '' )
 		+ group( [ tap( { href: boot.logout, cls: 'row' }, icon( 'logout', 21 ) + '<span class="grow">Çıkış yap</span>' ) ] ),
-	act: ( _, name, value ) => { if ( name === 'theme' ) { chooseLook( value ); return 'stay'; } },
+	act: ( _, name, value ) => { if ( name === 'theme' ) { chooseLook( value ); return 'stay'; } if ( name === 'letters' ) return C.letters(); },
 };
 
-const count = home => badge( home.talks, 'talks' );
+const count = home => { badge( home.talks, 'talks' ); C.count( home.fresh ); };
 start( {
 	routes: [
-		[ '', M.home ], [ 'magaza/ac', T.opening ], [ 'magaza/yeni', M.fresh ], [ 'gir/:id', T.entering ], [ 'magaza/:id', M.shop ], [ 'magaza/:id/durum', M.status ], [ 'magaza/:id/sil', T.removing ],
-		[ 'magaza/:id/hosting', M.hosting ], [ 'magaza/:id/alanadi', M.domain ],
+		[ '', M.home ], [ 'magaza/ac', T.opening ], [ 'magaza/yeni', M.fresh ], [ 'gir/:id', T.entering ], [ 'magaza/:id', M.shop ], [ 'magaza/:id/durum', M.status ], [ 'magaza/:id/izin', C.access ], [ 'magaza/:id/kapat', C.closing ], [ 'bildirimler', C.notices ], [ 'magaza/:id/sil', T.removing ],
+		[ 'magaza/:id/hosting', M.hosting ], [ 'magaza/:id/alanadi', M.domain ], [ 'magaza/:id/hosting/tasi', C.moving ], [ 'magaza/:id/alanadi/tasi', C.leaving ],
 		[ 'magaza/:id/bilgi', M.editShop ], [ 'magaza/:id/hosting/bilgi', M.editHosting ], [ 'magaza/:id/alanadi/bilgi', M.editDomain ],
 		[ 'destek', D.talks ], [ 'destek/yeni', D.ask ], [ 'destek/yeni/:id', D.ask ], [ 'destek/:id', D.talk ],
 		[ 'ayarlar', settings ], [ 'ayarlar/deneme', T.manage ],
 	],
-	corner: ( here, data ) => here.path === '' && data ? M.corner( data ) : '',
+	corner: ( here, data, inner ) => inner ? '' : M.corner( here.path === '' ? data : null ),
 	drawn: ( here, data ) => { bar(); if ( here.path === '' && data ) count( data ); },
 	changed: () => { if ( ! recall( 'home' ) ) get( 'home' ).then( count ).catch( () => {} ); },
 } );

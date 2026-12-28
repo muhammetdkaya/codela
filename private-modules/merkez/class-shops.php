@@ -73,7 +73,7 @@ final class Shops {
 		return [
 			'address' => (string) ( $data['address'] ?? '' ),
 			'stage'   => in_array( $data['stage'] ?? '', self::STAGES, true ) ? $data['stage'] : 'building',
-			'hosting' => (array) ( $data['hosting'] ?? [] ) + $none + [ 'plan' => '' ],
+			'hosting' => (array) ( $data['hosting'] ?? [] ) + $none + [ 'plan' => '', 'backup' => '' ],
 			'domain'  => (array) ( $data['domain'] ?? [] ) + $none + [ 'holder' => '' ],
 		];
 	}
@@ -116,7 +116,7 @@ final class Shops {
 			'domain'  => $data['domain'],
 			'owner'   => $owner ? [ 'name' => $owner->display_name, 'email' => $owner->user_email ] : null,
 			'talks'   => Talks::rows( [ 'shop' => $shop->ID, 'fresh' => true ] ),
-		];
+		] + Care::row( $shop->ID );
 	}
 
 	/* ------------------------------------------------------------ Writing, by the team only */
@@ -162,6 +162,9 @@ final class Shops {
 				if ( isset( $sent[ $name ] ) ) {
 					$data[ $part ][ $name ] = mb_substr( sanitize_text_field( (string) $sent[ $name ] ), 0, 120 );
 				}
+			}
+			if ( 'hosting' === $part && isset( $sent['backup'] ) ) {
+				$data[ $part ]['backup'] = in_array( $sent['backup'], [ 'day', 'week' ], true ) ? $sent['backup'] : '';
 			}
 			if ( isset( $sent['renew'] ) ) {
 				$day = self::day( (string) $sent['renew'] );
@@ -263,13 +266,13 @@ final class Shops {
 	}
 
 	/** Opens the store's front page as a visitor would and writes down what came back. */
-	public static function check( int $id ): ?array {
+	public static function check( int $id, bool $now = false ): ?array {
 		$address = self::data( $id )['address'];
 		if ( '' === $address ) {
 			return null;
 		}
 		$last = self::last_check( $id, $address );
-		if ( $last && time() - $last['at'] < MINUTE_IN_SECONDS ) {
+		if ( $last && ! $now && time() - $last['at'] < MINUTE_IN_SECONDS ) {
 			return $last;
 		}
 		$start  = microtime( true );
@@ -282,6 +285,9 @@ final class Shops {
 			'ms'      => (int) round( ( microtime( true ) - $start ) * 1000 ),
 			'until'   => $code ? self::certificate( $address ) : 0,
 		];
+		if ( ! $check['ok'] ) {
+			$check['since'] = $last && ! $last['ok'] ? ( $last['since'] ?? $last['at'] ) : time();
+		}
 		update_post_meta( $id, self::CHECK, $check );
 		return $check;
 	}

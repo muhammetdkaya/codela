@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-28 Codela Merkez'de kalan ekranlar
+- Sahip: Claude · Önkoşul: P1-16 · Durum: Tamam
+- Sonuç: Mağaza sahibi yenilemeyi, mağazasının açılmadığını ve cevabı bildirimlerden görür; giriş iznine, mağazasını kapatmaya ve bilgilerini indirmeye kendisi karar verir.
+- Kabul: Ekip izinsiz giremez, izin kapanınca içeride kalamaz. Yenileme e-postası her tarih için iki kez, istemeyene hiç gitmez. Ölçülmemiş süre gösterilmez. Kimse başkasının bildirimini ya da bilgisini göremez.
+
 ### P1-18 Kayıtlı adresi olmayan üyenin kasası
 - Sahip: Claude · Önkoşul: yok · Durum: Tamam
 - Sorun: Klasik kasada giriş yapmış ama kayıtlı adresi olmayan müşteri “Siparişi onayla”ya basınca hiçbir şey olmuyordu. Kayıtlı adresleri denetleyen kod, seçilecek adres yokken de siparişi durduruyordu. 1.2.67 sürümünde de vardır.

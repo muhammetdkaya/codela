@@ -1,5 +1,6 @@
 /** Destek: the talks between a customer and the Codela team. */
 import { boot, post, remember, forget, recall } from 'codela-panel/api';
+import { accessRows, known } from 'codela-merkez/care';
 import { esc, icon, when, tap, row, group, area, option, hint, title, blank, ghosts, save, toast } from 'codela-panel/ui';
 
 const topics = { down: 'Mağazam açılmıyor', payment: 'Ödeme alamıyorum', domain: 'Alan adı ya da hosting', other: 'Başka bir şey' };
@@ -9,11 +10,11 @@ const last = t => t.closed ? 'Çözüldü' : ( t.mine ? 'Sen: ' : '' ) + t.text;
 
 export const talkRow = t => tap( { to: 'destek/' + t.id, cls: 'item talk-line' + ( t.fresh ? '' : ' read' ) }, `<span class="grow"><b>${ esc( boot.team ? t.shop?.name || t.name : topic( t ) ) }</b><small>${ esc( boot.team ? topic( t ) + ' · ' + last( t ) : last( t ) ) }</small></span><span class="end"><small>${ esc( when( t.at ) ) }${ t.fresh ? `<i class="new"></i><span class="sr">${ boot.team ? 'Cevap bekliyor' : 'Yeni cevap' }</span>` : '' }</small></span>` );
 
-export const talks = { root: true, tab: 'destek', load: ( _, filter ) => 'talks?filter=' + filter, ghost: () => title( 'Destek' ) + ghosts( 4 ),
+export const talks = { root: true, tab: 'destek', ready: known, load: ( _, filter ) => 'talks?filter=' + filter, ghost: () => title( 'Destek' ) + ghosts( 4 ),
 	view( d, _, filter ) {
 		const closed = filter === 'closed';
 		return title( 'Destek', closed ? 'Çözülenler' : '' ) + ( boot.team || closed ? '' : tap( { to: 'destek/yeni', cls: 'add-line' }, icon( 'plus', 20 ) + '<span>Destek iste</span>' ) )
-			+ ( d.rows.map( talkRow ).join( '' ) || blank( 'message', closed ? 'Çözülen bir konuşma yok.' : boot.team ? 'Bekleyen mesaj yok.' : 'Bir şey takılırsa buradan yaz.' ) );
+			+ ( d.rows.map( talkRow ).join( '' ) || blank( 'message', closed ? 'Çözülen bir konuşma yok.' : boot.team ? 'Bekleyen mesaj yok.' : 'Bir şey takılırsa buradan yaz.' ) ) + ( closed ? '' : accessRows() );
 	},
 	menu: filter => [ [ 'all', 'Açık olanlar' ], [ 'closed', 'Çözülenler' ] ].map( ( [ key, name ] ) => ( { act: 'filter:' + key, name, on: key === filter } ) ),
 };

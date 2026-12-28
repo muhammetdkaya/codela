@@ -80,6 +80,12 @@ final class Talks {
 		return empty( $want['fresh'] ) ? $rows : array_values( array_filter( $rows, static fn( array $row ): bool => $row['fresh'] ) );
 	}
 
+	/** Every talk of one person with all it holds, for the file they take with them. */
+	public static function everything( int $user ): array {
+		$ids = $user ? get_posts( [ 'post_type' => self::TYPE, 'post_status' => 'any', 'author' => $user, 'numberposts' => -1, 'fields' => 'ids' ] ) : [];
+		return array_combine( $ids, array_map( [ self::class, 'messages' ], $ids ) );
+	}
+
 	public static function fresh(): int {
 		return count( self::rows( [ 'closed' => false, 'fresh' => true ] ) );
 	}

@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-28 Codela Merkez'de kalan ekranlar
+
+- Yapılan: bildirimler, saatlik kontrol ve çalışma süresi, yenileme e-postası, giriş izni, mağazayı kapatma, bilgileri indirme, başka hostinge ve firmaya geçiş sayfaları, yedek sıklığı.
+- Denendi: `tools/test-merkez-wordpress.php`, `tools/test-merkez-trials.py` 1083 kontrol; tarayıcıda müşteri ve ekip olarak 320, 393 ve 1280 piksel, aydınlık ve koyu.
+- Denenmeyen: codela.dev'de gerçek bir müşterinin yenileme e-postası.
+
 ## 28 Aralık 2026 — P1-27 Panelde Brain'le konuşma
 
 - Yapılan: P1-26'daki arama sayfası ve büyüteç kaldırıldı (Muhammet'in 22 Aralık kararına aykırıydı); yerine Brain'le konuşma geldi. Sağ üstteki simgeler tek zeminde birleşti, "Mağazamı gör" yalnız Vitrin'de kaldı.

@@ -21,7 +21,18 @@ Güncelleme: 28 Aralık 2026. Müşterinin Codela hesabı: `codela.dev/merkez/`.
 
 ## Mağaza durumu
 
-Mağaza sayfası açılınca, son bakış 10 dakikadan eskiyse mağazanın ana sayfası bir ziyaretçi gibi açılır: cevap verip vermediği, süresi ve güvenlik sertifikasının bitişi yazılır. Aynı mağazaya dakikada birden çok bakılmaz. Sürekli izleme henüz yoktur.
+Mağaza sayfası açılınca, son bakış 10 dakikadan eskiyse mağazanın ana sayfası bir ziyaretçi gibi açılır: cevap verip vermediği, süresi ve güvenlik sertifikasının bitişi yazılır. Aynı mağazaya dakikada birden çok bakılmaz.
+
+Açık mağazalara ayrıca saatte bir bakılır (`Care::watch`). Açılmazsa iki saniye sonra bir daha denenir. Çalışma süresi yalnız bu saatlik ölçümlerden, son 30 gün için hesaplanır; bir günlük ölçüm birikmeden gösterilmez.
+
+## Sahibine haber ve sahibinin kararları (P1-28)
+
+- **Bildirimler:** yaklaşan yenileme (30, 7 ve 0 gün), açılmayan mağaza, iki haftadan az kalan sertifika, bitmek üzere olan deneme, Codela'nın cevabı ve girişi. Ayrı kayıt tutulmaz, var olan bilgilerden okunur; yalnız kişinin en son ne zaman baktığı saklanır.
+- **Yenileme e-postası:** 30 ve 7 gün önce, her tarih için birer kez, 09.00–20.00 arasında gider. Müşteri Ayarlar'dan kapatır. Deneme mağazasının silinme haberi bundan ayrıdır ve kapatılmaz.
+- **“Codela girebilsin”:** iznini yalnız mağazanın sahibi verir, 7 gün sonra kendiliğinden kapanır. Deneme mağazasında ekip ancak bu izinle girer; izin kapanınca içerideki oturum da biter ve sahibi girişi bildirimlerinde görür. Kendi hostingindeki mağazada izin şimdilik yalnız kayıttır, ekip görür.
+- **“Mağazamı kapat”:** denemede hemen kapanır, 30 gün saklanır, deneme günleri bitene kadar yeniden açılır. Kendi hostingindeki mağazada kapatma isteği destek konuşması olarak ekibe gelir.
+- **“Bilgilerimi indir”:** Merkez'in kişi hakkında tuttuğu her şey tek sayfada iner. Aynı bilgiler WordPress'in kişisel veri dışa aktarma ve silme araçlarına bağlıdır; silmede konuşmalar ve deneme mağazaları gider, kendi hostingindeki mağazanın kaydı kalır ve ekibe söylenir.
+- Yedek sıklığı hosting bilgilerine ekip tarafından yazılır.
 
 ## Deneme mağazası (P1-17)
 
@@ -37,7 +48,7 @@ Mağaza sayfası açılınca, son bakış 10 dakikadan eskiyse mağazanın ana s
 
 **Kurallar**
 
-1. **Mağazaya yalnız sahibi girer.** Şifre yoktur; giriş Merkez'den, bir dakika geçerli ve tek kullanımlık bir geçişle olur. Site yöneticisinin oturumu da mağazayı açmaz.
+1. **Mağazaya yalnız sahibi, izin verirse Codela ekibi girer.** Şifre yoktur; giriş Merkez'den, bir dakika geçerli ve tek kullanımlık bir geçişle olur. Site yöneticisinin oturumu da mağazayı açmaz.
 2. **WordPress yönetimi yoktur.** Yalnız mağaza sayfaları, `/panel/` ve onların istekleri çalışır. Hesap mağaza sahibi rolündedir, mağazada yönetici hesabı bulunmaz.
 3. **Kod yazılamaz.** Bütün mağazalar codela.dev ile aynı adreste olduğu için hiçbir alana betik kaydedilmez, eklenti ve tema kurulmaz.
 4. **Dışarı bir şey çıkmaz.** E-posta yalnız sahibinin Codela hesabına gider (günde en çok 60), başka sunucuya istek yapılmaz, kartla ödeme yoktur. Ödeme yöntemi seçilene kadar “Deneme siparişi” görünür; para alınmaz.
@@ -65,4 +76,4 @@ Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme da
 
 ## Henüz olmayanlar
 
-Denemenin satışa açılması (ekranları var, hostinge kopyalama ve ödeme yok), ödeme linki ve hosting bağlantısı, alan adı alma, yedek ve güncelleme, 30 ve 7 gün önce yenileme hatırlatması, mağazaya giriş izni, verileri indirme, mağazayı müşterinin kapatması, konuşmaya fotoğraf ekleme, kişisel veri dışa aktarma ve silme (WordPress gizlilik araçları).
+Denemenin satışa açılması (ekranları var, hostinge kopyalama ve ödeme yok), ödeme linki ve hosting bağlantısı, alan adı alma, yedek listesi ve geri yükleme, uzaktan güncelleme, mağazanın bütün verisini Merkez'den indirme, konuşmaya fotoğraf ekleme.
