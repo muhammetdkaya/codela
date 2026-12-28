@@ -64,7 +64,9 @@ $expect( 'Ela Deneme' === $cart['name'] && 'Sepet & deneme' === $cart['items'][0
 $expect( ! $call( 'GET', "carts/$older" )[1]['ask'] && 409 === $call( 'POST', "carts/$older/remind" )[0] && ! $mails, 'İstemeyene hatırlatma gitti.' );
 $back = $call( 'GET', "carts/$won" )[1];
 $expect( $back['won'] && $order->get_id() === $back['order']['id'] && 409 === $call( 'POST', "carts/$won/remind" )[0] && 404 === $call( 'GET', "carts/$closed" )[0], 'Siparişe dönen sepet yanlış.', $back );
-if ( $cart['ask'] ) {
+// The message leaves through the E-posta module, which takes its place when the site starts, not in the middle of a test.
+$post = ! array_diff( [ 'email', 'notifications' ], (array) $kept['codela_active_modules'] );
+if ( $cart['ask'] && $post ) {
 	[ $status, $told ] = $call( 'POST', "carts/$left/remind" );
 	$expect( 200 === $status && 1 === $told['sent'] && 1 === count( $mails ) && in_array( $cart['email'], (array) $mails[0]['to'], true ), 'Hatırlatma gitmedi.', [ $status, $told, count( $mails ) ] );
 }
@@ -78,4 +80,4 @@ $order->delete( true );
 $product->delete( true );
 foreach ( $kept as $name => $value ) { null === $value ? delete_option( $name ) : update_option( $name, $value ); }
 remove_filter( 'pre_wp_mail', $catch, 10 );
-WP_CLI::success( "Sepet kabulü geçti ($checked kontrol, hatırlatma " . ( $cart['ask'] ? 'denendi' : 'bu sitede kapalı' ) . ').' );
+WP_CLI::success( "Sepet kabulü geçti ($checked kontrol, hatırlatma " . ( $cart['ask'] && $post ? 'denendi' : 'bu sitede denenmedi: E-posta modülü kapalı' ) . ').' );
