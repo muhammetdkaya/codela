@@ -9,7 +9,10 @@
 
 namespace Codela\Includes;
 
+use Codela\Modules\BackInStock\Waiting;
 use Codela\Modules\CargoLabel\Geliver;
+use Codela\Modules\CargoTracking\Parcels;
+use Codela\Modules\Kvkk\Etbis;
 use Codela\Modules\Marketplaces\Markets;
 use Codela\Modules\StorePickup\Pickup;
 
@@ -49,13 +52,16 @@ final class StoreAppApi {
 		self::route( 'orders', 'GET', 'orders', 'edit_shop_orders', $listing );
 		self::route( 'orders/(?P<id>\d+)', 'GET', 'order', 'edit_shop_orders', $id );
 		self::route( 'orders/(?P<id>\d+)', 'POST', 'order_action', 'edit_shop_orders', $id + [
-			'do'       => [ 'type' => 'string', 'required' => true, 'enum' => [ 'confirm', 'ship', 'call', 'finish', 'cancel', 'note', 'unnote' ] ],
+			'do'       => [ 'type' => 'string', 'required' => true, 'enum' => [ 'confirm', 'ship', 'part', 'call', 'finish', 'cancel', 'note', 'unnote' ] ],
 			'from'     => [ 'type' => 'string', 'default' => '' ],
 			'carrier'  => [ 'type' => 'string', 'default' => '' ],
 			'tracking' => [ 'type' => 'string', 'default' => '', 'maxLength' => 60 ],
 			'notify'   => [ 'type' => 'boolean', 'default' => true ],
 			'text'     => [ 'type' => 'string', 'default' => '', 'maxLength' => 1000 ],
 			'note'     => [ 'type' => 'integer', 'default' => 0 ],
+			// Sent in parts: order line => pieces in this parcel, and how many parcels the screen knew of.
+			'items'    => [ 'type' => 'object', 'default' => [], 'additionalProperties' => [ 'type' => 'integer', 'minimum' => 0 ] ],
+			'sent'     => [ 'type' => 'integer', 'default' => 0, 'minimum' => 0 ],
 		] );
 		self::route( 'products', 'GET', 'products', 'edit_products', $listing );
 		$fields = [
@@ -165,7 +171,7 @@ final class StoreAppApi {
 		}
 		foreach ( self::ORDER_FILTERS as $key => $statuses ) {
 			if ( in_array( $status, $statuses, true ) ) {
-				return [ 'closed' === $key ? $status : $key, Markets::packing( $order ) ? 'Hazırlanıyor' : '' ];
+				return [ 'closed' === $key ? $status : $key, Markets::packing( $order ) ? 'Hazırlanıyor' : ( 'ready' === $key && Parcels::sent( $order ) ? 'Bir kısmı yolda' : '' ) ];
 			}
 		}
 		return [ 'other', wc_get_order_status_name( $status ) ];
@@ -314,9 +320,10 @@ final class StoreAppApi {
 			}
 		}
 		$paid = $order->get_date_paid();
-		return StoreAppTeam::trim( self::order_row( $order ) + [
+		$next = self::next_step( $order );
+		return StoreAppTeam::trim( self::order_row( $order ) + Parcels::page( $order, 'ship' === $next && ! Geliver::of( $order ) ) + [
 			'status'    => $order->get_status(),
-			'next'      => self::next_step( $order ),
+			'next'      => $next,
 			'canCancel' => self::can_cancel( $order ),
 			'canRefund' => StoreAppRefund::open( $order ),
 			'canEdit'   => StoreAppEdit::open( $order ),
@@ -400,6 +407,9 @@ final class StoreAppApi {
 			$order->update_status( 'cancelled', '', true );
 			return self::order_detail( wc_get_order( $order->get_id() ) );
 		}
+		if ( 'part' === $do ) {
+			return self::alone( $order->get_id(), static fn() => self::part( (int) $request['id'], $request ) );
+		}
 		if ( self::next_step( $order ) !== $do ) {
 			return self::fail( 'changed', 409 );
 		}
@@ -417,6 +427,18 @@ final class StoreAppApi {
 			}
 		}
 		return self::order_detail( wc_get_order( $order->get_id() ) );
+	}
+
+	/** Some of it goes now; when that is all that is left, it is the order's ordinary shipment. */
+	private static function part( int $id, \WP_REST_Request $request ) {
+		$order = self::load_order( $id );
+		if ( is_wp_error( $order ) || 'ship' !== self::next_step( $order ) || Geliver::of( $order ) ) {
+			return is_wp_error( $order ) ? $order : self::fail( 'changed', 409 );
+		}
+		$carrier  = sanitize_key( $request['carrier'] );
+		$tracking = sanitize_text_field( $request['tracking'] );
+		$sent     = Parcels::send( $order, (array) $request['items'], $carrier, $tracking, (bool) $request['notify'], (int) $request['sent'] ) ?? self::ship( $order, $carrier, $tracking, (bool) $request['notify'] );
+		return is_wp_error( $sent ) ? $sent : self::order_detail( wc_get_order( $id ) );
 	}
 
 	public static function ship( \WC_Order $order, string $carrier, string $tracking, bool $notify ) {
@@ -611,6 +633,7 @@ final class StoreAppApi {
 			'weightUnit'  => (string) get_option( 'woocommerce_weight_unit', 'kg' ),
 			'shipped'     => ! $product->is_virtual(),
 			'reviews'     => StoreAppReviews::of( $product->get_id() ),
+			'waiting'     => Waiting::count( $product ),
 			'view'        => (string) $product->get_permalink(),
 			'edit'        => StoreAppTeam::duty() ? '' : html_entity_decode( (string) get_edit_post_link( $product->get_id(), 'raw' ) ),
 		];
@@ -950,6 +973,9 @@ final class StoreAppApi {
 				$short  = self::short_variants( $product );
 				$jobs[] = [ 'kind' => 'stock', 'product' => $product->get_id(), 'name' => self::text( $product->get_name() ), 'left' => (int) self::stock( $product ), 'options' => $short, 'count' => count( $low ) ];
 			}
+		}
+		if ( ! StoreAppTeam::duty() && Etbis::due() ) {
+			$jobs[] = [ 'kind' => 'etbis' ];
 		}
 		$orders = (int) array_sum( array_map( 'wc_orders_count', array_intersect( [ 'processing', 'on-hold', 'completed', 'shipped', Pickup::STATUS ], self::live_statuses() ) ) );
 		/** Whoever runs the store for its owner may add what its own part of the page needs. */

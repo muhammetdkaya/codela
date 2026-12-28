@@ -11,6 +11,7 @@ const words = {
 	'urgency-badge': [ 'Aciliyet rozeti', 'Az kalan ürüne rozet', 'zap' ],
 	'trust-badges': [ 'Güven rozetleri', 'Güvenli ödeme, iade, kargo', 'shield' ],
 	'free-shipping-bar': [ 'Kargo ilerleme çubuğu', 'Ücretsiz kargoya kalan tutar', 'truck' ],
+	'back-in-stock': [ 'Stok gelince haber', 'Müşteri tükenen ürünü bekler', 'bell' ],
 	'whatsapp-button': [ 'WhatsApp düğmesi', 'Müşteri tek dokunuşla yazar', 'message' ],
 	'cart-recovery': [ 'Sepet hatırlatma', 'Sepeti kalana mesaj', 'cart', 'Sepete ürün ekleyip ödemeyi bitirmeyen müşteriye hatırlatma e-postası gider.' ],
 	'review-request': [ 'Yorum isteme', 'Siparişten sonra mesaj', 'star', 'Tamamlanan siparişten birkaç gün sonra müşteriden yorum ister.' ],

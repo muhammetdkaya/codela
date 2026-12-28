@@ -79,10 +79,10 @@ $open  = [
 	'support'  => [ 'GET counts', 'GET orders', "GET orders/$id", 'GET messages', "GET messages/$id", "POST messages/$id/cargo", "GET messages/$back/cargo/label", "POST messages/$back/cargo/label", "POST messages/$back/cargo/label/buy", "POST messages/$back/cargo/label/cancel", 'GET customers', "GET customers/$id", 'GET reviews', "GET reviews/$id", "POST reviews/$id" ],
 ];
 $values = [
-	"POST orders/$id"   => [ 'do', [ 'confirm', 'ship', 'finish', 'cancel', 'note', 'unnote' ], [ 'cargo' => [ 'ship', 'finish', 'note', 'unnote' ], 'support' => [ 'note', 'unnote' ] ] ],
+	"POST orders/$id"   => [ 'do', [ 'confirm', 'ship', 'part', 'call', 'finish', 'cancel', 'note', 'unnote' ], [ 'cargo' => [ 'ship', 'part', 'call', 'finish', 'note', 'unnote' ], 'support' => [ 'note', 'unnote' ] ] ],
 	"POST messages/$id" => [ 'to', [ '', 'approved', 'rejected', 'resolved', 'reopen' ], [ 'support' => [ '', 'resolved', 'reopen' ] ] ],
 ];
-$owners = '~^(team|links|payment|phones|settings/seller|settings/notices)(/|$)~';
+$owners = '~^(team|links|payment|phones|settings/seller|settings/etbis|settings/notices)(/|$)~';
 $doors  = [];
 foreach ( rest_get_server()->get_routes( 'codela/v1' ) as $route => $handlers ) {
 	if ( ! str_starts_with( $route, '/codela/v1/panel/' ) ) { continue; }

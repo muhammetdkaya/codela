@@ -20,6 +20,7 @@ use Codela\Includes\StoreAppApi;
 use Codela\Includes\StoreAppConnections;
 use Codela\Includes\StoreAppPeople;
 use Codela\Includes\StorePanel;
+use Codela\Modules\CargoTracking\Parcels;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -346,21 +347,25 @@ final class Geliver {
 	private static function measured( \WC_Order $order ): int {
 		$weight = 0.0;
 		$volume = 0.0;
-		foreach ( $order->get_items() as $item ) {
+		foreach ( $order->get_items() as $id => $item ) {
 			$product = $item instanceof \WC_Order_Item_Product ? $item->get_product() : null;
 			if ( ! $product || ! $product->needs_shipping() ) {
 				continue;
 			}
-			$weight += (float) wc_get_weight( (float) $product->get_weight(), 'kg' ) * $item->get_quantity();
-			$volume += (float) wc_get_dimension( (float) $product->get_length(), 'cm' ) * (float) wc_get_dimension( (float) $product->get_width(), 'cm' ) * (float) wc_get_dimension( (float) $product->get_height(), 'cm' ) * $item->get_quantity();
+			$count   = Parcels::count( $order, $id, (int) $item->get_quantity() );
+			$weight += (float) wc_get_weight( (float) $product->get_weight(), 'kg' ) * $count;
+			$volume += (float) wc_get_dimension( (float) $product->get_length(), 'cm' ) * (float) wc_get_dimension( (float) $product->get_width(), 'cm' ) * (float) wc_get_dimension( (float) $product->get_height(), 'cm' ) * $count;
 		}
 		return (int) ceil( round( max( $weight, $volume / 3000 ), 3 ) );
 	}
 
 	private static function goods( \WC_Order $order ): array {
 		$goods = [];
-		foreach ( $order->get_items() as $item ) {
-			$goods[] = [ 'title' => mb_substr( StoreAppApi::text( $item->get_name() ), 0, 120 ), 'quantity' => max( 1, (int) $item->get_quantity() ) ];
+		foreach ( $order->get_items() as $id => $item ) {
+			$count = Parcels::count( $order, $id, (int) $item->get_quantity() );
+			if ( $count > 0 ) {
+				$goods[] = [ 'title' => mb_substr( StoreAppApi::text( $item->get_name() ), 0, 120 ), 'quantity' => $count ];
+			}
 		}
 		return $goods ?: [ [ 'title' => 'Sipariş ' . $order->get_order_number(), 'quantity' => 1 ] ];
 	}

@@ -20,6 +20,7 @@ require_once __DIR__ . '/class-trials.php';
 require_once __DIR__ . '/class-photos.php';
 require_once __DIR__ . '/class-care.php';
 require_once __DIR__ . '/class-links.php';
+require_once __DIR__ . '/class-terms.php';
 require_once __DIR__ . '/class-api.php';
 
 final class Module extends \Codela\Core\ModuleBase {
@@ -87,6 +88,7 @@ final class Module extends \Codela\Core\ModuleBase {
 				'letters'  => ! Care::quiet( $user->ID ),
 				'trials'   => wp_parse_url( site_url(), PHP_URL_HOST ) . '/' . Trials::DIR . '/',
 				'kinds'    => Trials::kinds(),
+				'terms'    => Terms::links(),
 				'currency' => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES ),
 				'decimals' => wc_get_price_decimals(),
 				'comma'    => wc_get_price_decimal_separator(),

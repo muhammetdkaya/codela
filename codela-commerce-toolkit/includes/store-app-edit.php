@@ -11,6 +11,7 @@
 namespace Codela\Includes;
 
 use Codela\Modules\CargoLabel\Geliver;
+use Codela\Modules\CargoTracking\Parcels;
 use Codela\Modules\EInvoice\Invoices;
 use Codela\Modules\Marketplaces\Markets;
 
@@ -42,11 +43,11 @@ final class StoreAppEdit {
 	}
 
 	private static function counts_open( \WC_Order $order ): bool {
-		return ! $order->get_refunds() && ! Geliver::of( $order ) && ! Invoices::holds( $order ) && ( ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) || 'cod' === $order->get_payment_method() && 'processing' === $order->get_status() );
+		return ! $order->get_refunds() && ! Parcels::sent( $order ) && ! Geliver::of( $order ) && ! Invoices::holds( $order ) && ( ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) || 'cod' === $order->get_payment_method() && 'processing' === $order->get_status() );
 	}
 
 	private static function kinds_open( \WC_Order $order ): bool {
-		return self::waiting( $order ) && ! $order->get_refunds() && ! Invoices::holds( $order );
+		return self::waiting( $order ) && ! $order->get_refunds() && ! Parcels::sent( $order ) && ! Invoices::holds( $order );
 	}
 
 	private static function address_open( \WC_Order $order ): bool {

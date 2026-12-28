@@ -83,6 +83,8 @@ export const words = {
 	edit_address: 'Alıcı, adres, ilçe ve il boş kalmasın.',
 	phone_off: 'Mağazanın sunucusu bildirim gönderemiyor.',
 	phone_sent: 'Bildirim gitmedi. Biraz sonra yeniden dene.',
+	etbis: 'ETBİS’in verdiği linki yapıştır. İçinde eticaret.gov.tr yazar.',
+	part: 'Bu pakete en az bir ürün koy.',
 	pickup: 'Müşterinin geleceği adresi yaz.',
 	couponcode: 'Kodu harf ve rakamla yaz, en az 3 karakter. Örneğin BAHAR20.',
 	taken: 'Bu kod başka bir kuponda var.',

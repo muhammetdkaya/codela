@@ -54,6 +54,7 @@ export const product = { ...base, back: 'urunler',
 			group( [
 				row( { to: at( p ) + '/fiyat' }, 'tag', 'Fiyat', price ),
 				row( { to: at( p ) + '/stok' }, 'box', 'Stok', val( stock, tone ) ),
+				p.waiting && info( 'people', 'Stok bekleyen', p.waiting + ' kişi' ),
 				row( { to: at( p ) + '/secenek' }, 'layers', 'Beden ve renk', val( p.variants.length ? p.variants.length + ' seçenek' : 'Ekle' ) ),
 			] ) + group( [
 				row( { to: at( p ) + '/bilgi' }, 'edit', 'Ad ve açıklama', p.description ? '' : val( 'Açıklama yok' ) ),

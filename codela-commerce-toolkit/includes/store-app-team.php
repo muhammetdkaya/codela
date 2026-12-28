@@ -43,7 +43,7 @@ final class StoreAppTeam {
 			'GET counts'             => true,
 			'GET orders'             => true,
 			'GET orders/' . self::ID  => true,
-			'POST orders/' . self::ID => [ 'do', [ 'ship', 'call', 'finish', 'note', 'unnote' ] ],
+			'POST orders/' . self::ID => [ 'do', [ 'ship', 'part', 'call', 'finish', 'note', 'unnote' ] ],
 		],
 		'products' => [
 			'GET products'                          => true,
@@ -71,7 +71,7 @@ final class StoreAppTeam {
 		],
 	];
 	/** A manager runs the shop; how money comes in, whose shop it is, the owner's own mail and the team stay with the owner. */
-	private const OWNERS_ONLY = '~^(?:team|links|payment|phones|settings/seller|settings/notices)(?:/|$)~';
+	private const OWNERS_ONLY = '~^(?:team|links|payment|phones|settings/seller|settings/etbis|settings/notices)(?:/|$)~';
 
 	/** @var array<string,true> Rights on loan while a door answers. */
 	private static array $lent = [];
@@ -187,7 +187,7 @@ final class StoreAppTeam {
 		if ( 'manager' === $duty ) {
 			return $order;
 		}
-		$steps = 'cargo' === $duty ? [ 'ship', 'finish' ] : [];
+		$steps = 'cargo' === $duty ? [ 'ship', 'call', 'finish' ] : [];
 		if ( 'cargo' !== $duty && $order['parcel'] ) {
 			$order['parcel']['url'] = '';
 		}
@@ -199,6 +199,7 @@ final class StoreAppTeam {
 			'bill'      => 'shut',
 			'told'      => null,
 			'payUrl'    => '',
+			'left'      => 'cargo' === $duty ? $order['left'] : [],
 		] + $order;
 	}
 

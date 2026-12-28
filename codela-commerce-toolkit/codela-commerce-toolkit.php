@@ -183,6 +183,11 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-phone.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-account.php';
 require_once CODELA_PLUGIN_DIR . 'modules/shipping/store-pickup/class-pickup.php';
 \Codela\Modules\StorePickup\Pickup::boot();
+require_once CODELA_PLUGIN_DIR . 'modules/growth/back-in-stock/class-waiting.php';
+\Codela\Modules\BackInStock\Waiting::boot();
+require_once CODELA_PLUGIN_DIR . 'modules/shipping/cargo-tracking/class-parcels.php';
+\Codela\Modules\CargoTracking\Parcels::boot();
+require_once CODELA_PLUGIN_DIR . 'modules/kvkk/class-etbis.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app.php';
 \Codela\Includes\StoreApp::boot();
 // Store setup recipe (`wp codela kurulum`): WP-CLI only, never on a shopper request.

@@ -1,6 +1,7 @@
 /** "WordPress sitem var": the member's own site is looked at, what is missing is added there, and the site's yes brings it here. */
 import { boot, post, remember, recall, forget } from 'codela-panel/api';
-import { icon, tap, val, row, info, group, field, hint, title, blank, ghosts, save, toast } from 'codela-panel/ui';
+import { icon, tap, val, row, info, group, field, hint, title, ghosts, save, toast } from 'codela-panel/ui';
+import { terms } from 'codela-merkez/open';
 
 export const linkPage = 'magaza/bagla';
 const again = `<div class="cta">${ tap( { act: 'look', cls: 'outline' }, icon( 'refresh', 19 ) + 'Yeniden bak' ) }</div>`;
@@ -37,7 +38,7 @@ function report( site ) {
 		fix && row( there( site, fix[ 2 ] ), 'alert', fix[ 0 ], val( fix[ 1 ], 'warn' ) ),
 		site.codela === 'here' ? has( 'Codela' ) : site.codela === 'old' ? row( there( site, 'update-core.php' ), 'alert', 'Codela', val( 'Güncelle', 'warn' ) ) : add( site, 'Codela', 'codela-commerce-toolkit' ),
 	] ) + ( missing ? hint( 'Eklemeden önce sitenin yedeğini al. Ürünlerin ve tasarımın olduğu gibi kalır.' ) + again
-		: hint( 'Sitende bir kez onay verirsin, sonra buraya dönersin.' ) + `<div class="cta">${ tap( { act: 'go', cls: 'primary' }, 'Hesabıma ekle' ) }</div>` ) + other;
+		: hint( 'Sitende bir kez onay verirsin, sonra buraya dönersin.' ) + `<div class="cta">${ tap( { act: 'go', cls: 'primary' }, 'Hesabıma ekle' ) }</div>` + terms( 'hint' ) ) + other;
 }
 
 const look = address => post( 'link', { address } ).then( state => { remember( 'link', state ); return 'stay'; } );

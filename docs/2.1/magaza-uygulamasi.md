@@ -14,6 +14,30 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### ETBİS kaydı (P1-60)
+
+- Satıcı bilgileri'nin altında. Kayıt ETBİS'in kendi sitesinde yapılır; mağaza sahibi verdiği linki ya da HTML parçasını buraya yapıştırır, link mağazanın en altında "ETBİS" diye çıkar (Codela Storefront teması).
+- Yalnız `eticaret.gov.tr` adresi kabul edilir (`modules/kvkk/class-etbis.php`). Oraya hiçbir şey gönderilmez.
+- Satışa açık ve satıcı adı yazılı mağazada Panel'de bir kez hatırlatılır; "Bana gerekmiyor" denince kaybolur. Kime zorunlu olduğunu panel söylemez, muhasebeciye sormasını yazar.
+- ETBİS'in sitesi geliştirme ortamından açılamadı; verdiği linkin biçimi denenmedi, bu yüzden link değiştirilmeden saklanır.
+
+### Parçalı kargo (P1-59)
+
+- Siparişin "…" menüsünde "Bir kısmını gönder". Bu paketteki adetler seçilir, kalanlar "Hazırlanacak"ta bekler; durum "Bir kısmı yolda" yazar. Hepsi seçilirse olağan kargo adımıdır.
+- Kargo takibi modülünün parçasıdır (`class-parcels.php`). Paketler siparişin `_codela_parcels` kaydında durur; son paketin numarası siparişin her zamanki takip numarasıdır, bu yüzden öteki modüller değişmeden çalışır.
+- Kalanlar için Geliver'den barkod çıkarsa içinde yalnız kalan ürünler ve onların ağırlığı yazar.
+- Kapıda ödemeli sipariş bölünmez: para tek pakette alınır. Barkodu çıkmış sipariş de bölünmez, önce barkod iptal edilir.
+- Bir kısmı yola çıkan siparişin ürünleri ve adetleri düzenlenmez. Kalan ürün iade edilirse sipariş kendiliğinden "Kargoda" olur.
+- Müşteri her pakette e-posta alır; sipariş sayfasında paketler tek tek yazar.
+
+### Stok gelince haber (P1-58)
+
+- Satış araçları'nda ayrı bir modül (`modules/growth/back-in-stock/`), kapalı gelir. Ürün sayfasında satın alma düğmesinin yerinde bir e-posta kutusu; seçenekli üründe tükenen beden seçilince çıkar.
+- Adres yalnız bu haber için, kendi tablosunda (`codela_waiting`) durur: haber gidince, altı ay geçince, ürün silinince ya da kişi isteyince silinir. Müşteri kaydı olmaz, reklam listesi değildir.
+- Stok girildikten iki dakika sonra, dakikada en çok 25 kişiye gider. Posta çalışmıyorsa liste harcanmaz, bir saat sonra yeniden denenir (en çok 3).
+- Aynı kişi ikinci kez isterse aynı cevabı alır: form kimin beklediğini ele vermez. Bir ziyaretçi saatte en çok 20 istek bırakır.
+- Panelde ürünün altında "Stok bekleyen" satırı yalnız sayıyı yazar.
+
 ### Mağazadan teslim (P1-56)
 
 - Ayarlar › Kargo ücreti › Mağazadan teslim. Adres ve saat yazılır; ilk adres mağazanın kendi adresidir. Ayrı bir modüldür (`modules/shipping/store-pickup/`), Kargo takibi'nin altında durur.
@@ -310,6 +334,9 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-options.php` | Beden ve renk: seçenekleri kurma, değiştirme, kaldırma |
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
+| `modules/kvkk/class-etbis.php` | ETBİS linki: okuma, hatırlatma, mağazanın altındaki bağlantı |
+| `modules/shipping/cargo-tracking/class-parcels.php` | Parçalı kargo: paketler, kalan ürünler, müşteriye e-posta |
+| `modules/growth/back-in-stock/` | Stok gelince haber: ürün sayfasındaki kutu, bekleyenler, tek seferlik e-posta |
 | `modules/shipping/store-pickup/` | Mağazadan teslim: ödeme sayfasındaki seçenek, sipariş durumu, müşteriye e-posta |
 | `includes/store-app-link.php` | Ödeme linki: ürün listesi ve linkin mağazada açılması |
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |

@@ -186,6 +186,22 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-60 ETBİS kaydı ve üyelik metinleri
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-17 · Durum: Tamam (yeri hazır; metinleri hukukçu yazacak)
+- İş: Satıştaki mağazaya ETBİS kaydı hatırlatılır, verdiği link mağazanın altında görünür. Merkez'de üyelik sözleşmesi ve aydınlatma metni için yer açılır.
+- Kabul: Yalnız eticaret.gov.tr linki alınır. "Bana gerekmiyor" denince bir daha hatırlatılmaz. İki metin yayında olmadan "Üye olan herkes" seçilemez. Kimin hangi metni ne zaman kabul ettiği saklanır.
+- Kalan: metinler; ETBİS'in kimler için zorunlu olduğu ve süresi bir uzmanla doğrulanmalı.
+
+### P1-59 Parçalı kargo
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-46 · Durum: Tamam
+- İş: Bir sipariş birden çok paketle gönderilir; hangi paketin içinde ne olduğu ve takip numarası panelde ve müşteride görünür.
+- Kabul: Kalan ürün varken sipariş "Hazırlanacak"ta bekler. Müşteriye her pakette o paketin içi yazılır. Aynı ürün iki kez gönderilemez. Kapıda ödemeli sipariş bölünmez.
+
+### P1-58 Stok gelince haber
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: yok · Durum: Tamam
+- İş: Müşteri tükenen üründe (ya da bedende) e-postasını bırakır, ürün gelince bir kez haber alır.
+- Kabul: Herkese bir kez gider. Yanlışlıkla girilip geri alınan stok haber olmaz. Haber gidince adres silinir. Panelde yalnız kaç kişinin beklediği görünür.
+
 ### P1-57 Fiyattaki ₺ işaretinin yeri
 - Sahip: Claude · Önkoşul: yok · Durum: Tamam (codela-storefront #376)
 - İş: Açılan sepette ve aramada fiyat, mağazanın para birimi ayarına göre yazılır.

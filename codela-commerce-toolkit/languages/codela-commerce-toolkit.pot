@@ -20104,3 +20104,96 @@ msgstr ""
 
 msgid "Opening hours"
 msgstr ""
+
+msgid "Back in Stock"
+msgstr ""
+
+msgid "Customers leave their email on a sold-out product and hear once when it is back."
+msgstr ""
+
+msgid "Back in stock requests"
+msgstr ""
+
+msgid "That did not work. Please try again."
+msgstr ""
+
+msgid "That did not work. Please try again later."
+msgstr ""
+
+msgid "Tell me when it is back"
+msgstr ""
+
+msgid "Tell me"
+msgstr ""
+
+msgid "Your email"
+msgstr ""
+
+msgid "We use your email only for this message and delete it afterwards."
+msgstr ""
+
+msgid "Done. We will write to you when it is back."
+msgstr ""
+
+msgid "Please check your email address."
+msgstr ""
+
+msgid "It is back already. Refresh the page."
+msgstr ""
+
+msgid "Back in stock"
+msgstr ""
+
+msgid "Sent once to those who asked to hear when a sold-out product is back."
+msgstr ""
+
+msgid "{product_name} is back"
+msgstr ""
+
+msgid "It is back in stock"
+msgstr ""
+
+msgid "You asked us to tell you when this product is back:"
+msgstr ""
+
+msgid "See the product"
+msgstr ""
+
+msgid "We have deleted your email from this list. You will not hear about it again."
+msgstr ""
+
+msgid "Waiting for a product"
+msgstr ""
+
+msgid "They are told by email two minutes after the stock is entered. Each address is deleted once the message has gone."
+msgstr ""
+
+msgid "Nobody is waiting right now."
+msgstr ""
+
+msgid "Parcels"
+msgstr ""
+
+msgid "Parcel %d"
+msgstr ""
+
+msgid "The rest is being prepared and will follow in another parcel."
+msgstr ""
+
+msgid "In this parcel: %s. The rest was sent before."
+msgstr ""
+
+msgid "Order partly shipped"
+msgstr ""
+
+msgid "Sent to the customer when a part of the order has left the store."
+msgstr ""
+
+msgid "A part of your {site_title} order #{order_number} is on its way"
+msgstr ""
+
+msgid "A part of your order is on its way"
+msgstr ""
+
+msgid "These have been handed to the carrier:"
+msgstr ""
