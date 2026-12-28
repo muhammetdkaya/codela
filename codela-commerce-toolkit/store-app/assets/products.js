@@ -1,7 +1,8 @@
 /** Ürünler: the list, one product, the page behind each of its rows, and adding a new one. */
 import { boot, post, get, remember, forget, PanelError } from 'codela-panel/api';
+import { linkTo } from 'codela-panel/link';
 import { pickers, send, types } from 'codela-panel/photo';
-import { esc, icon, money, typed, picture, tap, val, row, info, toggle, choice, group, hint, title, blank, ghosts, main, save, field, unit, area, stepper, toast } from 'codela-panel/ui';
+import { esc, icon, money, typed, picture, tap, val, row, info, toggle, choice, group, hint, title, blank, ghosts, main, save, field, unit, area, stepper, share, toast } from 'codela-panel/ui';
 
 export const filters = [ [ 'all', 'Hepsi' ], [ 'low', 'Stoğu azalan' ], [ 'out', 'Tükenen' ], [ 'draft', 'Taslak' ] ];
 const path = id => 'products/' + id;
@@ -56,9 +57,10 @@ export const product = { ...base, back: 'urunler',
 			] ) + group( [
 				row( { to: at( p ) + '/kod' }, 'barcode', 'Stok kodu', val( p.sku || 'Ekle' ) ),
 				p.shipped && row( { to: at( p ) + '/agirlik' }, 'truck', 'Kargo ağırlığı', val( p.weight ? typed( p.weight ) + ' ' + p.weightUnit : 'Ekle' ) ),
-			] ) + group( [ p.visible && row( { href: p.view }, 'store', 'Mağazada gör' ) ] );
+			] ) + group( [ p.visible && row( { href: p.view }, 'store', 'Mağazada gör' ), boot.links && p.visible && p.inStock && p.price !== null && ! p.variants.length && row( { act: 'send' }, 'share', 'Ödeme linkini gönder' ) ] );
 	},
 	async act( p, name ) {
+		if ( name === 'send' ) return void await share( linkTo( [ [ p.id, 1 ] ] ), p.name );
 		if ( name !== 'visible' ) return;
 		try { store( await post( path( p.id ), { visible: ! p.visible } ), p.visible ? 'Taslağa alındı' : 'Yayında' ); return 'stay'; } catch ( error ) {
 			if ( error.code === 'noprice' ) { toast( error.message, 'alert' ); return 'open:' + at( p ) + '/fiyat'; }

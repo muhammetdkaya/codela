@@ -172,6 +172,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi iadeyi WooCommerce'e girmeden yapar; neler olduğunu tek listede görür.
 - Kabul: Vergili, kuponlu, indirimli siparişler parça parça iade edildiğinde toplam kuruşu kuruşuna siparişin tutarıdır ve stok geri döner. İkinci dokunuş ikinci iade olmaz. Reddedilen kart iadesi kayıt bırakmaz. Yetkisi olmayan göremez.
 
+### P1-25 Ödeme linki
+- Sahip: Claude · Önkoşul: P1-9 · Durum: Tamam
+- Sonuç: Mağaza sahibi seçtiği ürünleri tek linkle gönderir; müşteri doğrudan ödemeye gelir.
+- Kabul: Linkten gelen sepet seçilenle aynıdır, ikinci açılışta katlanmaz. Taslak, tükenen ve seçeneği belirsiz ürün satılmaz. Bozuk link sepete dokunmaz. Kapalı mağazada çalışmaz.
+
 ### P1-18 Kayıtlı adresi olmayan üyenin kasası
 - Sahip: Claude · Önkoşul: yok · Durum: Tamam
 - Sorun: Klasik kasada giriş yapmış ama kayıtlı adresi olmayan müşteri “Siparişi onayla”ya basınca hiçbir şey olmuyordu. Kayıtlı adresleri denetleyen kod, seçilecek adres yokken de siparişi durduruyordu. 1.2.67 sürümünde de vardır.

@@ -30,6 +30,14 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
 - Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. İade kargo kodu henüz yoktur.
 
+### Ödeme linki (P1-25)
+
+- Instagram'dan, WhatsApp'tan gelen satış içindir. Mağaza sahibi ürünleri seçer, linki telefonunun paylaş penceresinden gönderir. Müşteri açınca ürünler sepetindedir; adresini yazar, kargosunu seçer, öder.
+- Linkte yalnız ürün numarası ve adet vardır (`/?al=24x2-26`). Fiyat, stok ve satışta olup olmadığı açıldığı andaki mağazanınkidir; ayrı bir kayıt tutulmaz. Linki iki kez açmak sepeti ikiye katlamaz.
+- Eksik ya da tükenen ürün varsa müşteri ödemeye değil sepete gider ve sebebini görür. Sohbet uygulamalarının önizlemesi ilk ürünün sayfasını alır.
+- Mağaza kapalıyken ve deneme mağazasında link çalışmaz. Gelen sipariş Raporlar'da "Ödeme linki" olarak görünür.
+- Ödemesi yarım kalan siparişin kendi ödeme sayfası, siparişin Ödeme sayfasından gönderilir.
+
 ### Bildirimler (P1-24)
 
 - Son 14 günün siparişleri, havale bildirimleri, cevap bekleyen mesajları ve ürün yorumları tek listededir. Ayrı kayıt tutulmaz; yalnız kişinin nereye kadar baktığı saklanır.
@@ -71,6 +79,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
 | `includes/store-app-refund.php` | İade: ne kadar, hangi ürün, para nasıl döner |
 | `includes/store-app-notices.php` | Bildirimler |
+| `includes/store-app-link.php` | Ödeme linki: ürün listesi ve linkin mağazada açılması |
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin. Codela Merkez ile ortak |

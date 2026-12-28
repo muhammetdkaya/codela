@@ -24,6 +24,7 @@ final class StoreAppReports {
 
 	/** The same shop is written in many ways in a link. */
 	private const SITES = [
+		'odeme-linki' => 'Ödeme linki',
 		'google' => 'Google', 'instagram' => 'Instagram', 'ig' => 'Instagram', 'facebook' => 'Facebook', 'fb' => 'Facebook', 'meta' => 'Meta',
 		'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'youtu' => 'YouTube', 'twitter' => 'X', 't.co' => 'X', 'x' => 'X', 'pinterest' => 'Pinterest', 'whatsapp' => 'WhatsApp', 'wa' => 'WhatsApp',
 		'yandex' => 'Yandex', 'bing' => 'Bing', 'chatgpt' => 'ChatGPT', 'openai' => 'ChatGPT', 'linktr' => 'Linktree', 'linkedin' => 'LinkedIn', 'telegram' => 'Telegram', 'newsletter' => 'E-posta', 'email' => 'E-posta',

@@ -78,6 +78,7 @@ final class StoreAppApi {
 		StoreAppCoupons::register();
 		StoreAppRefund::register();
 		StoreAppNotices::register();
+		StoreAppLink::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */
@@ -287,6 +288,7 @@ final class StoreAppApi {
 			'city'      => $region ?: $order->{"get_{$address}_city"}(),
 			'note'      => $order->get_customer_note(),
 			'method'    => $order->get_payment_method_title(),
+			'payUrl'    => $order->needs_payment() ? $order->get_checkout_payment_url() : '',
 			'paidAt'    => $paid ? $paid->getTimestamp() : 0,
 			'cargo'     => self::cargo( $order ),
 			'notes'     => $notes,

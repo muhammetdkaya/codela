@@ -240,6 +240,18 @@ button.row:active,a.row:active{background:var(--alt)}
 .item .end{flex:none;text-align:right;font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums}
 .item .end small{font-weight:400}
 .item .end>small:only-child{margin:0;font-size:15px}
+.item .add,.item .stepper button{color:var(--amber)}
+.item .add{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%}
+.item .stepper b{min-width:28px;text-align:center;font-size:16.5px;font-weight:500}
+.item .stepper button{width:40px}.item .stepper button:disabled{opacity:.3}
+.picks summary{list-style:none;cursor:pointer}.picks summary::-webkit-details-marker{display:none}
+.picks summary>.icon{margin-right:13px;color:var(--muted);transition:transform .2s}.picks[open] summary>.icon{transform:rotate(180deg)}
+.picks .option{min-height:62px;padding-left:61px}.picks[open]{border-bottom:1px solid var(--line)}
+.find{display:flex;align-items:center;gap:10px;height:48px;margin-bottom:6px;padding:0 18px;border-radius:99px;background:var(--alt);color:var(--sub);cursor:text}
+.find:focus-within{outline:2px solid var(--amber);outline-offset:-1px}
+.find input{flex:1;min-width:0;height:46px;padding:0;border:0;outline:0;background:none;color:var(--ink);font-size:16.5px;appearance:none}
+.find input::-webkit-search-cancel-button{display:none}.find ::placeholder{color:var(--sub);opacity:1}
+.group.before{margin-bottom:16px}
 .item .amber{color:var(--amber)}.item .green{color:var(--green)}.item .red{color:var(--red)}
 .tag{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:99px;background:var(--alt);color:var(--sub);font-size:12px}
 .blank{display:grid;justify-items:center;gap:12px;padding:56px 20px;color:var(--sub);text-align:center}

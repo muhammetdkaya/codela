@@ -1,6 +1,6 @@
 /** Siparişler: the list, one order, and the small pages that hang from it. */
-import { post, remember, forget } from 'codela-panel/api';
-import { esc, icon, money, when, picture, tap, val, row, info, stack, group, hint, title, blank, ghosts, main, save, area, field, choice, toast } from 'codela-panel/ui';
+import { boot, post, remember, forget } from 'codela-panel/api';
+import { esc, icon, money, when, picture, tap, val, row, info, stack, group, hint, title, blank, ghosts, main, save, area, field, choice, share, toast } from 'codela-panel/ui';
 
 const names = { review: 'İncelemede', ready: 'Hazırlanacak', wire: 'Havale bekliyor', wait: 'Ödeme bekliyor', ship: 'Kargoda', done: 'Teslim edildi', refunded: 'İade edildi', cancelled: 'İptal edildi', failed: 'Ödeme olmadı' };
 const tones = { review: 'red', ready: 'amber', wire: 'amber', wait: 'amber', ship: 'green', done: 'green', failed: 'red' };
@@ -23,7 +23,7 @@ export const orders = {
 		return title( 'Siparişler', filter === 'all' ? '' : filters.find( f => f[ 0 ] === filter )?.[ 1 ] ) + `<div data-list>${ data.rows.map( orderRow ).join( '' ) || none }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
 	},
 	rows: orderRow,
-	menu: filter => filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ),
+	menu: filter => [ ...( boot.links ? [ { to: 'siparisler/link', name: 'Ödeme linki', icon: 'link' }, null ] : [] ), ...filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ],
 };
 
 const base = { tab: 'siparisler', load: p => path( p.id ), ghost: () => ghosts( 5 ) };
@@ -36,7 +36,7 @@ export const order = { ...base, back: 'siparisler',
 		const unpaid = ! o.paidAt && [ 'wire', 'wait' ].includes( o.state );
 		return title( 'Sipariş #' + o.number, when( o.at, true ) ) +
 			`<div class="lines">${ o.items.map( i => `<div class="line">${ picture( i.image, 26 ) }<span class="grow"><b>${ esc( i.name ) }</b><small>${ esc( [ i.options, i.qty + ' adet' ].filter( Boolean ).join( ' · ' ) ) }</small></span><span>${ money( i.total ) }</span></div>` ).join( '' ) }</div>
-			<dl class="sums">${ o.physical || o.shipping ? `<dt>Kargo</dt><dd>${ o.shipping ? money( o.shipping ) : 'Ücretsiz' }</dd>` : '' }${ o.fees ? `<dt>Ek ücret</dt><dd>${ money( o.fees ) }</dd>` : '' }${ o.discount ? `<dt>İndirim</dt><dd>-${ money( o.discount ) }</dd>` : '' }<dt class="total">Toplam</dt><dd class="total">${ money( o.total ) }</dd>${ o.refunded ? `<dt>İade edilen</dt><dd>-${ money( o.refunded ) }</dd>` : '' }</dl>` +
+			<dl class="sums">${ o.physical || o.shipping ? `<dt>Kargo</dt><dd>${ o.shipping ? money( o.shipping ) : 'Ücretsiz' }</dd>` : '' }${ o.fees ? `<dt>${ o.fees < 0 ? 'İndirim' : 'Ek ücret' }</dt><dd>${ money( o.fees ) }</dd>` : '' }${ o.discount ? `<dt>İndirim</dt><dd>-${ money( o.discount ) }</dd>` : '' }<dt class="total">Toplam</dt><dd class="total">${ money( o.total ) }</dd>${ o.refunded ? `<dt>İade edilen</dt><dd>-${ money( o.refunded ) }</dd>` : '' }</dl>` +
 			group( [
 				row( { to: at( o ) + '/durum' }, 'flow', 'Durum', val( stateName( o ), { amber: 'warn', red: 'red' }[ tones[ o.state ] ] ) ),
 				row( { to: at( o ) + '/musteri' }, 'people', 'Müşteri', val( o.name ) ),
@@ -90,7 +90,10 @@ export const payment = child( 'Ödeme', o => group( [
 	o.paidAt && info( 'clock', 'Ödendi', when( o.paidAt, true ) ),
 	info( 'tag', 'Tutar', money( o.total ) ),
 	...o.refunds.map( r => info( 'undo', 'İade · ' + when( r.at, true ), '-' + money( r.amount ) ) ),
-] ) + ( o.next === 'confirm' ? main( { to: at( o ) + '/onay' }, 'bank', stepName( o ) ) : '' ), { sub: false } );
+] ) + ( o.payUrl ? group( [ row( { act: 'send' }, 'share', 'Ödeme linkini gönder' ) ] ) : '' ) + ( o.next === 'confirm' ? main( { to: at( o ) + '/onay' }, 'bank', stepName( o ) ) : '' ), {
+	sub: false,
+	act: async ( o, name ) => name === 'send' ? void await share( o.payUrl, 'Sipariş #' + o.number ) : null,
+} );
 
 export const history = child( 'Geçmiş', o => group( o.history.map( h => stack( 'clock', when( h.at, true ), [ h.text ] ) ) ) || blank( 'clock', 'Henüz bir şey olmadı.' ) );
 

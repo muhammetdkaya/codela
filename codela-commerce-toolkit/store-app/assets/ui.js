@@ -64,6 +64,14 @@ export const filer = ( name, label, types ) => `<label class="row filer">${ icon
 export const label = text => `<h2 class="list-label">${ esc( text ) }</h2>`;
 export const stepper = ( name, label, value, extra = {} ) => `<div class="count-line"><span class="grow">${ esc( label ) }</span><span class="stepper"><button type="button" data-step="-1" aria-label="${ esc( label ) }: azalt">${ icon( 'minus', 20 ) }</button><input name="${ name }" value="${ esc( value ?? '' ) }" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${ esc( label ) }: adet"${ attrs( extra ) }><button type="button" data-step="1" aria-label="${ esc( label ) }: artır">${ icon( 'plus', 20 ) }</button></span></div>`;
 
+/** The phone's own share sheet; where there is none, or it no longer counts the tap, the link is copied. */
+export async function share( url, text = boot.store ) {
+	if ( navigator.share ) {
+		try { return void await navigator.share( { title: text, url } ); } catch ( error ) { if ( error.name === 'AbortError' ) return; }
+	}
+	try { await navigator.clipboard.writeText( url ); toast( 'Link kopyalandı' ); } catch { toast( 'Link hazır, yeniden dokun' ); }
+}
+
 let timer = 0;
 export function toast( text, name = 'check' ) {
 	const el = document.getElementById( 'toast' );

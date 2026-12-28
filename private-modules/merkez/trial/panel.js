@@ -4,19 +4,11 @@
  * Merkez writes this copy to <site>/deneme/rules/panel.js (class-trials.php).
  */
 import { boot, post, remember, forget, words } from 'codela-panel/api';
-import { row, info, stack, group, hint, title, main, save, ghosts, toast, label, picture, tap, val, esc, icon } from 'codela-panel/ui';
+import { row, info, stack, group, hint, title, main, save, ghosts, toast, share, label, picture, tap, val, esc, icon } from 'codela-panel/ui';
 
 /* ------------------------------------------------------------ Deneme */
 
 const kept = answer => { remember( 'link', answer ); boot.note = answer.note; return answer; };
-/** The phone's own share sheet; where there is none, or it no longer counts the tap, the link is copied. */
-async function hand( url ) {
-	if ( navigator.share ) {
-		try { return void await navigator.share( { title: boot.store, url } ); } catch ( error ) { if ( error.name === 'AbortError' ) return; }
-	}
-	try { await navigator.clipboard.writeText( url ); toast( 'Link kopyalandı' ); } catch { toast( 'Link hazır, yeniden dokun' ); }
-}
-
 const want = w => tap( { to: 'urunler/' + w.id, cls: 'row' }, picture( w.image ) + `<span class="grow">${ esc( w.name ) }</span>${ val( w.many + ' kişi' ) }${ icon( 'next', 16 ) }` );
 const trial = { tab: '', back: '', load: () => 'link', ghost: () => title( 'Deneme süren' ) + ghosts( 2 ),
 	view: d => title( 'Deneme süren', 'Süre bitince ürünlerin 30 gün daha durur.' )
@@ -27,7 +19,7 @@ const trial = { tab: '', back: '', load: () => 'link', ghost: () => title( 'Dene
 	async act( d, name ) {
 		if ( name === 'close' ) { kept( await post( 'link', { open: false } ) ); toast( 'Link kapandı, yalnız sen görürsün' ); return 'stay'; }
 		if ( name !== 'share' ) return null;
-		await hand( ( d.url ? d : kept( await post( 'link', { open: true } ) ) ).url );
+		await share( ( d.url ? d : kept( await post( 'link', { open: true } ) ) ).url );
 		return 'stay';
 	},
 };
