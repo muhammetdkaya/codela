@@ -98,7 +98,7 @@ h2{font-size:22px;line-height:1.2;letter-spacing:-.043em;font-weight:700;margin:
 
 /* Cards of one-line rows */
 .group{background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden}
-.group+.group,.group+.cta:not(.fixed),.hint+.group{margin-top:16px}
+.group+.group,.group+.cta:not(.fixed),.hint+.group,form+.group{margin-top:16px}
 .row{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:0 16px;color:var(--ink);font-size:16.5px;text-align:left;text-decoration:none}
 .row+.row::before,.row+.field::before,.field+.row::before,.field+.field::before,.count-line+.count-line::before{content:'';position:absolute;top:0;left:51px;right:0;border-top:1px solid var(--line)}
 .plain .row+.row::before,.field+.field::before,.field+.row::before,.row+.field::before,.count-line+.count-line::before{left:16px}

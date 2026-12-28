@@ -43,7 +43,7 @@ final class StoreAppTeam {
 			'GET counts'             => true,
 			'GET orders'             => true,
 			'GET orders/' . self::ID  => true,
-			'POST orders/' . self::ID => [ 'do', [ 'ship', 'finish', 'note', 'unnote' ] ],
+			'POST orders/' . self::ID => [ 'do', [ 'ship', 'call', 'finish', 'note', 'unnote' ] ],
 		],
 		'products' => [
 			'GET products'                          => true,

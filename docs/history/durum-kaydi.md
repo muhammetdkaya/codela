@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-56 Mağazadan teslim
+
+- Yapılan: yeni modül `modules/shipping/store-pickup/`. Panelde ayar sayfası, sipariş adımı ve "Müşteri alacak" süzgeci. Kargo takip çubuğu bu siparişlerde çıkmaz.
+- Denendi: `tools/test-store-app-pickup-wordpress.php`, bütün panel testleri; tarayıcıda ödeme sayfası, sipariş ve panel.
+- Denenmedi: WooCommerce'in blok ödeme sayfası.
+
 ## 28 Aralık 2026 — P1-55 WordPress sitem var
 
 - Yapılan: Merkez'de `class-links.php` ve `assets/link.js`, eklentide `includes/store-app-account.php`. Var olan WooCommerce sitesi, yöneticisinin onayıyla Codela hesabına eklenir.

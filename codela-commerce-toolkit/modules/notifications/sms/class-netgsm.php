@@ -16,6 +16,7 @@ use Codela\Includes\StoreAppConnections;
 use Codela\Includes\StorePanel;
 use Codela\Modules\Marketplaces\Markets;
 use Codela\Modules\Notifications\Module as Notices;
+use Codela\Modules\StorePickup\Pickup;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -36,6 +37,7 @@ final class Netgsm {
 		'waiting'   => [ 'status_on-hold', false ],
 		'taken'     => [ 'status_processing', true ],
 		'shipped'   => [ 'status_shipped', true ],
+		'ready'     => [ 'status_pickup', true ],
 		'done'      => [ 'status_completed', false ],
 		'cancelled' => [ 'status_cancelled', false ],
 		'refunded'  => [ 'status_refunded', false ],
@@ -208,6 +210,7 @@ final class Netgsm {
 			'waiting'   => '{site_name}: {order_id} numaralı siparişiniz alındı. Ödemeniz gelince hazırlamaya başlayacağız.',
 			'taken'     => '{site_name}: {order_id} numaralı siparişiniz alındı, hazırlanıyor. Teşekkür ederiz.',
 			'shipped'   => '{site_name}: {order_id} numaralı siparişiniz {carrier_name} ile yola çıktı. Takip: {tracking_url}',
+			'ready'     => '{site_name}: {order_id} numaralı siparişiniz hazır, mağazamızdan teslim alabilirsiniz.',
 			'done'      => '{site_name}: {order_id} numaralı siparişiniz teslim edildi. Güle güle kullanın.',
 			'cancelled' => '{site_name}: {order_id} numaralı siparişiniz iptal edildi.',
 			'refunded'  => '{site_name}: {order_id} numaralı siparişinizin iadesi yapıldı. Tutarın hesabınıza geçmesi birkaç gün sürebilir.',
@@ -216,11 +219,27 @@ final class Netgsm {
 			'waiting'   => '{site_name}: we have your order {order_id} and will prepare it once your payment arrives.',
 			'taken'     => '{site_name}: we have your order {order_id} and are preparing it. Thank you.',
 			'shipped'   => '{site_name}: your order {order_id} is on its way with {carrier_name}. Track it: {tracking_url}',
+			'ready'     => '{site_name}: your order {order_id} is ready, you can collect it from our store.',
 			'done'      => '{site_name}: your order {order_id} has been delivered. Enjoy.',
 			'cancelled' => '{site_name}: your order {order_id} has been cancelled.',
 			'refunded'  => '{site_name}: your order {order_id} has been refunded. It may take a few days to reach your account.',
 		];
 		return ( str_starts_with( get_locale(), 'tr' ) ? $tr : $en )[ $news ];
+	}
+
+	/** The shop has begun to be collected from: a shop that already writes about its orders writes about this too. */
+	public static function add_pickup(): void {
+		if ( ! self::on() ) {
+			return;
+		}
+		self::load();
+		$set = Notices::get_order_notification_settings();
+		if ( ! in_array( 'status_processing', (array) $set['enabled_events']['sms'], true ) || in_array( 'status_pickup', (array) $set['enabled_events']['sms'], true ) ) {
+			return;
+		}
+		$set['enabled_events']['sms'][]             = 'status_pickup';
+		$set['templates']['sms']['status_pickup'] = self::text( 'ready' );
+		Notices::save_order_notification_settings( $set );
 	}
 
 	/** Without Netgsm there may be nobody left to send: the module then rests. */
@@ -248,6 +267,9 @@ final class Netgsm {
 		$set  = Notices::get_order_notification_settings();
 		$news = [];
 		foreach ( self::NEWS as $id => [ $event ] ) {
+			if ( 'ready' === $id && ! Pickup::on() ) {
+				continue;
+			}
 			$news[ $id ] = [
 				'on'   => codela_is_module_active( 'sms' ) && ! empty( $set['notify_customer']['sms'] ) && in_array( $event, (array) $set['enabled_events']['sms'], true ),
 				'text' => strtr( (string) ( $set['templates']['sms'][ $event ] ?? '' ) ?: self::text( $id ), array_flip( self::WORDS ) ),

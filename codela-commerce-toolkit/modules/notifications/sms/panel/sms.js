@@ -3,7 +3,7 @@ import { post, remember, recall, forget } from 'codela-panel/api';
 import { esc, tap, val, row, info, toggle, group, hint, label, title, blank, ghosts, save, field, area, option, toast } from 'codela-panel/ui';
 
 const here = 'ayarlar/baglantilar/netgsm', out = { target: '_blank', rel: 'noopener' }, web = 'https://portal.netgsm.com.tr/';
-export const news = { waiting: [ 'Ödeme bekleniyor', 'clock' ], taken: [ 'Sipariş alındı', 'bag' ], shipped: [ 'Kargoya verildi', 'truck' ], done: [ 'Teslim edildi', 'check' ], cancelled: [ 'İptal edildi', 'x' ], refunded: [ 'İade edildi', 'undo' ] };
+export const news = { waiting: [ 'Ödeme bekleniyor', 'clock' ], taken: [ 'Sipariş alındı', 'bag' ], shipped: [ 'Kargoya verildi', 'truck' ], ready: [ 'Mağazada hazır', 'store' ], done: [ 'Teslim edildi', 'check' ], cancelled: [ 'İptal edildi', 'x' ], refunded: [ 'İade edildi', 'undo' ] };
 const base = { tab: 'ayarlar', load: 'links/sms', ghost: () => ghosts( 5 ) };
 const alarm = text => `<p class="error" role="alert">${ esc( text ) }</p>`;
 const kept = ( answer, message ) => {
@@ -30,7 +30,7 @@ export const netgsm = { ...base, back: 'ayarlar/baglantilar',
 				s.left && info( 'sms', 'Kalan', s.left ),
 				s.headers.length > 1 ? row( { to: here + '/ad' }, 'tag', 'Gönderici adı', val( s.header ) ) : info( 'tag', 'Gönderici adı', s.header ),
 			] )
-			+ label( 'Müşteriye giden SMS' ) + group( Object.entries( news ).map( ( [ id, [ name, glyph ] ] ) => row( { to: here + '/' + id }, glyph, name, val( s.news[ id ].on ? 'Açık' : 'Kapalı', s.news[ id ].on ? '' : 'off' ) ) ) )
+			+ label( 'Müşteriye giden SMS' ) + group( Object.entries( news ).filter( ( [ id ] ) => s.news[ id ] ).map( ( [ id, [ name, glyph ] ] ) => row( { to: here + '/' + id }, glyph, name, val( s.news[ id ].on ? 'Açık' : 'Kapalı', s.news[ id ].on ? '' : 'off' ) ) ) )
 			+ group( [ toggle( 'night', 'moon', 'Gece gitmesin', s.night ), row( { to: here + '/deneme' }, 'send', 'Deneme mesajı gönder' ), row( { href: web, extra: out }, 'monitor', 'Netgsm’i aç' ) ] )
 			+ ( s.night ? hint( 'Akşam 22.00’den sonraki haber sabah 09.00’da gider.' ) : '' ) + cutOff;
 	},

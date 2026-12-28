@@ -53,6 +53,11 @@ class Module extends \Codela\Core\ModuleBase {
                 'recipient'      => __( 'Customer', 'codela-commerce-toolkit' ),
                 'recipient_type' => 'customer',
             ],
+            'status_pickup'     => [
+                'label'          => __( 'Ready for pickup', 'codela-commerce-toolkit' ),
+                'recipient'      => __( 'Customer', 'codela-commerce-toolkit' ),
+                'recipient_type' => 'customer',
+            ],
             'status_completed'  => [
                 'label'          => __( 'Completed', 'codela-commerce-toolkit' ),
                 'recipient'      => __( 'Customer', 'codela-commerce-toolkit' ),
@@ -95,6 +100,7 @@ class Module extends \Codela\Core\ModuleBase {
                     'status_processing' => $pick( [ 'TR' => "*Siparişiniz Hazırlanıyor*\nSipariş No: #{order_id}\nSaygılarımızla, {site_name}", 'en' => "*Your Order Is Being Processed*\nOrder No: #{order_id}\nBest regards, {site_name}" ] ),
                     'status_completed'  => $pick( [ 'TR' => "*Siparişiniz Tamamlandı!*\nSipariş No: #{order_id}\nTeşekkürler, {customer_name}!", 'en' => "*Your Order Is Complete!*\nOrder No: #{order_id}\nThank you, {customer_name}!" ] ),
                     'status_shipped'    => $pick( [ 'TR' => "*Siparişiniz Kargoya Verildi*\nSipariş No: #{order_id}\nSaygılarımızla, {site_name}", 'en' => "*Your Order Has Been Shipped*\nOrder No: #{order_id}\nBest regards, {site_name}" ] ),
+                    'status_pickup'     => $pick( [ 'TR' => "*Siparişiniz Hazır*\nSipariş No: #{order_id}\nMağazamızdan teslim alabilirsiniz. {site_name}", 'en' => "*Your Order Is Ready*\nOrder No: #{order_id}\nYou can collect it from our store. {site_name}" ] ),
                     'status_cancelled'  => $pick( [ 'TR' => "*Sipariş İptal Edildi*\nSipariş No: #{order_id}\nDetaylar için bizimle iletişime geçebilirsiniz.", 'en' => "*Order Cancelled*\nOrder No: #{order_id}\nYou can contact us for details." ] ),
                     'status_refunded'   => $pick( [ 'TR' => "*İade Süreci Başlatıldı*\nSipariş No: #{order_id}\nİade süreciniz başlatıldı.", 'en' => "*Refund Process Started*\nOrder No: #{order_id}\nYour refund process has been started." ] ),
                     'status_on-hold'    => $pick( [ 'TR' => "*Siparişiniz Beklemede*\nSipariş No: #{order_id}\nÖdeme onayı bekleniyor.", 'en' => "*Your Order Is On Hold*\nOrder No: #{order_id}\nWaiting for payment confirmation." ] ),
@@ -104,6 +110,7 @@ class Module extends \Codela\Core\ModuleBase {
                     'status_processing' => $pick( [ 'TR' => 'Siparişiniz hazırlanıyor. Sipariş No: #{order_id}', 'en' => 'Your order is being processed. Order No: #{order_id}' ] ),
                     'status_completed'  => $pick( [ 'TR' => 'Siparişiniz tamamlandı. Sipariş No: #{order_id}. Teşekkürler!', 'en' => 'Your order is complete. Order No: #{order_id}. Thank you!' ] ),
                     'status_shipped'    => $pick( [ 'TR' => 'Siparişiniz kargoya verildi. Sipariş No: #{order_id}', 'en' => 'Your order has been shipped. Order No: #{order_id}' ] ),
+                    'status_pickup'     => $pick( [ 'TR' => 'Siparişiniz hazır, mağazamızdan teslim alabilirsiniz. Sipariş No: #{order_id}', 'en' => 'Your order is ready to be collected from our store. Order No: #{order_id}' ] ),
                     'status_cancelled'  => $pick( [ 'TR' => 'Siparişiniz iptal edildi. Sipariş No: #{order_id}. Detaylar için bizimle iletişime geçin.', 'en' => 'Your order was cancelled. Order No: #{order_id}. Contact us for details.' ] ),
                     'status_refunded'   => $pick( [ 'TR' => 'İade süreciniz başlatıldı. Sipariş No: #{order_id}', 'en' => 'Your refund has been initiated. Order No: #{order_id}' ] ),
                     'status_on-hold'    => $pick( [ 'TR' => 'Siparişiniz beklemede. Sipariş No: #{order_id}', 'en' => 'Your order is on hold. Order No: #{order_id}' ] ),

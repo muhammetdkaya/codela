@@ -20059,3 +20059,48 @@ msgstr ""
 #: includes/module-i18n.php
 msgid "Bring your products from Shopier or an Excel file, with their photos and options."
 msgstr ""
+
+msgid "Store Pickup"
+msgstr ""
+
+msgid "Let customers collect their order from your store and tell them when it is ready."
+msgstr ""
+
+msgid "Pick up from the store"
+msgstr ""
+
+msgid "Pay in the store"
+msgstr ""
+
+msgid "You pay when you collect your order."
+msgstr ""
+
+msgid "Ready for pickup"
+msgstr ""
+
+msgid "Ready for pickup (Customer)"
+msgstr ""
+
+msgid "Your order is ready"
+msgstr ""
+
+msgid "We will write to you when it is ready."
+msgstr ""
+
+msgid "Order ready for pickup"
+msgstr ""
+
+msgid "Sent to the customer when the order can be collected from the store."
+msgstr ""
+
+msgid "Your {site_title} order #{order_number} is ready"
+msgstr ""
+
+msgid "Your order is ready. You can collect it here:"
+msgstr ""
+
+msgid "The customer sees this at the checkout and in the message that the order is ready."
+msgstr ""
+
+msgid "Opening hours"
+msgstr ""
