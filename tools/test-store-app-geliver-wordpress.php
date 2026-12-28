@@ -116,6 +116,8 @@ $expect( 'TRACK_UPDATED' === ( $hook['type'] ?? '' ) && str_ends_with( strtok( $
 $expect( 200 === $link[0] && $link[1]['geliver']['on'] && 500.0 === $link[1]['geliver']['balance'] && $link[1]['geliver']['sender'], 'Bağlanmadı.', $link );
 $raw = wp_json_encode( [ get_option( 'codela_geliver' ), $link, $call( 'GET', 'links' ), StoreApp::boot_data() ] );
 $expect( ! str_contains( $raw, $key ) && ! str_contains( $raw, 'imza-anahtari' ), 'Anahtar açıkta duruyor ya da panele dönüyor.' );
+// The module takes its place when the site starts, not in the middle of a test.
+if ( ! class_exists( 'Codela\Modules\CargoTracking\Module' ) ) { require_once CODELA_PLUGIN_DIR . 'modules/shipping/cargo-tracking/class-module.php'; }
 $expect( codela_is_module_active( 'cargo-tracking' ) || in_array( 'cargo-tracking', (array) get_option( 'codela_active_modules' ), true ), 'Kargo takibi açılmadı.' );
 $expect( (bool) wp_next_scheduled( 'codela_geliver_sweep' ) && StoreApp::boot_data()['geliver'], 'Saatlik kontrol kurulmadı.' );
 $expect( 403 === $call( 'POST', 'links/geliver/test', [ 'on' => true ] )[0], 'Mağaza sahibi deneme barkodu açtı.' );
