@@ -5,7 +5,7 @@ Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt
 ## 28 Aralık 2026 — P1-24 Panelde iade ve bildirimler
 
 - Yapılan: siparişten iade (ürün seçerek ya da tutar yazarak), karta geri gönderme, kapıdan dönen siparişin iptali, Bildirimler sayfası ve ana sayfadaki zil.
-- Denendi: `tools/test-store-app-refund-wordpress.php` 318 kontrol (24 rastgele sipariş, vergili ve vergisiz, parça parça iade); tarayıcıda mesajdan iadeye bütün yol, 320, 393 ve 1280 piksel, koyu görünüm. Denenmeyen: gerçek bir ödeme firmasının iade cevabı.
+- Denendi: `tools/test-store-app-refund-wordpress.php` 321 kontrol (24 rastgele sipariş, vergili ve vergisiz, parça parça iade); tarayıcıda mesajdan iadeye bütün yol, 320, 393 ve 1280 piksel, koyu görünüm. Denenmeyen: gerçek bir ödeme firmasının iade cevabı.
 - Düzeltilen: “Mağazamı aç” sayfasında yanlış yazılan alan adı için doğru uyarı görünmüyordu.
 
 ## 28 Aralık 2026 — P1-23 “Mağazamı aç” ekranları
