@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-49 Toplu fatura
+
+- Yapılan: Siparişler menüsünde "Toplu fatura".
+- Denendi: `tools/test-store-app-biller-wordpress.php` (liste, eski sipariş, iptal, eksik ad); tarayıcıda KolayBi taklidiyle 320 ve 393 piksel, cevap vermeyen firma.
+- Denenmedi: gerçek fatura firması hesabı.
+
 ## 28 Aralık 2026 — P1-48 SMS
 
 - Yapılan: Netgsm bağlantısı, müşteriye giden altı haberin açılıp kapanması ve yazısı, gece bekletme, deneme mesajı, kalan SMS. Kaynak: netgsm.com.tr/dokuman.

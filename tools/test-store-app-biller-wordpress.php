@@ -409,8 +409,28 @@ $call( 'POST', 'links/kolaybi', [ 'key' => $g->key, 'channel' => 'deneme-kanali'
 $g->down = true;
 $cut( $left = $sell() );
 $g->down = false;
+
+/* Toplu fatura: orders without an invoice since the firm was connected, each through its own door. */
+$bulk = static fn() => $call( 'GET', 'bills' )[1];
+$ids  = static fn() => array_column( $bulk()['rows'], 'id' );
+$left_out = [ $sell(), $sell(), $sell() ];
+$left_out[0]->set_date_created( time() - 5 * DAY_IN_SECONDS );
+$left_out[0]->save();
+$left_out[1]->set_status( 'cancelled' );
+$left_out[1]->save();
+$cut( $left_out[2] );
+$firm = get_option( 'codela_biller' );
+update_option( 'codela_biller', [ 'joined' => time() - DAY_IN_SECONDS ] + $firm );
+$some = [ $sell(), $sell(), $sell( [ 'last_name' => '' ] ) ];
+$list = array_column( $bulk()['rows'], null, 'id' );
+$expect( ! array_intersect( array_map( static fn( $one ) => $one->get_id(), $left_out ), array_keys( $list ) ), 'Eski, iptal edilen ya da faturası olan sipariş toplu listeye girdi.', array_keys( $list ) );
+$expect( isset( $list[ $some[0]->get_id() ], $list[ $some[1]->get_id() ] ) && '' === $list[ $some[0]->get_id() ]['why'] && 'bill_name' === $list[ $some[2]->get_id() ]['why'] && '' === $list[ $some[2]->get_id() ]['mark'], 'Toplu liste yanlış.', $list );
+foreach ( [ $some[0], $some[1] ] as $one ) { $row = $list[ $one->get_id() ]; $done = $call( 'POST', $to( $one, '/make' ), [ 'mark' => $row['mark'], 'vat' => array_map( static fn( $guess ) => $guess ?: 20, $row['asks'] ), 'carrier' => $row['ship'] ? 'aras' : '' ] ); $expect( 200 === $done[0] && in_array( $done[1]['biller']['state'], [ 'done', 'sent', 'waiting', 'making' ], true ), 'Listeden kesilen fatura olmadı.', $done ); }
+$expect( ! array_intersect( [ $some[0]->get_id(), $some[1]->get_id() ], $ids() ), 'Faturası kesilen sipariş listede kaldı.' );
+update_option( 'codela_biller', [ 'joined' => $firm['joined'] ] + get_option( 'codela_biller' ) );
+
 $gone    = $call( 'POST', 'links/biller/remove' );
-$expect( '' === $gone[1]['biller']['firm'] && empty( get_option( 'codela_biller' )['secret'] ) && ! wp_next_scheduled( 'codela_biller_day' ) && 'biller_other' === $call( 'POST', $to( $left, '/next' ) )[1]['biller']['why'] && 'done' === $call( 'GET', $to( $next ) )[1]['biller']['state'], 'Bağlantı kesilmedi ya da eski fatura kayboldu.', $gone );
+$expect( '' === $gone[1]['biller']['firm'] && empty( get_option( 'codela_biller' )['secret'] ) && ! wp_next_scheduled( 'codela_biller_day' ) && 'biller_other' === $call( 'POST', $to( $left, '/next' ) )[1]['biller']['why'] && [] === $bulk()['rows'] && 'done' === $call( 'GET', $to( $next ) )[1]['biller']['state'], 'Bağlantı kesilmedi ya da eski fatura kayboldu.', $gone );
 
 foreach ( $orders as $one ) { wp_clear_scheduled_hook( 'codela_biller_go', [ $one->get_id() ] ); $one = wc_get_order( $one->get_id() ); ( new Codela\Modules\InvoicePdf\Module( null ) )->app_remove( $one ); $one->delete( true ); }
 $product->delete( true );

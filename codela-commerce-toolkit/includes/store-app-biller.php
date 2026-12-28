@@ -24,6 +24,8 @@ final class StoreAppBiller {
 	private const OPTION = 'codela_biller';
 	private const META   = '_codela_biller';
 	/** The buyer as the firm knows them, to find their record there again. */
+	/** Invoices on the page "Toplu fatura". */
+	private const AT_ONCE = 30;
 	private const BUYER  = '_codela_biller_buyer';
 	/** On a product: its number at the firm, and the VAT rate its last invoice was made with. */
 	private const GOODS  = '_codela_biller_goods';
@@ -67,6 +69,7 @@ final class StoreAppBiller {
 		StoreAppApi::route( 'links/parasut/return', 'POST', 'parasut_return', StorePanel::CAP, [ 'code' => $text( 3000 ), 'state' => $text( 100 ) ], self::class );
 		StoreAppApi::route( 'links/parasut/company', 'POST', 'parasut_company', StorePanel::CAP, [ 'company' => $text( 20 ) ], self::class );
 		StoreAppApi::route( 'links/biller/remove', 'POST', 'disconnect', StorePanel::CAP, [], self::class );
+		StoreAppApi::route( 'bills', 'GET', 'bills', 'edit_shop_orders', [], self::class );
 		StoreAppApi::route( 'orders/(?P<id>\d+)/bill/make', 'GET', 'look', 'edit_shop_orders', $id, self::class );
 		StoreAppApi::route( 'orders/(?P<id>\d+)/bill/make', 'POST', 'make', 'edit_shop_orders', $id + [
 			'mark'    => [ 'type' => 'string', 'required' => true, 'pattern' => '^[a-f0-9]{32}$' ],
@@ -80,7 +83,7 @@ final class StoreAppBiller {
 	/* ------------------------------------------------------------ The connection */
 
 	private static function kept(): array {
-		return (array) get_option( self::OPTION, [] ) + [ 'firm' => '', 'secret' => '', 'account' => '', 'name' => '', 'test' => false, 'vat' => 0, 'carrier' => '', 'goods' => [], 'broken' => '', 'ask' => '' ];
+		return (array) get_option( self::OPTION, [] ) + [ 'firm' => '', 'secret' => '', 'account' => '', 'name' => '', 'test' => false, 'vat' => 0, 'carrier' => '', 'goods' => [], 'broken' => '', 'ask' => '', 'joined' => 0 ];
 	}
 
 	private static function keep( array $change ): void {
@@ -152,7 +155,7 @@ final class StoreAppBiller {
 		}
 		$account = substr( md5( $firm . '|' . $who . '|' . (int) $test ), 0, 12 );
 		$old     = self::kept();
-		self::keep( [ 'firm' => $firm, 'secret' => $sealed, 'account' => $account, 'name' => $name, 'test' => $test, 'goods' => $account === $old['account'] ? $old['goods'] : [], 'broken' => '', 'ask' => '' ] );
+		self::keep( [ 'firm' => $firm, 'secret' => $sealed, 'account' => $account, 'name' => $name, 'test' => $test, 'goods' => $account === $old['account'] ? $old['goods'] : [], 'broken' => '', 'ask' => '', 'joined' => $account === $old['account'] && $old['joined'] ? $old['joined'] : time() ] );
 		// The PDF is kept by the shop's own invoice module.
 		$registry = \Codela\Core\ModuleRegistry::instance();
 		foreach ( [ 'finance', 'invoice-pdf' ] as $slug ) {
@@ -236,7 +239,7 @@ final class StoreAppBiller {
 	/** Invoices already made stay with their orders; nothing new is made. The shop's last VAT rate and cargo firm are its own habits. */
 	public static function disconnect(): array {
 		$kept = self::kept();
-		update_option( self::OPTION, [ 'vat' => $kept['vat'], 'carrier' => $kept['carrier'] ], false );
+		update_option( self::OPTION, [ 'vat' => $kept['vat'], 'carrier' => $kept['carrier'], 'account' => $kept['account'], 'joined' => $kept['joined'] ], false );
 		wp_clear_scheduled_hook( self::DAY );
 		return self::answer();
 	}
@@ -576,9 +579,52 @@ final class StoreAppBiller {
 	/** The last look before the tap. */
 	public static function look( \WP_REST_Request $request ) {
 		$order = StoreAppApi::load_order( (int) $request['id'] );
-		if ( is_wp_error( $order ) ) {
-			return $order;
+		return is_wp_error( $order ) ? $order : self::sight( $order );
+	}
+
+	/**
+	 * "Toplu fatura": orders that have no invoice yet, the oldest first. Those from before the firm was connected are
+	 * left out: they may well have one elsewhere. Each is then made through its own door, one after another.
+	 */
+	public static function bills(): array {
+		$kept = self::kept();
+		$out  = [ 'firm' => self::on() ? $kept['firm'] : '', 'test' => (bool) $kept['test'], 'vat' => (int) $kept['vat'], 'carrier' => $kept['carrier'], 'carriers' => [], 'rows' => [], 'more' => false ];
+		if ( ! $out['firm'] ) {
+			return $out;
 		}
+		$query = [ 'type' => 'shop_order', 'status' => StoreAppApi::paid_statuses(), 'limit' => 50, 'orderby' => 'date', 'order' => 'ASC', 'date_created' => '>=' . max( (int) $kept['joined'] ?: time() - WEEK_IN_SECONDS, time() - 60 * DAY_IN_SECONDS ) ];
+		for ( $page = 1; $page <= 10; $page++ ) {
+			$orders = wc_get_orders( $query + [ 'page' => $page ] );
+			foreach ( $orders as $order ) {
+				if ( ! $order instanceof \WC_Order || ! self::free( $order ) || 'here' === StoreAppBill::file_state( $order ) ) {
+					continue;
+				}
+				if ( count( $out['rows'] ) >= self::AT_ONCE ) {
+					return [ 'more' => true ] + $out;
+				}
+				$see           = self::sight( $order );
+				$out['rows'][] = [
+					'id'     => $see['id'],
+					'number' => $see['number'],
+					'name'   => $see['name'],
+					'at'     => $order->get_date_created()->getTimestamp(),
+					'total'  => (float) $order->get_total(),
+					'why'    => $see['why'],
+					'mark'   => $see['mark'] ?? '',
+					// Goods without a rate: what was said about them last time, or 0.
+					'asks'   => array_column( array_filter( $see['lines'] ?? [], static fn( $line ) => $line['goods'] && ! $line['rate'] ), 'guess', 'item' ),
+					'ship'   => $see['ship'] ?? false,
+				];
+				$out['carriers'] = $out['carriers'] ?: $see['carriers'] ?? [];
+			}
+			if ( count( $orders ) < 50 ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	private static function sight( \WC_Order $order ): array {
 		$facts = self::facts( $order );
 		$why   = is_wp_error( $facts ) ? $facts->get_error_message() : '';
 		$kept  = self::kept();

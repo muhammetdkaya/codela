@@ -3,7 +3,7 @@
  * on the server step by step, also when this page is closed; here one only looks how far it has come.
  */
 import { boot, post, remember, recall, forget, words } from 'codela-panel/api';
-import { esc, money, tap, icon, val, row, info, stack, group, hint, label, title, blank, ghosts, main, save, field, select, option, toast } from 'codela-panel/ui';
+import { esc, money, when, tap, icon, val, row, info, stack, group, hint, label, title, blank, ghosts, main, save, field, select, option, toast } from 'codela-panel/ui';
 
 export const firms = {
 	kolaybi: { name: 'KolayBi', at: 'KolayBi’de', to: 'KolayBi’ye', from: 'KolayBi’den', url: 'https://app.kolaybi.com/' },
@@ -171,3 +171,67 @@ export async function follow( screen, o ) {
 		if ( now && ( now.biller?.state !== o.biller.state || now.biller?.why !== o.biller.why ) ) return renew( o.id, now );
 	}
 }
+
+/* ---------------------------------------------------- Toplu fatura */
+
+/** Goods whose VAT nobody has written yet, here or on an earlier invoice. */
+const asks = r => Object.values( r.asks ).includes( 0 );
+const said = ( rows, box ) => rows.filter( r => box.querySelector( `[value="${ r.id }"]` )?.checked );
+export const bills = { tab: 'siparisler', back: 'siparisler', load: 'bills', ghost: () => title( 'Toplu fatura' ) + ghosts(),
+	view( d ) {
+		const f = firms[ d.firm ], good = d.rows.filter( r => ! r.why ), odd = d.rows.filter( r => r.why );
+		if ( ! f ) return title( 'Toplu fatura' ) + blank( 'link', 'Önce fatura firmanı bağla.' ) + ( boot.duty ? '' : main( { to: 'ayarlar/baglantilar' }, 'link', 'Bağlantılar' ) );
+		if ( ! d.rows.length ) return title( 'Toplu fatura', f.name ) + blank( 'check', 'Kesilecek fatura yok.' );
+		return title( 'Toplu fatura', d.test ? f.name + ' deneme hesabı' : f.name ) + ( good.length ? '<form>'
+			+ group( good.map( r => `<label class="row option" data-row="${ r.id }"><input type="checkbox" value="${ r.id }" checked><span class="grow">${ esc( r.name ) }<small>#${ esc( r.number ) } · ${ esc( when( r.at ) ) }</small></span><span class="val">${ money( r.total ) }</span><span class="pick"></span></label>` ), 'plain' )
+			+ group( [
+				good.some( asks ) && select( 'vat', 'KDV oranı', d.vat || '', rates, { required: true } ),
+				good.some( r => r.ship ) && select( 'carrier', 'Kargo firması', d.carrier, [ [ '', 'Seç' ], ...d.carriers, [ 'none', 'Kargoyla gitmiyor' ] ], { required: true } ),
+			] )
+			+ ( good.some( asks ) ? hint( 'KDV’si daha önce yazılmamış ürünlere bu oran yazılır.' ) : '' )
+			+ hint( d.test ? 'Bu faturalar resmi olmaz.' : d.firm === 'bizimhesap' ? 'Resmi faturayı Bizim Hesap’ta kesersin.' : `Resmi fatura olur. İptali ${ f.at } yapılır.` )
+			+ save( '…', 'receipt' ) + '</form>' : '' )
+			+ ( odd.length ? label( 'Tek tek bak' ) + group( odd.map( r => row( { to: `siparisler/${ r.id }/fatura/kes` }, 'alert', r.name, val( '#' + r.number, 'warn' ) ) ) ) : '' )
+			+ ( d.more ? hint( 'Kalanlar bunlar bitince gelir.' ) : '' );
+	},
+	ready( screen, d ) {
+		const form = screen.querySelector( 'form' ), button = form?.querySelector( '[type=submit]' );
+		if ( ! form ) return;
+		const count = () => {
+			const on = said( d.rows, form );
+			button.disabled = ! on.length;
+			button.innerHTML = icon( 'receipt', 19 ) + esc( on.length ? `${ on.length } fatura${ d.firm === 'bizimhesap' ? ' gönder' : ' kes' } · ${ money( on.reduce( ( sum, r ) => sum + r.total, 0 ) ) }` : 'Sipariş seç' );
+		};
+		form.addEventListener( 'change', count );
+		count();
+	},
+	/** One after another, each through its order's own door. Whoever leaves the page stops the walk; what is made stays made. */
+	async submit( d, data, form ) {
+		const on = said( d.rows, form ), button = form.querySelector( '[type=submit]' );
+		let made = 0, later = 0, bad = 0;
+		forget( 'bills' );
+		form.classList.add( 'going' );
+		form.querySelectorAll( 'input, select' ).forEach( el => { el.disabled = true; } );
+		for ( const r of on ) {
+			if ( ! form.isConnected ) return 'none';
+			const line = form.querySelector( `[data-row="${ r.id }"]` ), say = ( text, tone = '' ) => { line.querySelector( '.val' ).outerHTML = val( text, tone ); };
+			button.textContent = `${ made + later + bad + 1 } / ${ on.length }`;
+			say( 'Kesiliyor' );
+			line.scrollIntoView( { block: 'nearest', behavior: 'smooth' } );
+			try {
+				const now = await post( path( r.id ) + '/make', { mark: r.mark, vat: Object.fromEntries( Object.entries( r.asks ).map( ( [ item, guess ] ) => [ item, guess || +data.vat ] ) ), carrier: r.ship ? data.carrier || '' : '' } );
+				renew( r.id, now );
+				if ( [ 'failed', 'unsure' ].includes( now.biller?.state ) ) { bad++; say( failure( now.biller ).slice( 0, 60 ), 'red' ); } else if ( working( now.biller ) ) { later++; say( 'Hazırlanıyor' ); } else { made++; say( d.firm === 'bizimhesap' ? 'Gönderildi' : 'Kesildi', 'green' ); }
+			} catch ( error ) {
+				if ( error.code === 'offline' ) throw error;
+				bad++;
+				say( error.message.slice( 0, 60 ), 'red' );
+			}
+		}
+		toast( bad ? `${ made + later } tamam, ${ bad } olmadı` : later ? `${ later } fatura sırada, kendiliğinden tamamlanır` : `${ made } fatura tamam`, bad ? 'alert' : later ? 'clock' : 'check' );
+		if ( ! form.isConnected ) return 'none';
+		if ( ! bad ) return 'back';
+		button.closest( '.cta' ).outerHTML = main( { to: 'siparisler' }, 'check', 'Siparişlere dön' );
+		return 'none';
+	},
+};
