@@ -69,7 +69,8 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - KolayBi'nin deneme hesabını yalnız yönetici açar; deneme faturası silinip gerçeği kesilebilir.
 - İptal ve iade faturası firmanın kendi programındadır; iade edilen siparişin Fatura sayfası bunu söyler. Firmada fatura ödenmemiş görünür, tahsilat orada işlenir.
 - Kod: `StoreAppBiller` ortak yürüyüş, `includes/billers/` firmaların kendi dili. Yeni firma bir sınıf (`step`, `pdf`) ve bir bağlantı sayfasıdır. Testlerde firmalar `tools/fake-invoice-firms.php` ile taklit edilir.
-- Sonra: toplu fatura, kendiliğinden kesme, iptal, tahsilat.
+- **Toplu fatura** (Siparişler menüsü, P1-49): firma bağlandığından beri faturası kesilmemiş siparişler, en eskiden başlayarak en çok 30 tane. Bağlanmadan öncekiler gelmez, çünkü faturası başka yerde kesilmiş olabilir. KDV ya da kargo firması bilinmiyorsa bir kez sorulur. Faturalar siparişin kendi kapısından (`orders/ID/bill/make`) sırayla kesilir; bilgisi eksik olanlar "Tek tek bak" altında durur.
+- Sonra: kendiliğinden kesme, iptal, tahsilat.
 
 ### Trendyol (P1-44)
 

@@ -239,6 +239,7 @@ final class StoreApp {
 			'links'    => ! $narrow,
 			'carts'    => ! $narrow && StoreAppCarts::on(),
 			'geliver'  => StoreAppGeliver::on(),
+			'biller'   => ! $narrow && StoreAppBiller::on(),
 			// Whose panel this is: '' for the owner, else the duty of a helper. `team` says whether people can be invited.
 			'duty'     => StoreAppTeam::duty(),
 			'team'     => StoreAppTeam::duty() ? '' : ( StoreAppTeam::on() ? 'on' : 'soon' ),

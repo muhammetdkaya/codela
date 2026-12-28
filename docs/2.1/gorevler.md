@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-49 Toplu fatura
+- Sahip: Claude · Önkoşul: P1-43 · Durum: Tamam; gerçek fatura firmasıyla denenmedi
+- Sonuç: Faturası kesilmemiş siparişler tek listede; işaretlenenlerin faturası arka arkaya kesilir.
+- Kabul: Firma bağlanmadan önceki sipariş, iptal edilen ve faturası olan listeye girmez. Her fatura siparişin kendi kapısından geçer: aynı sipariş iki kez kesilmez. Bilgisi eksik olan ayrı durur. Sayfadan çıkılınca kalanlar kesilmez, sonra yeniden listelenir.
+
 ### P1-48 SMS
 - Sahip: Claude · Önkoşul: P1-40 · Durum: Tamam; gerçek Netgsm hesabıyla denenmedi
 - Sonuç: Mağaza sahibi kendi Netgsm hesabını bağlar; sipariş haberleri müşteriye SMS ile gider, yazıları panelden değişir.

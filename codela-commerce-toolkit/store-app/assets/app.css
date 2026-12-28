@@ -145,6 +145,12 @@ button.row:active,a.row:active{background:var(--alt)}
 .option>[type=radio]{position:absolute;opacity:0;pointer-events:none}
 .option:has([type=radio]:checked)>.pick{border:6px solid var(--amber)}
 .option:has([type=radio]:checked)>.grow{font-weight:600}
+.option>[type=checkbox]{position:absolute;opacity:0;pointer-events:none}
+.option:has([type=checkbox])>.pick{border-radius:8px;display:grid;place-items:center}
+.option:has([type=checkbox]:checked)>.pick{border-color:var(--amber);background:var(--amber)}
+.option:has([type=checkbox]:checked)>.pick::after{content:"";width:5px;height:10px;margin-top:-3px;border:solid var(--panel);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.option:has([type=checkbox]:focus-visible){outline:2px solid var(--amber);outline-offset:-3px;border-radius:22px}
+.going .option:has(:disabled)>.pick{display:none}.going .option .val{flex:0 1 46%}
 .option small{display:block;color:var(--sub);font-size:13.5px;font-weight:400}
 .option>.price{font-weight:500;font-variant-numeric:tabular-nums}
 .option:has([type=radio]:focus-visible){outline:2px solid var(--amber);outline-offset:-3px;border-radius:22px}
