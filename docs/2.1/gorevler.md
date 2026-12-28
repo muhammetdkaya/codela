@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-46 Hepsiburada
+- Sahip: Muhammet (başvuru), sonra Claude · Önkoşul: P1-45 · Durum: Bekliyor
+- Sebep: Hepsiburada yalnız kendi listesindeki entegratöre anahtar verir. Satıcı panelinde entegratör seçer, "Servis Anahtarı"nı onun için alır. Codela listede yok; önce entegratör başvurusu, test ortamı ve Hepsiburada'nın kontrolü gerekir (developers.hepsiburada.com, Sıkça Sorulan Sorular 1 ve 12, 28 Aralık 2026).
+- Hazır olan: ortak yürüyüş (`StoreAppMarket`). Farkı: sipariş önce paketlenir, durum siparişin satırlarından okunur, fatura link ile gider.
+
 ### P1-45 N11
 - Sahip: Claude · Önkoşul: P1-44 · Durum: Tamam; gerçek N11 hesabıyla denenmedi
 - Sonuç: N11 siparişleri panele düşer, etiketi basılır, stok Trendyol ve mağazayla birlikte aynı kalır, fatura N11'e gider.
