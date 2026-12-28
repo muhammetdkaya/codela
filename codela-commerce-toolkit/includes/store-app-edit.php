@@ -38,7 +38,7 @@ final class StoreAppEdit {
 	}
 
 	private static function counts_open( \WC_Order $order ): bool {
-		return ! $order->get_refunds() && ( ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) || 'cod' === $order->get_payment_method() && 'processing' === $order->get_status() );
+		return ! $order->get_refunds() && ! StoreAppGeliver::of( $order ) && ( ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) || 'cod' === $order->get_payment_method() && 'processing' === $order->get_status() );
 	}
 
 	private static function kinds_open( \WC_Order $order ): bool {
@@ -46,7 +46,8 @@ final class StoreAppEdit {
 	}
 
 	private static function address_open( \WC_Order $order ): bool {
-		return self::waiting( $order ) && ( $order->has_shipping_address() || $order->needs_shipping_address() );
+		// A printed label carries the address and what is collected at the door: it is cancelled first.
+		return self::waiting( $order ) && ! StoreAppGeliver::of( $order ) && ( $order->has_shipping_address() || $order->needs_shipping_address() );
 	}
 
 	/** Is there anything to change? Asked for every order page, so it looks no further than it must. */

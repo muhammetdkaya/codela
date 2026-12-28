@@ -41,10 +41,23 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Siparişin geçmişinde ve notlarda işi başkası yaptıysa adı yazar.
 - Deneme mağazasında sayfa görünür, davet satışa açılınca (`codela_store_app_team`).
 
+### Geliver ile kargo barkodu (P1-42)
+
+- İlk çalışan bağlantı. Geliver'i seçme sebebi: tek anahtarla yedi kargo firması, açık belge ve ücretsiz deneme gönderisi. Ücret mağazanın kendi Geliver bakiyesinden düşer, para Codela'dan geçmez.
+- Bağlanınca siparişteki "Kargoya ver" fiyatları yan yana getirir. Bağlı değilken eski sayfa (firma ve takip no) durur; bağlıyken de "Takip numarasını kendim yazacağım" ile açılır.
+- Tek ölçü sorulur: **desi**. Paketin kilosu daha büyükse kilosu yazılır. Ürünlerin ağırlığı ya da ölçüsü yazılıysa hazır gelir, yoksa son yazılan gelir. Geliver'e o hacimde bir küp ve o kilo gider.
+- **Para bir kez gider.** Gönderi numarası, satın almadan önce siparişe yazılır; Geliver bir gönderide tek teklif kabul eder. Cevap kaybolursa aynı gönderiye yeniden bakılır, alınmışsa barkod bulunur. Ekranda görülen fiyat değiştiyse alınmaz.
+- Kapıda ödemeli siparişte yalnız parayı alan hizmetler gösterilir, alınacak tutar siparişten gider.
+- Barkod çıkınca sipariş "Hazırlanacak" kalır, ana düğme "Barkodu yazdır" olur. Kargo firması paketi alınca sipariş kendiliğinden "Kargoda" olur, takip numarası müşteriye gider; teslim edilince tamamlanır. Geri dönen ve kaybolan kargo siparişin geçmişine yazılır.
+- Geliver'in imzalı haberi (`codela/v1/geliver`) yalnız "yeniden sor" demektir; içindeki duruma inanılmaz. Haber gelmezse saatlik kontrol sorar (`codela_geliver_sweep`).
+- Barkodlu siparişin adresi ve adedi değişmez, önce barkod iptal edilir. Yola çıkan barkod iptal edilmez.
+- Anahtar şifreli saklanır, panele geri dönmez. Kargo sorumlusu barkod çıkarır, bağlantıyı görmez. Deneme mağazasında sayfa görünür, bağlantı kapalıdır (`codela_store_app_links`). Yönetici "Ücretsiz deneme barkodu"nu açabilir.
+- Sonra: iade barkodu, birden çok paket, toplu barkod.
+
 ### Bağlantılar: önce görsel (P1-40)
 
 - Karar (Muhammet, 28 Aralık 2026): önce ekranlar panelde görünür, arkası sonra bağlanır.
-- `boot.preview` ile açılır: yalnız deneme mağazası ve yönetici görür. Satış yapan mağazanın sahibine çalışmayan sayfa gösterilmez. Hiçbir alan bilgi almaz, her sayfa "yakında" der.
+- Çalışan bağlantıyı (Geliver) her mağaza sahibi görür. Çalışmayanlar `boot.preview` ile açılır: yalnız deneme mağazası ve yönetici görür. Hiçbir alan bilgi almaz, her sayfa "yakında" der.
 - Kargo, pazaryeri, fatura, reklam ve SMS firmaları; her birinde bağlanınca ne olacağı ve hangi bilginin isteneceği. İstenen bilgiler firma bağlanırken firmanın kendi belgesinden yeniden doğrulanacak.
 
 ### Sepette kalanlar (P1-39)
@@ -182,7 +195,8 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-new.php`, `store-app/assets/new.js` | Yeni sipariş |
 | `includes/store-app-carts.php`, `store-app/assets/carts.js` | Sepette kalanlar |
 | `includes/store-app-team.php`, `store-app/assets/team.js` | Ekip ve yetkiler: görevler, kapılar, davet |
-| `store-app/assets/soon.js` | Henüz çalışmayan ekran: Bağlantılar |
+| `includes/store-app-geliver.php`, `store-app/assets/geliver.js` | Geliver: bağlantı, fiyatlar, barkod, kargonun durumu |
+| `store-app/assets/soon.js` | Bağlantılar listesi ve henüz çalışmayanların sayfaları |
 | `includes/store-app-bill.php`, `store-app/assets/bill.js` | Fatura bilgileri ve PDF |
 | `includes/store-app-edit.php`, `store-app/assets/edit.js` | Siparişi düzenle |
 | `store-app/assets/machine.js` | Adresler, geçişler, dokunuşlar, görünüm. Codela Merkez ile ortak |

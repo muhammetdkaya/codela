@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-42 Geliver ile kargo barkodu
+- Sahip: Claude · Önkoşul: P1-40, P1-41 · Durum: Tamam; gerçek Geliver hesabıyla denenmedi
+- Sonuç: Mağaza sahibi siparişten kargo fiyatlarını görür, barkodu tek dokunuşla çıkarır; sipariş kargoyla birlikte kendiliğinden ilerler.
+- Kabul: Aynı siparişe iki kez ücret gitmez, görülmeyen fiyatla alınmaz. Kapıda ödemede parayı almayan firma çıkmaz. İmzasız haber kabul edilmez, haberin sözüne inanılmaz. Anahtar açıkta durmaz.
+
 ### P1-41 Ekip ve yetkiler
 - Sahip: Claude · Önkoşul: P1-40 · Durum: Tamam
 - Sonuç: Mağaza sahibi yardımcısını davet eder; yardımcı panelde yalnız görevini görür ve yapar.
@@ -300,6 +305,6 @@ Bu görevler P2 kapısından sonra ayrıntılandırılır; o zamana kadar yalnı
 | P3-1 | Kayıt ve Codela aboneliği ödemesi | L04, L05 | Ertelendi |
 | P3-2 | Seçilen hosting firmasında API ile site açma | N05, N06, P01–P06 | Ertelendi |
 | P3-3 | Kendi hostingiyle gelen satıcı | B01, B03, E01–E06, M01–M06 | Ertelendi |
-| P3-4 | e-Fatura ve kargo | J01–J06 | Ertelendi |
+| P3-4 | e-Fatura ve kargo | J01–J06 | Kargo P1-42 ile başladı; e-Fatura ertelendi |
 | P3-5 | SVN yazma koruması ve WordPress.org'da 2.1 | A05, B04, S01–S04 | Ertelendi |
 | P3-6 | Brain ajanları ve uzaktan işlem | R02–R06 | Ertelendi |

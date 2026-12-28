@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-42 Geliver ile kargo barkodu
+
+- Yapılan: Bağlantılar'da Geliver, siparişte fiyatlar ve barkod, imzalı haber ve saatlik kontrolle siparişin ilerlemesi, iptal. Kaynak: docs.geliver.io ve Geliver'in açık PHP istemcisi.
+- Denendi: `tools/test-store-app-geliver-wordpress.php` (Geliver taklidiyle; cevabı kaybolan alım, yetmeyen bakiye, kapıda ödeme, sahte haber); tarayıcıda 320, 393 ve 1280 piksel, aydınlık ve koyu.
+- Denenmedi: gerçek Geliver hesabı ve gerçek barkod. Hesap sahibinin anahtarı gerekir.
+
 ## 28 Aralık 2026 — P1-41 Ekip ve yetkiler
 
 - Yapılan: davet, dört görev, sunucuda ayrı yetki, göreve göre menü, çıkarma. Rol yalnız `read` taşır; panel kapıları görev listesiyle açılır.

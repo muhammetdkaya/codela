@@ -89,6 +89,7 @@ final class StoreAppApi {
 		StoreAppOptions::register();
 		StoreAppPhone::register();
 		StoreAppTeam::register();
+		StoreAppGeliver::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. A helper's duty has its own list of doors (StoreAppTeam). */
@@ -164,7 +165,7 @@ final class StoreAppApi {
 	}
 
 	/** The one step the order waits for, worked out here so the button and the check always agree. */
-	private static function next_step( \WC_Order $order ): string {
+	public static function next_step( \WC_Order $order ): string {
 		[ $state ] = self::state( $order );
 		return match ( $state ) {
 			'wire', 'wait' => 'confirm',
@@ -327,6 +328,7 @@ final class StoreAppApi {
 			'paidAt'    => $paid ? $paid->getTimestamp() : 0,
 			'told'      => self::told( $order ),
 			'cargo'     => self::cargo( $order ),
+			'parcel'    => StoreAppGeliver::of( $order ),
 			'notes'     => $notes,
 			'history'   => $history,
 			'edit'      => html_entity_decode( $order->get_edit_order_url() ),
@@ -402,7 +404,7 @@ final class StoreAppApi {
 		return self::order_detail( wc_get_order( $order->get_id() ) );
 	}
 
-	private static function ship( \WC_Order $order, string $carrier, string $tracking, bool $notify ) {
+	public static function ship( \WC_Order $order, string $carrier, string $tracking, bool $notify ) {
 		$module = self::cargo_module();
 		if ( $module && '' !== $tracking ) {
 			if ( ! isset( $module::carriers()[ $carrier ] ) ) {

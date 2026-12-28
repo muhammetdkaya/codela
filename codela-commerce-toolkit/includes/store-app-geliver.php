@@ -1,0 +1,651 @@
+<?php
+/**
+ * Geliver: cargo labels from the order's own page (2.1 P1-42).
+ *
+ * The shop connects its own Geliver account with that account's key; the price of a label leaves the
+ * shop's balance there, Codela is not in between. Written after docs.geliver.io and Geliver's own PHP
+ * client (github.com/GeliverApp/geliver-php), 28 December 2026.
+ *
+ * - An offer is bought only for the price the person has just seen, once: the shipment is kept with the
+ *   order before the money moves, and Geliver accepts one offer per shipment.
+ * - Whatever says that a parcel has moved (Geliver's signed notice, the hourly look) only makes us ask
+ *   Geliver again; the order follows that answer.
+ */
+
+namespace Codela\Includes;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class StoreAppGeliver {
+
+	private const API    = 'https://api.geliver.io/api/v1';
+	private const OPTION = 'codela_geliver';
+	private const META   = '_codela_geliver';
+	/** The shipment's number on its own, to find the order by; the second only while the parcel is on its way. */
+	private const NUMBER = '_codela_geliver_id';
+	private const OPEN   = '_codela_geliver_open';
+	private const SWEEP  = 'codela_geliver_sweep';
+	private const DESI   = 100;
+
+	/** Geliver's firm => [ its name, the same firm in the tracking module ]. */
+	private const FIRMS = [
+		'SURAT'       => [ 'Sürat Kargo', 'surat' ],
+		'YURTICI'     => [ 'Yurtiçi Kargo', 'yurtici' ],
+		'PTT'         => [ 'PTT Kargo', 'ptt' ],
+		'DHL'         => [ 'DHL eCommerce', 'mng' ],
+		'MNG'         => [ 'DHL eCommerce', 'mng' ],
+		'HEPSIJET'    => [ 'HepsiJET', 'hepsijet' ],
+		'KOLAYGELSIN' => [ 'Kolay Gelsin', 'kolay' ],
+		'ARAS'        => [ 'Aras Kargo', 'aras' ],
+		'PAKETTAXI'   => [ 'Paket Taxi', '' ],
+		'GELIVER'     => [ 'Deneme gönderisi', '' ],
+	];
+
+	/** Geliver's error => what the panel says. */
+	private const ERRORS = [
+		'E1055' => 'link_key', 'E1053' => 'link_key',
+		'E1066' => 'label_balance', 'E1068' => 'label_sender',
+		'E1056' => 'label_address', 'E1129' => 'label_address', 'E1130' => 'label_address', 'E1131' => 'label_address', 'E1132' => 'label_address', 'E1133' => 'label_address', 'E1136' => 'label_address',
+		'E1134' => 'label_phone',
+		'E1051' => 'changed', 'E1064' => 'changed', 'E1065' => 'changed',
+		'E1071' => 'label_failed', 'E1072' => 'label_failed',
+	];
+
+	public static function boot(): void {
+		add_action( self::SWEEP, [ self::class, 'sweep' ] );
+		add_action( 'rest_api_init', [ self::class, 'hear' ] );
+	}
+
+	public static function register(): void {
+		$id = [ 'id' => [ 'type' => 'integer', 'minimum' => 1, 'required' => true ] ];
+		StoreAppApi::route( 'links', 'GET', 'links', StorePanel::CAP, [], self::class );
+		StoreAppApi::route( 'links/geliver', 'POST', 'connect', StorePanel::CAP, [ 'key' => [ 'type' => 'string', 'required' => true, 'maxLength' => 2000 ] ], self::class );
+		StoreAppApi::route( 'links/geliver/test', 'POST', 'practise', StorePanel::CAP, [ 'on' => [ 'type' => 'boolean', 'required' => true ] ], self::class );
+		StoreAppApi::route( 'links/geliver/remove', 'POST', 'disconnect', StorePanel::CAP, [], self::class );
+		StoreAppApi::route( 'orders/(?P<id>\d+)/label', 'GET', 'label', 'edit_shop_orders', $id, self::class );
+		StoreAppApi::route( 'orders/(?P<id>\d+)/label', 'POST', 'quote', 'edit_shop_orders', $id + [ 'desi' => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => self::DESI, 'required' => true ] ], self::class );
+		StoreAppApi::route( 'orders/(?P<id>\d+)/label/buy', 'POST', 'buy', 'edit_shop_orders', $id + [
+			'offer' => [ 'type' => 'string', 'required' => true, 'pattern' => '^[A-Za-z0-9-]{8,64}$' ],
+			'price' => [ 'type' => 'number', 'required' => true, 'minimum' => 0 ],
+		], self::class );
+		StoreAppApi::route( 'orders/(?P<id>\d+)/label/cancel', 'POST', 'cancel', 'edit_shop_orders', $id, self::class );
+	}
+
+	/* ------------------------------------------------------------ The connection */
+
+	private static function kept(): array {
+		return (array) get_option( self::OPTION, [] ) + [ 'key' => '', 'org' => '', 'sender' => '', 'hook' => '', 'secret' => '', 'test' => false, 'desi' => 1 ];
+	}
+
+	private static function keep( array $change ): void {
+		update_option( self::OPTION, $change + self::kept(), false );
+	}
+
+	/** A shop that is only being tried sends no parcels. */
+	public static function allowed(): bool {
+		return (bool) apply_filters( 'codela_store_app_links', true );
+	}
+
+	public static function on(): bool {
+		return '' !== self::kept()['key'] && self::allowed();
+	}
+
+	/**
+	 * One question to Geliver.
+	 *
+	 * @return array|\WP_Error The whole answer; an error carries the panel's word, `link_down` when nobody knows what happened there.
+	 */
+	private static function call( string $method, string $path, ?array $body = null, ?string $key = null ) {
+		$key ??= codela_decrypt_secret( self::kept()['key'] );
+		if ( '' === $key ) {
+			return StoreAppApi::fail( 'link_key', 409 );
+		}
+		$answer = wp_remote_request( self::API . $path, [
+			'method'              => $method,
+			'timeout'             => 'POST' === $method ? 30 : 15,
+			'redirection'         => 0,
+			'limit_response_size' => 2 * MB_IN_BYTES,
+			'user-agent'          => 'Codela/' . CODELA_VERSION,
+			'headers'             => [ 'Authorization' => 'Bearer ' . $key, 'Accept' => 'application/json', 'Content-Type' => 'application/json' ],
+			'body'                => null === $body ? null : (string) wp_json_encode( $body ),
+		] );
+		$status = (int) wp_remote_retrieve_response_code( $answer );
+		$data   = json_decode( (string) wp_remote_retrieve_body( $answer ), true );
+		if ( 401 === $status || 403 === $status ) {
+			return StoreAppApi::fail( 'link_key', 409 );
+		}
+		if ( is_wp_error( $answer ) || $status >= 500 || ! is_array( $data ) ) {
+			$known = is_array( $data ) ? self::ERRORS[ (string) ( $data['code'] ?? '' ) ] ?? '' : '';
+			return StoreAppApi::fail( $known ?: 'link_down', $known ? 409 : 502 );
+		}
+		if ( $status >= 400 || false === ( $data['result'] ?? true ) ) {
+			return StoreAppApi::fail( self::ERRORS[ (string) ( $data['code'] ?? '' ) ] ?? 'label_failed', 409 );
+		}
+		return $data;
+	}
+
+	private static function said( $problem, string $code ): bool {
+		return is_wp_error( $problem ) && $code === $problem->get_error_message();
+	}
+
+	/** What the page Bağlantılar needs. The key itself never comes back. */
+	public static function links(): array {
+		$kept = self::kept();
+		$out  = [ 'can' => self::allowed(), 'on' => self::on(), 'test' => (bool) $kept['test'], 'sender' => '' !== $kept['sender'], 'balance' => null, 'broken' => '' ];
+		if ( ! $out['on'] ) {
+			return [ 'geliver' => $out ];
+		}
+		$me = self::call( 'GET', '/organizations/me' );
+		if ( is_wp_error( $me ) ) {
+			$out['broken'] = $me->get_error_message();
+			return [ 'geliver' => $out ];
+		}
+		$sender = (string) ( $me['data']['defaultSenderAddressID'] ?? '' );
+		if ( $sender !== $kept['sender'] ) {
+			self::keep( [ 'sender' => $sender ] );
+			$out['sender'] = '' !== $sender;
+		}
+		$balance        = self::call( 'GET', '/organizations/' . rawurlencode( $kept['org'] ) . '/balance' );
+		$out['balance'] = ! is_wp_error( $balance ) && is_numeric( $balance['data'] ?? null ) ? round( (float) $balance['data'], 2 ) : null;
+		return [ 'geliver' => $out ];
+	}
+
+	public static function connect( \WP_REST_Request $request ) {
+		if ( ! self::allowed() ) {
+			return StoreAppApi::fail( 'forbidden', 403 );
+		}
+		$key = trim( (string) $request['key'] );
+		if ( ! preg_match( '/^[\x21-\x7E]{8,2000}$/', $key ) ) {
+			return StoreAppApi::fail( 'link_key' );
+		}
+		$me = self::call( 'GET', '/organizations/me', null, $key );
+		if ( is_wp_error( $me ) ) {
+			return $me;
+		}
+		$org    = (string) ( $me['data']['organizationID'] ?? '' );
+		$sealed = codela_encrypt_secret( $key );
+		if ( ! preg_match( '/^[A-Za-z0-9-]{8,64}$/', $org ) || ! codela_secret_is_encrypted( $sealed ) ) {
+			return StoreAppApi::fail( 'failed', 500 );
+		}
+		self::unhook();
+		self::keep( [ 'key' => $sealed, 'org' => $org, 'sender' => (string) ( $me['data']['defaultSenderAddressID'] ?? '' ), 'hook' => '', 'secret' => '' ] );
+		// Geliver tells us when a parcel moves; where it cannot reach the shop the hourly look does the same work.
+		$url = rest_url( StoreAppApi::NS . '/geliver' );
+		if ( str_starts_with( $url, 'https://' ) ) {
+			$hook   = self::call( 'POST', '/webhook', [ 'type' => 'TRACK_UPDATED', 'url' => $url ] );
+			$secret = is_wp_error( $hook ) ? '' : codela_encrypt_secret( (string) ( $hook['data']['secret'] ?? '' ) );
+			if ( codela_secret_is_encrypted( $secret ) ) {
+				self::keep( [ 'hook' => (string) ( $hook['data']['id'] ?? '' ), 'secret' => $secret ] );
+			}
+		}
+		// The tracking number reaches the customer through the shop's own cargo module.
+		$registry = \Codela\Core\ModuleRegistry::instance();
+		foreach ( [ 'shipping', 'cargo-tracking' ] as $slug ) {
+			if ( ! $registry->is_active( $slug ) ) {
+				codela_enable_module( $slug );
+				$registry->activate( $slug );
+			}
+		}
+		if ( ! wp_next_scheduled( self::SWEEP ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::SWEEP );
+		}
+		return self::links();
+	}
+
+	private static function unhook(): void {
+		$hook = self::kept()['hook'];
+		if ( '' !== $hook ) {
+			self::call( 'DELETE', '/webhook/' . rawurlencode( $hook ) );
+		}
+	}
+
+	/** Labels already made stay with their orders; nothing is asked or bought any more. */
+	public static function disconnect(): array {
+		self::unhook();
+		self::keep( [ 'key' => '', 'org' => '', 'sender' => '', 'hook' => '', 'secret' => '', 'test' => false ] );
+		wp_clear_scheduled_hook( self::SWEEP );
+		return self::links();
+	}
+
+	/** Free sample labels: Geliver moves such a parcel one step whenever it is asked about. Only for whoever sets the shop up. */
+	public static function practise( \WP_REST_Request $request ) {
+		if ( ! current_user_can( 'manage_options' ) || ! self::on() ) {
+			return StoreAppApi::fail( 'forbidden', 403 );
+		}
+		self::keep( [ 'test' => (bool) $request['on'] ] );
+		return self::links();
+	}
+
+	/* ------------------------------------------------------------ An order's label */
+
+	private static function data( \WC_Order $order ): array {
+		$data = $order->get_meta( self::META );
+		return is_array( $data ) ? $data : [];
+	}
+
+	private static function store( \WC_Order $order, array $data ): void {
+		$order->update_meta_data( self::META, $data );
+		$order->update_meta_data( self::NUMBER, (string) ( $data['id'] ?? '' ) );
+		if ( ! empty( $data['label'] ) && ! in_array( $data['label']['state'], [ 'DELIVERED', 'RETURNED', 'CANCELED' ], true ) && ! in_array( $data['label']['sub'], [ 'package_lost' ], true ) ) {
+			$order->update_meta_data( self::OPEN, '1' );
+		} else {
+			$order->delete_meta_data( self::OPEN );
+		}
+		$order->save();
+	}
+
+	/** For the order's page: the label that was bought, or null. */
+	public static function of( \WC_Order $order ): ?array {
+		$label = self::data( $order )['label'] ?? null;
+		if ( ! is_array( $label ) ) {
+			return null;
+		}
+		return array_intersect_key( $label, array_flip( [ 'code', 'price', 'at', 'barcode', 'tracking', 'url', 'state', 'sub', 'test' ] ) ) + [ 'firm' => self::firm( $label['code'] ), 'carrier' => self::FIRMS[ $label['code'] ][1] ?? '' ];
+	}
+
+	private static function firm( string $code ): string {
+		return self::FIRMS[ $code ][0] ?? ucwords( strtolower( str_replace( '_', ' ', $code ) ) );
+	}
+
+	/** Only pages of Geliver itself are ever opened from the panel. */
+	private static function safe( string $url ): string {
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		return str_starts_with( $url, 'https://' ) && ( 'geliver.io' === $host || str_ends_with( $host, '.geliver.io' ) ) ? esc_url_raw( $url, [ 'https' ] ) : '';
+	}
+
+	private static function phone( string $phone ): string {
+		$digits = preg_replace( '/^00/', '', (string) preg_replace( '/\D/', '', $phone ) );
+		if ( 10 === strlen( $digits ) ) {
+			$digits = '90' . $digits;
+		} elseif ( 11 === strlen( $digits ) && '0' === $digits[0] ) {
+			$digits = '9' . $digits;
+		}
+		return preg_match( '/^90\d{10}$/', $digits ) ? '+' . $digits : '';
+	}
+
+	/** Where the parcel goes, or the reason why it cannot. */
+	private static function address( \WC_Order $order ) {
+		$side  = $order->has_shipping_address() ? 'shipping' : 'billing';
+		$get   = static fn( string $part ): string => trim( StoreAppApi::text( (string) $order->{"get_{$side}_{$part}"}() ) );
+		$phone = self::phone( (string) $order->get_shipping_phone() ) ?: self::phone( (string) $order->get_billing_phone() );
+		if ( 'TR' !== ( $get( 'country' ) ?: 'TR' ) ) {
+			return StoreAppApi::fail( 'label_abroad', 409 );
+		}
+		if ( '' === $phone ) {
+			return StoreAppApi::fail( 'label_phone', 409 );
+		}
+		$name = trim( $get( 'first_name' ) . ' ' . $get( 'last_name' ) ) ?: $get( 'company' );
+		$line = trim( implode( ' ', array_filter( [ StoreAppApi::text( StoreAppApi::neighborhood( $order, $side ) ), $get( 'address_1' ), $get( 'address_2' ) ] ) ) );
+		if ( '' === $name || '' === $line || '' === $get( 'city' ) || ! preg_match( '/^TR(\d{2})$/', $get( 'state' ), $city ) ) {
+			return StoreAppApi::fail( 'label_address', 409 );
+		}
+		return array_filter( [
+			'name'         => $name,
+			'email'        => $order->get_billing_email() ?: (string) get_option( 'woocommerce_email_from_address' ),
+			'phone'        => $phone,
+			'address1'     => $line,
+			'countryCode'  => 'TR',
+			'cityCode'     => $city[1],
+			'districtName' => $get( 'city' ),
+			'zip'          => $get( 'postcode' ),
+		] );
+	}
+
+	/** Paid at the door: the courier must collect exactly this. */
+	private static function due( \WC_Order $order ): float {
+		return 'cod' === $order->get_payment_method() ? round( (float) $order->get_total() - (float) $order->get_total_refunded(), 2 ) : 0.0;
+	}
+
+	/** Weight or volume of the goods, whichever is more; a shop that has written neither starts from its last answer. */
+	private static function desi( \WC_Order $order ): int {
+		$weight = 0.0;
+		$volume = 0.0;
+		foreach ( $order->get_items() as $item ) {
+			$product = $item instanceof \WC_Order_Item_Product ? $item->get_product() : null;
+			if ( ! $product || ! $product->needs_shipping() ) {
+				continue;
+			}
+			$weight += (float) wc_get_weight( (float) $product->get_weight(), 'kg' ) * $item->get_quantity();
+			$volume += (float) wc_get_dimension( (float) $product->get_length(), 'cm' ) * (float) wc_get_dimension( (float) $product->get_width(), 'cm' ) * (float) wc_get_dimension( (float) $product->get_height(), 'cm' ) * $item->get_quantity();
+		}
+		$desi = (int) ceil( round( max( $weight, $volume / 3000 ), 3 ) );
+		return min( self::DESI, max( 1, $desi ?: (int) self::kept()['desi'] ) );
+	}
+
+	private static function goods( \WC_Order $order ): array {
+		$goods = [];
+		foreach ( $order->get_items() as $item ) {
+			$goods[] = [ 'title' => mb_substr( StoreAppApi::text( $item->get_name() ), 0, 120 ), 'quantity' => max( 1, (int) $item->get_quantity() ) ];
+		}
+		return $goods ?: [ [ 'title' => 'Sipariş ' . $order->get_order_number(), 'quantity' => 1 ] ];
+	}
+
+	/** Everything a price depends on: when one of these changes, the old prices are gone. */
+	private static function mark( \WC_Order $order, array $address, int $desi ): string {
+		return md5( (string) wp_json_encode( [ $address, self::due( $order ), $desi, (bool) self::kept()['test'], self::kept()['org'] ] ) );
+	}
+
+	/** @return array<int,array> The offers, cheapest first; those that do not collect the money are left out of an order paid at the door. */
+	private static function offers( array $shipment, bool $door ): array {
+		$list = [];
+		foreach ( (array) ( $shipment['offers']['list'] ?? [] ) as $offer ) {
+			$service = (string) ( $offer['providerServiceCode'] ?? '' );
+			$code    = strtoupper( (string) ( $offer['providerCode'] ?? strtok( $service, '_' ) ) );
+			$id      = (string) ( $offer['id'] ?? '' );
+			if ( ! preg_match( '/^[A-Za-z0-9-]{8,64}$/', $id ) || ! is_numeric( $offer['totalAmount'] ?? null ) || $door && 'GELIVER' !== $code && ! str_contains( $service, 'KAPIDA' ) ) {
+				continue;
+			}
+			$list[] = [
+				'id'    => $id,
+				'code'  => $code,
+				'firm'  => self::firm( $code ),
+				'price' => round( (float) $offer['totalAmount'], 2 ),
+				'days'  => (int) round( (float) ( $offer['averageEstimatedTime'] ?? 0 ) / ( DAY_IN_SECONDS * 1e9 ) ) ?: (int) ( $offer['averageEstimatedTimeHumanReadible'] ?? 0 ),
+				// The shop's own contract with a firm, kept in its Geliver account.
+				'own'   => ! empty( $offer['isProviderAccountOffer'] ),
+			];
+		}
+		usort( $list, static fn( $a, $b ) => $a['price'] <=> $b['price'] );
+		return $list;
+	}
+
+	/** An order that is waiting to be sent, or the refusal. */
+	private static function waiting( int $id ) {
+		$order = StoreAppApi::load_order( $id );
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+		if ( ! self::on() ) {
+			return StoreAppApi::fail( 'link_key', 409 );
+		}
+		return 'ship' === StoreAppApi::next_step( $order ) && empty( self::data( $order )['label'] ) ? $order : StoreAppApi::fail( 'changed', 409 );
+	}
+
+	private static function page( \WC_Order $order, ?array $shipment = null ): array {
+		$address = self::address( $order );
+		$data    = self::data( $order );
+		$done    = $shipment && (float) ( $shipment['offers']['percentageCompleted'] ?? 0 ) >= 100;
+		return [
+			'id'     => $order->get_id(),
+			'number' => $order->get_order_number(),
+			'name'   => trim( StoreAppApi::text( $order->get_formatted_shipping_full_name() ) ) ?: trim( StoreAppApi::text( $order->get_formatted_billing_full_name() ) ),
+			'on'     => self::on(),
+			'open'   => self::on() && 'ship' === StoreAppApi::next_step( $order ) && empty( $data['label'] ),
+			'why'    => is_wp_error( $address ) ? $address->get_error_message() : '',
+			'due'    => self::due( $order ),
+			'desi'   => (int) ( $data['desi'] ?? 0 ) ?: self::desi( $order ),
+			'offers' => $shipment ? self::offers( $shipment, self::due( $order ) > 0 ) : null,
+			'done'   => $done,
+			'label'  => self::of( $order ),
+		];
+	}
+
+	public static function label( \WP_REST_Request $request ) {
+		$order = StoreAppApi::load_order( (int) $request['id'] );
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+		$data    = self::data( $order );
+		$address = self::address( $order );
+		$fresh   = empty( $data['label'] ) && ! empty( $data['id'] ) && self::on() && ! is_wp_error( $address ) && ( $data['mark'] ?? '' ) === self::mark( $order, $address, (int) $data['desi'] );
+		if ( ! $fresh ) {
+			return self::page( $order );
+		}
+		$shipment = self::call( 'GET', '/shipments/' . rawurlencode( $data['id'] ) );
+		if ( is_wp_error( $shipment ) ) {
+			return self::page( $order );
+		}
+		if ( ! empty( $shipment['data']['acceptedOfferID'] ) ) {
+			$found = StoreAppApi::alone( $order->get_id(), static fn() => empty( self::data( wc_get_order( $order->get_id() ) )['label'] ) ? self::attach( wc_get_order( $order->get_id() ), (array) $shipment['data'] ) : true );
+			return is_wp_error( $found ) ? $found : self::page( wc_get_order( $order->get_id() ) );
+		}
+		return self::page( $order, (array) ( $shipment['data'] ?? [] ) );
+	}
+
+	/** Prices for a parcel of this size. Nothing is bought; a list asked for before is thrown away at Geliver. */
+	public static function quote( \WP_REST_Request $request ) {
+		return StoreAppApi::alone( (int) $request['id'], static function () use ( $request ) {
+			$order = self::waiting( (int) $request['id'] );
+			if ( is_wp_error( $order ) ) {
+				return $order;
+			}
+			$address = self::address( $order );
+			if ( is_wp_error( $address ) ) {
+				return $address;
+			}
+			$kept = self::kept();
+			if ( '' === $kept['sender'] ) {
+				$kept['sender'] = self::links()['geliver']['sender'] ? self::kept()['sender'] : '';
+				if ( '' === $kept['sender'] ) {
+					return StoreAppApi::fail( 'label_sender', 409 );
+				}
+			}
+			$desi = (int) $request['desi'];
+			$side = (string) round( ( $desi * 3000 ) ** ( 1 / 3 ), 1 );
+			$due  = self::due( $order );
+			$old  = self::data( $order );
+			// A purchase whose answer never came may have gone through: that label is not thrown away.
+			if ( ! empty( $old['tried'] ) ) {
+				$before = self::call( 'GET', '/shipments/' . rawurlencode( $old['id'] ) );
+				if ( is_wp_error( $before ) ) {
+					return $before;
+				}
+				if ( ! empty( $before['data']['acceptedOfferID'] ) ) {
+					self::attach( $order, (array) $before['data'] );
+					return self::page( wc_get_order( $order->get_id() ) );
+				}
+			}
+			$made = self::call( 'POST', '/shipments', [
+				'test'                     => (bool) $kept['test'],
+				'senderAddressID'          => $kept['sender'],
+				'recipientAddress'         => $address,
+				'length'                   => $side,
+				'width'                    => $side,
+				'height'                   => $side,
+				'distanceUnit'             => 'cm',
+				'weight'                   => (string) $desi,
+				'massUnit'                 => 'kg',
+				'items'                    => self::goods( $order ),
+				'productPaymentOnDelivery' => $due > 0,
+				'order'                    => [
+					'sourceCode'          => 'API',
+					'sourceIdentifier'    => home_url( '/' ),
+					'orderNumber'         => $order->get_order_number(),
+					'totalAmount'         => (string) ( $due > 0 ? $due : round( (float) $order->get_total(), 2 ) ),
+					'totalAmountCurrency' => 'TL',
+				],
+			] );
+			if ( is_wp_error( $made ) ) {
+				return $made;
+			}
+			$id = (string) ( $made['data']['id'] ?? '' );
+			if ( ! preg_match( '/^[A-Za-z0-9-]{8,64}$/', $id ) ) {
+				return StoreAppApi::fail( 'label_failed', 502 );
+			}
+			if ( ! empty( $old['id'] ) && empty( $old['label'] ) ) {
+				self::call( 'DELETE', '/shipments/' . rawurlencode( $old['id'] ) );
+			}
+			self::store( $order, [ 'id' => $id, 'desi' => $desi, 'mark' => self::mark( $order, $address, $desi ) ] );
+			self::keep( [ 'desi' => $desi ] );
+			return self::page( $order, (array) $made['data'] );
+		} );
+	}
+
+	/** Buy the offer the person has seen, for the price they have seen. */
+	public static function buy( \WP_REST_Request $request ) {
+		return StoreAppApi::alone( (int) $request['id'], static function () use ( $request ) {
+			$order = self::waiting( (int) $request['id'] );
+			if ( is_wp_error( $order ) ) {
+				return $order;
+			}
+			$data    = self::data( $order );
+			$address = self::address( $order );
+			if ( is_wp_error( $address ) || empty( $data['id'] ) || ( $data['mark'] ?? '' ) !== self::mark( $order, $address, (int) $data['desi'] ) ) {
+				return StoreAppApi::fail( 'changed', 409 );
+			}
+			$look = static fn() => self::call( 'GET', '/shipments/' . rawurlencode( $data['id'] ) );
+			$now  = $look();
+			if ( is_wp_error( $now ) ) {
+				return $now;
+			}
+			// Bought a moment ago, but the answer never reached us: it is this label.
+			if ( empty( $now['data']['acceptedOfferID'] ) ) {
+				$offer = array_values( array_filter( self::offers( (array) $now['data'], self::due( $order ) > 0 ), static fn( $one ) => $one['id'] === $request['offer'] ) )[0] ?? null;
+				if ( ! $offer || abs( $offer['price'] - (float) $request['price'] ) >= 0.005 ) {
+					return StoreAppApi::fail( 'changed', 409 );
+				}
+				self::store( $order, [ 'tried' => time() ] + $data );
+				$paid = self::call( 'POST', '/transactions', [ 'offerID' => $offer['id'] ] );
+				if ( is_wp_error( $paid ) && ! self::said( $paid, 'link_down' ) && ! self::said( $paid, 'changed' ) ) {
+					return $paid;
+				}
+				$now = is_wp_error( $paid ) || empty( $paid['data']['shipment']['id'] ) ? $look() : [ 'data' => $paid['data']['shipment'] ];
+				if ( is_wp_error( $now ) || empty( $now['data']['acceptedOfferID'] ) ) {
+					return StoreAppApi::fail( is_wp_error( $paid ) && self::said( $paid, 'changed' ) ? 'changed' : 'label_unsure', 502 );
+				}
+			}
+			self::attach( $order, (array) $now['data'], $offer ?? null );
+			return StoreAppApi::order_detail( wc_get_order( $order->get_id() ) );
+		} );
+	}
+
+	/** The label is bought: from here on it belongs to the order. */
+	private static function attach( \WC_Order $order, array $shipment, ?array $offer = null ): bool {
+		$data  = self::data( $order );
+		$code  = strtoupper( (string) ( $shipment['providerCode'] ?? '' ) ) ?: ( $offer['code'] ?? '' );
+		$price = $offer['price'] ?? round( (float) ( $shipment['totalAmount'] ?? 0 ), 2 );
+		$label = self::read( $shipment, [ 'code' => $code, 'price' => $price, 'at' => time(), 'barcode' => '', 'tracking' => '', 'url' => '', 'state' => 'PRE_TRANSIT', 'sub' => '', 'test' => ! empty( $shipment['test'] ) ] );
+		unset( $data['tried'] );
+		self::store( $order, [ 'label' => $label, 'seen' => time() ] + $data );
+		$order->add_order_note( sprintf( 'Kargo barkodu çıkarıldı: %1$s, %2$s. Barkod: %3$s', self::firm( $code ), StoreAppApi::text( wp_strip_all_tags( wc_price( $price ) ) ), $label['barcode'] ), 0, true );
+		return true;
+	}
+
+	/** What a shipment says, read into the label. */
+	private static function read( array $shipment, array $label ): array {
+		$text = static fn( $value ): string => is_scalar( $value ) ? mb_substr( sanitize_text_field( (string) $value ), 0, 80 ) : '';
+		$new  = [
+			'barcode'  => $text( $shipment['barcode'] ?? '' ),
+			'tracking' => $text( $shipment['trackingNumber'] ?? '' ),
+			'url'      => self::safe( (string) ( $shipment['labelURL'] ?? '' ) ),
+			'state'    => strtoupper( $text( $shipment['trackingStatus']['trackingStatusCode'] ?? '' ) ),
+			'sub'      => strtolower( $text( $shipment['trackingStatus']['trackingSubStatusCode'] ?? '' ) ),
+		];
+		return array_filter( $new, static fn( $value ) => '' !== $value ) + $label;
+	}
+
+	public static function cancel( \WP_REST_Request $request ) {
+		return StoreAppApi::alone( (int) $request['id'], static function () use ( $request ) {
+			$order = StoreAppApi::load_order( (int) $request['id'] );
+			if ( is_wp_error( $order ) ) {
+				return $order;
+			}
+			$data = self::data( $order );
+			if ( empty( $data['label'] ) || 'PRE_TRANSIT' !== $data['label']['state'] ) {
+				return StoreAppApi::fail( 'changed', 409 );
+			}
+			$gone = self::call( 'DELETE', '/shipments/' . rawurlencode( $data['id'] ) );
+			if ( is_wp_error( $gone ) ) {
+				return $gone;
+			}
+			$order->add_order_note( sprintf( 'Kargo barkodu iptal edildi: %1$s, %2$s', self::firm( $data['label']['code'] ), $data['label']['barcode'] ), 0, true );
+			self::store( $order, [ 'desi' => $data['desi'] ] );
+			return StoreAppApi::order_detail( wc_get_order( $order->get_id() ) );
+		} );
+	}
+
+	/* ------------------------------------------------------------ The parcel moves */
+
+	/** Ask Geliver about one order's parcel and let the order follow. */
+	private static function follow( int $id ) {
+		return StoreAppApi::alone( $id, static function () use ( $id ) {
+			$order = wc_get_order( $id );
+			$data  = $order instanceof \WC_Order ? self::data( $order ) : [];
+			if ( empty( $data['label'] ) || ! self::on() ) {
+				return true;
+			}
+			$now = self::call( 'GET', '/shipments/' . rawurlencode( $data['id'] ) );
+			if ( is_wp_error( $now ) ) {
+				return $now;
+			}
+			$was           = $data['label'];
+			$label         = self::read( (array) ( $now['data'] ?? [] ), $was );
+			$data['label'] = $label;
+			$data['seen']  = time();
+			self::store( $order, $data );
+			$carrier = self::FIRMS[ $label['code'] ][1] ?? '';
+			$moving  = in_array( $label['state'], [ 'TRANSIT', 'DELIVERED' ], true );
+			if ( $moving && 'ship' === StoreAppApi::next_step( $order ) ) {
+				StoreAppApi::ship( $order, $carrier, $carrier ? $label['tracking'] : '', true );
+			} elseif ( $moving && $carrier && '' === $was['tracking'] && '' !== $label['tracking'] && 'shipped' === $order->get_status() ) {
+				// Some firms give the number only when the parcel is in their hands.
+				StoreAppApi::ship( $order, $carrier, $label['tracking'], true );
+			}
+			$order = wc_get_order( $id );
+			if ( 'DELIVERED' === $label['state'] && 'DELIVERED' !== $was['state'] && in_array( $order->get_status(), [ 'shipped', 'kargoda' ], true ) ) {
+				$order->update_status( 'completed', 'Kargo teslim edildi.' );
+			}
+			$bad = [ 'RETURNED' => 'Kargo geri dönüyor: alıcıya teslim edilemedi.', 'FAILURE' => 'package_lost' === $label['sub'] ? 'Kargo firması paketin kaybolduğunu bildirdi.' : 'Kargo dağıtılamıyor. Alıcıyı ara, adresi kontrol et.', 'CANCELED' => 'Kargo firması gönderiyi iptal etti.' ][ $label['state'] ] ?? '';
+			if ( $bad && $label['state'] !== $was['state'] ) {
+				$order->add_order_note( $bad );
+			}
+			// The firm will not carry it: a new label may be made.
+			if ( 'CANCELED' === $label['state'] ) {
+				self::store( $order, [ 'desi' => $data['desi'] ] );
+			}
+			return true;
+		} );
+	}
+
+	/** Every hour: parcels on their way that nobody has told us about for a while. */
+	public static function sweep(): void {
+		if ( ! self::on() ) {
+			wp_clear_scheduled_hook( self::SWEEP );
+			return;
+		}
+		$ages = [];
+		foreach ( wc_get_orders( [ 'type' => 'shop_order', 'limit' => 300, 'return' => 'ids', 'orderby' => 'date', 'order' => 'DESC', 'meta_key' => self::OPEN, 'meta_value' => '1' ] ) as $id ) { // phpcs:ignore WordPress.DB.SlowDBQuery -- Once an hour, only parcels under way.
+			$seen = (int) ( self::data( wc_get_order( $id ) )['seen'] ?? 0 );
+			if ( $seen < time() - 3000 ) {
+				$ages[ $id ] = $seen;
+			}
+		}
+		asort( $ages );
+		foreach ( array_slice( array_keys( $ages ), 0, 25 ) as $id ) {
+			$done = self::follow( $id );
+			// The key no longer works, or Geliver is away: the rest would hear the same.
+			if ( self::said( $done, 'link_key' ) || self::said( $done, 'link_down' ) ) {
+				return;
+			}
+		}
+	}
+
+	public static function hear(): void {
+		register_rest_route( StoreAppApi::NS, '/geliver', [
+			'methods'             => 'POST',
+			'callback'            => [ self::class, 'heard' ],
+			'permission_callback' => [ self::class, 'signed' ],
+		] );
+	}
+
+	/** Geliver signs "<time>.<delivery>.<body>" with the secret it gave once, when the connection was made. */
+	public static function signed( \WP_REST_Request $request ): bool {
+		$secret = self::on() ? codela_decrypt_secret( self::kept()['secret'] ) : '';
+		$time   = (string) $request->get_header( 'x_geliver_timestamp' );
+		$id     = (string) $request->get_header( 'x_geliver_delivery_id' );
+		$sign   = (string) $request->get_header( 'x_geliver_signature' );
+		return '' !== $secret && preg_match( '/^\d{9,11}$/', $time ) && abs( time() - (int) $time ) <= 300 && '' !== $id
+			&& preg_match( '/^v1=([a-f0-9]{64})$/i', $sign, $m ) && hash_equals( hash_hmac( 'sha256', $time . '.' . $id . '.' . $request->get_body(), $secret ), strtolower( $m[1] ) );
+	}
+
+	/** The notice only says which parcel to ask about. */
+	public static function heard( \WP_REST_Request $request ) {
+		$body = json_decode( $request->get_body(), true );
+		$ship = is_array( $body ) && is_string( $body['data']['id'] ?? null ) ? $body['data']['id'] : '';
+		$ids  = preg_match( '/^[A-Za-z0-9-]{8,64}$/', $ship ) ? wc_get_orders( [ 'type' => 'shop_order', 'limit' => 1, 'return' => 'ids', 'meta_key' => self::NUMBER, 'meta_value' => $ship ] ) : []; // phpcs:ignore WordPress.DB.SlowDBQuery -- One signed notice, one parcel.
+		// Busy or away: Geliver sends the notice again.
+		return $ids && is_wp_error( self::follow( (int) $ids[0] ) ) ? new \WP_REST_Response( [ 'ok' => false ], 503 ) : [ 'ok' => true ];
+	}
+}

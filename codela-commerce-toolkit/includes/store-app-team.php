@@ -44,6 +44,11 @@ final class StoreAppTeam {
 			'GET orders'             => true,
 			'GET orders/' . self::ID  => true,
 			'POST orders/' . self::ID => [ 'do', [ 'ship', 'finish', 'note', 'unnote' ] ],
+			// Making labels is this person's work, though each one is paid from the shop's balance at Geliver.
+			'GET orders/' . self::ID . '/label'         => true,
+			'POST orders/' . self::ID . '/label'        => true,
+			'POST orders/' . self::ID . '/label/buy'    => true,
+			'POST orders/' . self::ID . '/label/cancel' => true,
 		],
 		'products' => [
 			'GET products'                          => true,
@@ -71,7 +76,7 @@ final class StoreAppTeam {
 		],
 	];
 	/** A manager runs the shop; how money comes in, whose shop it is, the owner's own mail and the team stay with the owner. */
-	private const OWNERS_ONLY = '~^(?:team|payment|phones|settings/seller|settings/notices)(?:/|$)~';
+	private const OWNERS_ONLY = '~^(?:team|links|payment|phones|settings/seller|settings/notices)(?:/|$)~';
 
 	/** @var array<string,true> Rights on loan while a door answers. */
 	private static array $lent = [];
@@ -188,6 +193,9 @@ final class StoreAppTeam {
 			return $order;
 		}
 		$steps = 'cargo' === $duty ? [ 'ship', 'finish' ] : [];
+		if ( 'cargo' !== $duty && $order['parcel'] ) {
+			$order['parcel']['url'] = '';
+		}
 		return [
 			'next'      => in_array( $order['next'], $steps, true ) ? $order['next'] : '',
 			'canCancel' => false,
