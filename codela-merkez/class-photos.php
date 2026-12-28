@@ -5,7 +5,7 @@
  * the two sides of its talk.
  */
 
-namespace Codela\Modules\Merkez;
+namespace Codela\Merkez;
 
 use Codela\Includes\StoreAppApi;
 

@@ -5,7 +5,7 @@
  * team in, closing the store, taking their data with them.
  */
 
-namespace Codela\Modules\Merkez;
+namespace Codela\Merkez;
 
 use Codela\Includes\StoreAppApi;
 
@@ -131,7 +131,7 @@ final class Care {
 			'' === $service['cost'] ? '' : 'Yıllık ücreti yaklaşık ' . self::lira( $service['cost'] ) . '.',
 			'Ödeme ' . ( $service['firm'] ? $service['firm'] . ' hesabında' : 'firmanın kendi sayfasında' ) . ' yapılır; Codela senden bunun için para almaz.',
 			'',
-			Module::url( 'magaza/' . $shop->ID . '/' . ( 'Hosting' === $what ? 'hosting' : 'alanadi' ) ),
+			Plugin::url( 'magaza/' . $shop->ID . '/' . ( 'Hosting' === $what ? 'hosting' : 'alanadi' ) ),
 			'',
 			'Bu hatırlatmaları Codela hesabında Ayarlar sayfasından kapatabilirsin.',
 			'',
@@ -169,7 +169,7 @@ final class Care {
 				$left   = $row['trial']['left'];
 				$rows[] = $base + [ 'kind' => 'trial', 'at' => $trial['ends'] - ( $left > 1 ? 7 : ( $left ? 1 : 0 ) ) * DAY_IN_SECONDS, 'left' => $left, 'kept' => $row['trial']['kept'] ];
 			}
-			$came = Module::team() ? 0 : (int) get_post_meta( $id, self::CAME, true );
+			$came = Plugin::team() ? 0 : (int) get_post_meta( $id, self::CAME, true );
 			if ( $came > time() - 14 * DAY_IN_SECONDS ) {
 				$rows[] = $base + [ 'kind' => 'came', 'at' => $came ];
 			}

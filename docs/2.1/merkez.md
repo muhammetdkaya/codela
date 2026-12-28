@@ -1,6 +1,6 @@
 # Codela Merkez paneli (P1-16)
 
-Güncelleme: 28 Aralık 2026. Müşterinin Codela hesabı: `codela.dev/merkez/`. Modül yalnız codela.dev'e gider (`private-modules/merkez/`), müşteri mağazalarında ve paketlerde yoktur. Kapalı gelir; Codela › Modüller'den açılır.
+Güncelleme: 28 Aralık 2026. Müşterinin Codela hesabı: `codela.dev/merkez/`. Kendi eklentisidir (`codela-merkez/`, P1-62), yalnız codela.dev'de kuruludur; müşteri mağazalarında, Codela'nın modül listesinde ve paketlerde yoktur. WordPress › Eklentiler'den açılır kapanır.
 
 ## Kararlar
 
@@ -9,6 +9,14 @@ Güncelleme: 28 Aralık 2026. Müşterinin Codela hesabı: `codela.dev/merkez/`.
 3. **Bilinmeyen gösterilmez.** Yazılmamış satır görünmez. Puan veya tahmini ölçüm yoktur; mağazanın durumu gerçekten açılarak bakılır.
 4. **Tek uygulama, iki görünüm.** Müşteri kendi mağazasını, site yöneticisi hepsini görür. Bilgileri yalnız ekip değiştirir.
 5. **Mağaza paneliyle aynı görünüm ve işleyiş.** Sayfa kabuğu, bileşenler ve `machine.js` ortaktır; Merkez yalnız kendi sayfalarını getirir.
+
+## Ayrı eklenti (P1-62)
+
+- **Codela Commerce Toolkit ister** (`Requires Plugins`). Sayfa kabuğunu, düğmeleri, fotoğraf işlemeyi ve hata kodlarını mağaza panelinden alır; böylece ikisi hep aynı görünür. Öteki her şey `codela-merkez/` içindedir. Codela'da Merkez'e ait tek şey, siteyi hesaba bağlayan onaydır (`includes/store-app-account.php`).
+- **codela.dev'e nasıl gider:** dağıtım hesabı yalnız Codela'nın klasörüne yazabilir. Bu yüzden kod Codela'nın sürümüyle birlikte `companions/codela-merkez/` altında gider; `plugins/codela-merkez/codela-merkez.php` tek satırla oraya bağlanır. İki eklenti hep aynı sürümden çalışır. Başka bir siteye kurulacaksa `codela-merkez/` klasörü olduğu gibi eklentidir.
+- **Geçiş kendiliğinden:** `private-modules/merkez/` artık yalnız taşıyıcıdır. İlk açılışta o tek dosyayı yazar, eklentiyi açar, kendini kapatır. Yazamazsa Merkez modül olarak çalışmayı sürdürür ve on dakika sonra yeniden dener. codela.dev taşındıktan sonra silinir. P1-62'den önceki bir sürüme geri dönülürse Merkez, Codela › Modüller'den yeniden açılır.
+- Kayıtlar, adresler ve ayarlar aynı adlarla durur; taşınınca hiçbir şey değişmez. Eklenti silinse de kayıtlar silinmez.
+- Deneme mağazalarında çalışmaz.
 
 ## Kayıtlar ve yetki
 
@@ -43,7 +51,7 @@ Açık mağazalara ayrıca saatte bir bakılır (`Care::watch`). Açılmazsa iki
 
 - Mağazalar `codela.dev/deneme/<mağaza>/` adresindedir. WordPress, WooCommerce, Codela ve tema dosyaları codela.dev'in kendisidir; ikinci kez güncellenecek bir şey yoktur. Her mağazanın yalnız tabloları (`cdt<kayıt>_`), klasörü ve anahtarları ayrıdır.
 - Önce dört **örnek mağaza** kurulur: Giyim, Ev, Kozmetik ve Diğer. Her biri, ekipten biri o türü ilk seçtiğinde kendiliğinden hazırlanır; hepsini yenilemek için Merkez › Ayarlar › Deneme mağazaları. Üyeler yalnız hazır olan türleri görür. Açılan her mağaza seçilen örneğin kopyasıdır: tablolar kopyalanır, adresler değiştirilir, tek hesap üyenin olur. Örnekleri kimse gezemez. Ev ürünleri eklentinin kendi şablonundan, öteki üçü `trial/samples/*.json` ve `trial/pictures/` klasöründen gelir.
-- `private-modules/merkez/trial/` içindeki dosyaları Merkez `/deneme/` klasörüne yazar ve Codela güncellenince yeniler: `door.php` (hangi mağaza istendiğini söyleyip WordPress'i yükler), `rules.php` (her mağazada geçerli kurallar), `visitor.php` (görme linki), `build.php` (örneği kurar), `database.php` (kaydı ve veritabanı bilgisini okur). Dosyalar elle düzenlenmez.
+- `codela-merkez/trial/` içindeki dosyaları Merkez `/deneme/` klasörüne yazar ve Codela güncellenince yeniler: `door.php` (hangi mağaza istendiğini söyleyip WordPress'i yükler), `rules.php` (her mağazada geçerli kurallar), `visitor.php` (görme linki), `build.php` (örneği kurar), `database.php` (kaydı ve veritabanı bilgisini okur). Dosyalar elle düzenlenmez.
 
 **Açılış sahnesi (P1-19).** Mağazası olmayan üye Merkez'de tek bir tabela görür. Adını yazınca tabela yanar; “Mağazamı aç”a basınca dükkân iner, mağaza o sırada gerçekten kurulur, kapı açılır ve panele girilir. Görseller Codela'nın kendi üretimidir. Addan sonra “Vitrinine ne koyalım?” sorulur (P1-22): Giyim, Ev, Kozmetik ya da Diğer. Seçilen tür vitrinde hemen yanar, mağaza da o türün ürünleri, kategorileri ve yazılarıyla açılır. Tabelaya dokunmak adı yeniden yazdırır. Panel ilk gün boş grafik göstermez: mağazanın kendisi ve tek iş, “Ürün ekle”.
 

@@ -4,7 +4,7 @@
  * hosting and domain are renewed. Kept as private records of this site.
  */
 
-namespace Codela\Modules\Merkez;
+namespace Codela\Merkez;
 
 use Codela\Includes\StoreAppApi;
 use Codela\Includes\StorePanel;
@@ -47,7 +47,7 @@ final class Shops {
 		if ( ! $shop || self::TYPE !== $shop->post_type || 'publish' !== $shop->post_status ) {
 			return null;
 		}
-		return Module::team() || get_current_user_id() && self::owner( $id ) === get_current_user_id() ? $shop : null;
+		return Plugin::team() || get_current_user_id() && self::owner( $id ) === get_current_user_id() ? $shop : null;
 	}
 
 	public static function owner( int $id ): int {
@@ -57,7 +57,7 @@ final class Shops {
 	/** Every store for the team, their own for a customer. Newest first. */
 	public static function all(): array {
 		$query = [ 'post_type' => self::TYPE, 'post_status' => 'publish', 'numberposts' => 500, 'orderby' => 'date', 'order' => 'DESC' ];
-		if ( ! Module::team() ) {
+		if ( ! Plugin::team() ) {
 			if ( ! get_current_user_id() ) {
 				return [];
 			}

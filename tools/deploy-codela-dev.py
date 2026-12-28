@@ -30,6 +30,9 @@ SOURCE = Path('codela-commerce-toolkit')
 PRIVATE_MODULES = Path('private-modules')
 # Modules that live only on codela.dev; anything else under private-modules/ stops the deployment.
 PRIVATE_SLUGS = ('customer-acquisition', 'merkez')
+# A plugin of codela.dev's own. The FTPS account ends at Codela's folder, so its code travels in the
+# same release and plugins/codela-merkez/ holds one line that leads to it (docs/2.1/merkez.md).
+COMPANION = Path('codela-merkez')
 
 
 def read_url(url):
@@ -187,7 +190,7 @@ def main():
     user, password = (os.environ.get(k, '') for k in ('FTP_USERNAME', 'FTP_PASSWORD'))
     if not user or not password:
         raise RuntimeError('Missing FTPS credentials')
-    tracked = subprocess.check_output(['git', 'ls-files', '-z', '--', str(SOURCE), str(PRIVATE_MODULES)]).decode().split('\0')
+    tracked = subprocess.check_output(['git', 'ls-files', '-z', '--', str(SOURCE), str(PRIVATE_MODULES), str(COMPANION)]).decode().split('\0')
     package = {}
     for name in filter(None, tracked):
         path = Path(name)
@@ -196,8 +199,12 @@ def main():
             if len(private.parts) < 2 or private.parts[0] not in PRIVATE_SLUGS:
                 raise RuntimeError('Unrecognized private module directory')
             relative = (Path('modules') / private).as_posix()
+        elif path.is_relative_to(COMPANION):
+            relative = (Path('companions') / path).as_posix()
         else:
             relative = path.relative_to(SOURCE).as_posix()
+            if relative.startswith('companions/'):
+                raise RuntimeError('A codela.dev plugin must not be stored in the public source')
             if relative.startswith(tuple(f'modules/{slug}/' for slug in PRIVATE_SLUGS)):
                 raise RuntimeError('Private module must not be stored in the public source')
         if path.is_symlink() or '..' in path.parts or '\n' in relative or '\r' in relative or relative in package:

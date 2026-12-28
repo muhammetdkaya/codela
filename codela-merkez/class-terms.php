@@ -5,7 +5,7 @@
  * under which version is kept with the member.
  */
 
-namespace Codela\Modules\Merkez;
+namespace Codela\Merkez;
 
 use Codela\Includes\StoreAppApi;
 

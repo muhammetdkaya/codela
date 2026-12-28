@@ -2,7 +2,7 @@
 """Deneme mağazası kabulü: örnek kurulur, üye mağaza açar; kim girer, ne yazılır, süre dolunca ve silinince ne olur.
 
 SITE (klasör), SITE_URL ve ADMIN (yönetici adı) ister; WP ile wp-cli komutu verilebilir.
-Merkez modülü açık olmalı. Yalnız deneme sitesinde çalıştırın: üye ve mağaza açar, sonunda siler.
+Codela Merkez eklentisi açık olmalı. Yalnız deneme sitesinde çalıştırın: üye ve mağaza açar, sonunda siler.
 """
 import hashlib
 import http.cookiejar
@@ -32,7 +32,7 @@ def expect(ok, text, seen=''):
 
 
 def wp(code, user=ADMIN):
-    done = subprocess.run([*WP, 'eval', "use Codela\\Modules\\Merkez\\Trials; echo '@@' . wp_json_encode((static function(){ global $wpdb; " + code + ' })());', f'--path={SITE}', f'--user={user}'], capture_output=True, text=True)
+    done = subprocess.run([*WP, 'eval', "use Codela\\Merkez\\Trials; echo '@@' . wp_json_encode((static function(){ global $wpdb; " + code + ' })());', f'--path={SITE}', f'--user={user}'], capture_output=True, text=True)
     expect('@@' in done.stdout, 'komut çalışmadı', done.stdout[-300:] + done.stderr[-600:])
     return json.loads(done.stdout.split('@@')[-1])
 
@@ -78,7 +78,7 @@ mode = os.stat(SITE).st_mode & 0o777
 os.chmod(SITE, 0o750)
 
 # Hazır mağazaların içeriği: her ürünün görseli yerinde, yazılarda adı geçen her ürün ve kategori var.
-TRIAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'private-modules/merkez/trial')
+TRIAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'codela-merkez/trial')
 SETS = {name[:-5]: json.load(open(os.path.join(TRIAL, 'samples', name))) for name in os.listdir(os.path.join(TRIAL, 'samples'))}
 expect(sorted(SETS) == ['genel', 'giyim', 'kozmetik'], 'hazır mağaza dosyaları eksik', sorted(SETS))
 for kind, ready in SETS.items():
@@ -121,14 +121,14 @@ opened = '$r = Trials::open("%s", "ev"); return is_wp_error($r) ? $r->get_error_
 wp(choose % '["who"=>"team"]')
 expect(wp(opened % 'Işık Butik', MEMBER) == 'panel_closed', 'kapalıyken üye mağaza açtı')
 closed = '$q = new WP_REST_Request; $q->set_param("who", "members"); $r = Trials::choose($q); return is_wp_error($r) ? $r->get_error_code() : $r;'
-TEXTS = '$q = new WP_REST_Request; foreach ([ "member" => "Üyelik sözleşmesi", "notice" => "Aydınlatma metni" ] as $k => $n) { $q->set_param($k, wp_insert_post([ "post_type" => "page", "post_status" => "publish", "post_title" => $n, "post_content" => "Deneme metni" ])); } update_option("ci_metinler_eski", get_option("codela_merkez_terms", [])); $r = \\Codela\\Modules\\Merkez\\Terms::choose($q); return $r["ready"];'
-if wp('return \\Codela\\Modules\\Merkez\\Terms::ready();') is not True:
+TEXTS = '$q = new WP_REST_Request; foreach ([ "member" => "Üyelik sözleşmesi", "notice" => "Aydınlatma metni" ] as $k => $n) { $q->set_param($k, wp_insert_post([ "post_type" => "page", "post_status" => "publish", "post_title" => $n, "post_content" => "Deneme metni" ])); } update_option("ci_metinler_eski", get_option("codela_merkez_terms", [])); $r = \\Codela\\Merkez\\Terms::choose($q); return $r["ready"];'
+if wp('return \\Codela\\Merkez\\Terms::ready();') is not True:
     expect(wp(closed) == 'panel_texts', 'sözleşme olmadan herkese açıldı')
 expect(wp(TEXTS) is True, 'üyelik metinleri seçilemedi')
 wp(choose % '["who"=>"members"]')
 shop = wp(opened % 'Işık Butik', MEMBER)
 expect(isinstance(shop, dict) and '/deneme/isik-butik' in shop['go'], 'üye mağaza açamadı', shop)
-expect('metnin tarihi' in wp('return \\Codela\\Modules\\Merkez\\Terms::accepted(get_current_user_id());', MEMBER), 'sözleşme kabulü saklanmadı')
+expect('metnin tarihi' in wp('return \\Codela\\Merkez\\Terms::accepted(get_current_user_id());', MEMBER), 'sözleşme kabulü saklanmadı')
 expect(wp(opened % 'İkinci', MEMBER) == 'panel_closed', 'bir üye iki mağaza açtı')
 other = wp(opened % 'Işık Butik')
 expect(isinstance(other, dict) and other['go'].split('?')[0] != shop['go'].split('?')[0], 'aynı ad aynı adresi aldı', other)
@@ -291,7 +291,7 @@ expect(wp(come) == '' and wp(care % ('access', 'true'))[0] == 404 and wp(come) =
 expect(wp(care % ('access', 'true'), MEMBER)[1]['access'] > time.time() + 6 * 86400, 'izin verilemedi')
 helper = Browser()
 expect(helper.go(wp(come))[2].get('Location') == STORE + '/panel/' and helper.go(STORE + '/panel/')[0] == 200, 'izinle girilemedi')
-expect(wp(f'return Trials::row({ID});')['mine'] is False and wp(f'return \\Codela\\Modules\\Merkez\\Care::row({ID});')['came'] > time.time() - 120, 'giriş sahibine yazılmadı')
+expect(wp(f'return Trials::row({ID});')['mine'] is False and wp(f'return \\Codela\\Merkez\\Care::row({ID});')['came'] > time.time() - 120, 'giriş sahibine yazılmadı')
 late = wp(come)
 expect(wp(care % ('access', 'false'), MEMBER)[1]['access'] == 0, 'izin kapanmadı')
 expect(helper.go(STORE + '/panel/')[0] == 401 and helper.go(STORE + '/panel/')[0] == 302, 'izin kapanınca ekip içeride kaldı')

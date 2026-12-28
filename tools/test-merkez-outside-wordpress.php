@@ -1,12 +1,12 @@
 <?php
 /**
- * P1-54: what may leave a trial store (private-modules/merkez/trial/rules.php). Its rules are read in a process of their own.
+ * P1-54: what may leave a trial store (codela-merkez/trial/rules.php). Its rules are read in a process of their own.
  *   wp eval-file tools/test-merkez-outside-wordpress.php
  */
 if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
 define( 'CODELA_TRIAL', 'deneme' );
 define( 'CODELA_TRIAL_STORE', [ 'id' => 1, 'state' => 'open', 'ends' => time() + DAY_IN_SECONDS, 'site' => home_url(), 'parts' => __DIR__ . '/', 'kind' => 'ev' ] );
-require dirname( __DIR__ ) . '/private-modules/merkez/trial/rules.php';
+require dirname( __DIR__ ) . '/codela-merkez/trial/rules.php';
 $asked = [ 'method' => 'GET', 'reject_unsafe_urls' => false ];
 $bring = [ 'codela' => 'bring' ] + $asked;
 $cases = [

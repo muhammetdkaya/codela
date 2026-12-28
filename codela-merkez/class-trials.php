@@ -9,7 +9,7 @@
  * trial/rules.php, the way in is trial/door.php. Design: docs/2.1/merkez.md.
  */
 
-namespace Codela\Modules\Merkez;
+namespace Codela\Merkez;
 
 use Codela\Includes\StoreAppApi;
 use Codela\Includes\StorePanel;
@@ -58,7 +58,7 @@ final class Trials {
 	/** The kinds of shop this person may choose from: a member those that are ready, the team all of them. */
 	public static function kinds(): array {
 		$samples = self::settings()['samples'];
-		return array_values( array_filter( self::KINDS, static fn( $kind ) => Module::team() || 'ready' === $samples[ $kind ] ) );
+		return array_values( array_filter( self::KINDS, static fn( $kind ) => Plugin::team() || 'ready' === $samples[ $kind ] ) );
 	}
 
 	private static function mark( string $kind, string $state ): void {
@@ -97,7 +97,7 @@ final class Trials {
 
 	/** May this person open one now? A customer has one store; the team opens as many as fit, and the first of them prepares the sample. */
 	public static function may_open(): bool {
-		return Module::team() || is_user_logged_in() && self::for_members() && self::kinds() && ! Shops::all();
+		return Plugin::team() || is_user_logged_in() && self::for_members() && self::kinds() && ! Shops::all();
 	}
 
 	/** Every store that has a trial, as post ids. */
@@ -536,7 +536,7 @@ final class Trials {
 			return '';
 		}
 		$mine = Shops::owner( $id ) === get_current_user_id();
-		if ( ! $mine && ! ( Module::team() && Care::access( $id ) ) ) {
+		if ( ! $mine && ! ( Plugin::team() && Care::access( $id ) ) ) {
 			return '';
 		}
 		// "Mağazamı aç" is only for the Codela team until it really moves a store (trial/plan.php).
@@ -653,6 +653,6 @@ final class Trials {
 		[ $subject, $text ] = 'end' === $what
 			? [ $name . ': deneme süren ' . $when . ' bitiyor', "Deneme süren $when bitiyor. Bitince ürünlerin durur, yalnız değişiklik kapanır." ]
 			: [ $name . ': mağazan ' . $when . ' silinecek', "$shut $name mağazasındaki ürünler ve fotoğraflar $when silinecek. Devam etmek istersen Codela hesabından bize yaz." ];
-		wp_mail( $owner->user_email, $subject, "Merhaba {$owner->display_name},\n\n$text\n\n" . Module::url() . "\n\nCodela" );
+		wp_mail( $owner->user_email, $subject, "Merhaba {$owner->display_name},\n\n$text\n\n" . Plugin::url() . "\n\nCodela" );
 	}
 }
