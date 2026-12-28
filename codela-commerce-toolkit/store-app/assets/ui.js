@@ -29,6 +29,9 @@ export function when( stamp, long = false ) {
 export const picture = ( url, size = 22 ) => `<span class="pic">${ url ? `<img src="${ esc( url ) }" alt="" loading="lazy" decoding="async">` : icon( 'image', size ) }</span>`;
 
 /** A button that does something, or a link to a page of the app (`to`) or outside it (`href`). */
+/** A helper's panel leaves out the lines that lead to pages the duty does not have. */
+let has = () => true;
+export const keepTo = test => { has = test; };
 export function tap( { to, href, act, cls = '', extra = {} }, inner ) {
 	if ( act ) return `<button type="button" class="${ cls }" data-act="${ esc( act ) }"${ attrs( extra ) }>${ inner }</button>`;
 	if ( href ) return `<a class="${ cls }" href="${ esc( href ) }"${ attrs( extra ) }>${ inner }</a>`;
@@ -36,7 +39,7 @@ export function tap( { to, href, act, cls = '', extra = {} }, inner ) {
 }
 
 export const val = ( text, tone = '' ) => text === '' || text == null ? '' : `<span class="val ${ tone }">${ esc( text ) }</span>`;
-export const row = ( target, name, label, value = '' ) => tap( { ...target, cls: 'row ' + ( target.cls || '' ) }, `${ name ? icon( name, 21 ) : '' }<span class="grow">${ esc( label ) }</span>${ value }${ icon( target.href && ! /^(tel|mailto):/.test( target.href ) ? 'out' : 'next', 16 ) }` );
+export const row = ( target, name, label, value = '' ) => target.to && ! has( target.to ) ? '' : tap( { ...target, cls: 'row ' + ( target.cls || '' ) }, `${ name ? icon( name, 21 ) : '' }<span class="grow">${ esc( label ) }</span>${ value }${ icon( target.href && ! /^(tel|mailto):/.test( target.href ) ? 'out' : 'next', 16 ) }` );
 export const info = ( name, label, value, tone = '' ) => `<div class="row">${ name ? icon( name, 21 ) : '' }<span class="grow">${ esc( label ) }</span>${ val( value, tone ) }</div>`;
 export const stack = ( name, label, lines ) => `<div class="row stack">${ icon( name, 21 ) }<span class="grow"><small>${ esc( label ) }</small>${ lines.map( esc ).join( '<br>' ) }</span></div>`;
 export const toggle = ( act, name, label, on ) => tap( { act, cls: 'row', extra: { role: 'switch', 'aria-checked': String( on ) } }, `${ name ? icon( name, 21 ) : '' }<span class="grow">${ esc( label ) }</span><span class="switch"></span>` );

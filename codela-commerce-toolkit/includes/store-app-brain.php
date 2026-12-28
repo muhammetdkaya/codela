@@ -524,6 +524,9 @@ final class StoreAppBrain {
 			return [ 'kind' => 'best', 'period' => 'month', 'report' => self::report( 'month' ) ];
 		}
 		$pages = array_keys( array_filter( self::PAGES, static fn( $pattern ) => (bool) preg_match( $pattern, $text ) ) );
+		if ( StoreAppTeam::duty() ) {
+			$pages = array_values( array_diff( $pages, [ 'ayarlar/odeme', 'ayarlar/satici' ] ) );
+		}
 		if ( $pages ) {
 			return [ 'kind' => 'pages', 'pages' => array_slice( $pages, 0, 4 ) ];
 		}

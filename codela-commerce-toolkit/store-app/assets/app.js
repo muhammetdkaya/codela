@@ -13,6 +13,7 @@ import { payLink } from 'codela-panel/link';
 import { newOrder, newBuyer } from 'codela-panel/new';
 import * as B from 'codela-panel/carts';
 import * as Y from 'codela-panel/soon';
+import * as T from 'codela-panel/team';
 import { brain } from 'codela-panel/brain';
 import { phone, keepUp, leave } from 'codela-panel/phone';
 import * as P from 'codela-panel/products';
@@ -40,9 +41,17 @@ const routes = [
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
 	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], [ 'ayarlar/teknik', S.technical ],
 	[ 'ayarlar/odeme', C.payment ], [ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/satici', S.seller ],
-	...( boot.preview ? [ [ 'ayarlar/baglantilar', Y.links ], [ 'ayarlar/baglantilar/:slug', Y.link ], [ 'ayarlar/ekip', Y.team ], [ 'ayarlar/ekip/yeni', Y.invite ] ] : [] ),
+	...( boot.preview ? [ [ 'ayarlar/baglantilar', Y.links ], [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ),
+	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
+	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),
 	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ],
 ];
+
+/** A helper has the pages of the duty; the server refuses the rest whatever this list says. */
+const seen = '(\\/:id(\\/(durum|musteri|teslimat|odeme|gecmis|not';
+const own_pages = { cargo: `siparisler${ seen }|kargo|teslim))?)?`, products: 'urunler(\\/(yeni|:id(\\/(?!yorumlar).*)?))?', support: `mesajlar.*|musteriler.*|urunler\\/yorum.*|siparisler${ seen }))?)?` }[ boot.duty ];
+const narrow = own_pages && new RegExp( `^(${ own_pages }|hesabim)$` ), shut = /^(ayarlar\/(odeme|satici|bildirimler|telefon|ekip)|hesabim)/;
+const open_to = narrow ? routes.filter( ( [ path ] ) => narrow.test( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => ! shut.test( path ) ) : routes;
 
 const counts = day => { badge( day.ready, 'ready' ); badge( day.waiting, 'waiting' ); fresh = day.fresh; badge( fresh, 'fresh' ); };
 let fresh = 0;
@@ -61,10 +70,10 @@ function joined( path ) {
 	}
 }
 start( {
-	routes,
-	tabs: [ '', boot.stage > 1 ? 'siparisler' : 'vitrin', 'urunler' ],
+	routes: open_to,
+	tabs: { cargo: [ 'siparisler', 'hesabim' ], products: [ 'urunler', 'hesabim' ], support: [ 'mesajlar', 'siparisler', 'musteriler' ] }[ boot.duty ] || [ '', boot.stage > 1 ? 'siparisler' : 'vitrin', 'urunler' ],
 	/** Two icons on every main page: Brain, then the page's own filter or the bell. */
-	corner: ( here, _, inner ) => inner ? '' : [
+	corner: ( here, _, inner ) => inner || narrow ? '' : [
 		tap( { to: 'brain', cls: 'sf-ui-icon-button ask', extra: { 'aria-label': 'Brain ile konuş' } }, icon( 'mic', 22 ) ),
 		! here.page.menu && tap( { to: 'bildirimler', cls: 'sf-ui-icon-button bell', extra: { 'aria-label': 'Bildirimler' + ( fresh ? `, ${ fresh } yeni` : '' ) } }, icon( 'bell', 22 ) + `<b data-fresh${ fresh ? '' : ' hidden' }>${ fresh || '' }</b>` ),
 	],
@@ -78,7 +87,7 @@ start( {
 		if ( data.orders && boot.stage < 2 && navigator.onLine ) location.reload();
 	},
 	// Lists and counts were set aside by the change: the badge on Siparişler follows at once.
-	changed: () => { if ( ! recall( 'home' ) ) get( 'home' ).then( counts ).catch( () => {} ); },
+	changed: () => { if ( boot.duty !== 'products' && ! recall( 'home' ) ) get( narrow ? 'counts' : 'home' ).then( counts ).catch( () => {} ); },
 } );
 keepUp().catch( () => {} );
 // A phone that is signed out is not told any more; the way out never waits long for it.

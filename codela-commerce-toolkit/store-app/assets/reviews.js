@@ -1,5 +1,5 @@
 /** Yorumlar: what buyers wrote, and the shop's answer under it. */
-import { post, remember, forget } from 'codela-panel/api';
+import { boot, post, remember, forget } from 'codela-panel/api';
 import { esc, icon, when, picture, tap, row, group, title, blank, ghosts, toast } from 'codela-panel/ui';
 
 const stars = n => n ? `<span class="stars" role="img" aria-label="${ n } yıldız">${ '★'.repeat( n ) }<i>${ '★'.repeat( 5 - n ) }</i></span>` : '';
@@ -26,7 +26,7 @@ const act = ( r, what, message, more ) => post( path( r.id ), { do: what, ...mor
 export const review = { tab: 'urunler', back: 'urunler/yorumlar', live: true, end: true, load: p => path( p.id ), ghost: () => ghosts( 4 ),
 	view( r ) {
 		const say = ( text, at, mine ) => `<div class="bubble${ mine ? ' mine' : '' }"><span class="sr">${ mine ? 'Sen' : esc( r.name ) }: </span>${ esc( text ) || '<i>Yazı yok, yalnız yıldız.</i>' }<small>${ esc( when( at, true ) ) }</small></div>`;
-		return title( r.name || 'Bir müşteri', r.bought ? 'Bu ürünü satın aldı' : 'Satın aldığı görünmüyor' ) + group( [ r.product && row( { to: 'urunler/' + r.product.id }, 'box', r.product.name, stars( r.stars ) ) ] ) +
+		return title( r.name || 'Bir müşteri', r.bought ? 'Bu ürünü satın aldı' : 'Satın aldığı görünmüyor' ) + group( [ r.product && ( boot.can.products ? row( { to: 'urunler/' + r.product.id }, 'box', r.product.name, stars( r.stars ) ) : `<div class="row">${ icon( 'box', 21 ) }<span class="grow">${ esc( r.product.name ) }</span>${ stars( r.stars ) }</div>` ) ] ) +
 			`<div class="talk" role="log">${ say( r.text, r.at ) }${ r.answers.map( a => say( a.text, a.at, true ) ).join( '' ) }</div>` +
 			( r.waiting ? `<section class="group decide"><div>${ icon( 'star', 21 ) }<span><b>Yayınlansın mı?</b><small>${ r.bought ? 'Olumsuz yorum da yayınlanır. Hakaret ve reklam yayınlanmaz.' : 'Ürünü almayanın yorumu yayınlanmamalı.' }</small></span></div><footer class="one">${ tap( { act: 'show', cls: 'primary' }, 'Yayınla' ) }</footer></section>` : '' ) +
 			`<form class="compose" data-form="reply"><textarea name="text" rows="1" maxlength="2000" required aria-label="Cevabın" placeholder="${ r.waiting ? 'Cevapla ve yayınla' : 'Cevabın yorumun altında görünür' }"></textarea><button type="submit" aria-label="Gönder">${ icon( 'send', 22 ) }</button></form>`;

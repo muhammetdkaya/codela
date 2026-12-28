@@ -168,6 +168,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-coupons.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-refund.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-edit.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-bill.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-team.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-carts.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-new.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-reviews.php';
@@ -325,6 +326,7 @@ add_action( 'init', function() {
 function codela_uninstall_cleanup() {
     // Access must expire even when the store keeps its settings and records.
     Codela\Includes\StorePanel::remove_role();
+    remove_role( Codela\Includes\StoreAppTeam::ROLE );
     $settings = get_option( 'codela_settings', [] );
     if ( empty( $settings['uninstall_data'] ) ) return;
     require_once CODELA_PLUGIN_DIR . 'includes/uninstall-cleanup.php';

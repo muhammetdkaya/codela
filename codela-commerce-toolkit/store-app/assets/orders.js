@@ -45,7 +45,7 @@ export const order = { ...base, back: 'siparisler', menu: tools,
 				( o.name || o.phone || o.email ) && row( { to: at( o ) + '/musteri' }, 'people', 'Müşteri', val( o.name ) ),
 				o.physical && o.address.length && row( { to: at( o ) + '/teslimat' }, 'truck', 'Teslimat', val( o.city ) ),
 				row( { to: at( o ) + '/odeme' }, 'card', 'Ödeme', val( paidText( o ), unpaid ? 'warn' : '' ) ),
-				( o.bill === 'here' || ! [ 'cancelled', 'failed' ].includes( o.state ) ) && row( { to: at( o ) + '/fatura' }, 'receipt', 'Fatura', val( { here: 'Eklendi', none: 'Ekle' }[ o.bill ] || '' ) ),
+				o.bill !== 'shut' && ( o.bill === 'here' || ! [ 'cancelled', 'failed' ].includes( o.state ) ) && row( { to: at( o ) + '/fatura' }, 'receipt', 'Fatura', val( { here: 'Eklendi', none: 'Ekle' }[ o.bill ] || '' ) ),
 			] ) + group( [
 				row( { to: at( o ) + '/not' }, 'edit', 'Mağaza notu', val( o.notes.length ? ( o.notes.length > 1 ? o.notes.length + ' not' : 'Var' ) : 'Ekle' ) ),
 				row( { to: at( o ) + '/gecmis' }, 'clock', 'Geçmiş' ),
@@ -66,7 +66,7 @@ export const status = child( 'Durum', o => {
 		group( [
 			o.canCancel && row( { to: at( o ) + '/iptal' }, 'x', o.state === 'ship' ? 'Teslim alınmadı' : 'Siparişi iptal et' ),
 			o.canRefund && row( { to: at( o ) + '/iade' }, 'undo', 'İade et' ),
-			o.state === 'review' && row( { href: o.edit }, 'alert', 'WooCommerce’te incele' ),
+			o.state === 'review' && o.edit && row( { href: o.edit }, 'alert', 'WooCommerce’te incele' ),
 		] );
 }, { sub: false } );
 
@@ -102,9 +102,11 @@ export const payment = child( 'Ödeme', o => group( [
 	act: async ( o, name ) => name === 'send' ? void await share( o.payUrl, 'Sipariş #' + o.number ) : null,
 } );
 
-export const history = child( 'Geçmiş', o => group( o.history.map( h => stack( 'clock', when( h.at, true ), h.text.split( '\n' ) ) ) ) || blank( 'clock', 'Henüz bir şey olmadı.' ) );
+/** Who did it, when that was somebody else. */
+const by = n => n.by && n.by !== boot.user ? ' · ' + n.by : '';
+export const history = child( 'Geçmiş', o => group( o.history.map( h => stack( 'clock', when( h.at, true ) + by( h ), h.text.split( '\n' ) ) ) ) || blank( 'clock', 'Henüz bir şey olmadı.' ) );
 
-export const note = child( 'Mağaza notu', o => ( o.notes.length ? group( o.notes.map( n => `<div class="row stack"><span class="grow"><small>${ esc( when( n.at, true ) ) }</small>${ esc( n.text ).replace( /\n/g, '<br>' ) }</span><button type="button" data-act="unnote:${ n.id }" aria-label="Notu sil">${ icon( 'trash', 20 ) }</button></div>` ), 'plain' ) : '' ) +
+export const note = child( 'Mağaza notu', o => ( o.notes.length ? group( o.notes.map( n => `<div class="row stack"><span class="grow"><small>${ esc( when( n.at, true ) + by( n ) ) }</small>${ esc( n.text ).replace( /\n/g, '<br>' ) }</span><button type="button" data-act="unnote:${ n.id }" aria-label="Notu sil">${ icon( 'trash', 20 ) }</button></div>` ), 'plain' ) : '' ) +
 	`<form data-form="note"${ o.notes.length ? ' style="margin-top:16px"' : '' }>${ group( [ area( 'text', 'Not', '', { maxlength: 1000, placeholder: 'Paketleme veya teslimat notu', required: true } ) ] ) }${ hint( 'Müşteri görmez.' ) }${ save() }</form>`, {
 	async submit( o, data ) { return store( await post( path( o.id ), { do: 'note', text: data.text } ), 'Not eklendi' ); },
 	async act( o, name, id ) { if ( name === 'unnote' ) { store( await post( path( o.id ), { do: 'unnote', note: +id } ), 'Not silindi' ); return 'stay'; } },
@@ -129,7 +131,7 @@ export const cancel = confirmPage( o => o.canCancel, o => o.state === 'ship' ? '
 const LAST = 'codela.panel.carrier';
 export const ship = child( 'Kargoya ver', o => {
 	if ( o.next !== 'ship' ) return past();
-	if ( ! o.cargo.on ) return group( [ info( 'people', 'Alıcı', o.to || o.name ), info( 'map', 'Şehir', o.city ) ] ) + hint( 'Müşteriye kargo takip numarası göndermek için Codela’da Kargo Takibi modülünü aç.' ) + main( { act: 'yes' }, 'truck', 'Kargoya verildi' );
+	if ( ! o.cargo.on ) return group( [ info( 'people', 'Alıcı', o.to || o.name ), info( 'map', 'Şehir', o.city ) ] ) + ( boot.duty === 'cargo' ? '' : hint( 'Müşteriye kargo takip numarası göndermek için Codela’da Kargo Takibi modülünü aç.' ) ) + main( { act: 'yes' }, 'truck', 'Kargoya verildi' );
 	let last = ''; try { last = localStorage.getItem( LAST ) || ''; } catch {}
 	const now = o.cargo.carrier || ( o.cargo.carriers.some( c => c.id === last ) ? last : '' );
 	const list = [ ...o.cargo.carriers ].sort( ( a, b ) => ( b.id === now ) - ( a.id === now ) ), pickCarrier = c => choice( 'carrier:' + c.id, c.name, c.id === now );

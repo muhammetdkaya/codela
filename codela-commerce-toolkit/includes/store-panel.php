@@ -166,13 +166,18 @@ final class StorePanel {
 	 * Runs after the theme's own redirects; a specific requested page is kept.
 	 */
 	public static function login_redirect( $redirect_to, $requested, $user ) {
-		return $user instanceof \WP_User && self::is_owner( $user ) && self::is_default_destination( (string) ( $requested ?: $redirect_to ) )
+		return $user instanceof \WP_User && self::belongs( $user ) && self::is_default_destination( (string) ( $requested ?: $redirect_to ) )
 			? self::home_url() : $redirect_to;
 	}
 
 	public static function woocommerce_login_redirect( $redirect, $user ) {
-		return $user instanceof \WP_User && self::is_owner( $user ) && self::is_default_destination( (string) $redirect )
+		return $user instanceof \WP_User && self::belongs( $user ) && self::is_default_destination( (string) $redirect )
 			? self::home_url() : $redirect;
+	}
+
+	/** The owner, or somebody with a duty in the open panel. */
+	private static function belongs( \WP_User $user ): bool {
+		return self::is_owner( $user ) || StoreApp::active() && '' !== StoreAppTeam::duty( $user );
 	}
 
 	private static function is_default_destination( string $url ): bool {

@@ -38,6 +38,7 @@ final class StoreAppApi {
 			'page'   => [ 'type' => 'integer', 'default' => 1, 'minimum' => 1, 'maximum' => 1000 ],
 		];
 		self::route( 'home', 'GET', 'home', 'edit_shop_orders' );
+		self::route( 'counts', 'GET', 'counts', 'edit_shop_orders' );
 		self::route( 'orders', 'GET', 'orders', 'edit_shop_orders', $listing );
 		self::route( 'orders/(?P<id>\d+)', 'GET', 'order', 'edit_shop_orders', $id );
 		self::route( 'orders/(?P<id>\d+)', 'POST', 'order_action', 'edit_shop_orders', $id + [
@@ -87,14 +88,15 @@ final class StoreAppApi {
 		StoreAppBrain::register();
 		StoreAppOptions::register();
 		StoreAppPhone::register();
+		StoreAppTeam::register();
 	}
 
-	/** Every route asks for the store capability first, then for the one its records need. */
+	/** Every route asks for the store capability first, then for the one its records need. A helper's duty has its own list of doors (StoreAppTeam). */
 	public static function route( string $path, string $method, string $handler, string $cap, array $args = [], string $owner = self::class ): void {
 		register_rest_route( self::NS, '/panel/' . $path, [
 			'methods'             => $method,
-			'callback'            => [ $owner, $handler ],
-			'permission_callback' => static fn() => current_user_can( StorePanel::CAP ) && current_user_can( $cap ),
+			'callback'            => static fn( \WP_REST_Request $request ) => StoreAppTeam::with( static fn() => $owner::$handler( $request ) ),
+			'permission_callback' => static fn( \WP_REST_Request $request ) => StoreAppTeam::may( $path, $method, $cap, $request ),
 			'args'                => $args,
 		] );
 	}
@@ -292,7 +294,7 @@ final class StoreAppApi {
 		$notes   = [];
 		$history = [];
 		foreach ( wc_get_order_notes( [ 'order_id' => $order->get_id(), 'type' => 'internal' ] ) as $note ) {
-			$entry = [ 'id' => (int) $note->id, 'text' => trim( self::text( wp_strip_all_tags( $note->content ) ) ), 'at' => $note->date_created ? $note->date_created->getTimestamp() : 0 ];
+			$entry = [ 'by' => 'system' === $note->added_by ? '' : self::text( (string) $note->added_by ), 'id' => (int) $note->id, 'text' => trim( self::text( wp_strip_all_tags( $note->content ) ) ), 'at' => $note->date_created ? $note->date_created->getTimestamp() : 0 ];
 			if ( get_comment_meta( $note->id, '_codela_store_note', true ) ) {
 				$notes[] = $entry;
 			} else {
@@ -300,7 +302,7 @@ final class StoreAppApi {
 			}
 		}
 		$paid = $order->get_date_paid();
-		return self::order_row( $order ) + [
+		return StoreAppTeam::trim( self::order_row( $order ) + [
 			'status'    => $order->get_status(),
 			'next'      => self::next_step( $order ),
 			'canCancel' => self::can_cancel( $order ),
@@ -328,7 +330,7 @@ final class StoreAppApi {
 			'notes'     => $notes,
 			'history'   => $history,
 			'edit'      => html_entity_decode( $order->get_edit_order_url() ),
-		];
+		] );
 	}
 
 	/** The buyer's word that the money was sent, with the receipt; only while it is being waited for. */
@@ -593,7 +595,7 @@ final class StoreAppApi {
 			'shipped'     => ! $product->is_virtual(),
 			'reviews'     => StoreAppReviews::of( $product->get_id() ),
 			'view'        => (string) $product->get_permalink(),
-			'edit'        => html_entity_decode( (string) get_edit_post_link( $product->get_id(), 'raw' ) ),
+			'edit'        => StoreAppTeam::duty() ? '' : html_entity_decode( (string) get_edit_post_link( $product->get_id(), 'raw' ) ),
 		];
 	}
 
@@ -893,6 +895,16 @@ final class StoreAppApi {
 		return $samples && $samples === $count( [] ) ? [ 'cover' => StoreAppSettings::cover() ] : [];
 	}
 
+	/** The numbers beside the menu, asked again after every change. A helper sees those of the duty. */
+	public static function counts(): array {
+		$narrow = StoreAppTeam::narrow();
+		return [
+			'ready'   => 'products' === $narrow ? 0 : (int) wc_orders_count( 'processing' ),
+			'waiting' => in_array( $narrow, [ '', 'support' ], true ) ? StoreAppPeople::waiting() : 0,
+			'fresh'   => $narrow ? 0 : StoreAppNotices::fresh(),
+		];
+	}
+
 	public static function home(): array {
 		$day  = self::day();
 		$jobs = [];
@@ -928,11 +940,8 @@ final class StoreAppApi {
 			'count'     => $day['count'],
 			'orders'    => $orders,
 			'products'  => self::shelf(),
-			'waiting'   => StoreAppPeople::waiting(),
-			'fresh'     => StoreAppNotices::fresh(),
 			'asks'      => $asks,
 			'jobs'      => $jobs,
-			'ready'     => (int) wc_orders_count( 'processing' ),
-		] );
+		] + self::counts() );
 	}
 }

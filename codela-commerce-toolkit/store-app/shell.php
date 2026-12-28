@@ -34,6 +34,7 @@ $codela_paths = [
 	'tag'      => 'M3 3h9l9 9a1.3 1.3 0 0 1 0 2l-7 7a1.3 1.3 0 0 1-2 0l-9-9ZM7 7a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0',
 	'monitor'  => 'M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M8 21h8m-4-4v4',
 	'brush'    => 'm9 12 8.6-9a2.2 2.2 0 0 1 3.2 3L12 15M9 12c-7-1-3 6-7 8 6 2 11-1 10-5z',
+	'star'     => 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z',
 	'store'    => 'M3 10v10q0 1 1 1h16q1 0 1-1V10M8 21v-6h5v6M4 3h16l2 5a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0L4 3Z',
 	'question' => 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3v.2',
 	'settings' => 'M4 5h4m4 0h8M4 12h9m4 0h3M4 19h2m4 0h10M8 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m5 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m-7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
@@ -84,7 +85,7 @@ wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => $codela_app[
 	<?php if ( $codela_app['tabs'] ) : ?>
 	<div class="wide">
 		<?php foreach ( $codela_app['tabs'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'menu-line' ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
-		<hr>
+		<?php echo $codela_app['menu'] || $codela_app['rest'] ? '<hr>' : ''; ?>
 	</div>
 	<?php endif; ?>
 	<?php foreach ( $codela_app['menu'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'menu-line' ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
@@ -99,7 +100,7 @@ wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => $codela_app[
 	<header class="sf-header"><span></span></header>
 	<main id="screen"><noscript><p>Panel için tarayıcında JavaScript açık olmalı.</p></noscript></main>
 	<?php if ( $codela_app['tabs'] ) : ?>
-	<nav class="sf-mobile-dock" aria-label="Alt menü">
+	<nav class="sf-mobile-dock" aria-label="Alt menü" style="--sf-dock-slots:<?php echo count( $codela_app['tabs'] ); ?>">
 		<div class="sf-dock-surface">
 			<?php foreach ( $codela_app['tabs'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'sf-dock-item', true ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
 		</div>

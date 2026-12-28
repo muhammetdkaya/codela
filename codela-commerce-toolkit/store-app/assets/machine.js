@@ -9,7 +9,7 @@
  * 'replace:…', or nothing.
  */
 import { boot, get, recall } from 'codela-panel/api';
-import { esc, icon, tap, title, group, choice, blank, complain, toast } from 'codela-panel/ui';
+import { esc, icon, tap, title, group, choice, blank, complain, toast, keepTo } from 'codela-panel/ui';
 import { createDock } from 'codela-panel/dock';
 
 const THEME = 'codela.panel.theme', dark = matchMedia( '(prefers-color-scheme: dark)' );
@@ -31,7 +31,8 @@ let here = null, data = null, turn = 0, busy = false;
 
 /** Where an address leads: the page, its parameters and the chosen filter. */
 function locate( address = location ) {
-	const path = decodeURI( address.pathname ).slice( boot.base.length ).replace( /\/+$/, '' );
+	// A helper's day has no Panel page: the bare address means the first page of the duty.
+	const path = decodeURI( address.pathname ).slice( boot.base.length ).replace( /\/+$/, '' ) || ( tabs.includes( '' ) ? '' : tabs[ 0 ] || '' );
 	const hit = routes.map( r => ( { page: r.page, m: path.match( r.test ) } ) ).find( r => r.m );
 	return { path, page: hit?.page || lost, params: { ...hit?.m.groups }, filter: new URLSearchParams( address.search ).get( 'durum' ) || 'all' };
 }
@@ -46,7 +47,8 @@ function drawHeader() {
 	const inner = ! rooted( here ), menu = data !== null && here.page.menu?.( here.filter, data ).length;
 	const start = inner
 		? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="back" aria-label="Geri">${ icon( 'back', 24 ) }</button>`
-		: `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft sf-menu-trigger" data-act="menu" aria-label="Menü" aria-expanded="false" aria-controls="drawer"><span class="sf-menu-mark"><span></span><span></span></span></button>`;
+		// Somebody with two pages has them both at the bottom: there is no side menu to open.
+		: ! drawer.querySelector( ':scope>.menu-line,:scope>.menu-rest' ) ? '<span></span>' : `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft sf-menu-trigger" data-act="menu" aria-label="Menü" aria-expanded="false" aria-controls="drawer"><span class="sf-menu-mark"><span></span><span></span></span></button>`;
 	// One glass ground for everything on the right. A page with its own “…” or filter keeps it last.
 	const end = [ hooks.corner?.( here, data, inner ), menu && `<button type="button" class="sf-ui-icon-button" data-act="tools" aria-label="İşlemler ve filtre" aria-haspopup="menu">${ icon( inner ? 'more' : 'tools', 22 ) }</button>` ].flat().filter( Boolean );
 	header.innerHTML = `<span>${ start }</span>${ end.length ? `<span class="sf-actions sf-ui-surface">${ end.join( '' ) }</span>` : '' }`;
@@ -288,6 +290,7 @@ export function start( config ) {
 	hooks = config;
 	tabs = config.tabs || [];
 	routes = config.routes.map( ( [ path, page ] ) => ( { page, test: new RegExp( '^' + path.replace( ':slug', '(?<slug>[a-z0-9-]+)' ).replace( /:(\w+)/g, '(?<$1>\\d+)' ) + '$' ) } ) );
+	if ( boot.duty ) keepTo( path => routes.some( r => r.test.test( path ) ) );
 	if ( $( '.sf-mobile-dock' ) ) dock = createDock( $( '.sf-mobile-dock' ), { go: view => open( view ), current: () => tabs.includes( here?.path ) ? here.path : null } );
 	paint();
 	history.scrollRestoration = 'manual';
