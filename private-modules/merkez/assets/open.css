@@ -79,6 +79,10 @@ body:has(.open) #page{background:#101113}
 @keyframes oa-in{from{opacity:0;transform:translateY(14px)}}
 .open :is(button,input):focus-visible{outline:0}
 .open button:focus-visible{outline:2px solid #ffd79a;outline-offset:3px}
+/* The other way in, for someone who has a site; it gives its place to the keyboard. */
+.open .oa-alt{display:grid;place-items:center;min-height:46px;margin-bottom:-8px;color:#f7f5f2;font-size:16px;text-decoration:none}
+.open.is-typing .oa-alt{display:none}
+.open .oa-alt:focus-visible{outline:2px solid #ffd79a;outline-offset:-3px;border-radius:23px}
 /* The header's one button stays, so Destek and Çıkış are always a tap away. */
 body:has(.open) .sf-header::before{display:none}
 @media(prefers-reduced-motion:reduce){.open *,.open *::after{animation:none!important;transition:none!important}}

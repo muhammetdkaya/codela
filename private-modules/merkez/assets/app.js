@@ -6,6 +6,7 @@ import * as M from 'codela-merkez/shops';
 import * as D from 'codela-merkez/support';
 import * as T from 'codela-merkez/trials';
 import * as C from 'codela-merkez/care';
+import { linking } from 'codela-merkez/link';
 import { bar } from 'codela-merkez/open';
 
 Object.assign( words, {
@@ -25,6 +26,9 @@ Object.assign( words, {
 	start: 'Site klasörüne yazılamadı. Hosting alanın dolmuş olabilir.',
 	late: 'Deneme günlerin bitti. Devam etmek için bize yaz.',
 	photos: 'Bu konuşmaya daha fazla fotoğraf sığmıyor.',
+	looks: 'Çok sık baktın. On dakika sonra yeniden dene.',
+	most: 'Hesabında yeterince site var. Daha fazlası için bize yaz.',
+	silent: 'Siten cevap vermedi. Yeniden dene.',
 	slow: 'Az önce yazdın. Yarım dakika sonra yeniden dene.',
 } );
 
@@ -39,7 +43,7 @@ const settings = { root: true, ready: C.known,
 const count = home => { badge( home.talks, 'talks' ); C.count( home.fresh ); };
 start( {
 	routes: [
-		[ '', M.home ], [ 'magaza/ac', T.opening ], [ 'magaza/yeni', M.fresh ], [ 'gir/:id', T.entering ], [ 'magaza/:id', M.shop ], [ 'magaza/:id/durum', M.status ], [ 'magaza/:id/izin', C.access ], [ 'magaza/:id/kapat', C.closing ], [ 'bildirimler', C.notices ], [ 'magaza/:id/sil', T.removing ],
+		[ '', M.home ], [ 'magaza/ac', T.opening ], [ 'magaza/yeni', M.fresh ], [ 'magaza/bagla', linking ], [ 'gir/:id', T.entering ], [ 'magaza/:id', M.shop ], [ 'magaza/:id/durum', M.status ], [ 'magaza/:id/izin', C.access ], [ 'magaza/:id/kapat', C.closing ], [ 'bildirimler', C.notices ], [ 'magaza/:id/sil', T.removing ],
 		[ 'magaza/:id/hosting', M.hosting ], [ 'magaza/:id/alanadi', M.domain ], [ 'magaza/:id/hosting/tasi', C.moving ], [ 'magaza/:id/alanadi/tasi', C.leaving ],
 		[ 'magaza/:id/bilgi', M.editShop ], [ 'magaza/:id/hosting/bilgi', M.editHosting ], [ 'magaza/:id/alanadi/bilgi', M.editDomain ],
 		[ 'destek', D.talks ], [ 'destek/yeni', D.ask ], [ 'destek/yeni/:id', D.ask ], [ 'destek/:id', D.talk ],

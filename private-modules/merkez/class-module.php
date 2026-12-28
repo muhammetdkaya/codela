@@ -19,6 +19,7 @@ require_once __DIR__ . '/class-talks.php';
 require_once __DIR__ . '/class-trials.php';
 require_once __DIR__ . '/class-photos.php';
 require_once __DIR__ . '/class-care.php';
+require_once __DIR__ . '/class-links.php';
 require_once __DIR__ . '/class-api.php';
 
 final class Module extends \Codela\Core\ModuleBase {
@@ -93,7 +94,7 @@ final class Module extends \Codela\Core\ModuleBase {
 				'logout'   => html_entity_decode( wp_logout_url( home_url( '/' ) ) ),
 			],
 			'modules' => array_intersect_key( StoreApp::modules(), array_flip( [ 'codela-panel/api', 'codela-panel/icons', 'codela-panel/ui', 'codela-panel/dock', 'codela-panel/machine', 'codela-panel/photo' ] ) )
-				+ [ 'codela-merkez/shops' => self::asset( 'shops.js' ), 'codela-merkez/trials' => self::asset( 'trials.js' ), 'codela-merkez/open' => self::asset( 'open.js' ), 'codela-merkez/support' => self::asset( 'support.js' ), 'codela-merkez/care' => self::asset( 'care.js' ) ],
+				+ [ 'codela-merkez/shops' => self::asset( 'shops.js' ), 'codela-merkez/trials' => self::asset( 'trials.js' ), 'codela-merkez/link' => self::asset( 'link.js' ), 'codela-merkez/open' => self::asset( 'open.js' ), 'codela-merkez/support' => self::asset( 'support.js' ), 'codela-merkez/care' => self::asset( 'care.js' ) ],
 			'entry'   => self::asset( 'app.js' ),
 			'styles'  => [ self::asset( 'merkez.css' ), self::asset( 'open.css' ) ],
 			'label'   => 'Codela Merkez menüsü',

@@ -2,6 +2,7 @@
 import { boot, get, post, remember, recall, forget } from 'codela-panel/api';
 import { esc, icon, when, tap, row, group, stack, toggle, hint, label, title, blank, ghosts, toast } from 'codela-panel/ui';
 import { badge } from 'codela-panel/machine';
+import { linkRow, dropView, drop } from 'codela-merkez/link';
 
 const at = ( s, page = '' ) => `magaza/${ s.id }${ page ? '/' + page : '' }`;
 export function keep( s, message ) { forget( 'home' ); forget( 'shops' ); forget( 'notices' ); remember( 'shops/' + s.id, s ); if ( message ) toast( message ); return s; }
@@ -72,6 +73,7 @@ export const leaving = { ...base, back: p => `magaza/${ p.id }/alanadi`,
 
 export const closing = { ...base, back: 'ayarlar', tab: 'ayarlar',
 	view( s ) {
+		if ( s.linked ) return dropView( s );
 		if ( s.trial ) return title( 'Mağazamı kapat', s.trial.left ? `${ s.name } kapanır. Deneme günlerin bitene kadar yeniden açabilirsin.` : 'Deneme süren zaten doldu.' )
 			+ group( [ stack( 'box', 'Ürünlerin', [ '30 gün durur, sonra silinir' ] ), stack( 'image', 'Fotoğrafların', [ 'Onlar da silinir, sende yoksa önce kaydet' ] ) ] )
 			+ ( s.trial.left ? `<div class="cta">${ tap( { act: 'rest', cls: 'primary danger' }, 'Mağazamı kapat' ) }</div>` : '' );
@@ -79,6 +81,7 @@ export const closing = { ...base, back: 'ayarlar', tab: 'ayarlar',
 			+ `<div class="cta">${ tap( { act: 'rest', cls: 'primary danger' }, 'Kapatma isteği gönder' ) }</div>`;
 	},
 	act( s, name ) {
+		if ( name === 'drop' ) return drop( s );
 		if ( name !== 'rest' ) return null;
 		if ( s.trial ) return post( `shops/${ s.id }/rest`, { on: true } ).then( x => { keep( x, 'Mağazan kapandı' ); return 'replace:'; } );
 		return post( 'talks', { topic: 'other', shop: s.id, text: `${ s.name } mağazamı kapatmak istiyorum.` } ).then( t => { forget( 'talks?' ); forget( 'home' ); forget( 'shops' ); remember( 'talks/' + t.id, t ); toast( 'İsteğin bize ulaştı' ); return 'replace:destek/' + t.id; } );
@@ -92,7 +95,7 @@ export const ownSettings = () => {
 	const list = recall( 'home' )?.shops || [];
 	return [
 		group( [ toggle( 'letters', 'mail', 'E-posta hatırlatmaları', boot.letters ) ] ) + hint( 'Hosting ve alan adı yenilemesinden 30 ve 7 gün önce yazarız.' ),
-		group( [ tap( { href: boot.base + 'verilerim/', cls: 'row', extra: { download: '' } }, icon( 'doc', 21 ) + '<span class="grow">Bilgilerimi indir</span>' ), ...list.filter( s => ! s.trial?.closed && s.stage !== 'resting' ).map( s => row( { to: at( s, 'kapat' ) }, 'store', list.length > 1 ? `Mağazamı kapat · ${ s.name }` : 'Mağazamı kapat' ) ) ] ),
+		group( [ tap( { href: boot.base + 'verilerim/', cls: 'row', extra: { download: '' } }, icon( 'doc', 21 ) + '<span class="grow">Bilgilerimi indir</span>' ), ...list.filter( s => ! s.trial?.closed && s.stage !== 'resting' ).map( s => row( { to: at( s, 'kapat' ) }, 'store', ( s.linked ? 'Hesabımdan çıkar' : 'Mağazamı kapat' ) + ( list.length > 1 ? ' · ' + s.name : '' ) ) ), linkRow() ] ),
 	];
 };
 export const letters = () => post( 'me', { letters: ! boot.letters } ).then( d => { boot.letters = d.letters; toast( d.letters ? 'Hatırlatmalar açık' : 'Hatırlatmalar kapalı' ); return 'stay'; } );

@@ -99,7 +99,7 @@ function draw( focus ) {
 	if ( data !== null || ! page.load ) {
 		// A page that learned something new by itself asks to be drawn again.
 		const spot = here;
-		Promise.resolve( page.ready?.( screen, data, params ) ).then( answer => { if ( answer === 'stay' && here === spot ) redraw(); } ).catch( complain );
+		Promise.resolve( page.ready?.( screen, data, params ) ).then( answer => { if ( here !== spot ) return; if ( answer === 'stay' ) redraw(); else if ( answer?.startsWith?.( 'replace:' ) ) open( answer.slice( 8 ), { replace: true } ); } ).catch( complain );
 	}
 	hooks.drawn?.( here, data );
 }

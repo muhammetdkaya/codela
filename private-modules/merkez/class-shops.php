@@ -75,6 +75,8 @@ final class Shops {
 			'stage'   => in_array( $data['stage'] ?? '', self::STAGES, true ) ? $data['stage'] : 'building',
 			'hosting' => (array) ( $data['hosting'] ?? [] ) + $none + [ 'plan' => '', 'backup' => '' ],
 			'domain'  => (array) ( $data['domain'] ?? [] ) + $none + [ 'holder' => '' ],
+			// When the owner brought it here themselves (class-links.php). Once we look after its hosting it is a store like the others.
+			'linked'  => '' === (string) ( $data['hosting']['firm'] ?? '' ) ? (int) ( $data['linked'] ?? 0 ) : 0,
 		];
 	}
 
@@ -86,6 +88,7 @@ final class Shops {
 			'name'    => StoreAppApi::text( $shop->post_title ),
 			'address' => $data['address'],
 			'stage'   => $data['stage'],
+			'linked'  => (bool) $data['linked'],
 			'renew'   => self::soon( $data ),
 			'check'   => self::last_check( $shop->ID, $data['address'] ),
 			'trial'   => Trials::row( $shop->ID ),
@@ -122,7 +125,7 @@ final class Shops {
 	/* ------------------------------------------------------------ Writing, by the team only */
 
 	/** "https://www.Ayse.com/urunler" => "ayse.com"; false when it is not an address. */
-	private static function host( string $raw ) {
+	public static function host( string $raw ) {
 		$raw = trim( $raw );
 		if ( '' === $raw ) {
 			return '';
@@ -227,6 +230,11 @@ final class Shops {
 		update_post_meta( $id, self::DATA, wp_slash( self::data( 0 ) ) );
 		update_post_meta( $id, self::OWNER, $owner );
 		return $id;
+	}
+
+	/** A site its owner proved to be theirs: open, at that address. */
+	public static function link( int $id, string $address ): void {
+		update_post_meta( $id, self::DATA, wp_slash( [ 'address' => $address, 'stage' => 'open', 'linked' => time() ] + self::data( $id ) ) );
 	}
 
 	/** @return \WP_Post|\WP_Error */
