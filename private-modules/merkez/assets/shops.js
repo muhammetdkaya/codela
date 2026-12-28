@@ -3,10 +3,12 @@ import { boot, post, remember, recall, forget } from 'codela-panel/api';
 import { esc, icon, money, typed, when, tap, val, row, info, group, field, unit, select, label, hint, title, blank, ghosts, save, toast } from 'codela-panel/ui';
 import { talkRow } from 'codela-merkez/support';
 import { trialCard, enter } from 'codela-merkez/trials';
+import { bell, reopen } from 'codela-merkez/care';
 import { view as openView, ready as openReady, submit as openStore } from 'codela-merkez/open';
 
 const path = id => 'shops/' + id, at = ( s, page = '' ) => `magaza/${ s.id }${ page ? '/' + page : '' }`;
 const longDay = date => new Intl.DateTimeFormat( 'tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' } ).format( new Date( date + 'T12:00:00Z' ) );
+const until = stamp => new Intl.DateTimeFormat( 'tr-TR', { timeZone: boot.timezone, day: 'numeric', month: 'long' } ).format( new Date( stamp * 1000 ) );
 function kept( s, message ) { forget( 'home' ); forget( 'shops' ); remember( path( s.id ), s ); if ( message ) toast( message ); return 'back'; }
 
 const what = { hosting: 'Hosting', domain: 'Alan adı' };
@@ -35,7 +37,7 @@ function overview( s ) {
 		+ ( s.renew ? tap( { to: at( s, s.renew.what === 'hosting' ? 'hosting' : 'alanadi' ), cls: 'job' }, `<i>${ icon( 'calendar', 22 ) }</i><span class="grow">${ due( s.renew ) }<small>${ s[ s.renew.what ].firm ? `Ödeme ${ esc( s[ s.renew.what ].firm ) } hesabında` : 'Ödeme firmanın kendi sayfasında' }</small></span><span>Bak</span>` ) : '' )
 		+ ( s.trial ? '' : group( [ row( { to: at( s, 'hosting' ) }, 'cloud', 'Hosting', val( s.hosting.plan || s.hosting.firm ) ), row( { to: at( s, 'alanadi' ) }, 'link', 'Alan adı', val( s.address && s.domain.firm ? s.domain.firm : '' ) ) ] ) )
 		+ ( s.talks.length ? `<div class="group">${ s.talks.map( talkRow ).join( '' ) }</div>` : '' )
-		+ ( boot.team && ! s.trial?.mine ? group( [ s.owner && `<div class="row stack">${ icon( 'people', 21 ) }<span class="grow"><small>Müşteri</small>${ esc( s.owner.name ) }<br>${ esc( s.owner.email ) }</span></div>`, row( { to: 'destek/yeni/' + s.id }, 'message', 'Müşteriye yaz' ) ] ) : '' );
+		+ ( boot.team && ! s.trial?.mine ? group( [ s.owner && `<div class="row stack">${ icon( 'people', 21 ) }<span class="grow"><small>Müşteri</small>${ esc( s.owner.name ) }<br>${ esc( s.owner.email ) }</span></div>`, s.access > 0 && info( 'lock', 'Giriş izni', until( s.access ) + ' gününe kadar' ), row( { to: 'destek/yeni/' + s.id }, 'message', 'Müşteriye yaz' ) ] ) : '' );
 }
 /** The first look happens on its own; later ones when the last is ten minutes old. */
 function look( _, s ) {
@@ -54,7 +56,7 @@ const rank = s => [ 'red', 'amber', '' ].indexOf( state( s )[ 1 ] ) + ( s.stage 
 const letters = name => ( name.trim().split( /\s+/ ).map( w => [ ...w ][ 0 ] ).slice( 0, 2 ).join( '' ) || '?' ).toLocaleUpperCase( 'tr' );
 const line = s => { const [ text, tone ] = state( s ); return tap( { to: at( s ), cls: 'item' }, `<span class="face" aria-hidden="true">${ esc( letters( s.name ) ) }</span><span class="grow"><b>${ esc( s.name ) }</b><small>${ esc( s.trial?.address || s.address || 'Adresi yok' ) }</small></span><span class="end"><small class="${ tone }">${ text }</small></span>` ); };
 
-const into = ( s, name ) => name === 'enter' ? enter( s.shop || s ) : null;
+const into = ( s, name ) => name === 'enter' ? enter( s.shop || s ) : name === 'reopen' ? reopen( s.shop || s ) : null;
 export const home = { root: true, load: 'home', act: into, submit: openStore, ghost: () => '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ), ready: ( screen, d ) => look( screen, d ) || openReady(),
 	view( d ) {
 		if ( d.shop ) return overview( d.shop );
@@ -65,7 +67,7 @@ export const home = { root: true, load: 'home', act: into, submit: openStore, gh
 	},
 };
 /** From the first page the owner goes straight into the store's own panel. */
-export const corner = d => d.shop?.address && d.shop.stage === 'open' ? tap( { href: `https://${ d.shop.address }/panel/`, cls: 'sf-ui-icon-button', extra: { 'aria-label': 'Mağaza paneline git' } }, icon( 'store', 22 ) ) : '';
+export const corner = d => [ d?.shop?.address && d.shop.stage === 'open' && tap( { href: `https://${ d.shop.address }/panel/`, cls: 'sf-ui-icon-button', extra: { 'aria-label': 'Mağaza paneline git' } }, icon( 'store', 22 ) ), bell() ];
 
 const base = { tab: '', load: p => path( p.id ), ghost: () => ghosts( 4 ) };
 export const shop = { ...base, back: '', view: overview, ready: look, act: into,
@@ -75,23 +77,23 @@ const inner = more => ( { ...base, back: p => 'magaza/' + p.id, ...more } );
 export const status = inner( {
 	view( s ) {
 		const c = s.check;
-		return title( c?.ok ? 'Mağaza açık' : c ? 'Mağaza açılmıyor' : 'Mağaza durumu', s.address ) + ( c ? group( [ c.ok && info( 'zap', 'Açılış süresi', ( c.ms / 1000 ).toLocaleString( 'tr-TR', { maximumFractionDigits: 1 } ) + ' sn' ), c.until && info( 'lock', 'Güvenlik sertifikası', longDay( new Date( c.until * 1000 ).toISOString().slice( 0, 10 ) ), c.until * 1000 - Date.now() < 6048e5 ? 'warn' : '' ), info( 'clock', 'Son kontrol', when( c.at, true ) ) ] ) : '' )
+		return title( c?.ok ? 'Mağaza açık' : c ? 'Mağaza açılmıyor' : 'Mağaza durumu', s.address ) + ( c ? group( [ s.uptime && info( 'monitor', 'Çalışma süresi', '%' + s.uptime.share.toLocaleString( 'tr-TR' ), s.uptime.share < 99 ? 'warn' : '' ), c.ok && info( 'zap', 'Açılış süresi', ( c.ms / 1000 ).toLocaleString( 'tr-TR', { maximumFractionDigits: 1 } ) + ' sn' ), c.until && info( 'lock', 'Sertifika', longDay( new Date( c.until * 1000 ).toISOString().slice( 0, 10 ) ), c.until * 1000 - Date.now() < 6048e5 ? 'warn' : '' ), info( 'clock', 'Son kontrol', when( c.at, true ) ) ] ) + ( s.uptime ? hint( `Çalışma süresi son ${ s.uptime.days } günün saatlik ölçümüdür.` ) : '' ) : '' )
 			+ ( c && ! c.ok ? hint( 'Codela ekibi bakabilir; istersen Destek’ten yaz.' ) : '' ) + `<div class="cta">${ tap( { act: 'check', cls: 'outline' }, icon( 'refresh', 19 ) + 'Yeniden kontrol et' ) }</div>`;
 	},
 	act: ( s, name ) => name === 'check' ? check( s ).then( fresh => { toast( fresh.check?.ok ? 'Mağaza açık' : 'Mağaza açılmıyor', fresh.check?.ok ? 'check' : 'alert' ); return 'stay'; } ) : null,
 } );
 
 /** The company, and what is paid there. What is not known yet is not shown. */
-function service( s, part, rows ) {
+function service( s, part, rows, go ) {
 	const x = s[ part ];
 	const list = [ ...rows, x.renew && info( 'calendar', 'Yenileme', longDay( x.renew ), s.renew?.what === part ? 'warn' : '' ), x.cost && info( 'receipt', 'Yıllık ücret', 'Yaklaşık ' + money( x.cost ) ) ].filter( Boolean );
 	const face = `<span class="firm" aria-hidden="true">${ esc( x.firm.charAt( 0 ).toLocaleUpperCase( 'tr' ) ) }</span><span class="grow"><b>${ esc( x.firm ) }</b><small>${ boot.team ? 'Hesap müşterinin adına, ödeme orada' : 'Hesap senin adına, ödeme orada' }</small></span>`;
 	const firm = ! x.firm ? '' : x.account ? tap( { href: x.account, cls: 'group firm-row', extra: { target: '_blank', rel: 'noopener' } }, face + icon( 'out', 17 ) ) : `<div class="group firm-row">${ face }</div>`;
-	return title( what[ part ] ) + group( list ) + firm + ( list.length || x.firm ? '' : blank( part === 'hosting' ? 'cloud' : 'link', boot.team ? 'Bilgisi henüz yazılmadı.' : 'Hazırlanınca burada görünür.' ) );
+	return title( what[ part ] ) + group( list ) + firm + ( list.length || x.firm ? '' : blank( part === 'hosting' ? 'cloud' : 'link', boot.team ? 'Bilgisi henüz yazılmadı.' : 'Hazırlanınca burada görünür.' ) ) + ( boot.team || ! x.firm ? '' : go );
 }
 const edit = page => boot.team ? ( _, s ) => [ { to: at( s, page ), name: 'Düzenle', icon: 'edit' } ] : undefined;
-export const hosting = inner( { view: s => service( s, 'hosting', [ s.hosting.plan && info( 'grid', 'Paket', s.hosting.plan ) ] ), menu: edit( 'hosting/bilgi' ) } );
-export const domain = inner( { view: s => service( s, 'domain', [ s.address && info( 'link', 'Alan adı', s.address ), s.domain.holder && info( 'people', 'Sahibi', s.domain.holder ) ] ), menu: edit( 'alanadi/bilgi' ) } );
+export const hosting = inner( { view: s => service( s, 'hosting', [ s.hosting.plan && info( 'grid', 'Paket', s.hosting.plan ), s.hosting.backup && info( 'cloud', 'Yedek', { day: 'Her gün', week: 'Her hafta' }[ s.hosting.backup ] ) ], group( [ row( { to: at( s, 'hosting/tasi' ) }, 'flow', 'Başka hostinge geç' ) ] ) ), menu: edit( 'hosting/bilgi' ) } );
+export const domain = inner( { view: s => service( s, 'domain', [ s.address && info( 'link', 'Alan adı', s.address ), s.domain.holder && info( 'people', 'Sahibi', s.domain.holder ) ], group( [ row( { to: at( s, 'alanadi/tasi' ) }, 'flow', 'Başka firmaya geç' ) ] ) ), menu: edit( 'alanadi/bilgi' ) } );
 
 /* ---------------------------------------------------------- Forms of the team */
 
@@ -125,7 +127,7 @@ export const editShop = inner( {
 	},
 } );
 const part = ( name, own, placeholder ) => inner( { back: p => `magaza/${ p.id }/${ name === 'hosting' ? 'hosting' : 'alanadi' }`,
-	view: s => title( what[ name ], s.name ) + `<form>${ group( [ field( 'firm', 'Firma', s[ name ].firm, { maxlength: 120, placeholder: 'WordPress.com' } ), field( own[ 0 ], own[ 1 ], s[ name ][ own[ 0 ] ], { maxlength: 120, placeholder } ), field( 'renew', 'Yenileme', s[ name ].renew, { type: 'date' } ), unit( 'cost', 'Yıllık ücret', typed( Number( s[ name ].cost ) || '' ), boot.currency ), field( 'account', 'Hesap linki', s[ name ].account, { inputmode: 'url', autocapitalize: 'off', spellcheck: 'false', maxlength: 500, placeholder: 'İsteğe bağlı' } ) ] ) }${ save() }</form>`,
+	view: s => title( what[ name ], s.name ) + `<form>${ group( [ field( 'firm', 'Firma', s[ name ].firm, { maxlength: 120, placeholder: 'WordPress.com' } ), field( own[ 0 ], own[ 1 ], s[ name ][ own[ 0 ] ], { maxlength: 120, placeholder } ), name === 'hosting' ? select( 'backup', 'Yedek', s.hosting.backup, [ [ '', 'Bilinmiyor' ], [ 'day', 'Her gün' ], [ 'week', 'Her hafta' ] ] ) : '', field( 'renew', 'Yenileme', s[ name ].renew, { type: 'date' } ), unit( 'cost', 'Yıllık ücret', typed( Number( s[ name ].cost ) || '' ), boot.currency ), field( 'account', 'Hesap linki', s[ name ].account, { inputmode: 'url', autocapitalize: 'off', spellcheck: 'false', maxlength: 500, placeholder: 'İsteğe bağlı' } ) ] ) }${ save() }</form>`,
 	submit: async ( s, data ) => kept( await post( path( s.id ), { [ name ]: data } ), 'Kaydedildi' ),
 } );
 export const editHosting = part( 'hosting', [ 'plan', 'Paket' ], 'Business' );

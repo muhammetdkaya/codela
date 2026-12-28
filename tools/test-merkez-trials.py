@@ -277,6 +277,30 @@ expect(guest.go(STORE + '/')[0] == 401 and Browser().go(link)[0] == 401 and ask(
 again = json.loads(call('link', {'open': True})[1])['url']
 expect(again != link and guest.go(STORE + '/')[0] == 401 and guest.go(link)[0] == 401 and Browser().go(again)[0] == 200, 'eski link yeniden açıldı')
 
+# Codela mağazaya ancak sahibi izin verirse girer; izin bitince içerideki oturum da biter.
+care = '$q = new WP_REST_Request("POST", "/codela/v1/merkez/shops/%d/%%s"); $q->set_param("on", %%s); $r = rest_do_request($q); return [$r->get_status(), $r->get_data()];' % ID
+come = f'return Trials::pass({ID});'
+expect(wp(come) == '' and wp(care % ('access', 'true'))[0] == 404 and wp(come) == '', 'ekip izinsiz girdi ya da izni kendi verdi')
+expect(wp(care % ('access', 'true'), MEMBER)[1]['access'] > time.time() + 6 * 86400, 'izin verilemedi')
+helper = Browser()
+expect(helper.go(wp(come))[2].get('Location') == STORE + '/panel/' and helper.go(STORE + '/panel/')[0] == 200, 'izinle girilemedi')
+expect(wp(f'return Trials::row({ID});')['mine'] is False and wp(f'return \\Codela\\Modules\\Merkez\\Care::row({ID});')['came'] > time.time() - 120, 'giriş sahibine yazılmadı')
+late = wp(come)
+expect(wp(care % ('access', 'false'), MEMBER)[1]['access'] == 0, 'izin kapanmadı')
+expect(helper.go(STORE + '/panel/')[0] == 401 and helper.go(STORE + '/panel/')[0] == 302, 'izin kapanınca ekip içeride kaldı')
+late_one = Browser()
+late_one.go(late)
+expect(not list(late_one.jar) and wp(come) == '', 'eski geçiş izinsiz çalıştı')
+expect(call('home')[0] == 200 and call('plan')[0] == 403, 'ekibin girişi sahibinin oturumunu ya da sayfalarını değiştirdi')
+
+# Sahibi kapatır, günleri bitmediyse yeniden açar.
+expect(wp(care % ('rest', 'true'))[0] == 404 and wp(care % ('rest', 'false'), MEMBER)[0] == 409, 'mağazayı sahibi olmayan kapattı ya da açık mağaza yeniden açıldı')
+ends = wp(f'return Trials::of({ID})["ends"];')
+closed = wp(care % ('rest', 'true'), MEMBER)[1]['trial']
+expect(closed['closed'] and closed['again'] and closed['left'] == 0 and closed['kept'] == 30, 'mağaza kapanmadı', closed)
+expect(call(f'products/{product}', {'price': '1'})[0] == 403 and call('home')[0] == 200, 'kapalı mağaza değişti ya da görünmez oldu')
+expect(wp(care % ('rest', 'false'), MEMBER)[1]['trial']['left'] == 14 and wp(f'return Trials::of({ID})["ends"];') == ends and call(f'products/{product}', {'price': '100'})[0] == 200, 'mağaza yeniden açılmadı')
+
 # Süre dolunca bakılır, değiştirilmez.
 record = os.path.join(SITE, 'deneme', STORE.rsplit('/', 1)[1], 'store.php')
 text = open(record).read()

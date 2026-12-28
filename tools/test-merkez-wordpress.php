@@ -6,6 +6,7 @@
  * Modül özel modül klasöründen okunuyorsa `codela_module_roots` süzgeci gerekir. Yalnız deneme sitesinde çalıştırın.
  */
 use Codela\Core\ModuleRegistry;
+use Codela\Modules\Merkez\Care;
 use Codela\Modules\Merkez\Module;
 
 if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
@@ -79,6 +80,79 @@ $expect( [ true, false ] === array_column( $read['messages'], 'mine' ) && 0 === 
 $expect( $call( 'POST', $say . '/close' )[1]['closed'] && [] === $call( 'GET', 'talks' )[1]['rows'] && 1 === count( $call( 'GET', 'talks', [ 'filter' => 'closed' ] )[1]['rows'] ), 'Konu kapanmadı.' );
 $expect( false === $call( 'POST', $say, [ 'text' => 'Yine oldu' ] )[1]['closed'], 'Yazınca konu yeniden açılmadı.' );
 
+// Giriş izni yalnız sahibinindir; kapatma isteği denemede çalışır, kendi hostingindeki mağazada konuşularak olur.
+$own = [ [ 'POST', $path . '/access', [ 'on' => true ] ], [ 'POST', $path . '/rest', [ 'on' => true ] ] ];
+$mine = [ [ 'GET', 'notices' ], [ 'POST', 'notices', [ 'at' => 1 ] ], [ 'POST', 'me', [ 'letters' => true ] ] ];
+$as( 0 );
+foreach ( [ ...$own, ...$mine ] as $route ) { $expect( 401 === $call( ...$route )[0], 'Ziyaretçiye açık: ' . $route[1] ); }
+foreach ( [ $other, $admin->ID ] as $who ) {
+	$as( $who );
+	foreach ( $own as $route ) { $expect( 404 === $call( ...$route )[0], 'Sahibinden başkası karar verdi: ' . $route[1] ); }
+}
+$as( $owner->ID );
+$expect( $call( ...$own[0] )[1]['access'] > time() + 6 * DAY_IN_SECONDS && 0 === $call( 'POST', $path . '/access', [ 'on' => false ] )[1]['access'], 'Giriş izni açılıp kapanmadı.' );
+$expect( 404 === $call( ...$own[1] )[0], 'Kendi hostingindeki mağaza buradan kapandı.' );
+
+// Bildirimler: yenileme ve cevap görünür, bakınca eskir; başkasının listesinde yoktur.
+$as( $admin->ID );
+$call( 'POST', $say, [ 'text' => 'Tamamdır.' ] );
+$as( $owner->ID );
+$news = $call( 'GET', 'notices' )[1];
+$expect( [] === array_diff( [ 'renew', 'talk' ], array_column( $news['rows'], 'kind' ) ) && 2 === $call( 'GET', 'home' )[1]['fresh'], 'Bildirimler eksik.' );
+$expect( 0 === $call( 'POST', 'notices', [ 'at' => time() + DAY_IN_SECONDS ] )[1]['fresh'] && get_user_meta( $owner->ID, '_cdl_merkez_seen', true ) <= time(), 'Bakılan bildirim yeni kaldı ya da gelecek de okundu sayıldı.' );
+$as( $other );
+$expect( [] === $call( 'GET', 'notices' )[1]['rows'], 'Başka müşteri bildirimleri gördü.' );
+
+// Yenileme e-postası: 30 ve 7 gün kala birer kez, istemeyene hiç, gece hiç.
+$hour = 12;
+add_filter( 'pre_option_timezone_string', '__return_empty_string', PHP_INT_MAX );
+add_filter( 'pre_option_gmt_offset', $zone = static function () use ( &$hour ) { return (string) ( $hour - (int) gmdate( 'G' ) ); }, PHP_INT_MAX );
+$renew = static function ( int $days ) use ( $call, $path, $as, $admin ): void { $as( $admin->ID ); $call( 'POST', $path, [ 'hosting' => [ 'renew' => wp_date( 'Y-m-d', time() + $days * DAY_IN_SECONDS ) ] ] ); $as( 0 ); };
+$sent  = static function () use ( &$mails, $shop ): array { $mails = []; Care::letters(); return array_values( array_filter( $mails, static fn( $mail ) => $mail['to'] === $shop['email'] ) ); };
+foreach ( [ 45 => 0, 30 => 1, 29 => 1, 7 => 1, -3 => 0 ] as $days => $many ) {
+	$renew( $days );
+	$expect( $many === count( $sent() ) && [] === $sent(), $days . ' gün kala yanlış sayıda e-posta gitti.' );
+}
+$renew( 6 );
+$hour = 3;
+$expect( [] === $sent(), 'Gece e-posta gitti.' );
+$hour = 12;
+$as( $owner->ID );
+$expect( false === $call( 'POST', 'me', [ 'letters' => false ] )[1]['letters'] && [] === $sent(), 'İstemeyene e-posta gitti.' );
+$expect( true === $call( 'POST', 'me', [ 'letters' => true ] )[1]['letters'], 'Hatırlatma yeniden açılmadı.' );
+$letter = $sent()[0]['message'] ?? '';
+$expect( str_contains( $letter, '6 gün sonra' ) && str_contains( $letter, 'Örnek Firma' ) && str_contains( $letter, '1.250,50' ), 'E-posta eksik: ' . $letter );
+remove_filter( 'pre_option_timezone_string', '__return_empty_string', PHP_INT_MAX );
+remove_filter( 'pre_option_gmt_offset', $zone, PHP_INT_MAX );
+
+// Saatlik kontrol: açılmayan mağaza haber olur, çalışma süresi bir günlük ölçümden sonra görünür.
+$answer = 200;
+add_filter( 'pre_http_request', static function () use ( &$answer ) { return [ 'headers' => [], 'body' => '', 'response' => [ 'code' => $answer, 'message' => '' ], 'cookies' => [], 'filename' => null ]; } );
+$as( $admin->ID );
+$call( 'POST', $path, [ 'stage' => 'open' ] );
+Care::watch();
+$expect( null === $call( 'GET', $path )[1]['uptime'] && [ 1, 1 ] === get_post_meta( $made['id'], '_cdl_shop_days', true )[ wp_date( 'Y-m-d' ) ], 'Bir kontrol günlük süre sayıldı.' );
+$answer = 500;
+Care::watch();
+$as( $owner->ID );
+$expect( in_array( 'down', array_column( $call( 'GET', 'notices' )[1]['rows'], 'kind' ), true ), 'Açılmayan mağaza haber verilmedi.' );
+update_post_meta( $made['id'], '_cdl_shop_days', [ wp_date( 'Y-m-d', time() - DAY_IN_SECONDS ) => [ 24, 24 ] ] + (array) get_post_meta( $made['id'], '_cdl_shop_days', true ) );
+$expect( [ 'share' => 96.15, 'days' => 2 ] === $call( 'GET', $path )[1]['uptime'], 'Çalışma süresi yanlış: ' . wp_json_encode( $call( 'GET', $path )[1]['uptime'] ) );
+
+// Kişinin bilgileri: yalnız kendisininki, kod çalıştırmadan; WordPress'in dışa aktarma ve silme araçlarında da.
+ob_start();
+@Care::send_file(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- The console has already written; headers cannot be sent here.
+$file = ob_get_clean();
+$expect( str_contains( $file, 'Deneme Kişi' ) && str_contains( $file, 'Yine oldu' ) && str_contains( $file, 'Örnek Firma' ) && ! str_contains( $file, '<b>x</b>' ), 'Bilgi dosyası eksik ya da kod taşıyor.' );
+$as( $other );
+ob_start();
+@Care::send_file(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+$expect( ! str_contains( ob_get_clean(), 'Deneme Kişi' ), 'Başkasının bilgisi indirildi.' );
+$parts = apply_filters( 'wp_privacy_personal_data_exporters', [] )['codela-merkez']['callback']( $shop['email'] );
+$expect( 3 === count( $parts['data'] ) && $parts['done'], 'WordPress dışa aktarması eksik.' );
+$gone = apply_filters( 'wp_privacy_personal_data_erasers', [] )['codela-merkez']['callback']( $shop['email'] );
+$expect( $gone['items_removed'] && $gone['items_retained'] && null === get_post( $talk['id'] ) && get_post( $made['id'] ), 'Silme isteği konuşmayı bıraktı ya da mağaza kaydını sildi.' );
+
 // Kayıtlar sitenin geri kalanından okunamaz.
 $as( 0 );
 $expect( ! get_post_type_object( 'cdl_shop' )->public && ! get_post_type_object( 'cdl_shop_talk' )->show_in_rest && [] === get_posts( [ 's' => 'Deneme & Mağaza', 'post_type' => 'any' ] ), 'Kayıtlar siteye açık.' );
@@ -90,4 +164,4 @@ wp_delete_post( $talk['id'], true );
 require_once ABSPATH . 'wp-admin/includes/user.php';
 wp_delete_user( $owner->ID );
 wp_delete_user( $other );
-WP_CLI::success( 'Codela Merkez: mağaza kaydı, üyelik, yetki ve destek konuşması doğru.' );
+WP_CLI::success( 'Codela Merkez: mağaza kaydı, üyelik, yetki, destek konuşması, bildirim, hatırlatma ve kişisel bilgiler doğru.' );

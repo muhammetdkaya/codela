@@ -492,24 +492,57 @@ final class Trials {
 			'left'    => max( 0, $left ),
 			'kept'    => max( 0, $left + self::KEEP ),
 			'mine'    => Shops::owner( $id ) === get_current_user_id(),
+			'closed'  => isset( $trial['was'] ),
+			'again'   => ( $trial['was'] ?? 0 ) > time(),
 			'shown'   => $left > 0 && self::shown( $id ),
 		];
 	}
 
-	/** A pass for the owner alone, good for a minute and one use; '' when this person has no way in. */
+	/** The door reads this on every request: a visit of the team ends the moment the owner says so. */
+	public static function let_in( int $id, int $until ): void {
+		$trial = self::of( $id );
+		$store = $trial ? self::store( $trial['slug'] ) : null;
+		if ( $store && (int) $store['id'] === $id ) {
+			self::write_store( $trial['slug'], [ 'help' => $until ] + $store );
+		}
+	}
+
+	/** The owner closes the store: it can be looked at, not changed, and goes when its days are over. Until its first end it can be opened again. */
+	public static function rest( int $id, bool $on ): bool {
+		$trial = self::of( $id );
+		$store = $trial ? self::store( $trial['slug'] ) : null;
+		if ( ! $store || 'open' !== $store['state'] || (int) $store['id'] !== $id || $on === isset( $trial['was'] ) || ! $on && $trial['was'] <= time() || $on && $trial['ends'] <= time() ) {
+			return false;
+		}
+		$next = $on ? [ 'was' => $trial['ends'], 'ends' => time() ] + $trial : array_diff_key( [ 'ends' => $trial['was'] ] + $trial, [ 'was' => 1 ] );
+		update_post_meta( $id, self::META, $next );
+		self::write_store( $trial['slug'], [ 'ends' => $next['ends'] ] + $store );
+		return true;
+	}
+
+	/** A pass for the owner, or for the team while the owner allows it: good for a minute and one use; '' when this person has no way in. */
 	public static function pass( int $id ): string {
 		$trial = self::of( $id );
 		$store = $trial ? self::store( $trial['slug'] ) : null;
-		if ( ! $store || 'open' !== $store['state'] || (int) $store['id'] !== $id || ! get_current_user_id() || Shops::owner( $id ) !== get_current_user_id() ) {
+		if ( ! $store || 'open' !== $store['state'] || (int) $store['id'] !== $id || ! get_current_user_id() ) {
+			return '';
+		}
+		$mine = Shops::owner( $id ) === get_current_user_id();
+		if ( ! $mine && ! ( Module::team() && Care::access( $id ) ) ) {
 			return '';
 		}
 		// "Mağazamı aç" is only for the Codela team until it really moves a store (trial/plan.php).
-		if ( Module::team() !== ! empty( $store['team'] ) ) {
-			self::write_store( $trial['slug'], [ 'team' => Module::team() ] + $store );
+		$team = user_can( Shops::owner( $id ), 'manage_options' );
+		if ( $team !== ! empty( $store['team'] ) ) {
+			self::write_store( $trial['slug'], [ 'team' => $team ] + $store );
+		}
+		if ( ! $mine ) {
+			Care::came( $id );
 		}
 		$until = time() + MINUTE_IN_SECONDS;
 		$once  = bin2hex( random_bytes( 16 ) );
-		return self::url( $trial['slug'], '?gir=' . $until . '.' . $once . '.' . hash_hmac( 'sha256', 'gir|' . $until . '|' . $once, $store['key'] ) );
+		// The door gives a different session for each of the two words.
+		return self::url( $trial['slug'], '?gir=' . $until . '.' . $once . '.' . hash_hmac( 'sha256', ( $mine ? 'gir|' : 'ekip|' ) . $until . '|' . $once, $store['key'] ) );
 	}
 
 	/* ------------------------------------------------------------ The end of a trial */
@@ -608,9 +641,10 @@ final class Trials {
 		}
 		$name = StoreAppApi::text( get_the_title( $id ) );
 		$when = 1 === $days ? 'yarın' : '7 gün sonra';
+		$shut = isset( self::of( $id )['was'] ) ? 'Mağazanı kapatmıştın.' : 'Deneme süren dolmuştu.';
 		[ $subject, $text ] = 'end' === $what
 			? [ $name . ': deneme süren ' . $when . ' bitiyor', "Deneme süren $when bitiyor. Bitince ürünlerin durur, yalnız değişiklik kapanır." ]
-			: [ $name . ': mağazan ' . $when . ' silinecek', "Deneme süren dolmuştu. $name mağazasındaki ürünler ve fotoğraflar $when silinecek. Devam etmek istersen Codela hesabından bize yaz." ];
+			: [ $name . ': mağazan ' . $when . ' silinecek', "$shut $name mağazasındaki ürünler ve fotoğraflar $when silinecek. Devam etmek istersen Codela hesabından bize yaz." ];
 		wp_mail( $owner->user_email, $subject, "Merhaba {$owner->display_name},\n\n$text\n\n" . Module::url() . "\n\nCodela" );
 	}
 }

@@ -20,3 +20,10 @@
 .spin{width:18px;height:18px;margin-right:9px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
 .primary.danger{color:#fff;background:var(--red);box-shadow:none}
+.job.hot i{background:var(--red-tint);color:var(--red)}
+.step{align-items:flex-start;padding-block:13px}
+.step>i{flex:none;display:grid;place-items:center;width:26px;height:26px;margin-top:1px;border:1px solid var(--line);border-radius:50%;font-size:13px;font-style:normal;font-weight:650;color:var(--sub)}
+.step .grow{white-space:normal;line-height:1.35}.step small{display:block;margin-top:3px;color:var(--sub);font-size:14px}
+.hint+.group{margin-top:18px}
+.item+.group,.blank+.group{margin-top:22px}
+:root[data-theme=dark] .primary.danger{color:#2a0c0c}

@@ -64,11 +64,19 @@ function codela_trial_refuse( int $status, string $code, string $text, string $l
 	codela_trial_answer( $status, esc_html( $text ) . ( $link ? '<br><a href="' . esc_url( $link ) . '" style="color:inherit">Mağaza senin mi? Giriş yap</a>' : '' ) );
 }
 
-/** One pass, made by Merkez for the owner, good for a minute and for one use. */
+/** Whether this is the Codela team, let in by the owner. Its session says so; the store's record says until when. */
+function codela_trial_helper(): bool {
+	$session = WP_Session_Tokens::get_instance( CODELA_TRIAL_OWNER )->get( wp_get_session_token() );
+	return ! empty( $session['codela'] );
+}
+
+/** One pass, made by Merkez for the owner or for the team, good for a minute and for one use. */
 function codela_trial_enter( string $pass ): void {
 	$parts = explode( '.', $pass );
-	if ( 3 !== count( $parts ) || ! preg_match( '/^\d{10}$/', $parts[0] ) || ! preg_match( '/^[a-f0-9]{32}$/', $parts[1] )
-		|| ! hash_equals( hash_hmac( 'sha256', 'gir|' . $parts[0] . '|' . $parts[1], CODELA_TRIAL_STORE['key'] ), $parts[2] )
+	$right = 3 === count( $parts ) && preg_match( '/^\d{10}$/', $parts[0] ) && preg_match( '/^[a-f0-9]{32}$/', $parts[1] );
+	$signs = static fn( string $word ): bool => $right && hash_equals( hash_hmac( 'sha256', $word . '|' . $parts[0] . '|' . $parts[1], CODELA_TRIAL_STORE['key'] ), $parts[2] );
+	$team  = $signs( 'ekip' ) && (int) ( CODELA_TRIAL_STORE['help'] ?? 0 ) > time();
+	if ( ! $right || ! $team && ! $signs( 'gir' )
 		|| (int) $parts[0] < time() || (int) $parts[0] > time() + 120
 		|| ! add_option( '_transient_codela_pass_' . $parts[1], 1, '', false ) ) {
 		// Used, late or not ours: the account makes a new one, or asks who this is.
@@ -76,6 +84,10 @@ function codela_trial_enter( string $pass ): void {
 		exit;
 	}
 	add_option( '_transient_timeout_codela_pass_' . $parts[1], time() + HOUR_IN_SECONDS, '', false );
+	if ( $team ) {
+		add_filter( 'attach_session_information', static fn( $session ) => [ 'codela' => 1 ] + (array) $session );
+		add_filter( 'auth_cookie_expiration', static fn() => 2 * HOUR_IN_SECONDS );
+	}
 	wp_set_auth_cookie( CODELA_TRIAL_OWNER, false, is_ssl() );
 	wp_safe_redirect( home_url( '/panel/' ) );
 	exit;
@@ -105,6 +117,10 @@ add_action( 'init', static function (): void {
 			return;
 		}
 		codela_trial_refuse( 401, 'panel_signed_out', 'Bu mağaza henüz açılmadı.', codela_trial_account( true ) );
+	}
+	if ( (int) ( CODELA_TRIAL_STORE['help'] ?? 0 ) <= time() && codela_trial_helper() ) {
+		wp_logout();
+		codela_trial_refuse( 401, 'panel_signed_out', 'Mağaza sahibi giriş iznini kapattı.' );
 	}
 	if ( isset( $_GET['cik'] ) && is_string( $_GET['cik'] ) && wp_verify_nonce( $_GET['cik'], 'codela-trial-out' ) ) {
 		wp_logout();

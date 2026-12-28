@@ -32,6 +32,11 @@ final class Api {
 		self::route( 'shops/(?P<id>\d+)/check', 'POST', 'shop_check', $id );
 		self::route( 'shops/(?P<id>\d+)/remove', 'POST', 'shop_remove', $id, true );
 		self::route( 'shops/(?P<id>\d+)/enter', 'POST', 'shop_enter', $id );
+		self::route( 'shops/(?P<id>\d+)/access', 'POST', 'shop_access', $id + [ 'on' => [ 'type' => 'boolean', 'required' => true ] ] );
+		self::route( 'shops/(?P<id>\d+)/rest', 'POST', 'shop_rest', $id + [ 'on' => [ 'type' => 'boolean', 'required' => true ] ] );
+		self::route( 'notices', 'GET', 'notices' );
+		self::route( 'notices', 'POST', 'notices_seen', [ 'at' => [ 'type' => 'integer', 'minimum' => 0, 'required' => true ] ] );
+		self::route( 'me', 'POST', 'me', [ 'letters' => [ 'type' => 'boolean', 'required' => true ] ] );
 		self::route( 'open', 'POST', 'trial_open', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ], 'kind' => $kind ] );
 		self::route( 'trials', 'GET', 'trials', [], true );
 		self::route( 'trials', 'POST', 'trials_choose', [ 'who' => [ 'type' => 'string', 'enum' => [ 'team', 'members' ] ], 'limit' => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 200 ] ], true );
@@ -62,6 +67,7 @@ final class Api {
 		$team  = Module::team();
 		return [
 			'talks' => Talks::fresh(),
+			'fresh' => Care::fresh(),
 			'shops' => array_map( [ Shops::class, 'row' ], $shops ),
 			'shop'  => ! $team && 1 === count( $shops ) ? Shops::detail( $shops[0] ) : null,
 			'open'  => Trials::may_open(),
@@ -111,7 +117,38 @@ final class Api {
 		return Trials::open( (string) $request['name'], (string) $request['kind'] );
 	}
 
-	/** Only the owner has a way in; the team looks after the record, not inside the store. */
+	/** The owner's own word, never the team's: whether Codela may come in. */
+	public static function shop_access( \WP_REST_Request $request ) {
+		$shop = Shops::get( (int) $request['id'] );
+		if ( ! $shop || ! Care::mine( $shop->ID ) ) {
+			return self::missing();
+		}
+		Care::allow( $shop->ID, (bool) $request['on'] );
+		return Shops::detail( $shop );
+	}
+
+	/** Closes a trial store, or opens it again while its days last. A store of its own hosting is closed by talking to us. */
+	public static function shop_rest( \WP_REST_Request $request ) {
+		$shop = Shops::get( (int) $request['id'] );
+		if ( ! $shop || ! Care::mine( $shop->ID ) || ! Trials::of( $shop->ID ) ) {
+			return self::missing();
+		}
+		return Trials::rest( $shop->ID, (bool) $request['on'] ) ? Shops::detail( $shop ) : StoreAppApi::fail( 'late', 409 );
+	}
+
+	public static function notices(): array {
+		return Care::notices();
+	}
+
+	public static function notices_seen( \WP_REST_Request $request ): array {
+		return [ 'fresh' => Care::looked( (int) $request['at'] ) ];
+	}
+
+	public static function me( \WP_REST_Request $request ): array {
+		return [ 'letters' => ! Care::quiet( get_current_user_id(), ! $request['letters'] ) ];
+	}
+
+	/** The owner, or the team while the owner lets it in. */
 	public static function shop_enter( \WP_REST_Request $request ) {
 		$shop = Shops::get( (int) $request['id'] );
 		$go   = $shop ? Trials::pass( $shop->ID ) : '';
