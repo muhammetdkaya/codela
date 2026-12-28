@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-39 Sepette kalanlar
+
+- Yapılan: bırakılan sepetler listesi, sepet sayfası, elle hatırlatma.
+- Denendi: `tools/test-store-app-carts-wordpress.php`; tarayıcıda 320, 393 ve 1280 piksel, aydınlık ve koyu.
+
 ## 28 Aralık 2026 — P1-38 Yeni sipariş
 
 - Yapılan: ürün seçimi, alıcı, ödeme ve indirimle elle sipariş.

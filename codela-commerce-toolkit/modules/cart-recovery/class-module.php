@@ -2736,6 +2736,54 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
+    /* The store app's Sepette kalanlar page (includes/store-app-carts.php). Only carts whose owner agreed to be reminded are ever kept. */
+
+    /** Open carts that have been left alone for a while, and the ones that became an order in the last month; the latest first. */
+    public function app_list( int $page, int $per_page ): array {
+        if ( ! $this->has_cart_table() ) {
+            return [ 'ids' => [], 'more' => false ];
+        }
+        global $wpdb;
+        $table = self::table_name();
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- This module's own table; its name is built from the prefix alone.
+        $ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE status = 'open' AND last_activity <= %s OR status = 'recovered' AND recovered_at >= %s ORDER BY COALESCE( last_activity, created_at ) DESC, id DESC LIMIT %d OFFSET %d", wp_date( 'Y-m-d H:i:s', time() - 30 * MINUTE_IN_SECONDS ), wp_date( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ), $per_page + 1, ( $page - 1 ) * $per_page ) );
+        return [ 'ids' => array_map( 'intval', array_slice( $ids, 0, $per_page ) ), 'more' => count( $ids ) > $per_page ];
+    }
+
+    /** Null when there is no such cart or it is of no use any more. */
+    public function app_cart( int $id ): ?array {
+        $get    = fn( string $key ) => $this->get_cart_meta( $id, '_codela_' . $key, true );
+        $status = $this->cart_row_exists( $id ) ? (string) $get( 'status' ) : '';
+        if ( ! in_array( $status, [ 'open', 'recovered' ], true ) ) {
+            return null;
+        }
+        $settings = $this->get_settings();
+        $channels = array_filter( [ 'email', 'sms', 'whatsapp' ], fn( $channel ) => ! empty( $settings[ $channel . '_enabled' ] ) && $this->is_channel_consented( $id, $channel, $settings ) );
+        return [
+            'id'     => $id,
+            'name'   => trim( $get( 'fname' ) . ' ' . $get( 'lname' ) ),
+            'email'  => $this->get_effective_cart_email( $id ),
+            'items'  => array_values( array_filter( (array) $get( 'items' ), 'is_array' ) ),
+            'total'  => (float) $get( 'total' ),
+            'at'     => $this->local_mysql_to_timestamp( (string) $get( 'last_activity' ) ),
+            'sent'   => (int) $get( 'send_count' ),
+            'sentAt' => $this->local_mysql_to_timestamp( (string) $get( 'last_sent' ) ),
+            'coupon' => (string) $get( 'cr_coupon' ),
+            'order'  => 'recovered' === $status ? (int) $get( 'recovered_order_id' ) : 0,
+            'won'    => 'recovered' === $status,
+            'ask'    => 'open' === $status && ! empty( $settings['enabled'] ) && $channels,
+        ];
+    }
+
+    /** @return array|\WP_Error */
+    public function app_remind( int $id ) {
+        return $this->send_cart_recovery_now( $id );
+    }
+
+    public function app_remove( int $id ): void {
+        $this->delete_cart_record( $id );
+    }
+
     private function send_cart_recovery_now( int $cart_id ) {
         if ( $cart_id <= 0 ) {
             return new \WP_Error( 'missing_cart_payload', __( 'Cart recovery send action requires a valid cart payload.', 'codela-commerce-toolkit' ) );
