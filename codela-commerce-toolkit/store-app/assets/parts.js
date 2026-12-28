@@ -4,6 +4,7 @@
  *   routes  its pages
  *   joins   { odeme | kargo | pazar | fatura | reklam | mesaj: data => rows } on the page Bağlantılar
  *   tools   () => lines in the menu of Siparişler
+ *   adds    () => lines beside "Ürün ekle": other ways a product comes into the shop
  *   duty    { cargo | support: paths } its pages for a helper
  */
 export const parts = [];

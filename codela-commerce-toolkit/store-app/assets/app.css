@@ -82,6 +82,8 @@ h2{font-size:22px;line-height:1.2;letter-spacing:-.043em;font-weight:700;margin:
 .outline{border:1px solid var(--detail);background:var(--panel);color:var(--ink)}
 .quiet{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;margin:8px auto 0;padding:0 16px;color:var(--sub);font-size:14.5px}
 .quiet.danger{color:var(--red)}
+.meter{height:10px;margin:18px 4px 22px;border-radius:10px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:inherit;background:var(--gold);transition:width .5s}
 .primary:active,.outline:active{transform:scale(.985)}
 .primary:disabled{opacity:.5}
 .cta{margin-top:22px}

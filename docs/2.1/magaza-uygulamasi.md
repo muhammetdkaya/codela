@@ -14,6 +14,18 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### Ürünlerini getir (P1-54)
+
+- Ürünler › ⋯ ve boş mağazada "Ürün ekle"nin altında. İki kaynak: Shopier (kişisel erişim anahtarı) ve Excel/CSV dosyası.
+- **Dosya sunucuya gitmez.** Mağaza sahibinin tarayıcısında okunur (`sheet.js`): .xlsx, .csv, tablo olarak kaydedilmiş .xls; Windows-1254 harfler, `;` `,` sekme. Başlıklar adından tanınır: Trendyol, Hepsiburada, N11, Shopify, WooCommerce ve elle yazılmış listeler. Tanınmazsa sütunlar sorulur. Aynı model kodlu satırlar tek ürünün beden ve renkleri olur.
+- Önce ne geleceği görünür, sonra azar azar gelir: sayfa açıkken sayfa, kapalıyken dakikada bir mağaza kendisi sürdürür. İşi iki kez yarıda bırakan ürün atlanır ve adıyla yazılır.
+- **İkinci kez gelmez:** ürün geldiği yerdeki numarasından, stok kodundan ya da barkodundan tanınır; kodu yoksa adından. Mağazada olan ürüne dokunulmaz.
+- Fiyatı olmayan ürün taslakta bekler. "Gelenleri geri al" son turu çöpe taşır, satılmış ürün kalır.
+- Fotoğraflar yalnız herkese açık adreslerden alınır (`wp_safe_remote_get`), türüne ve boyuna bakılır; ürün başına en çok 8.
+- Shopier anahtarı şifreli durur ve iş bitince silinir. Shopier'in kendi belgesine ulaşılamadı; çağrılar yayımlanmış bir istemciden alındı (npm `@bbangg/shopier` 1.0.7). Gerçek hesapla denenmedi.
+- Deneme mağazasında da çalışır: `trial/rules.php` yalnız bu isteklerin çıkmasına izin verir.
+- Modül iş başlayınca açılır, bitince kapanır.
+
 ### Kartla ödeme (P1-53)
 
 - Mağaza kendi iyzico ya da PayTR hesabını Bağlantılar'dan bağlar. Para doğrudan o hesaba geçer, Codela arada değildir. Kart numarası mağazaya hiç gelmez: müşteri iyzico'nun kendi sayfasına gider, PayTR'nin formu mağaza sayfasındaki çerçevede açılır.
@@ -40,7 +52,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 - **Kapalı modül çalışmaz ve mağaza sayfalarında yüklenmez.** Panelin kapıları da yalnız panele gelen soruda kurulur.
 - **Siparişe yazılan doğru kalır.** Çekirdek modülün sınıfına modül kapalıyken de sorabilir (`Markets::is`, `Geliver::of`, `Invoices::holds`): pazaryeri siparişi kapalı modülde de iade edilemez, müşterisine yazılmaz. N11'e verilmiş fatura linki de açık kalır.
 - **Tek kayıt, iki ekran.** Bağlama, ayrılma ve ayarlar panelde ve Codela › Ayarlar'da aynı metotlardan geçer. Panel kapalıyken de bağlantılar çalışır. Yalnız Paraşüt panelden bağlanır, çünkü onaydan sonra panele döner. Barkod almak ve fatura kesmek panelin işidir.
-- **Panelin JavaScript'i:** modülün parçası `routes`, `joins`, `tools` ve `duty` verir (`parts.js`). Sipariş, fatura ve mesaj sayfalarındaki satırlar modülün parçasını adıyla çağırır.
+- **Panelin JavaScript'i:** modülün parçası `routes`, `joins`, `tools`, `adds` ve `duty` verir (`parts.js`). Yalnız gerektiğinde açılan dosya `connection.php` içinde `later` altına yazılır. Sipariş, fatura ve mesaj sayfalarındaki satırlar modülün parçasını adıyla çağırır.
 
 ### Para ile ilgili kurallar (P1-11)
 
@@ -299,6 +311,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-team.php`, `store-app/assets/team.js` | Ekip ve yetkiler: görevler, kapılar, davet |
 | `includes/store-app-connections.php`, `includes/views/connection.php`, `store-app/assets/parts.js` | Firma bağlayan modüllerin çekirdekle buluştuğu yer: açma, kapama, yükleme, WordPress ekranı, panele gelen sayfalar |
 | `modules/checkout/card-payment/` | Kartla ödeme (iyzico, PayTR): bağlantı, ödeme sayfası, ödemenin siparişe yazılması, karta iade |
+| `modules/product-import/` | Ürünlerini getir: Shopier, Excel ve CSV; dosyayı okuyan `panel/sheet.js` |
 | `modules/shipping/cargo-label/` | Kargo barkodu (Geliver), toplu barkod, iade kargosu |
 | `modules/finance/e-invoice/` | Fatura firmaları, "Faturayı kes", toplu fatura |
 | `modules/marketplaces/` | Pazaryeri siparişleri, stok eşitleme, kargo etiketi |

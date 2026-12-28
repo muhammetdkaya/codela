@@ -230,6 +230,8 @@ jobs:
           wp eval-file tools/test-store-app-n11-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-n11.log"
           wp eval-file tools/test-store-app-visit-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-olcum.log"
           wp eval-file tools/test-store-app-sms-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-sms.log"
+          node tools/test-product-sheet.mjs 2>&1 | tee "$REPORT/6-dosya.log"
+          wp eval-file tools/test-store-app-bring-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-getir.log"
           wp eval-file tools/test-store-app-card-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-kart.log"
           wp eval-file tools/test-store-app-connections-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-baglanti.log"
           wp eval-file tools/test-store-app-link-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-link.log"
@@ -240,6 +242,7 @@ jobs:
           mkdir -p "$SITE/wp-content/mu-plugins"
           echo "<?php add_filter( 'codela_module_roots', static function ( \$roots ) { \$roots[] = [ 'dir' => '$GITHUB_WORKSPACE/private-modules/', 'url' => '$SITE_URL/private-modules/' ]; return \$roots; } );" > "$SITE/wp-content/mu-plugins/ci-merkez.php"
           wp eval "exit( \Codela\Core\ModuleRegistry::instance()->activate( 'merkez' ) ? 0 : 1 );" --path="$SITE"
+          wp eval-file tools/test-merkez-outside-wordpress.php --path="$SITE" 2>&1 | tee "$REPORT/6-disari.log"
           wp eval-file tools/test-merkez-wordpress.php ci-admin --path="$SITE" 2>&1 | tee "$REPORT/6-merkez.log"
           # Trial stores answer at /deneme/<store>/; this router stands in for the .htaccess there.
           pkill -f '127.0.0.1:8896' || true; sleep 1

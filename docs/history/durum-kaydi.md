@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-54 Ürünlerini getir
+
+- Yapılan: yeni modül `modules/product-import/`. Deneme mağazasının dışarı kapısı `WP_HTTP_BLOCK_EXTERNAL` yerine `trial/rules.php` içindeki `codela_trial_out` ile tutulur; yalnız ürün getirme istekleri çıkar.
+- Denendi: `tools/test-product-sheet.mjs` (dosya türleri), `tools/test-store-app-bring-wordpress.php` (sahte Shopier ve fotoğraflar), `tools/test-merkez-outside-wordpress.php`, tarayıcıda mağaza ve deneme mağazası.
+- Denenmedi: gerçek Shopier hesabı.
+
 ## 28 Aralık 2026 — P1-53 Kartla ödeme: iyzico ve PayTR
 
 - Yapılan: yeni modül `modules/checkout/card-payment/`. Bağlantılar'da "Kartla ödeme", Ödeme yöntemleri'nde kart satırı, WordPress'te aynı ayarlar. Klasik ve blok ödeme sayfasında çalışır.

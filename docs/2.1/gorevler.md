@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-54 Ürünlerini getir: Shopier, Excel ve CSV
+- Sahip: Claude · Önkoşul: P1-52 · Durum: Tamam (Shopier gerçek hesapla deneme bekliyor)
+- Sonuç: Başka yerdeki ürünler fotoğrafı, fiyatı, stoğu, beden ve rengiyle panelden gelir; deneme mağazasında da.
+- Kabul: Trendyol, Shopify ve WooCommerce dosyaları elle ayar istemeden okunur. Aynı liste ikinci kez ürün yaratmaz, mağazadaki ürünü değiştirmez. Sayfa kapanınca iş sürer. Son tur geri alınabilir. Shopier anahtarı iş bitince silinir.
+
 ### P1-53 Kartla ödeme: iyzico ve PayTR
 - Sahip: Claude · Önkoşul: P1-52 · Durum: Tamam (gerçek hesapla deneme bekliyor)
 - Sonuç: Mağaza sahibi iyzico ya da PayTR anahtarlarını panelde yapıştırır, kartla ödeme ödeme sayfasında ilk sırada açılır. İade panelden karta döner.

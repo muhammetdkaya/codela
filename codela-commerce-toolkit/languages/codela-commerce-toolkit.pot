@@ -20051,3 +20051,11 @@ msgstr ""
 #: modules/checkout/card-payment/connection.php
 msgid "Copy this address into PayTR: Ayarlar › Bildirim URL"
 msgstr ""
+
+#: includes/module-i18n.php
+msgid "Product Import"
+msgstr ""
+
+#: includes/module-i18n.php
+msgid "Bring your products from Shopier or an Excel file, with their photos and options."
+msgstr ""

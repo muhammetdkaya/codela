@@ -282,6 +282,12 @@ Only when the store owner connects their own iyzico or PayTR account, and only w
 * iyzico: [service](https://www.iyzico.com/), [terms](https://www.iyzico.com/en/general-conditions), [privacy](https://www.iyzico.com/en/privacy-policy)
 * PayTR: [service](https://www.paytr.com/), [privacy](https://www.paytr.com/en?p=12848)
 
+= Shopier — bringing products =
+
+Only when a store manager starts it in the store app and pastes their own Shopier access key, the site reads that shop's product list from Shopier (api.shopier.com) and copies the products into the store. Nothing is sent but the key. The key is kept encrypted while the products are coming in and deleted when they are in. Whether they come from Shopier or from a file the manager has chosen, the products' pictures are downloaded once from the public addresses written in the list. The file itself is read in the manager's browser and is not uploaded.
+
+* Shopier: [service](https://www.shopier.com/). Its terms are the ones accepted when the shop is opened there.
+
 = Geliver — cargo labels =
 
 Only when the store owner connects their own Geliver account with its key, the site calls api.geliver.io. Asking for prices or making a label sends the recipient's name, phone, email and address, the names and quantities of the goods, the parcel's size, the order number and total, and the site address. A label for a parcel that a customer sends back carries the same details of that customer, and the customer gets its code and label address in the store's messages. Afterwards the site asks for the parcel's status, downloads the label's PDF when it is printed, and Geliver sends signed status notices to the site. The key is kept encrypted. Labels are paid from the owner's balance at Geliver. No request is made before an account is connected or after it is disconnected.

@@ -79,10 +79,11 @@ foreach ( [
 	'AUTOMATIC_UPDATER_DISABLED' => true,
 	// Every trial store shares the site's address, so nobody in it may save a script.
 	'DISALLOW_UNFILTERED_HTML'   => true,
-	// Nothing leaves a trial store; the ready pictures are fetched once, while the sample is built.
+] + ( $codela_trial_building ? [
+	// The ready pictures are fetched once, while the sample is built. What a finished store may ask for is in rules.php.
 	'WP_HTTP_BLOCK_EXTERNAL'     => true,
-	'WP_ACCESSIBLE_HOSTS'        => $codela_trial_building ? 'raw.githubusercontent.com' : '',
-] as $codela_trial_name => $codela_trial_value ) {
+	'WP_ACCESSIBLE_HOSTS'        => 'raw.githubusercontent.com',
+] : [] ) as $codela_trial_name => $codela_trial_value ) {
 	define( $codela_trial_name, $codela_trial_value );
 }
 if ( str_starts_with( $codela_trial_store['site'], 'https://' ) ) {

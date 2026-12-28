@@ -4,6 +4,7 @@ import * as own from 'codela-panel/own';
 import { welcome } from 'codela-panel/phone';
 import { esc, icon, money, tap, title, blank, cover, ghosts, toast } from 'codela-panel/ui';
 import { sum, change, hours, readable } from 'codela-panel/chart';
+import { others } from 'codela-panel/products';
 
 function job( item ) {
 	const text = {
@@ -41,8 +42,8 @@ async function agree( a ) {
 /** Before the first order the page asks for one thing: whatever still keeps the shop from selling. */
 function firstDay( { all, live }, shop ) {
 	const go = ( target, name, label ) => `<div class="cta">${ tap( { ...target, cls: 'primary' }, icon( name, 19 ) + label ) }</div>`;
-	if ( shop && boot.can.publish ) return title( 'Mağazan hazır', 'Örnek ürünlerle dolu. Şimdi kendi ürününü ekle.' ) + cover( shop ) + go( { to: 'urunler/yeni' }, 'plus', 'Ürün ekle' );
-	if ( ! all && boot.can.publish ) return title( 'İlk ürününü ekle', 'Fotoğrafını çek, adını ve fiyatını yaz.' ) + go( { to: 'urunler/yeni' }, 'plus', 'Ürün ekle' );
+	if ( shop && boot.can.publish ) return title( 'Mağazan hazır', 'Örnek ürünlerle dolu. Şimdi kendi ürününü ekle.' ) + cover( shop ) + go( { to: 'urunler/yeni' }, 'plus', 'Ürün ekle' ) + others();
+	if ( ! all && boot.can.publish ) return title( 'İlk ürününü ekle', 'Fotoğrafını çek, adını ve fiyatını yaz.' ) + go( { to: 'urunler/yeni' }, 'plus', 'Ürün ekle' ) + others();
 	if ( ! all ) return title( 'Henüz ürün yok', 'Ürün eklenince satış başlayabilir.' );
 	if ( ! live ) return title( 'Ürünün satışa kapalı', 'Yayına alınca müşterilerin görür.' ) + go( { act: 'open:urunler:draft' }, 'box', 'Ürünlere git' );
 	return title( 'Mağazan hazır', 'İlk siparişin gelince satışların burada görünür.' ) + `<div class="cta">${ tap( { href: boot.home, cls: 'outline' }, icon( 'eye', 19 ) + 'Mağazamı gör' ) }</div>`;

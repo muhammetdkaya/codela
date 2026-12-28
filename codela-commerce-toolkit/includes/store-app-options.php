@@ -70,11 +70,16 @@ final class StoreAppOptions {
 		return $found;
 	}
 
+	/** A name as these options are written: "|" and "," stand between them. */
+	public static function tidy( string $name ): string {
+		return trim( (string) preg_replace( '/\s+/u', ' ', str_replace( [ '|', ',' ], ' ', sanitize_text_field( $name ) ) ) );
+	}
+
 	/** Trimmed, each once ("Siyah" and "siyah" are one), in the order they were written. */
 	private static function names( array $list ) {
 		$out = [];
 		foreach ( $list as $name ) {
-			$name = trim( str_replace( [ '|', ',' ], ' ', sanitize_text_field( (string) $name ) ) );
+			$name = self::tidy( (string) $name );
 			$low  = mb_strtolower( strtr( $name, [ 'I' => 'ı', 'İ' => 'i' ] ) );
 			if ( mb_strlen( $name ) > 30 ) {
 				return StoreAppApi::fail( 'optionname' );
@@ -125,13 +130,8 @@ final class StoreAppOptions {
 		return StoreAppApi::product_detail( wc_get_product( $id ) );
 	}
 
-	/** Every size in every colour, written in the order the owner gave. */
-	private static function with( \WC_Product $product, array $now, array $old, array $sizes, array $colors, array $stock ): int {
-		$id    = $product->get_id();
-		// What a new option costs: what the product costs, or its first option.
-		$model = $product->is_type( 'variable' ) ? ( reset( $old ) ?: null ) : $product;
-		$price = $model ? [ $model->get_regular_price( 'edit' ), $model->get_sale_price( 'edit' ), $model->get_date_on_sale_from( 'edit' ), $model->get_date_on_sale_to( 'edit' ) ] : [ '', '', null, null ];
-		$kept  = array_filter( $product->get_attributes( 'edit' ), static fn( $attribute, $key ) => $attribute instanceof \WC_Product_Attribute && ! $attribute->get_variation() && ! isset( self::PARTS[ $key ] ), ARRAY_FILTER_USE_BOTH );
+	/** @return array<string,\WC_Product_Attribute> */
+	private static function parts( array $sizes, array $colors ): array {
 		$parts = [];
 		foreach ( array_filter( [ 'beden' => $sizes, 'renk' => $colors ] ) as $key => $names ) {
 			$parts[ $key ] = new \WC_Product_Attribute();
@@ -141,6 +141,47 @@ final class StoreAppOptions {
 			$parts[ $key ]->set_visible( true );
 			$parts[ $key ]->set_variation( true );
 		}
+		return $parts;
+	}
+
+	/**
+	 * The options a product had where it came from (modules/product-import): only the pairs that exist there.
+	 *
+	 * @param array    $options size and color of each, already tidy and each pair once.
+	 * @param callable $fill    ( variation, option ): price, stock, codes, picture.
+	 */
+	public static function bring( int $id, array $options, callable $fill ): void {
+		$sets = [];
+		foreach ( [ 'size', 'color' ] as $kind ) {
+			$names = array_column( $options, $kind );
+			// Where some have a size and some have none, the empty ones need a name too.
+			$sets[ $kind ] = array_filter( $names, 'strlen' ) ? array_map( static fn( $name ) => '' === $name ? 'Standart' : $name, $names ) : [];
+		}
+		$whole = new \WC_Product_Variable( $id );
+		$whole->set_attributes( self::parts( array_values( array_unique( $sets['size'] ) ), array_values( array_unique( $sets['color'] ) ) ) );
+		$whole->set_manage_stock( false );
+		$whole->save();
+		foreach ( array_values( $options ) as $n => $option ) {
+			$one = new \WC_Product_Variation();
+			$one->set_parent_id( $id );
+			$one->set_status( 'publish' );
+			$one->set_menu_order( $n );
+			$one->set_attributes( array_filter( [ 'beden' => $sets['size'][ $n ] ?? '', 'renk' => $sets['color'][ $n ] ?? '' ], 'strlen' ) );
+			$fill( $one, $option );
+			$one->save();
+		}
+		wc_delete_product_transients( $id );
+		\WC_Product_Variable::sync( $id );
+	}
+
+	/** Every size in every colour, written in the order the owner gave. */
+	private static function with( \WC_Product $product, array $now, array $old, array $sizes, array $colors, array $stock ): int {
+		$id    = $product->get_id();
+		// What a new option costs: what the product costs, or its first option.
+		$model = $product->is_type( 'variable' ) ? ( reset( $old ) ?: null ) : $product;
+		$price = $model ? [ $model->get_regular_price( 'edit' ), $model->get_sale_price( 'edit' ), $model->get_date_on_sale_from( 'edit' ), $model->get_date_on_sale_to( 'edit' ) ] : [ '', '', null, null ];
+		$kept  = array_filter( $product->get_attributes( 'edit' ), static fn( $attribute, $key ) => $attribute instanceof \WC_Product_Attribute && ! $attribute->get_variation() && ! isset( self::PARTS[ $key ] ), ARRAY_FILTER_USE_BOTH );
+		$parts = self::parts( $sizes, $colors );
 		$whole = new \WC_Product_Variable( $id );
 		$whole->set_attributes( $parts + $kept );
 		// Pieces are counted for each option from now on.

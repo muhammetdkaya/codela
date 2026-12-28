@@ -30,6 +30,7 @@ final class StoreAppConnections {
 		'EInvoice'     => 'finance/e-invoice',
 		'Measurement'  => 'measurement',
 		'Sms'          => 'notifications/sms',
+		'ProductImport' => 'product-import',
 	];
 	private const MOVED = 'codela_connections_schema';
 
@@ -73,7 +74,7 @@ final class StoreAppConnections {
 	public static function part( string $slug ): ?array {
 		if ( ! array_key_exists( $slug, self::$parts ) ) {
 			$home                 = array_values( array_filter( self::HOMES, static fn( $one ) => basename( $one ) === $slug ) )[0] ?? '';
-			self::$parts[ $slug ] = $home ? [ 'home' => $home ] + ( require CODELA_PLUGIN_DIR . 'modules/' . $home . '/connection.php' ) + [ 'opens' => [], 'scripts' => [], 'duties' => [] ] : null;
+			self::$parts[ $slug ] = $home ? [ 'home' => $home ] + ( require CODELA_PLUGIN_DIR . 'modules/' . $home . '/connection.php' ) + [ 'opens' => [], 'scripts' => [], 'later' => [], 'duties' => [] ] : null;
 		}
 		return self::$parts[ $slug ];
 	}
@@ -166,7 +167,7 @@ final class StoreAppConnections {
 
 	/** What the app must know before its first question. */
 	public static function flags( bool $narrow ): array {
-		$out = [ 'parts' => array_keys( self::scripts() ) ];
+		$out = [ 'parts' => array_merge( ...array_column( self::parts(), 'scripts' ) ) ];
 		foreach ( self::parts() as $part ) {
 			if ( isset( $part['flag'] ) && ( ! $narrow || $part['duties'] ) ) {
 				$out[ $part['link'] ] = ( $part['class'] )::on();
@@ -175,11 +176,11 @@ final class StoreAppConnections {
 		return $out;
 	}
 
-	/** @return array<string,string> Script name => its file, seen from the plugin's folder. */
+	/** @return array<string,string> Script name => its file, seen from the plugin's folder: those that come with the app, and those a page asks for itself. */
 	public static function scripts(): array {
 		$out = [];
 		foreach ( self::parts() as $part ) {
-			foreach ( $part['scripts'] as $name ) {
+			foreach ( array_merge( $part['scripts'], $part['later'] ) as $name ) {
 				$out[ $name ] = 'modules/' . $part['home'] . '/panel/' . $name . '.js';
 			}
 		}
