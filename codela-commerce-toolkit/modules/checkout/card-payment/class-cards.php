@@ -332,7 +332,7 @@ final class Cards {
 			return;
 		}
 		// A page left open too long, or for another amount, gives way to a new one.
-		if ( ! $try || $try['cents'] !== self::cents( $order->get_total() ) || $try['at'] < time() - ( Firms\Paytr::OPEN - 5 ) * MINUTE_IN_SECONDS ) {
+		if ( ! $try || $try['cents'] !== self::cents( $order->get_total() ) || $try['money'] !== $order->get_currency() || $try['at'] < time() - ( Firms\Paytr::OPEN - 5 ) * MINUTE_IN_SECONDS ) {
 			$try = self::behind( (int) $id, static fn( \WC_Order $order ) => self::open( $order, 'paytr' ) );
 			if ( ! is_array( $try ) ) {
 				wc_print_notice( self::sorry(), 'error' );
@@ -473,13 +473,27 @@ final class Cards {
 		if ( $try['over'] ) {
 			return 'paid';
 		}
+		// PayTR's notification confirms the total, not how many instalments it covers.
+		// Keep that total across retries. A timeout must not turn it into a fee or invite a second payment.
+		if ( 'paytr' === $try['firm'] && 'paid' === ( $said['state'] ?? '' ) && $said['total'] > $try['cents'] ) {
+			if ( ! isset( $try['notified'] ) ) {
+				$try['notified'] = $said['total'];
+				self::note_try( $order, $ref, [ 'notified' => $try['notified'] ] );
+			}
+			$said = null;
+		}
 		if ( null === $said ) {
 			$who = self::who( $try['firm'] );
 			if ( ! $who || self::kept( $try['firm'] )['acc'] !== $try['acc'] ) {
 				return '';
 			}
 			$said = ( self::FIRMS[ $try['firm'] ] )::ask( $who, $ref, $try );
-			if ( is_wp_error( $said ) ) {
+			if ( isset( $try['notified'] ) && ( is_wp_error( $said ) || 'waiting' === $said['state'] ) ) {
+				if ( $order->get_meta( self::PAID ) || $order->get_date_paid() ) {
+					return '';
+				}
+				$said = [ 'state' => 'review' ];
+			} elseif ( is_wp_error( $said ) ) {
 				return '';
 			}
 		}
@@ -508,7 +522,7 @@ final class Cards {
 	/** The money is in the shop's account. */
 	private static function enter( \WC_Order $order, string $ref, array $try, array $said ): void {
 		$name = self::name( $try['firm'] );
-		$sum  = static fn( int $cents ): string => StoreAppApi::text( wp_strip_all_tags( wc_price( $cents / 100, [ 'currency' => $order->get_currency() ] ) ) );
+		$sum  = static fn( int $cents, string $money = '' ): string => StoreAppApi::text( wp_strip_all_tags( wc_price( $cents / 100, [ 'currency' => $money ?: $said['money'] ] ) ) );
 		self::note_try( $order, $ref, [ 'over' => true, 'why' => '' ] );
 		if ( $order->get_meta( self::PAID ) || $order->get_date_paid() ) {
 			$text = sprintf( '%1$s: bu sipariş için ikinci bir ödeme geldi (%2$s, ödeme no %3$s). Fazlasını %1$s panelinden iade et.', $name, $sum( $said['total'] ), $said['id'] );
@@ -526,10 +540,12 @@ final class Cards {
 		$wrong = '';
 		if ( $said['test'] && ! $try['test'] ) {
 			$wrong = sprintf( '%s hesabın deneme modunda: gerçek para çekilmedi. Bu siparişi gönderme.', $name );
-		} elseif ( $said['money'] !== $try['money'] || $said['cents'] !== $try['cents'] || $said['total'] < $try['cents'] ) {
-			$wrong = sprintf( 'Ödenen tutar istenenden farklı. İstenen %1$s, ödenen %2$s. Göndermeden önce %3$s panelinden bak.', $sum( $try['cents'] ), $sum( $said['total'] ), $name );
-		} elseif ( $was !== $try['cents'] ) {
-			$wrong = sprintf( 'Müşteri öderken sipariş değişti. Ödenen %1$s, siparişin tutarı %2$s.', $sum( $said['total'] ), $sum( $was ) );
+		} elseif ( $said['money'] !== $try['money'] || $said['cents'] !== $try['cents'] || $said['total'] < $try['cents']
+			|| ( $said['total'] > $try['cents'] && $said['count'] < 2 )
+			|| ( isset( $try['notified'] ) && $try['notified'] !== $said['total'] ) ) {
+			$wrong = sprintf( 'Ödenen tutar istenenden farklı. İstenen %1$s, ödenen %2$s. Göndermeden önce %3$s panelinden bak.', $sum( $try['cents'], $try['money'] ), $sum( $said['total'] ), $name );
+		} elseif ( $was !== $try['cents'] || $order->get_currency() !== $try['money'] ) {
+			$wrong = sprintf( 'Müşteri öderken sipariş değişti. Ödenen %1$s, siparişin tutarı %2$s.', $sum( $said['total'] ), $sum( $was, $order->get_currency() ) );
 		}
 		if ( '' !== $wrong ) {
 			$order->update_status( 'on-hold', $wrong );

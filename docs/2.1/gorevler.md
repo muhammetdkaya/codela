@@ -186,6 +186,11 @@ Güncelleme: 28 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-74 Kartla ödemede tutar ve para birimi
+- Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-73 · Durum: Tamam
+- İş: Ödeme sayfası açıldıktan sonra siparişin para birimi değişirse veya tek çekimde fazla tutar gelirse siparişi incelemeye ayır.
+- Kabul: Sipariş hazırlığa geçmez, fazlalık vade farkı sayılmaz. Geçerli taksit ve yinelenen bildirim aynı sonucu korur.
+
 ### P1-73 Ne satacağımı bulalım
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-63, P1-64 · Durum: Tamam
 - İş: Mağaza açılışındaki dördüncü seçenek. "Elinden ne geliyor?" sorusundan altı fikir çıkar; seçilen fikir adı ve türüyle (ürün, hizmet, dosya) yeni ürün sayfasında açılır.
