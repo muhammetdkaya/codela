@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-47 Reklam ve ölçüm
+- Sahip: Claude · Önkoşul: P1-40 · Durum: Tamam; gerçek Google, Meta ve TikTok hesabıyla denenmedi
+- Sonuç: Mağaza sahibi yalnız bir numara yazar; ziyaretler, sepete eklenenler ve satışlar Google Analytics, Meta ve TikTok'ta görünür. Google Merchant için ürün listesinin adresi hazırlanır.
+- Kabul: Ziyaretçi izin vermeden bu firmalara hiçbir istek gitmez, çerez yazılmaz. "Reddet" ile "Kabul et" aynı büyüklüktedir, karar sonra değiştirilir. Ad, e-posta, telefon, adres ve siparişin anahtarı gitmez. Satış bir kez sayılır; başarısız, iptal ya da ödemesi bekleyen sipariş sayılmaz. Ekip sayılmaz. Listede örnek, gizli, fotoğrafsız ve fiyatsız ürün olmaz.
+
 ### P1-46 Hepsiburada
 - Sahip: Muhammet (başvuru), sonra Claude · Önkoşul: P1-45 · Durum: Bekliyor
 - Sebep: Hepsiburada yalnız kendi listesindeki entegratöre anahtar verir. Satıcı panelinde entegratör seçer, "Servis Anahtarı"nı onun için alır. Codela listede yok; önce entegratör başvurusu, test ortamı ve Hepsiburada'nın kontrolü gerekir (developers.hepsiburada.com, Sıkça Sorulan Sorular 1 ve 12, 28 Aralık 2026).

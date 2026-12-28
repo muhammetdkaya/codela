@@ -17,6 +17,7 @@ import * as T from 'codela-panel/team';
 import * as L from 'codela-panel/geliver';
 import * as F from 'codela-panel/biller';
 import * as Z from 'codela-panel/market';
+import * as U from 'codela-panel/visit';
 import { brain } from 'codela-panel/brain';
 import { phone, keepUp, leave } from 'codela-panel/phone';
 import * as P from 'codela-panel/products';
@@ -44,7 +45,7 @@ const routes = [
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
 	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], [ 'ayarlar/teknik', S.technical ],
 	[ 'ayarlar/odeme', C.payment ], [ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/satici', S.seller ],
-	[ 'ayarlar/baglantilar', Y.links ], [ 'ayarlar/baglantilar/geliver', L.geliver ], [ 'ayarlar/baglantilar/kolaybi', F.kolaybi ], [ 'ayarlar/baglantilar/bizimhesap', F.bizimhesap ], [ 'ayarlar/baglantilar/parasut', F.parasut ], ...Z.routes, ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ), [ 'siparisler/:id/barkod', L.barcode ], [ 'siparisler/:id/barkod/iptal', L.voided ], [ 'siparisler/:id/pazar', Z.parcel ], [ 'siparisler/:id/etiket', Z.label ],
+	[ 'ayarlar/baglantilar', Y.links ], [ 'ayarlar/baglantilar/geliver', L.geliver ], [ 'ayarlar/baglantilar/kolaybi', F.kolaybi ], [ 'ayarlar/baglantilar/bizimhesap', F.bizimhesap ], [ 'ayarlar/baglantilar/parasut', F.parasut ], ...Z.routes, [ 'ayarlar/baglantilar/google', U.google ], [ 'ayarlar/baglantilar/meta', U.meta ], [ 'ayarlar/baglantilar/tiktok', U.tiktok ], [ 'ayarlar/baglantilar/merchant', U.merchant ], ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ), [ 'siparisler/:id/barkod', L.barcode ], [ 'siparisler/:id/barkod/iptal', L.voided ], [ 'siparisler/:id/pazar', Z.parcel ], [ 'siparisler/:id/etiket', Z.label ],
 	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
 	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),
 	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ],

@@ -2,6 +2,14 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-47 Reklam ve ölçüm
+
+- Yapılan: Google Analytics, Meta ve TikTok bağlantısı, mağazada çerez izni, Google Merchant ürün listesi. Kaynak: developers.google.com (consent mode), support.google.com/merchants (ürün verisi), ads.tiktok.com (standart olaylar).
+- Bulunan ve düzeltilen: blok temada "Sipariş alındı" sayfasında jQuery sayfanın ortasında basılıyor, üstteki WooCommerce dosyaları hata veriyordu. `codela_enqueue_inline_script` artık sayfa başlığından önce basmaz, sıraya bırakır.
+- Denendi: `tools/test-store-app-visit-wordpress.php`; tarayıcıda 320, 393 ve 1280 piksel, aydınlık ve koyu: izin yokken hiç istek yok, ret, yalnız sayım, sonradan vazgeçme, listeden ve ürün sayfasından sepete ekleme, ödeme, sipariş, sayfayı yenileme. Firmaların dosyaları boş dosyayla değiştirildi, onlara verilen bilgiye bakıldı.
+- Denenmedi: gerçek Google, Meta, TikTok ve Merchant hesapları. Hesap sahibinin numarası gerekir.
+- Hepsiburada (P1-46) bekliyor: anahtarı yalnız kendi listesindeki entegratöre veriyor, başvuru gerekir.
+
 ## 28 Aralık 2026 — P1-45 N11
 
 - Yapılan: N11 bağlantısı, Trendyol'un ortak yürüyüşü üstüne; fatura linki. Kaynak: developer.n11.com ve N11'in açık istemcileri.

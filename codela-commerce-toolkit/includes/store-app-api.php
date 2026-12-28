@@ -92,6 +92,7 @@ final class StoreAppApi {
 		StoreAppGeliver::register();
 		StoreAppBiller::register();
 		StoreAppMarket::register();
+		StoreAppVisit::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. A helper's duty has its own list of doors (StoreAppTeam). */

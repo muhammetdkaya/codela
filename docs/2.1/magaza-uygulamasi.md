@@ -95,6 +95,18 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - N11 saatleri "GMT+3" diye anlatır. İleride görünen saat, İstanbul saatinin UTC gibi yazılmış halidir; geri alınır.
 - Birden çok pazaryeri birlikte bağlanır; bir yerdeki satış mağazadan geçip öbürlerine gider.
 
+### Reklam ve ölçüm (P1-47)
+
+- Mağaza sahibinden **tek numara** istenir (Ölçüm kimliği ya da Pixel numarası). Firmanın gösterdiği kodun tamamı da yapıştırılabilir, numara içinden alınır. Erişim anahtarı istenmez: sunucudan gönderim alıcının e-posta ve telefonunu gerektirir, bu yüzden bilerek yok.
+- **Çerez izni:** ziyaretçiye bir kez, alttaki küçük kartta sorulur. "Reddet" ile "Kabul et" aynı büyüklükte ve renktedir. "Ayrıntılar"da ziyaret sayımı ile reklam ayrı seçilir, kutular boş gelir. Cevap firma firma `codela_cerez` çerezinde 180 gün durur; yeni bir firma bağlanınca yeniden sorulur. İzin gelmeden firmaların dosyası bile yüklenmez.
+- **Vazgeçmek:** alt bölümde ve gizlilik sayfasında "Çerez tercihleri". Alt bölüm telefonda gizliyse ana sayfanın sonunda çıkar. Vazgeçince firmaların çerezleri silinir. Gizlilik sayfası hangi firmaya ne gittiğini kendiliğinden yazar.
+- **Sayılanlar:** ürün sayfası, sepete ekleme, ödemeye geçme, satış. Sepete eklenen sunucuda `woocommerce_add_to_cart` ile yakalanır, izin verenin 10 dakikalık `codela_eklenen` çereziyle sayfaya döner; böylece ekleme hangi yoldan olursa olsun sayılır.
+- **Satış** yalnız geçerli siparişte ve iki gün içinde, tarayıcı başına bir kez söylenir. Siparişin anahtarı sayfanın adresinden çıkarılır, firmalara gitmez; sayfa yenilenirse aynı sekmeden geri konur.
+- **Sayılmayanlar:** mağaza sahibi ve ekip, hesap sayfaları, deneme mağazaları. Sahip soruyu "Çerez sorusunu gör" ile (`?cerez=goster`) görür, cevabı saklanmaz.
+- **Google reklamım var:** açılırsa Google Ads için ayrı izin sorulur; izin gelmeden Google'a reklam izni "yok" olarak bildirilir.
+- **Google Merchant:** `codela/v1/urunler/<24 harf>.xml`. Ürünün numarası reklam ölçümünde söylenen numarayla aynıdır; beden ve renk ayrı satır, ana ürün grup numarası olur. Liste kapanınca adres bir daha açılmaz.
+- Kart: `assets/js/codela-visit.js`. Alt menünün, ürün panelinin ve ödeme çubuğunun üstünde durur, koyu mağazada koyudur.
+
 ### Bağlantılar: önce görsel (P1-40)
 
 - Karar (Muhammet, 28 Aralık 2026): önce ekranlar panelde görünür, arkası sonra bağlanır.
@@ -238,6 +250,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-team.php`, `store-app/assets/team.js` | Ekip ve yetkiler: görevler, kapılar, davet |
 | `includes/store-app-geliver.php`, `store-app/assets/geliver.js` | Geliver: bağlantı, fiyatlar, barkod, kargonun durumu |
 | `includes/store-app-market.php`, `includes/markets/`, `store-app/assets/market.js` | Pazaryeri bağlantısı, stok eşitleme, siparişin pazaryeri sayfası ve kargo etiketi |
+| `includes/store-app-visit.php`, `assets/js/codela-visit.js`, `store-app/assets/visit.js` | Reklam ve ölçüm, çerez izni, Google Merchant ürün listesi |
 | `store-app/assets/soon.js` | Bağlantılar listesi ve henüz çalışmayanların sayfaları |
 | `includes/store-app-bill.php`, `store-app/assets/bill.js` | Fatura bilgileri ve PDF |
 | `includes/store-app-edit.php`, `store-app/assets/edit.js` | Siparişi düzenle |
