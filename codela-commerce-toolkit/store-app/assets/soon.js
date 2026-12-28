@@ -1,5 +1,5 @@
 /**
- * Bağlantılar. Geliver (geliver.js), three invoice firms (biller.js) and Trendyol (market.js) work; the others are drawn before they do (Muhammet, 28 December 2026:
+ * Bağlantılar. Geliver (geliver.js), three invoice firms (biller.js), Trendyol and N11 (market.js) work; the others are drawn before they do (Muhammet, 28 December 2026:
  * first the screens, then what is behind them). Only a trial store and an administrator see those
  * (`boot.preview`); nothing on them takes a key, and each says that it is on its way.
  */
@@ -18,7 +18,7 @@ const groups = {
 };
 const firms = {
 	yurtici: [ 'Yurtiçi Kargo', 'kargo', [ 'Kullanıcı adı', 'Parola' ] ], aras: [ 'Aras Kargo', 'kargo', [ 'Müşteri kodu', 'Kullanıcı adı', 'Parola' ] ], hepsijet: [ 'HepsiJet', 'kargo', [ 'Firma kodu', 'Parola' ] ],
-	hepsiburada: [ 'Hepsiburada', 'pazar', [ 'Mağaza numarası', 'Servis anahtarı' ] ], n11: [ 'N11', 'pazar', [ 'Anahtar', 'Gizli anahtar' ] ],
+	hepsiburada: [ 'Hepsiburada', 'pazar', [ 'Mağaza numarası', 'Servis anahtarı' ] ],
 	isbasi: [ 'Logo İşbaşı', 'fatura', [ 'Kullanıcı adı', 'Anahtar' ] ],
 	meta: [ 'Meta', 'reklam', [ 'Pixel numarası', 'Erişim anahtarı' ] ], analytics: [ 'Google Analytics', 'reklam', [ 'Ölçüm kimliği' ] ], merchant: [ 'Google Merchant', 'reklam', [ 'Merchant Center numarası' ] ], tiktok: [ 'TikTok', 'reklam', [ 'Pixel numarası', 'Erişim anahtarı' ] ],
 	netgsm: [ 'Netgsm', 'mesaj', [ 'Kullanıcı adı', 'Parola', 'Mesaj başlığı' ] ],

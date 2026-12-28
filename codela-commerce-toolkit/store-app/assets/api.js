@@ -54,7 +54,7 @@ export const words = {
 	biller_right: 'Paraşüt’te “Uygulama Entegrasyonları” yetkin kapalı. Açıp yeniden bağla.',
 	biller_again: 'Onayın süresi geçti. Yeniden dene.',
 	biller_other: 'Bu faturanın firması artık bağlı değil.',
-	market_key: 'Bilgiler kabul edilmedi. Üçünü de yeniden kopyalayıp dene.',
+	market_key: 'Bilgiler kabul edilmedi. Hepsini yeniden kopyalayıp dene.',
 	market_down: 'Pazaryeri şu an cevap vermiyor. Biraz sonra yeniden dene.',
 	market_no: 'Pazaryeri kabul etmedi.',
 	return_code: 'Kargo firmasını ve kodu yaz.',

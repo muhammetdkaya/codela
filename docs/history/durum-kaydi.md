@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-45 N11
+
+- Yapılan: N11 bağlantısı, Trendyol'un ortak yürüyüşü üstüne; fatura linki. Kaynak: developer.n11.com ve N11'in açık istemcileri.
+- Denendi: `tools/test-store-app-n11-wordpress.php` (N11 ve Trendyol taklidiyle birlikte: üç yerde tek stok, ileri yazılan saat, bölünen paket, tahmin edilen fatura linki); harfli kargo kodunun barkodu okuyucuyla; tarayıcıda 320 ve 393 piksel.
+- Denenmedi: gerçek N11 hesabı. Hesap sahibinin anahtarı gerekir.
+
 ## 28 Aralık 2026 — P1-44 Trendyol
 
 - Yapılan: Trendyol bağlantısı; siparişlerin panele düşmesi ve ilerlemesi, hazırlanıyor bildirimi, kargo etiketi, stok eşitleme, faturanın Trendyol'a gitmesi. Kaynak: developers.trendyol.com.

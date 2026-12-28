@@ -24,12 +24,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class StoreAppMarket {
 
 	/** Marketplace => [ its class, the short name in the address it calls (Trendyol refuses addresses that hold its own name) ]. */
-	public const FIRMS = [ 'trendyol' => [ Markets\Trendyol::class, 'ty' ] ];
+	public const FIRMS = [ 'trendyol' => [ Markets\Trendyol::class, 'ty' ], 'n11' => [ Markets\N11::class, 'nn' ] ];
 
 	private const OPTION  = 'codela_market_';
 	/** On an order: what the marketplace says about the parcel; its number on its own, to find the order by. */
 	private const META    = '_codela_market';
 	private const PACKAGE = '_codela_market_package';
+	/** The key of the link to its invoice, for a marketplace that takes no file. */
+	private const DOOR    = '_codela_market_door';
 	/** On an order's line: the line's number there, its code there, and its VAT rate. */
 	private const LINE    = '_codela_market_line';
 	private const CODE    = '_codela_market_code';
@@ -71,7 +73,7 @@ final class StoreAppMarket {
 		$firm = [ 'firm' => [ 'type' => 'string', 'required' => true, 'enum' => array_keys( self::FIRMS ) ] ];
 		$id   = [ 'id' => [ 'type' => 'integer', 'minimum' => 1, 'required' => true ] ];
 		$base = 'links/market/(?P<firm>[a-z0-9]+)';
-		StoreAppApi::route( $base, 'POST', 'connect', StorePanel::CAP, $firm + [ 'seller' => $text( 12 ), 'key' => $text( 200 ), 'secret' => $text( 200 ) ], self::class );
+		StoreAppApi::route( $base, 'POST', 'connect', StorePanel::CAP, $firm + [ 'seller' => [ 'type' => 'string', 'default' => '', 'maxLength' => 12 ], 'key' => $text( 200 ), 'secret' => $text( 200 ) ], self::class );
 		StoreAppApi::route( $base . '/work', 'POST', 'push', StorePanel::CAP, $firm, self::class );
 		StoreAppApi::route( $base . '/match', 'POST', 'match_again', StorePanel::CAP, $firm, self::class );
 		StoreAppApi::route( $base . '/stock', 'POST', 'settle', StorePanel::CAP, $firm + [ 'right' => [ 'type' => 'string', 'required' => true, 'enum' => [ 'shop', 'market', 'off' ] ] ], self::class );
@@ -149,6 +151,7 @@ final class StoreAppMarket {
 		if ( is_wp_error( $known ) ) {
 			return $known;
 		}
+		$given  = $known + $given;
 		$call   = bin2hex( random_bytes( 20 ) );
 		$sealed = codela_encrypt_secret( (string) wp_json_encode( [ 'key' => $given['key'], 'secret' => $given['secret'], 'call' => $call ] ) );
 		if ( ! codela_secret_is_encrypted( $sealed ) ) {
@@ -246,6 +249,7 @@ final class StoreAppMarket {
 
 	/** The marketplace calls when something has happened. */
 	public static function hear(): void {
+		register_rest_route( StoreAppApi::NS, '/market/bill/(?P<id>\d+)-(?P<key>[a-f0-9]{48})/fatura\.pdf', [ 'methods' => 'GET', 'permission_callback' => '__return_true', 'callback' => [ self::class, 'show_bill' ] ] );
 		register_rest_route( StoreAppApi::NS, '/market/(?P<firm>[a-z]{2})', [
 			'methods'             => 'POST',
 			'permission_callback' => '__return_true',
@@ -341,12 +345,12 @@ final class StoreAppMarket {
 				$kept['end'] < ( time() - HOUR_IN_SECONDS ) * 1000 && self::soon( $firm, 10 );
 				return true;
 			}
-			// Trendyol wants five seconds between two pages.
-			if ( microtime( true ) + 7 > $end ) {
+			$pause = ( self::FIRMS[ $firm ][0] )::PAUSE;
+			if ( microtime( true ) + $pause + 2 > $end ) {
 				self::soon( $firm, 10 );
 				return true;
 			}
-			sleep( 5 );
+			sleep( $pause );
 		} while ( true );
 	}
 
@@ -717,7 +721,7 @@ final class StoreAppMarket {
 			return '';
 		}
 		if ( ! isset( self::$numbers[ $order->get_id() ] ) ) {
-			$now = ( self::FIRMS[ $data['firm'] ][0] )::one( $data['package'] );
+			$now = ( self::FIRMS[ $data['firm'] ][0] )::one( $data['package'], $data['number'] );
 			self::$numbers[ $order->get_id() ] = is_array( $now ) ? (string) ( $now['tax']['number'] ?? '' ) : '';
 		}
 		return self::$numbers[ $order->get_id() ];
@@ -743,7 +747,7 @@ final class StoreAppMarket {
 			$done = $class::pick( $data['package'], $lines );
 			if ( is_wp_error( $done ) ) {
 				// Lost on the way, done before or cancelled meanwhile: the parcel itself says it.
-				$now = 'market_key' === $done->get_error_message() ? null : $class::one( $data['package'] );
+				$now = 'market_key' === $done->get_error_message() ? null : $class::one( $data['package'], $data['number'] );
 				if ( ! is_array( $now ) || 'new' === $now['state'] ) {
 					return $done;
 				}
@@ -807,7 +811,8 @@ final class StoreAppMarket {
 				self::note_bill( $order, is_string( $file ) ? 'bad' : '' );
 				return StoreAppApi::fail( is_string( $file ) ? 'market_key' : 'missing', 409 );
 			}
-			$done = ( self::FIRMS[ $data['firm'] ][0] )::bill( $data['package'], $file );
+			$made = StoreAppBiller::made( $order );
+			$done = ( self::FIRMS[ $data['firm'] ][0] )::bill( [ 'package' => $data['package'], 'number' => $data['number'], 'file' => $file, 'link' => static fn() => self::bill_link( $order ), 'no' => $made['no'], 'at' => $made['at'] ] );
 			if ( is_wp_error( $done ) ) {
 				'market_down' === $done->get_error_message() || self::note_bill( $order, 'bad', (string) ( $done->get_error_data()['note'] ?? '' ) );
 				return $done;
@@ -816,6 +821,36 @@ final class StoreAppMarket {
 			$order->add_order_note( sprintf( 'Fatura %s üzerinden alıcıya gitti.', self::name( $data['firm'] ) ), 0, true );
 			return true;
 		} );
+	}
+
+	/** A marketplace that wants a link gets one that nobody can guess; it opens this one invoice and nothing else. */
+	private static function bill_link( \WC_Order $order ): string {
+		$key = (string) $order->get_meta( self::DOOR );
+		if ( '' === $key ) {
+			$key = bin2hex( random_bytes( 24 ) );
+			$order->update_meta_data( self::DOOR, $key );
+			$order->save();
+		}
+		return rest_url( StoreAppApi::NS . '/market/bill/' . $order->get_id() . '-' . $key . '/fatura.pdf' );
+	}
+
+	/** The door behind that link. Without the file, or once the order has left the shop, there is nothing behind it. */
+	public static function show_bill( \WP_REST_Request $request ) {
+		$order = wc_get_order( (int) $request['id'] );
+		$key   = $order instanceof \WC_Order && self::is( $order ) ? (string) $order->get_meta( self::DOOR ) : '';
+		$class = '\\Codela\\Modules\\InvoicePdf\\Module';
+		$file  = '' !== $key && hash_equals( $key, (string) $request['key'] ) && 'trash' !== $order->get_status() && class_exists( $class ) ? ( new $class( null ) )->app_bytes( $order ) : '';
+		if ( ! is_string( $file ) || '' === $file ) {
+			return new \WP_REST_Response( null, 404 );
+		}
+		add_filter( 'rest_pre_serve_request', static function ( $served, $result ) use ( $file ) {
+			if ( $served || 200 !== $result->get_status() ) {
+				return $served;
+			}
+			echo $file; // phpcs:ignore WordPress.Security.EscapeOutput -- A PDF, checked by the invoice module.
+			return true;
+		}, 10, 2 );
+		return new \WP_REST_Response( null, 200, [ 'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="fatura.pdf"', 'Content-Length' => (string) strlen( $file ), 'Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow', 'X-Content-Type-Options' => 'nosniff' ] );
 	}
 
 	/** "Gönder" on the page Fatura; the page itself says how it went. */
