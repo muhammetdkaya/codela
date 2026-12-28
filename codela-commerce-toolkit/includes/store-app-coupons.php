@@ -8,6 +8,8 @@
 
 namespace Codela\Includes;
 
+use Codela\Modules\BasketRules\Rules;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -173,6 +175,7 @@ final class StoreAppCoupons {
 		return [
 			'rows' => array_map( static fn( $id ) => self::row( new \WC_Coupon( (int) $id ) ), array_slice( $ids, 0, self::PER_PAGE ) ),
 			'page' => $page,
+			'rules' => Rules::on() || StoreAppModules::offered( 'basket-rules' ) ? StoreAppRules::working() : null,
 			'more' => count( $ids ) > self::PER_PAGE,
 		];
 	}

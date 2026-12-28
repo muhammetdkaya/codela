@@ -2,6 +2,34 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-69 Sayfa ve blog yazısı, P1-70 Vitrin stili
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Temadaki karşılığı codela-storefront PR 382.
+- Biten: Vitrin › Sayfa ve yazılar; Vitrin › Stil ve renk (sade, klasik, modern).
+- Doğrulama: `tools/test-store-app-contents-wordpress.php`, bütün panel ve Merkez testleri; yerelde sayfa, blog yazısı ve blog listesi sitede.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
+## 28 Aralık 2026 — P1-67 Sepet kuralları
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Yeni modül: Sepet kuralları. Temadaki karşılığı codela-storefront PR 381 (sepette indirim satırı).
+- Biten: Kampanyalar › Sepet kuralları; ürün sayfasında kampanya satırı; sepette ve ödemede kendiliğinden uygulanan indirim.
+- Doğrulama: `tools/test-store-app-rules-wordpress.php`, modüller açık ve kapalı; yerelde telefonda ürün, sepet ve ödeme.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
+## 28 Aralık 2026 — P1-66 Dönüşüm hunisi, kârlılık ve Excel
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Yeni modüller: Ziyaretçi sayacı, Kârlılık. Yeni tablo: `codela_visit_steps` (kaldırmada silinir).
+- Biten: Raporlar › Dönüşüm hunisi, Kârlılık (giderler, ürün maliyeti, ne kazandırdı), Excel'e aktar; ürünün Fiyat sayfasında "Maliyeti".
+- Doğrulama: `tools/test-store-app-figures-wordpress.php` (25 denetim), `tools/test-xlsx.mjs` (7), indirilen dosya openpyxl ve LibreOffice ile açıldı; tarayıcıda yedi ziyaretçiyle sayım, temanın sayfa geçişi dahil.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
+## 28 Aralık 2026 — P1-65 Şüpheli siparişi inceleme ve cevap önerisi
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi.
+- Biten: siparişin "Sipariş koruması" sayfası, Panel'de "Şüpheli sipariş" işi, mesaj sayfasında "Brain'in önerisi" ve iade kararı kartı.
+- Doğrulama: `tools/test-store-app-guard-wordpress.php` (14 denetim), bütün panel ve Merkez testleri, 393 ve 320 piksel, açık ve koyu görünüm.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
 ## 28 Aralık 2026 — P1-68 Teslimatta kaybolan ilçe ve mahalle
 
 - Bileşen: eklenti 1.2.67, sürüm yükseltilmedi.

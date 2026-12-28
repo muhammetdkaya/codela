@@ -224,6 +224,21 @@ function codela_get_module_i18n( string $slug ) : array {
 				'name' => __( 'Back in Stock', 'codela-commerce-toolkit' ),
 				'desc' => __( 'Customers leave their email on a sold-out product and hear once when it is back.', 'codela-commerce-toolkit' ),
 			];
+		case 'visitor-count':
+			return [
+				'name' => __( 'Visitor Counter', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Counts how many people enter the store and how far they get, without cookies.', 'codela-commerce-toolkit' ),
+			];
+		case 'basket-rules':
+			return [
+				'name' => __( 'Basket Rules', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Offers like "buy 3 pay 2" that apply by themselves, without a code.', 'codela-commerce-toolkit' ),
+			];
+		case 'profit':
+			return [
+				'name' => __( 'Profit', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Takes the cost of the goods, cargo, card fees and ads off your sales and shows what is left.', 'codela-commerce-toolkit' ),
+			];
 		case 'store-pickup':
 			return [
 				'name' => __( 'Store Pickup', 'codela-commerce-toolkit' ),

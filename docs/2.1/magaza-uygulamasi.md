@@ -23,6 +23,40 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Kargo gösterilmez.** Böyle siparişte müşteri kargo adımlarını görmez, panelde sıradaki iş "Tamamla" olur. Yalnız dosya olan sipariş ödenince kendiliğinden tamamlanır.
 - **Google görünümü** Codela SEO'nun alanlarına yazar (`_codela_seo_title`, `_codela_seo_description`). Boş bırakılan yerde ürünün kendi yazısı görünür. Sitede başka bir SEO eklentisi varsa satır panelde çıkmaz.
 
+### Şüpheli sipariş ve cevap önerisi (P1-65)
+
+- **İncelemedeki siparişin tek adımı karardır.** Sipariş koruması siparişi `review` ya da `blocked` diye işaretlediyse `next_step()` "review" döner; kargo, parça ve etiket kapıları kendiliğinden kapanır. "Sorun yok" denince sipariş kaldığı yerden sürer. Modül kapalıysa eski işaretler siparişi tutmaz.
+- **Nedenler kod olarak gelir** (`Fraud\Module::reasons()`), cümlesi panelde kurulur. Yanına iki bilgi eklenir: bu e-postayla ilk siparişi mi, fatura ve teslimat ili farklı mı.
+- **Açık adresi olmayan siparişte "aynı adres" kuralı çalışmaz.** Hizmet ve dosyada adres sorulmaz; aynı adlı iki müşteri aynı adres sayılmamalı.
+- **Cevap önerisi siparişin durumundan yazılır** (`people.js`, `idea()`). Yalnız siparişte cevabı olan sorularda çıkar: kargo, zaman, hasarlı ürün, teşekkür. Genel bir kibarlık cümlesi önerilmez. Satıcı gönderir ya da düzeltir; kendiliğinden giden mesaj yoktur.
+- **İade isteğinde kart kararı sorar:** Onayla, Reddet. Karttaki seçenekler "…" menüsünde yinelenmez.
+
+### Dönüşüm hunisi, kârlılık ve Excel (P1-66)
+
+- **Kapalı modülün sayfası kendini anlatır.** Raporlar'daki satır "Başlat" yazar; sayfası bir cümle ve bir düğmedir. Düğme modülü ve gerekirse grubunu açar. Grupta satıcının uyuttuğu başka modül varsa grup kendiliğinden açılmaz.
+- **Sayaç kişiyi değil günü tutar.** Ziyaretçinin cihazına bir şey yazılmaz. Gün içinde kişi, o günün gizli anahtarıyla yapılmış bir özettir (`codela_visit_steps.who`). Gün bitince anahtar değişir, özetler sayılıp silinir; geriye günde beş sayı kalır. Botlar, mağaza ekibi ve "beni izleme" diyen tarayıcılar sayılmaz.
+- **Kim nerede sayılır:** girme ve ürüne bakma tarayıcıdan bildirilir (`count.js`, önbellekli sayfada da çalışır), sepet, ödeme ve sipariş sunucuda sayılır.
+- **Huni öğüdü** yüz ziyaretten önce çıkmaz; tek ve en zayıf adım için söylenir.
+- **Kârlılık** satışın iadeler düşülmüş toplamından ürün maliyetini, kargoyu, kart ve pazaryeri kesintisini ve reklamı düşer. Maliyet WooCommerce'in kendi maliyet alanındadır (`_cogs_total_value`), bugünkü maliyetle hesaplanır. Vergi, kira ve maaş dahil değildir; sayfa bunu yazar.
+- **Maliyeti yalnız satıcı görür.** Ürünler görevindeki yardımcıya gönderilmez.
+- **Excel dosyası telefonda yazılır** (`xlsx.js`); sunucu yalnız satırları verir. Yazı hiçbir zaman formül olmaz. Telefonda paylaşım penceresi açılır, bilgisayarda iner.
+
+### Sepet kuralları (P1-67)
+
+- **İndirimi WooCommerce hesaplar.** Kural hak edildiği sürece sepette yalnız bellekte duran bir kupon bulunur (`woocommerce_get_shop_coupon_data`). Vergi, sipariş satırı, fatura ve iade her kuponda nasılsa öyledir. Kuponlar WooCommerce'te kapalı olsa da kural çalışır.
+- **Adet kampanyası yüzdeye çevrilir.** "3 al 2 öde"de bedava olan en ucuz ürünlerin tutarı, kuralın kapsadığı ürünlere oranla dağıtılır. Sipariş kuralı değil bu oranı saklar; kural silinince eski siparişin tutarı değişmez.
+- **Kurallar üst üste binmez.** En çok kazandıran geçer. "Başka kuponla birleşmez" diyen kupon kullanılırsa kural uygulanmaz.
+- **Kuralın adı yazılmaz, kurulur.** Ad siparişte kupon kodu olarak durduğundan iki kuralın adı aynı olamaz. Kullanım sayısı da bu addan sayılır.
+- **İlk kural modülü açar.** Modül kapalıyken kurallar durur, sayfası "Kurallar şimdi kapalı" der.
+
+### Sayfa, blog yazısı ve vitrin stili (P1-69, P1-70)
+
+- **Düz metin, WordPress bloğu.** "# " başlık, "- " madde, boş satır yeni paragraftır. `StoreAppContents::blocks()` yazar, `text()` geri okur; ikisi birbirinin tersidir. Geri okunamayan bir şey varsa (kalın yazı, görsel, tablo, eski içerik) sayfa panelde düzenlenmeye açılmaz.
+- **Mağazanın kendi sayfaları listede yoktur:** ana sayfa, mağaza, sepet, ödeme, hesabım, blog listesi ve bölümlü sayfalar. Onların yeri Vitrin'dir.
+- **Menü** temanın ana menüsüdür (`primary`). Blog yazısında menüye konan, yazıların listelendiği sayfadır. Mağazanın ana menüsü yoksa anahtar çıkmaz.
+- **Silinen** 30 gün WordPress çöp kutusunda durur.
+- **Stil temanın, renk eklentinindir;** sayfa ikisini birlikte kaydeder (`storefront/look`). Stili bilmeyen eski temada yalnız renk görünür.
+
 ### Modül ayarları (P1-61)
 
 - Modülün sayfasında adına ya da "Ayarları" satırına dokununca `ayarlar/moduller/<modül>/ayar` açılır: birkaç alan, tek "Kaydet". Prototipteki yerinde açılan satır yerine sayfa: her ayar için ayrı sayfaya gidip gelmek gerekmez.
@@ -355,6 +389,11 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
 | `includes/store-app-goods.php`, `store-app/assets/goods.js` | Ürün türü, indirilecek dosyalar, Google görünümü, kargosuz sepetin ödeme sayfası |
+| `modules/growth/basket-rules/`, `includes/store-app-rules.php`, `store-app/assets/rules.js` | Sepet kuralları: hesabı, kapıları, sayfaları |
+| `includes/store-app-contents.php`, `store-app/assets/contents.js` | Sayfa ve blog yazıları |
+| `includes/store-app-figures.php`, `store-app/assets/figures.js` | Dönüşüm hunisi, kârlılık, Excel |
+| `modules/growth/visitor-count/`, `modules/finance/profit/` | Ziyaretçi sayacı; satıştan kalanın hesabı |
+| `store-app/assets/xlsx.js` | Excel dosyası yazma |
 | `includes/store-app-tune.php`, `store-app/assets/tune.js` | Modül ayarları: kapısı, sayfaları |
 | `modules/kvkk/class-etbis.php` | ETBİS linki: okuma, hatırlatma, mağazanın altındaki bağlantı |
 | `modules/shipping/cargo-tracking/class-parcels.php` | Parçalı kargo: paketler, kalan ürünler, müşteriye e-posta |

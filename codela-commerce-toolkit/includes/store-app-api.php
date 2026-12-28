@@ -14,6 +14,7 @@ use Codela\Modules\CargoLabel\Geliver;
 use Codela\Modules\CargoTracking\Parcels;
 use Codela\Modules\Kvkk\Etbis;
 use Codela\Modules\Marketplaces\Markets;
+use Codela\Modules\Profit\Ledger;
 use Codela\Modules\StorePickup\Pickup;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -27,6 +28,8 @@ final class StoreAppApi {
 	private const PER_PAGE = 20;
 
 	/** Filter key => WooCommerce statuses. */
+	/** What the order protection writes on an order it is not sure about. */
+	private const DOUBTS = [ 'review', 'blocked' ];
 	private const ORDER_FILTERS = [
 		'ready'  => [ 'processing' ],
 		'wait'   => [ 'on-hold', 'pending' ],
@@ -52,7 +55,7 @@ final class StoreAppApi {
 		self::route( 'orders', 'GET', 'orders', 'edit_shop_orders', $listing );
 		self::route( 'orders/(?P<id>\d+)', 'GET', 'order', 'edit_shop_orders', $id );
 		self::route( 'orders/(?P<id>\d+)', 'POST', 'order_action', 'edit_shop_orders', $id + [
-			'do'       => [ 'type' => 'string', 'required' => true, 'enum' => [ 'confirm', 'ship', 'part', 'call', 'finish', 'cancel', 'note', 'unnote' ] ],
+			'do'       => [ 'type' => 'string', 'required' => true, 'enum' => [ 'review', 'confirm', 'ship', 'part', 'call', 'finish', 'cancel', 'note', 'unnote' ] ],
 			'from'     => [ 'type' => 'string', 'default' => '' ],
 			'carrier'  => [ 'type' => 'string', 'default' => '' ],
 			'tracking' => [ 'type' => 'string', 'default' => '', 'maxLength' => 60 ],
@@ -77,6 +80,7 @@ final class StoreAppApi {
 			'sku'         => [ 'type' => 'string', 'maxLength' => 60 ],
 			'barcode'     => [ 'type' => 'string', 'maxLength' => 20 ],
 			'weight'      => [ 'type' => 'string' ],
+			'cost'        => [ 'type' => 'string', 'maxLength' => 20 ],
 			'variants'    => [ 'type' => 'object' ],
 		];
 		self::route( 'products', 'POST', 'product_create', 'publish_products', $fields );
@@ -89,6 +93,9 @@ final class StoreAppApi {
 		StoreAppMoney::register();
 		StoreAppPeople::register();
 		StoreAppReports::register();
+		StoreAppFigures::register();
+		StoreAppRules::register();
+		StoreAppContents::register();
 		StoreAppCoupons::register();
 		StoreAppRefund::register();
 		StoreAppEdit::register();
@@ -158,7 +165,32 @@ final class StoreAppApi {
 	}
 
 	private static function in_review( \WC_Order $order ): bool {
-		return codela_is_module_active( 'fraud' ) && 'review' === $order->get_meta( '_codela_fraud_status' ) && in_array( $order->get_status(), [ 'on-hold', 'processing', 'pending' ], true );
+		return codela_is_module_active( 'fraud' ) && in_array( $order->get_meta( '_codela_fraud_status' ), self::DOUBTS, true ) && in_array( $order->get_status(), [ 'on-hold', 'processing', 'pending' ], true );
+	}
+
+	/** What the owner needs to decide about a doubtful order; null for every other one. */
+	private static function guard( \WC_Order $order ): ?array {
+		if ( ! self::in_review( $order ) ) {
+			return null;
+		}
+		$email = $order->get_billing_email();
+		$facts = [];
+		if ( $email && 1 === count( wc_get_orders( [ 'type' => 'shop_order', 'billing_email' => $email, 'limit' => 2, 'return' => 'ids' ] ) ) ) {
+			$facts[] = [ 'kind' => 'first' ];
+		}
+		if ( $order->has_shipping_address() && $order->get_shipping_state() && $order->get_billing_state() && $order->get_shipping_state() !== $order->get_billing_state() ) {
+			$states  = WC()->countries->get_states( $order->get_billing_country() ) ?: [];
+			$facts[] = [ 'kind' => 'apart', 'from' => self::text( $states[ $order->get_billing_state() ] ?? $order->get_billing_state() ), 'to' => self::text( $states[ $order->get_shipping_state() ] ?? $order->get_shipping_state() ) ];
+		}
+		return array_merge( \Codela\Modules\Fraud\Module::reasons( $order ), $facts );
+	}
+
+	/** Orders that wait for the owner's yes, by status. */
+	private static function doubtful( array $statuses ): array {
+		return codela_is_module_active( 'fraud' ) ? array_map( 'intval', wc_get_orders( [
+			'type' => 'shop_order', 'status' => $statuses, 'limit' => 50, 'return' => 'ids', 'orderby' => 'date', 'order' => 'ASC',
+			'meta_key' => '_codela_fraud_status', 'meta_value' => self::DOUBTS, 'meta_compare' => 'IN', // phpcs:ignore WordPress.DB.SlowDBQuery -- A short list of open orders.
+		] ) ) : [];
 	}
 
 	/** One word the app styles and names; third-party statuses keep WooCommerce's own label. */
@@ -188,6 +220,7 @@ final class StoreAppApi {
 			'wire', 'wait' => 'confirm',
 			'ready'        => Pickup::is( $order ) ? 'call' : ( $order->needs_shipping_address() || self::has_physical( $order ) ? 'ship' : 'finish' ),
 			'ship', 'pickup' => 'finish',
+			'review'         => 'review',
 			default        => '',
 		};
 	}
@@ -325,6 +358,7 @@ final class StoreAppApi {
 		return StoreAppTeam::trim( self::order_row( $order ) + Parcels::page( $order, 'ship' === $next && ! Geliver::of( $order ) ) + [
 			'status'    => $order->get_status(),
 			'next'      => $next,
+			'guard'     => self::guard( $order ),
 			'canCancel' => self::can_cancel( $order ),
 			'canRefund' => StoreAppRefund::open( $order ),
 			'canEdit'   => StoreAppEdit::open( $order ),
@@ -414,7 +448,9 @@ final class StoreAppApi {
 		if ( self::next_step( $order ) !== $do ) {
 			return self::fail( 'changed', 409 );
 		}
-		if ( 'confirm' === $do ) {
+		if ( 'review' === $do ) {
+			\Codela\Modules\Fraud\Module::clear( $order );
+		} elseif ( 'confirm' === $do ) {
 			// Same step as wp-admin: WooCommerce records the payment date and reduces stock on this change.
 			$order->update_status( 'processing', '', true );
 		} elseif ( 'finish' === $do ) {
@@ -635,6 +671,8 @@ final class StoreAppApi {
 			'shipped'     => ! $product->is_virtual(),
 			'reviews'     => StoreAppReviews::of( $product->get_id() ),
 			'waiting'     => Waiting::count( $product ),
+			// What a piece costs the shop is nobody's business but the owner's; not sent unless it is asked for.
+			'cost'        => Ledger::on() && ! StoreAppTeam::narrow() ? [ 'value' => wc_format_localized_price( (string) Ledger::cost( $product->get_id() ) ) ] : null,
 		] + StoreAppGoods::of( $product ) + [
 			'view'        => (string) $product->get_permalink(),
 			'edit'        => StoreAppTeam::duty() ? '' : html_entity_decode( (string) get_edit_post_link( $product->get_id(), 'raw' ) ),
@@ -741,6 +779,10 @@ final class StoreAppApi {
 			}
 			$product->set_weight( $weight );
 		}
+		$cost = $sent( 'cost' ) && Ledger::on() && ! StoreAppTeam::narrow() ? (string) $request['cost'] : null;
+		if ( null !== $cost && null === StorePanel::parse_price( $cost ) ) {
+			return self::fail( 'price' );
+		}
 		if ( $sent( 'photos' ) ) {
 			$photos = array_values( array_unique( array_filter( array_map( 'absint', (array) $request['photos'] ), 'wp_attachment_is_image' ) ) );
 			$product->set_image_id( $photos[0] ?? 0 );
@@ -776,6 +818,9 @@ final class StoreAppApi {
 			$variation->save();
 		}
 		$id = $product->save();
+		if ( null !== $cost ) {
+			Ledger::set_cost( $id, $cost );
+		}
 		if ( ! $id ) {
 			return self::fail( 'failed', 500 );
 		}
@@ -957,8 +1002,13 @@ final class StoreAppApi {
 		$asks  = array_slice( array_merge( StoreAppPeople::claims( 2 ), StoreAppNotices::sent( 2 ) ), 0, 2 );
 		$shown = static fn( bool $orders ): array => array_column( array_filter( $asks, static fn( $ask ) => $orders === ( 'transfer' === $ask['kind'] ) ), 'id' );
 		$ids   = static fn( array $statuses, array $extra = [] ): array => wc_get_orders( $extra + [ 'type' => 'shop_order', 'status' => $statuses, 'limit' => 3, 'return' => 'ids', 'paginate' => true, 'orderby' => 'date', 'order' => 'ASC' ] )->orders;
+		$stopped = StoreAppTeam::narrow() ? [] : self::doubtful( [ 'pending', 'on-hold', 'processing' ] );
+		if ( $stopped ) {
+			$order  = wc_get_order( $stopped[0] );
+			$jobs[] = [ 'kind' => 'guard', 'count' => count( $stopped ), 'id' => $stopped[0], 'number' => $order->get_order_number(), 'name' => self::buyer( $order ) ];
+		}
 		foreach ( [ 'ready' => 'processing', 'wait' => 'on-hold' ] as $kind => $status ) {
-			$skip  = 'wait' === $kind ? $shown( true ) : [];
+			$skip  = array_values( array_unique( array_merge( 'wait' === $kind ? $shown( true ) : [], $stopped ? self::doubtful( [ $status ] ) : [] ) ) );
 			$count = (int) wc_orders_count( $status ) - count( $skip );
 			if ( $count > 0 ) {
 				$jobs[] = [ 'kind' => $kind, 'count' => $count, 'orders' => array_map( static fn( $id ) => wc_get_order( $id )->get_order_number(), $ids( [ $status ], $skip ? [ 'exclude' => $skip ] : [] ) ) ];

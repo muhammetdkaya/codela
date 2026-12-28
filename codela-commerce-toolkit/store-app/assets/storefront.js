@@ -20,9 +20,10 @@ export const storefront = { root: true, load, ghost: () => title( 'Vitrin' ) + '
 		const toPage = p => p.sections.length ? row( { to: 'vitrin/sayfa/' + p.id }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title, val( shown( p ) ) ) : row( { href: p.edit }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title );
 		return title( 'Vitrin' ) + cover( data.cover ) + group( [
 			row( { to: 'vitrin/logo' }, 'image', 'Logo', val( data.logo.id ? '' : 'Yazı logo' ) ),
-			data.accent && row( { to: 'vitrin/renk' }, 'brush', 'Vurgu rengi', `<span class="val"><span class="dot" style="background:${ esc( data.accent ) }"></span></span>` ),
+			data.accent && row( { to: 'vitrin/renk' }, 'brush', data.look?.style ? 'Stil ve renk' : 'Vurgu rengi', `<span class="val">${ esc( styles.find( x => x[ 0 ] === data.look?.style )?.[ 1 ] || '' ) } <span class="dot" style="background:${ esc( data.accent ) }"></span></span>` ),
 			front && toPage( front ),
 			data.look && row( { to: 'vitrin/menu' }, 'phone', 'Menü ve ürünler' ),
+			row( { to: 'vitrin/icerik' }, 'doc', 'Sayfa ve yazılar' ),
 		] ) + ( others.length ? label( 'Sayfalar' ) + group( others.map( toPage ) ) : '' );
 	},
 };
@@ -37,14 +38,26 @@ export const logo = child( {
 
 const tones = [ [ '#d6a676', 'Bal' ], [ '#98b2a2', 'Adaçayı' ], [ '#838dad', 'Gece' ] ];
 const swatch = color => `<span class="dot" style="background:${ esc( color ) }"></span>`;
+const styles = [ [ 'plain', 'Sade', 'Bugünkü görünüm' ], [ 'classic', 'Klasik', 'İnce başlık, sıcak zemin' ], [ 'modern', 'Modern', 'Kalın başlık, beyaz zemin' ] ];
+/** A small shop window: what is chosen below is seen here before it is saved. */
+const sample = ( data, style, color ) => `<div class="style-shot ${ style }" style="--tone:${ esc( color ) }" aria-hidden="true"><b>${ esc( boot.store ) }</b><div>${ ( data.shots || [] ).map( p => `<span><img src="${ esc( p.image ) }" alt=""><small>${ esc( p.name ) }</small></span>` ).join( '' ) }</div><i>Sepete ekle</i></div>`;
 export const colour = child( {
 	view( data ) {
-		const now = data.accent.toLowerCase(), own = ! tones.some( t => t[ 0 ] === now );
-		return title( 'Vurgu rengi', 'Düğme ve rozetlerde görünür.' ) + `<form data-form="colour"><div role="radiogroup" aria-label="Vurgu rengi">${ group( [ ...tones.map( ( [ key, name ] ) => option( 'color', key, name, key === now, swatch( key ) ) ),
+		const now = data.accent.toLowerCase(), own = ! tones.some( t => t[ 0 ] === now ), style = data.look?.style;
+		return title( style ? 'Stil ve renk' : 'Vurgu rengi', style ? '' : 'Düğme ve rozetlerde görünür.' ) + `<form data-form="colour">${ style ? `<div data-sample>${ sample( data, style, now ) }</div>` + label( 'Stil' ) + `<div role="radiogroup" aria-label="Stil">${ group( styles.map( ( [ key, name, sub ] ) => `<label class="row option"><input type="radio" name="style" value="${ key }"${ key === style ? ' checked' : '' }><span class="grow">${ name }<small>${ sub }</small></span><span class="pick"></span></label>` ), 'plain' ) }</div>` + label( 'Vurgu rengi' ) : '' }<div role="radiogroup" aria-label="Vurgu rengi">${ group( [ ...tones.map( ( [ key, name ] ) => option( 'color', key, name, key === now, swatch( key ) ) ),
 			`<label class="row option own"><input type="radio" name="color" value="own"${ own ? ' checked' : '' }><input type="color" name="own" value="${ esc( own ? now : '#c8553d' ) }" aria-label="Kendi rengin"><span class="grow">Kendi rengin</span><span class="pick"></span></label>` ] ) }</div>${ save() }</form>`;
 	},
-	ready: screen => screen.querySelector( '[type=color]' )?.addEventListener( 'input', event => { event.target.previousElementSibling.checked = true; } ),
-	submit: ( _, data ) => post( 'storefront/accent', { color: data.color === 'own' ? data.own : data.color } ).then( answer => kept( answer, 'Renk değişti' ) ),
+	ready( screen, data ) {
+		const form = screen.querySelector( 'form' ), box = form?.querySelector( '[data-sample]' );
+		form?.addEventListener( 'input', event => {
+			if ( event.target.type === 'color' ) event.target.previousElementSibling.checked = true;
+			if ( box ) box.innerHTML = sample( data, form.elements.style.value, form.elements.color.value === 'own' ? form.elements.own.value : form.elements.color.value );
+		} );
+	},
+	submit( _, data ) {
+		const color = data.color === 'own' ? data.own : data.color;
+		return ( data.style ? post( 'storefront/look', { style: data.style, color } ) : post( 'storefront/accent', { color } ) ).then( answer => kept( answer, data.style ? 'Kaydedildi' : 'Renk değişti' ) );
+	},
 } );
 
 const switches = [ [ 'dock', 'phone', 'Telefonda alt menü' ], [ 'thumbs', 'image', 'Üründe küçük görseller' ], [ 'hideout', 'hide', 'Tükenenleri gizle' ], [ 'nofooter', 'hide', 'Telefonda alt bilgiyi gizle' ] ];

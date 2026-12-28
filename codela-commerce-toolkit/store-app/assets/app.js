@@ -25,6 +25,9 @@ import { tune } from 'codela-panel/tune';
 import * as C from 'codela-panel/money';
 import * as K from 'codela-panel/people';
 import * as R from 'codela-panel/reports';
+import * as F from 'codela-panel/figures';
+import * as Rules from 'codela-panel/rules';
+import * as Write from 'codela-panel/contents';
 import * as G from 'codela-panel/campaigns';
 import * as own from 'codela-panel/own';
 import { parts, brought } from 'codela-panel/parts';
@@ -35,12 +38,12 @@ const routes = [
 	[ '', home ], [ 'bildirimler', notices ], [ 'brain', brain ], ...( own.routes || [] ),
 	[ 'siparisler', O.orders ], [ 'siparisler/link', payLink ], [ 'siparisler/sepetler', B.carts ], [ 'siparisler/sepet/:id', B.cart ], [ 'siparisler/yeni', newOrder ], [ 'siparisler/yeni/musteri', newBuyer ], [ 'siparisler/:id', O.order ], [ 'siparisler/:id/durum', O.status ], [ 'siparisler/:id/musteri', O.customer ],
 	[ 'siparisler/:id/teslimat', O.delivery ], [ 'siparisler/:id/odeme', O.payment ], [ 'siparisler/:id/gecmis', O.history ], [ 'siparisler/:id/not', O.note ],
-	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/hazir', O.call ], [ 'siparisler/:id/parca', O.part ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ], [ 'siparisler/:id/iade', refund ], [ 'siparisler/:id/duzenle', edit ], [ 'siparisler/:id/fatura', bill ],
+	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/inceleme', O.guard ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/hazir', O.call ], [ 'siparisler/:id/parca', O.part ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ], [ 'siparisler/:id/iade', refund ], [ 'siparisler/:id/duzenle', edit ], [ 'siparisler/:id/fatura', bill ],
 	[ 'urunler', P.products ], [ 'urunler/yeni', P.newProduct ], [ 'urunler/yorumlar', W.reviews ], [ 'urunler/yorum/:id', W.review ], [ 'urunler/:id/yorumlar', W.productReviews ], [ 'urunler/:id', P.product ], [ 'urunler/:id/fiyat', P.price ], [ 'urunler/:id/stok', P.stock ], [ 'urunler/:id/secenek', P.options ],
 	[ 'urunler/:id/bilgi', P.about ], [ 'urunler/:id/kategori', P.category ], [ 'urunler/:id/kod', P.code ], [ 'urunler/:id/agirlik', P.weight ], [ 'urunler/:id/foto', P.photos ], [ 'urunler/:id/tur', D.kind ], [ 'urunler/:id/dosya', D.file ], [ 'urunler/:id/google', D.google ],
-	[ 'raporlar', R.reports ], [ 'raporlar/urunler', R.best ], [ 'raporlar/kaynak', R.origin ],
-	[ 'kampanyalar', G.campaigns ], [ 'kampanyalar/yeni', G.newCoupon ], [ 'kampanyalar/:id', G.coupon ],
-	[ 'vitrin', V.storefront ], [ 'vitrin/logo', V.logo ], [ 'vitrin/renk', V.colour ], [ 'vitrin/menu', V.look ],
+	[ 'raporlar', R.reports ], [ 'raporlar/urunler', R.best ], [ 'raporlar/kaynak', R.origin ], [ 'raporlar/huni', F.steps ], [ 'raporlar/karlilik', F.profit ], [ 'raporlar/karlilik/gider', F.spend ], [ 'raporlar/karlilik/maliyet', F.goods ], [ 'raporlar/karlilik/urunler', F.earned ], [ 'raporlar/excel', F.excel ],
+	[ 'kampanyalar', G.campaigns ], [ 'kampanyalar/yeni', G.newCoupon ], [ 'kampanyalar/kurallar', Rules.rules ], [ 'kampanyalar/kurallar/yeni', Rules.newRule ], [ 'kampanyalar/kurallar/:id', Rules.rule ], [ 'kampanyalar/:id', G.coupon ],
+	[ 'vitrin', V.storefront ], [ 'vitrin/logo', V.logo ], [ 'vitrin/renk', V.colour ], [ 'vitrin/icerik', Write.contents ], [ 'vitrin/icerik/yeni', Write.newContent ], [ 'vitrin/icerik/:id', Write.content ], [ 'vitrin/icerik/:id/sil', Write.removal ], [ 'vitrin/menu', V.look ],
 	[ 'vitrin/sayfa/:id', V.sections ], [ 'vitrin/sayfa/:id/:n', V.section ], [ 'vitrin/sayfa/:id/:n/:m', V.item ],
 	[ 'mesajlar', K.messages ], [ 'mesajlar/:id/kargo', K.returnCargo ], [ 'mesajlar/:id', K.message ], [ 'musteriler', K.customers ], [ 'musteriler/:id', K.customer ],
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],

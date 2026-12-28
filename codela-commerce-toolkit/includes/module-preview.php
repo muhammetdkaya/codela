@@ -53,6 +53,15 @@ if ( ! function_exists( 'codela_module_preview_instance' ) ) {
      * active, otherwise a fresh instance without init() — construction does not
      * register hooks, so previewing a switched-off module has no side effects.
      */
+/** Lines with a bar under each, as the panel's report pages show them. @param array $rows [ name, value, share of the first in percent ] */
+function codela_module_preview_bars( array $rows ): string {
+    $out = '';
+    foreach ( $rows as [ $name, $value, $share ] ) {
+        $out .= '<div style="padding:11px 0;border-top:1px solid #ececf0"><div style="display:flex;justify-content:space-between;gap:12px;font:14px/1.4 system-ui,sans-serif"><span>' . esc_html( $name ) . '</span><b>' . esc_html( $value ) . '</b></div><div style="height:6px;margin-top:7px;border-radius:9px;background:linear-gradient(#9a5410,#9a5410) 0/' . esc_attr( number_format( max( 1, (float) $share ), 1, '.', '' ) ) . '% 100% no-repeat #ececf0"></div></div>';
+    }
+    return '<div style="padding:0 16px;border:1px solid #e3e3e8;border-radius:14px;background:#fff">' . $out . '</div>';
+}
+
     function codela_module_preview_instance( string $slug ) {
         if ( class_exists( '\Codela\Core\Codela' ) ) {
             $live = \Codela\Core\Codela::get_instance()->get_module( $slug );
@@ -260,6 +269,8 @@ if ( ! function_exists( 'codela_module_preview_growth' ) ) {
             [ 'slug' => 'trust-badges',  'markup' => ( $trust && method_exists( $trust, 'render_markup' ) ) ? $trust->render_markup() : '' ],
             [ 'slug' => 'free-shipping-bar', 'markup' => ( ( $fsb = codela_module_preview_instance( 'free-shipping-bar' ) ) && method_exists( $fsb, 'render_markup' ) ) ? $fsb->render_markup( 350.0, 500.0, 'preview' ) : '' ],
             [ 'slug' => 'back-in-stock', 'markup' => ( ( $back = codela_module_preview_instance( 'back-in-stock' ) ) && method_exists( $back, 'preview_markup' ) ) ? $back->preview_markup() : '' ],
+            [ 'slug' => 'visitor-count', 'markup' => codela_module_preview_bars( \Codela\Modules\VisitorCount\Steps::sample() ) ],
+            [ 'slug' => 'basket-rules', 'markup' => ( ( $rules = codela_module_preview_instance( 'basket-rules' ) ) && method_exists( $rules, 'preview_markup' ) ) ? $rules->preview_markup() : '' ],
             [ 'slug' => 'whatsapp-button', 'markup' => ( ( $wab = codela_module_preview_instance( 'whatsapp-button' ) ) && method_exists( $wab, 'preview_markup' ) ) ? $wab->preview_markup() : '' ],
         ];
 

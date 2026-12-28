@@ -23170,3 +23170,93 @@ msgstr "Fatura adresi"
 
 msgid "You can leave it empty"
 msgstr "Boş bırakabilirsin"
+
+msgid "Order protection: checked and marked as clean."
+msgstr "Sipariş koruması: incelendi, sorun yok."
+
+msgid "Visitor Counter"
+msgstr "Ziyaretçi sayacı"
+
+msgid "Counts how many people enter the store and how far they get, without cookies."
+msgstr "Mağazaya kaç kişinin girdiğini ve nereye kadar ilerlediğini çerez kullanmadan sayar."
+
+msgid "Profit"
+msgstr "Kârlılık"
+
+msgid "Takes the cost of the goods, cargo, card fees and ads off your sales and shows what is left."
+msgstr "Satıştan ürün maliyetini, kargoyu, kart kesintisini ve reklamı düşer, sana ne kaldığını gösterir."
+
+msgid "What is left of your sales"
+msgstr "Satıştan sana kalan"
+
+msgid "Costs are written and the result is read in the store panel, under Reports."
+msgstr "Giderler mağaza panelinde, Raporlar sayfasında yazılır ve sonuç orada görünür."
+
+msgid "How far your visitors get"
+msgstr "Ziyaretçilerin nereye kadar geliyor?"
+
+msgid "The numbers are in the store panel, under Reports. No cookie is set and nobody can be recognised from them."
+msgstr "Rakamlar mağaza panelinde, Raporlar sayfasındadır. Çerez kullanılmaz, rakamlardan kimse tanınamaz."
+
+msgid "Entered the store"
+msgstr "Mağazaya girdi"
+
+msgid "Looked at a product"
+msgstr "Ürüne baktı"
+
+msgid "Added to cart"
+msgstr "Sepete ekledi"
+
+msgid "Went to checkout"
+msgstr "Ödemeye geçti"
+
+msgid "Ordered"
+msgstr "Sipariş verdi"
+
+msgid "Cost of the goods"
+msgstr "Ürün maliyeti"
+
+msgid "Ads"
+msgstr "Reklam"
+
+msgid "Card fees"
+msgstr "Kart kesintisi"
+
+msgid "Left to you"
+msgstr "Sana kalan"
+
+msgid "Basket Rules"
+msgstr "Sepet kuralları"
+
+msgid "Offers like \"buy 3 pay 2\" that apply by themselves, without a code."
+msgstr "\"3 al 2 öde\" gibi, kod istemeden kendiliğinden uygulanan kampanyalar."
+
+msgid "Buy 3 pay 2"
+msgstr "3 al 2 öde"
+
+msgid "The cheapest one is free. No code needed."
+msgstr "En ucuzu bedava. Kod gerekmez."
+
+msgid "The cheapest one is discounted. No code needed."
+msgstr "En ucuzu indirimli. Kod gerekmez."
+
+msgid "Applied in the basket. No code needed."
+msgstr "Sepette kendiliğinden uygulanır. Kod gerekmez."
+
+msgid "%2$s%% off over %1$s"
+msgstr "%1$s üstüne %%%2$s"
+
+msgid "%2$s off over %1$s"
+msgstr "%1$s üstüne %2$s indirim"
+
+msgid "Buy %1$d pay %2$d"
+msgstr "%1$d al %2$d öde"
+
+msgid "Item %1$d is %2$s%% off"
+msgstr "%1$d. ürüne %%%2$s"
+
+msgid "Offers without a code"
+msgstr "Kodsuz kampanyalar"
+
+msgid "The rules are written in the store panel, under Campaigns. While this module is off none of them applies."
+msgstr "Kurallar mağaza panelinde, Kampanyalar sayfasında yazılır. Bu modül kapalıyken hiçbiri uygulanmaz."

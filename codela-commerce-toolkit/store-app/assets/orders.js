@@ -33,10 +33,10 @@ export const orders = {
 };
 
 const base = { tab: 'siparisler', load: p => path( p.id ), ghost: () => ghosts( 5 ) };
-const step = { confirm: [ 'bank', 'onay' ], ship: [ 'truck', 'kargo' ], call: [ 'bell', 'hazir' ], finish: [ 'check', 'teslim' ] };
+const step = { review: [ 'shield', 'inceleme' ], confirm: [ 'bank', 'onay' ], ship: [ 'truck', 'kargo' ], call: [ 'bell', 'hazir' ], finish: [ 'check', 'teslim' ] };
 /** With Geliver connected an order is sent by making its label; a label that is there is printed first. */
 const stepTo = o => at( o ) + '/' + ( o.next === 'ship' && ( boot.geliver || o.parcel ) ? 'barkod' : step[ o.next ][ 1 ] );
-const stepName = o => o.next === 'confirm' ? ( o.state === 'wire' ? 'Havaleyi kontrol et' : 'Ödemeyi kontrol et' ) : o.next === 'ship' ? 'Kargoya ver' : o.next === 'call' ? 'Hazır, müşteriye haber ver' : o.state === 'ready' ? 'Tamamlandı olarak işaretle' : 'Teslim edildi olarak işaretle';
+const stepName = o => o.next === 'review' ? 'İncele' : o.next === 'confirm' ? ( o.state === 'wire' ? 'Havaleyi kontrol et' : 'Ödemeyi kontrol et' ) : o.next === 'ship' ? 'Kargoya ver' : o.next === 'call' ? 'Hazır, müşteriye haber ver' : o.state === 'ready' ? 'Tamamlandı olarak işaretle' : 'Teslim edildi olarak işaretle';
 const paidText = o => o.refunded >= o.total && o.total ? 'İade edildi' : o.refunded ? 'Kısmi iade' : o.paidAt ? 'Ödendi' : [ 'cancelled', 'failed' ].includes( o.state ) ? 'Alınmadı' : 'Bekleniyor';
 
 const bills = { here: 'Eklendi', none: 'Ekle', free: 'Kes', making: 'Hazırlanıyor', made: 'Kesildi', sent: 'Gönderildi', failed: 'Kesilemedi', unsure: 'Kontrol et' };
@@ -84,7 +84,7 @@ export const status = child( 'Durum', o => {
 		group( [
 			o.canCancel && row( { to: at( o ) + '/iptal' }, 'x', [ 'ship', 'pickup' ].includes( o.state ) ? 'Teslim alınmadı' : 'Siparişi iptal et' ),
 			o.canRefund && row( { to: at( o ) + '/iade' }, 'undo', 'İade et' ),
-			o.state === 'review' && o.edit && row( { href: o.edit }, 'alert', 'WooCommerce’te incele' ),
+			o.next === 'review' && row( { to: at( o ) + '/inceleme' }, 'shield', 'Neden incelemede?' ),
 		] );
 }, { sub: false } );
 
@@ -153,6 +153,27 @@ const confirmPage = ( open, name, note, label, glyph, run ) => child( name, o =>
 
 export const confirm = confirmPage( o => o.next === 'confirm', o => o.state === 'wire' ? 'Havale geldi mi?' : 'Ödeme geldi mi?', o => `Önce hesabına ${ money( o.total ) } geçtiğini kontrol et. Onaylayınca sipariş hazırlanacaklara geçer, müşteriye e-posta gider.`, 'Ödemeyi onayla', 'bank', o => act( o, 'confirm', {}, 'Ödeme onaylandı' ) );
 export const finish = confirmPage( o => o.next === 'finish', o => o.physical ? 'Teslim edildi mi?' : 'Tamamlandı mı?', o => o.physical ? 'Müşteriye siparişinin tamamlandığı yazılır.' : 'İş bittiyse ya da dosya gönderildiyse işaretle.', o => o.physical ? 'Teslim edildi' : 'Tamamlandı', 'check', o => act( o, 'finish', {}, o.physical ? 'Teslim edildi' : 'Tamamlandı' ) );
+/** Why the order was stopped, in the words of the shop. */
+const doubt = w => ( {
+	address_repeat: () => `Aynı adrese ${ w.days } günde ${ w.count } sipariş verilmiş`,
+	ip_repeat: () => `Aynı internet bağlantısından ${ w.days } günde ${ w.count } sipariş gelmiş`,
+	min_amount: () => `Tutar ${ money( w.limit ) } sınırının altında`,
+	max_amount: () => `Tutar ${ money( w.limit ) } sınırının üstünde`,
+	blocked_country: () => 'Satış yapmadığın bir ülkeden geldi: ' + w.where,
+	blacklisted: () => ( { email: 'E-postası', phone: 'Telefonu', ip: 'İnternet bağlantısı' }[ w.on?.[ 0 ] ] || 'Müşteri' ) + ' sipariş alma dediğin listede',
+	first: () => 'Bu e-postayla ilk siparişi',
+	apart: () => `Fatura ili ${ w.from }, teslimat ili ${ w.to }`,
+	text: () => w.text,
+}[ w.kind ]?.() );
+export const guard = child( 'Sipariş koruması', o => {
+	if ( ! o.guard ) return past();
+	const phone = o.phone.replace( /[^\d+]/g, '' );
+	return group( o.guard.map( doubt ).filter( Boolean ).map( text => info( 'alert', text, '' ) ), 'reasons' ) +
+		hint( 'Sen karar verene kadar kargoya verilemez. Emin değilsen önce müşteriyi ara.' ) +
+		group( [ phone && row( { href: 'tel:' + phone }, 'call', 'Müşteriyi ara', val( o.phone ) ), o.canCancel && row( { to: at( o ) + '/iptal' }, 'x', 'Siparişi iptal et' ), o.canRefund && row( { to: at( o ) + '/iade' }, 'undo', 'Parayı iade et' ) ] ) +
+		main( { act: 'yes' }, 'check', 'Sorun yok, devam et' );
+}, { act: ( o, name ) => name === 'yes' ? act( o, 'review', {}, 'Sipariş devam ediyor' ) : null } );
+
 /** The customer comes for it: ready, and told so. */
 export const call = child( 'Sipariş hazır mı?', o => o.next !== 'call' ? past() : group( [ info( 'people', 'Alacak kişi', o.name ), o.pickup.address && stack( 'store', 'Buradan alacak', [ ...o.pickup.address.split( '\n' ), o.pickup.hours ].filter( Boolean ) ) ] ) + hint( 'Müşteriye adres ve saatlerle haber gider.' ) + main( { act: 'yes' }, 'bell', 'Hazır, haber ver' ), { act: ( o, name ) => name === 'yes' ? act( o, 'call', {}, 'Müşteriye haber gitti' ) : null } );
 const away = o => [ 'ship', 'pickup' ].includes( o.state );

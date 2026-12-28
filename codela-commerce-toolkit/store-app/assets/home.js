@@ -8,6 +8,7 @@ import { others } from 'codela-panel/products';
 
 function job( item ) {
 	const text = {
+		guard: () => [ 'shield', 'red', item.count > 1 ? `${ item.count } sipariş incelemende` : 'Şüpheli sipariş incelemende', `#${ item.number } · ${ item.name }`, 'İncele', `siparisler/${ item.id }/inceleme` ],
 		ready: () => [ 'truck', '', `${ item.count } sipariş hazırlanacak`, item.orders.map( n => '#' + n ).join( ', ' ), item.count === 1 ? 'Aç' : 'Hazırla', 'siparisler?ready' ],
 		reply: () => [ 'inbox', '', `${ item.count } müşteri cevap bekliyor`, item.names.join( ', ' ), 'Cevapla', item.count === 1 ? 'mesajlar/' + item.id : 'mesajlar' ],
 		wait: () => [ 'bank', '', `${ item.count } sipariş ödeme bekliyor`, item.orders.map( n => '#' + n ).join( ', ' ), 'Kontrol et', 'siparisler?wait' ],
