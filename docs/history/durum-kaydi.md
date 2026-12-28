@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-40 Bağlantılar ve Ekip ekranları
+
+- Yapılan: iki sayfanın görseli. Çalışmıyorlar; deneme mağazasında ve yöneticide görünür.
+- Denendi: tarayıcıda 320, 393 ve 1280 piksel, aydınlık ve koyu; mağaza sahibinin görmediği.
+
 ## 28 Aralık 2026 — P1-39 Sepette kalanlar
 
 - Yapılan: bırakılan sepetler listesi, sepet sayfası, elle hatırlatma.

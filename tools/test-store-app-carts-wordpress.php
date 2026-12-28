@@ -30,6 +30,8 @@ $mails = [];
 $catch = static function ( $done, $mail ) use ( &$mails ) { $mails[] = $mail; return true; };
 add_filter( 'pre_wp_mail', $catch, 10, 2 );
 
+// Screens that do not work yet (Bağlantılar, Ekip) are not for the owner of a selling shop.
+$expect( false === StoreApp::boot_data()['preview'], 'Mağaza sahibi çalışmayan sayfaları görüyor.' );
 $on( false );
 $expect( 404 === $call( 'GET', 'carts' )[0] && ! StoreApp::boot_data()['carts'], 'Modül kapalıyken sepetler açık.' );
 $on( true );

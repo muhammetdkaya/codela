@@ -211,7 +211,7 @@ function codela_trial_note(): array {
 }
 add_filter( 'codela_store_app_opens', '__return_false' ); // Brain does not open or close a trial store.
 add_filter( 'codela_store_app_phones', '__return_false' ); // Nobody orders from a trial store, so there is no news to send.
-add_filter( 'codela_store_app_boot', static fn( $boot ) => [ 'account' => codela_trial_account(), 'note' => codela_trial_note(), 'links' => false ] + (array) $boot );
+add_filter( 'codela_store_app_boot', static fn( $boot ) => [ 'account' => codela_trial_account(), 'note' => codela_trial_note(), 'links' => false, 'preview' => true ] + (array) $boot );
 /** The panel's pages that exist only in a trial store: panel.js and panel.css beside this file. */
 add_filter( 'codela_store_app_page', static function ( $page ) {
 	$file = static fn( string $name ): string => CODELA_TRIAL_STORE['site'] . '/' . basename( dirname( __DIR__ ) ) . '/rules/' . $name . '?v=' . (int) @filemtime( __DIR__ . '/' . $name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Only a version number.
