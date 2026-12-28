@@ -72,7 +72,9 @@ export const profile = ( looks, choose ) => child( {
 
 /** What the sales contract prints about the seller. */
 export const seller = child( {
-	view: ( { seller: x, etbis: e } ) => title( 'Satıcı bilgileri', 'Müşterin satış sözleşmesinde bunu görür.' ) + `<form data-form="seller">${ group( [ field( 'legal_name', 'Ad veya unvan', x.legal_name, { required: true, maxlength: 200 } ), area( 'address', 'Adres', x.address, { required: true, maxlength: 500 } ), field( 'phone', 'Telefon', x.phone, { type: 'tel', maxlength: 40 } ), field( 'email', 'E-posta', x.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ) ] ) }
+	view: ( { seller: x, etbis: e } ) => ! x
+		? title( 'Satıcı bilgileri', 'Bu ayar şu anda kapalı.' ) + group( [ row( { to: 'ayarlar' }, 'store', 'Ayarlara dön' ) ] )
+		: title( 'Satıcı bilgileri', 'Müşterin satış sözleşmesinde bunu görür.' ) + `<form data-form="seller">${ group( [ field( 'legal_name', 'Ad veya unvan', x.legal_name, { required: true, maxlength: 200 } ), area( 'address', 'Adres', x.address, { required: true, maxlength: 500 } ), field( 'phone', 'Telefon', x.phone, { type: 'tel', maxlength: 40 } ), field( 'email', 'E-posta', x.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ) ] ) }
 		${ group( [ field( 'tax_office', 'Vergi dairesi', x.tax_office, { maxlength: 100 } ), field( 'tax_number', 'Vergi no', x.tax_number, { inputmode: 'numeric', maxlength: 20 } ), field( 'mersis_number', 'MERSİS no', x.mersis_number, { inputmode: 'numeric', maxlength: 24, placeholder: 'Varsa' } ) ] ) }${ save() }</form>` + group( [ row( { to: 'ayarlar/etbis' }, 'shield', 'ETBİS kaydı', val( e?.url ? 'Eklendi' : 'Ekle' ) ) ] ),
 	submit: ( _, data ) => post( 'settings/seller', data ).then( answer => kept( answer ) ),
 } );

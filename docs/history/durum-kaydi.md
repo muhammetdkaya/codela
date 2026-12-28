@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-79 Eski bağlantıdan satıcı bilgilerine dönüş
+
+- Modül kapalıyken eski bağlantı teknik hata veriyordu. Eski kodda tarayıcı kabulü durdu. Düzeltmeden sonra kapalıyken Ayarlar'a dönüş, açıkken satıcı formu denendi.
+- 320, 393 ve 1280 pikselde iki görünüm denendi. Kayıt yolu ve yetkiler değişmedi. Sürüm değişikliği ve müşteri yayını yok. Dağıtım birleşmeden sonra doğrulanacak.
+
 ## 28 Aralık 2026 — P1-78 Brain ile ürün bulma
 
 - Benzer adları sayılarıyla ayıran test eski kodda durdu. Düzeltmeden sonra tam ad, ürün yetkisi, stok kodu, sipariş numarası ve eylemler yerel mağazada denendi.

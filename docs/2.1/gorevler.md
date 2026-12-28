@@ -186,6 +186,11 @@ Güncelleme: 28 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-79 Kapanmış satıcı ayarına dönüş
+- Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-78 · Durum: Tamam
+- İş: Modül kapatıldıktan sonra eski satıcı bilgileri bağlantısı açıldığında teknik hata gösterme.
+- Kabul: Kapalı halde form görünmez, ayarlara dönülür. Modül açıkken form ve kayıt akışı korunur.
+
 ### P1-78 Brain'de tam ürün adı
 - Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-77 · Durum: Tamam
 - İş: Tam ürün adıyla aramada eski ürünleri ve sayılı adları bul.
