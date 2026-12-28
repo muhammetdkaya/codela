@@ -37,6 +37,7 @@ final class StoreApp {
 		StoreAppLink::boot();
 		StoreAppPhone::boot();
 		StoreAppTeam::boot();
+		StoreAppGeliver::boot();
 		foreach ( [ 'woocommerce_new_order', 'woocommerce_order_status_changed', 'woocommerce_order_refunded', 'woocommerce_delete_order', 'woocommerce_trash_order' ] as $hook ) {
 			add_action( $hook, [ StoreAppApi::class, 'flush_day' ] );
 		}
@@ -203,7 +204,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'edit', 'bill', 'new', 'carts', 'soon', 'team', 'reviews', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'edit', 'bill', 'new', 'carts', 'soon', 'geliver', 'team', 'reviews', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;
@@ -233,10 +234,11 @@ final class StoreApp {
 			'support'  => StoreAppPeople::support_on(),
 			'links'    => ! $narrow,
 			'carts'    => ! $narrow && StoreAppCarts::on(),
+			'geliver'  => StoreAppGeliver::on(),
 			// Whose panel this is: '' for the owner, else the duty of a helper. `team` says whether people can be invited.
 			'duty'     => StoreAppTeam::duty(),
 			'team'     => StoreAppTeam::duty() ? '' : ( StoreAppTeam::on() ? 'on' : 'soon' ),
-			// Screens that do not work yet: a shop that sells never shows them to its owner.
+			// Connections that do not work yet: a shop that sells never shows them to its owner.
 			'preview'  => current_user_can( 'manage_options' ),
 			'phone'    => StoreAppTeam::duty() ? null : StoreAppPhone::boot_data(),
 			'stage'    => $stage['stage'],

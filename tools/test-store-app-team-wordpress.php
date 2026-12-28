@@ -72,9 +72,8 @@ $expect( [ 409, 'panel_changed' ] === [ ( $again = $call( 'POST', "team/{$people
 /* ------------------------------------------------------------ Every door, every duty */
 
 $id    = '(?P<id>\d+)';
-$order = [ "orders/$id" => [ 'do' ] ];
 $open  = [
-	'cargo'    => [ 'GET counts', 'GET orders', "GET orders/$id" ],
+	'cargo'    => [ 'GET counts', 'GET orders', "GET orders/$id", "GET orders/$id/label", "POST orders/$id/label", "POST orders/$id/label/buy", "POST orders/$id/label/cancel" ],
 	'products' => [ 'GET products', 'POST products', "GET products/$id", "POST products/$id", "POST products/$id/options", 'GET categories', 'POST photos' ],
 	'support'  => [ 'GET counts', 'GET orders', "GET orders/$id", 'GET messages', "GET messages/$id", "POST messages/$id/cargo", 'GET customers', "GET customers/$id", 'GET reviews', "GET reviews/$id", "POST reviews/$id" ],
 ];
@@ -82,7 +81,7 @@ $values = [
 	"POST orders/$id"   => [ 'do', [ 'confirm', 'ship', 'finish', 'cancel', 'note', 'unnote' ], [ 'cargo' => [ 'ship', 'finish', 'note', 'unnote' ], 'support' => [ 'note', 'unnote' ] ] ],
 	"POST messages/$id" => [ 'to', [ '', 'approved', 'rejected', 'resolved', 'reopen' ], [ 'support' => [ '', 'resolved', 'reopen' ] ] ],
 ];
-$owners = '~^(team|payment|phones|settings/seller|settings/notices)(/|$)~';
+$owners = '~^(team|links|payment|phones|settings/seller|settings/notices)(/|$)~';
 $doors  = [];
 foreach ( rest_get_server()->get_routes( 'codela/v1' ) as $route => $handlers ) {
 	if ( ! str_starts_with( $route, '/codela/v1/panel/' ) ) { continue; }

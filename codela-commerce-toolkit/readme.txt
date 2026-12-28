@@ -275,6 +275,14 @@ Built-in templates can link to the providers below. The linked privacy notices a
 
 Administrators can add or replace carrier URLs. The terms and privacy policy for a custom carrier endpoint depend on the provider selected by the administrator.
 
+= Geliver — cargo labels =
+
+Only when the optional store app is on and the store owner connects their own Geliver account with its key, the site calls api.geliver.io. Asking for prices or making a label sends the recipient's name, phone, email and address, the names and quantities of the goods, the parcel's size, the order number and total, and the site address. Afterwards the site asks for the parcel's status, and Geliver sends signed status notices to the site. The key is kept encrypted. Labels are paid from the owner's balance at Geliver. No request is made before an account is connected or after it is disconnected.
+
+* Service: https://geliver.io/
+* Terms: https://geliver.io/useragreement
+* Privacy: https://geliver.io/clarificationtext
+
 = Browser push services — order news on the store owner's phone =
 
 Only when the optional store app is on and a signed-in store manager turns on notifications for their own phone or computer, the site sends a short encrypted notice to the push service of that person's own browser: Apple (web.push.apple.com), Google (fcm.googleapis.com), Mozilla (updates.push.services.mozilla.com) or Microsoft (notify.windows.com). It is sent when an order, a bank transfer notice or a support message arrives. The notice holds the order total, the first product's name and the order number, never the customer's name, and is encrypted for that device, so the push service cannot read it. The service learns the device address it issued itself, the site address and the time. Nothing is sent about visitors or customers. Turning the switch off, signing out or changing the password ends it.

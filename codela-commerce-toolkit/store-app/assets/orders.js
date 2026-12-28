@@ -1,5 +1,6 @@
 /** Siparişler: the list, one order, and the small pages that hang from it. */
 import { boot, post, remember, forget } from 'codela-panel/api';
+import { parcel } from 'codela-panel/geliver';
 import { esc, icon, money, when, picture, tap, val, row, info, stack, group, hint, title, blank, ghosts, main, save, area, field, choice, share, toast } from 'codela-panel/ui';
 
 const names = { review: 'İncelemede', ready: 'Hazırlanacak', wire: 'Havale bekliyor', wait: 'Ödeme bekliyor', ship: 'Kargoda', done: 'Teslim edildi', refunded: 'İade edildi', cancelled: 'İptal edildi', failed: 'Ödeme olmadı' };
@@ -28,6 +29,8 @@ export const orders = {
 
 const base = { tab: 'siparisler', load: p => path( p.id ), ghost: () => ghosts( 5 ) };
 const step = { confirm: [ 'bank', 'onay' ], ship: [ 'truck', 'kargo' ], finish: [ 'check', 'teslim' ] };
+/** With Geliver connected an order is sent by making its label; a label that is there is printed first. */
+const stepTo = o => at( o ) + '/' + ( o.next === 'ship' && ( boot.geliver || o.parcel ) ? 'barkod' : step[ o.next ][ 1 ] );
 const stepName = o => o.next === 'confirm' ? ( o.state === 'wire' ? 'Havaleyi kontrol et' : 'Ödemeyi kontrol et' ) : o.next === 'ship' ? 'Kargoya ver' : o.state === 'ready' ? 'Tamamlandı olarak işaretle' : 'Teslim edildi olarak işaretle';
 const paidText = o => o.refunded >= o.total && o.total ? 'İade edildi' : o.refunded ? 'Kısmi iade' : o.paidAt ? 'Ödendi' : [ 'cancelled', 'failed' ].includes( o.state ) ? 'Alınmadı' : 'Bekleniyor';
 
@@ -44,12 +47,13 @@ export const order = { ...base, back: 'siparisler', menu: tools,
 				row( { to: at( o ) + '/durum' }, 'flow', 'Durum', val( stateName( o ), { amber: 'warn', red: 'red' }[ tones[ o.state ] ] ) ),
 				( o.name || o.phone || o.email ) && row( { to: at( o ) + '/musteri' }, 'people', 'Müşteri', val( o.name ) ),
 				o.physical && o.address.length && row( { to: at( o ) + '/teslimat' }, 'truck', 'Teslimat', val( o.city ) ),
+				o.parcel && row( { to: at( o ) + '/barkod' }, 'barcode', o.parcel.firm, val( parcel( o.parcel ), [ 'FAILURE', 'RETURNED' ].includes( o.parcel.state ) ? 'red' : '' ) ),
 				row( { to: at( o ) + '/odeme' }, 'card', 'Ödeme', val( paidText( o ), unpaid ? 'warn' : '' ) ),
 				o.bill !== 'shut' && ( o.bill === 'here' || ! [ 'cancelled', 'failed' ].includes( o.state ) ) && row( { to: at( o ) + '/fatura' }, 'receipt', 'Fatura', val( { here: 'Eklendi', none: 'Ekle' }[ o.bill ] || '' ) ),
 			] ) + group( [
 				row( { to: at( o ) + '/not' }, 'edit', 'Mağaza notu', val( o.notes.length ? ( o.notes.length > 1 ? o.notes.length + ' not' : 'Var' ) : 'Ekle' ) ),
 				row( { to: at( o ) + '/gecmis' }, 'clock', 'Geçmiş' ),
-			] ) + ( o.next ? main( { to: at( o ) + '/' + step[ o.next ][ 1 ] }, step[ o.next ][ 0 ], stepName( o ) ) : '' );
+			] ) + ( o.next === 'ship' && o.parcel?.url ? main( { href: o.parcel.url, extra: { target: '_blank', rel: 'noopener' } }, 'barcode', 'Barkodu yazdır' ) : o.next ? main( { to: stepTo( o ) }, step[ o.next ][ 0 ], stepName( o ) ) : '' );
 	},
 };
 
@@ -60,7 +64,7 @@ export const status = child( 'Durum', o => {
 	const flow = closed ? [ o.state ] : [ ...( [ 'wire', 'wait' ].includes( o.state ) ? [ o.state ] : [] ), 'ready', ...( o.physical ? [ 'ship' ] : [] ), 'done' ];
 	const now = flow.indexOf( o.state ), label = key => key === 'done' && ! o.physical ? 'Tamamlandı' : key === 'other' ? o.label : names[ key ];
 	const list = flow.map( ( key, i ) => i === now ? `<div class="row now" aria-current="step"><span class="grow">${ esc( label( key ) ) }</span>${ icon( 'check', 20 ) }</div>`
-		: i === now + 1 && o.next ? tap( { to: at( o ) + '/' + step[ o.next ][ 1 ], cls: 'row' }, `<span class="grow">${ esc( label( key ) ) }</span>${ icon( 'next', 16 ) }` )
+		: i === now + 1 && o.next ? tap( { to: stepTo( o ), cls: 'row' }, `<span class="grow">${ esc( label( key ) ) }</span>${ icon( 'next', 16 ) }` )
 			: `<div class="row off"><span class="grow">${ esc( label( key ) ) }</span></div>` );
 	return group( list, 'plain' ) +
 		group( [
@@ -133,10 +137,10 @@ export const ship = child( 'Kargoya ver', o => {
 	if ( o.next !== 'ship' ) return past();
 	if ( ! o.cargo.on ) return group( [ info( 'people', 'Alıcı', o.to || o.name ), info( 'map', 'Şehir', o.city ) ] ) + ( boot.duty === 'cargo' ? '' : hint( 'Müşteriye kargo takip numarası göndermek için Codela’da Kargo Takibi modülünü aç.' ) ) + main( { act: 'yes' }, 'truck', 'Kargoya verildi' );
 	let last = ''; try { last = localStorage.getItem( LAST ) || ''; } catch {}
-	const now = o.cargo.carrier || ( o.cargo.carriers.some( c => c.id === last ) ? last : '' );
+	const now = o.cargo.carrier || o.parcel?.carrier || ( o.cargo.carriers.some( c => c.id === last ) ? last : '' );
 	const list = [ ...o.cargo.carriers ].sort( ( a, b ) => ( b.id === now ) - ( a.id === now ) ), pickCarrier = c => choice( 'carrier:' + c.id, c.name, c.id === now );
 	return `<form data-form="ship"><input type="hidden" name="carrier" value="${ esc( now ) }"><div role="radiogroup" aria-label="Kargo firması" data-carriers>${ group( [ ...list.slice( 0, 5 ).map( pickCarrier ), list.length > 6 && `<button type="button" class="row off" data-act="others"><span class="grow">Diğer firmalar</span>${ icon( 'down', 18 ) }</button><div data-others hidden>${ list.slice( 5 ).map( pickCarrier ).join( '' ) }</div>` ] ) }</div>
-		<div style="margin-top:16px">${ group( [ field( 'tracking', 'Takip no', o.cargo.tracking, { placeholder: 'İsteğe bağlı', autocapitalize: 'characters', spellcheck: 'false', maxlength: 60 } ), `<button type="button" class="row" role="switch" aria-checked="true" data-act="flip:notify"><span class="grow">Müşteriye haber ver</span><span class="switch"></span></button>` ], 'plain' ) }<input type="hidden" name="notify" value="1"></div>${ save( 'Kargoya ver', 'truck' ) }</form>`;
+		<div style="margin-top:16px">${ group( [ field( 'tracking', 'Takip no', o.cargo.tracking || o.parcel?.tracking || '', { placeholder: 'İsteğe bağlı', autocapitalize: 'characters', spellcheck: 'false', maxlength: 60 } ), `<button type="button" class="row" role="switch" aria-checked="true" data-act="flip:notify"><span class="grow">Müşteriye haber ver</span><span class="switch"></span></button>` ], 'plain' ) }<input type="hidden" name="notify" value="1"></div>${ save( 'Kargoya ver', 'truck' ) }</form>`;
 }, {
 	act( o, name, value, screen ) {
 		if ( name === 'yes' ) return act( o, 'ship', {}, 'Kargoya verildi' );

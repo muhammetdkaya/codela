@@ -169,6 +169,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-refund.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-edit.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-bill.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-team.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-geliver.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-carts.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-new.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-reviews.php';
