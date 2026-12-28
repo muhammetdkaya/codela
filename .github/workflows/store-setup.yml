@@ -220,6 +220,7 @@ jobs:
           wp eval-file tools/test-store-app-link-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-link.log"
           wp eval-file tools/test-store-app-brain-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-brain.log"
           wp eval-file tools/test-store-app-options-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-secenek.log"
+          wp eval-file tools/test-store-app-phone-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-telefon.log"
           # Codela Merkez lives outside the package; the test site reads it from this checkout and forgets it afterwards.
           mkdir -p "$SITE/wp-content/mu-plugins"
           echo "<?php add_filter( 'codela_module_roots', static function ( \$roots ) { \$roots[] = [ 'dir' => '$GITHUB_WORKSPACE/private-modules/', 'url' => '$SITE_URL/private-modules/' ]; return \$roots; } );" > "$SITE/wp-content/mu-plugins/ci-merkez.php"

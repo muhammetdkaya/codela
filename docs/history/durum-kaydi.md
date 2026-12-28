@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-31 Telefona bildirim
+
+- Yapılan: Web Push ile telefona ve bilgisayara haber; ana ekrana eklenebilen panel; Ayarlar ve Bildirimler'de açma sayfası.
+- Denendi: `tools/test-store-app-phone-wordpress.php` 39 kontrol (standardın kendi örneği dahil), bağımsız kütüphaneyle şifre çözme ve imza; Chromium'da gerçek arka plan parçasına bildirim; 320, 393 ve 1280 piksel, aydınlık ve koyu.
+- Denenmeyen: gerçek iPhone ve Android'e Apple ya da Google üzerinden gelen bildirim.
+
 ## 28 Aralık 2026 — P1-30 Beden ve renk
 
 - Yapılan: ürüne beden ve renk ekleme, değiştirme, kaldırma; seçeneğe ayrı fiyat.

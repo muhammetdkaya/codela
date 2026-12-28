@@ -2,6 +2,7 @@
 import { post, remember, forget } from 'codela-panel/api';
 import { esc, icon, money, when, tap, label, title, blank, ghosts } from 'codela-panel/ui';
 import { badge } from 'codela-panel/machine';
+import { invite } from 'codela-panel/phone';
 
 const order = r => `#${ r.number } · ${ money( r.total ) }`, talk = r => r.number ? 'Sipariş #' + r.number : 'Mesajlarda';
 const kinds = {
@@ -21,7 +22,7 @@ export const notices = { tab: '', back: '', load: 'notices', ghost: () => title(
 	view( { rows, seen } ) {
 		since ??= seen;
 		let last = '';
-		return title( 'Bildirimler' ) + ( rows.map( r => {
+		return title( 'Bildirimler' ) + invite() + ( rows.map( r => {
 			const [ name, head, sub, to ] = kinds[ r.kind ]( r ), group = day( r.at ), top = group === last ? '' : label( last = group );
 			return top + tap( { to, cls: 'job notice' + ( r.at > since ? ' fresh' : '' ) }, `<i>${ icon( name, 21 ) }</i><span class="grow">${ esc( head ) }<small>${ esc( sub ) }</small></span><time>${ esc( when( r.at ).replace( 'Dün ', '' ) ) }${ r.at > since ? '<i class="new"></i><span class="sr">Yeni</span>' : '' }</time>` );
 		} ).join( '' ) || blank( 'bell', 'Sipariş, mesaj ve yorum gelince burada görünür.' ) );

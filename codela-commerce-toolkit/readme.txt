@@ -275,6 +275,12 @@ Built-in templates can link to the providers below. The linked privacy notices a
 
 Administrators can add or replace carrier URLs. The terms and privacy policy for a custom carrier endpoint depend on the provider selected by the administrator.
 
+= Browser push services — order news on the store owner's phone =
+
+Only when the optional store app is on and a signed-in store manager turns on notifications for their own phone or computer, the site sends a short encrypted notice to the push service of that person's own browser: Apple (web.push.apple.com), Google (fcm.googleapis.com), Mozilla (updates.push.services.mozilla.com) or Microsoft (notify.windows.com). It is sent when an order, a bank transfer notice or a support message arrives. The notice holds the order total, the first product's name and the order number, never the customer's name, and is encrypted for that device, so the push service cannot read it. The service learns the device address it issued itself, the site address and the time. Nothing is sent about visitors or customers. Turning the switch off, signing out or changing the password ends it.
+
+Terms and privacy: [Apple](https://www.apple.com/legal/privacy/), [Google](https://policies.google.com/privacy), [Mozilla](https://www.mozilla.org/privacy/firefox/), [Microsoft](https://privacy.microsoft.com/privacystatement).
+
 == Screenshots ==
 
 1. Guided module setup with recommended module selections.

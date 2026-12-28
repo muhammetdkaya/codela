@@ -68,6 +68,12 @@ final class StoreAppPeople {
 		return $desk ? array_values( array_filter( array_map( [ $desk, 'app_ticket' ], $desk->app_list( false, 1, 20 )['ids'] ), static fn( $ticket ) => $ticket && $ticket['waiting'] ) ) : [];
 	}
 
+	/** One request as a line, for a notice about it. */
+	public static function ticket_row( int $id ): ?array {
+		$desk = self::support_on() ? self::desk() : null;
+		return $desk ? $desk->app_ticket( $id ) : null;
+	}
+
 	/** The customers waiting for an answer, as one line of the day's list. */
 	public static function job(): ?array {
 		$count = self::waiting();

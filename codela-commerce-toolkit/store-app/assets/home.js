@@ -1,6 +1,7 @@
 /** Panel: today's sales, drawn order by order, and what is waiting for the owner. */
 import { boot } from 'codela-panel/api';
 import * as own from 'codela-panel/own';
+import { welcome } from 'codela-panel/phone';
 import { esc, icon, money, tap, title, blank, cover, ghosts } from 'codela-panel/ui';
 import { sum, change, hours, readable } from 'codela-panel/chart';
 
@@ -39,8 +40,8 @@ export const home = {
 		const top = ( first || ( boot.note ? note( boot.note ) : '' ) ) + ( data.orders
 			? tap( { act: 'open:raporlar:gun', cls: 'sales', extra: { 'aria-label': `Bugün ${ data.count } sipariş, ${ money( total ) }. Raporları aç` } }, `<small data-sub>Bugün · ${ data.count } sipariş${ icon( 'next', 14 ) }</small><strong data-total>${ money( total ) }</strong><span data-delta>${ change( total, before ) }</span>` ) + hours( data )
 			: first ? '' : firstDay( data.products, data.cover ) ) + ( own.last?.( data ) || '' );
-		if ( ! data.orders && ! jobs.length ) return top;
-		return top + `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) );
+		if ( ! data.orders && ! jobs.length ) return top + welcome();
+		return top + `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) ) + welcome();
 	},
 	act: ( data, name ) => own.act?.( data, name ),
 	ready( screen, data ) { readable( screen ); return own.ready?.( screen, data ); },

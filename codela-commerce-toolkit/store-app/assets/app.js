@@ -8,6 +8,7 @@ import { refund } from 'codela-panel/refund';
 import { notices } from 'codela-panel/notices';
 import { payLink } from 'codela-panel/link';
 import { brain } from 'codela-panel/brain';
+import { phone, keepUp, leave } from 'codela-panel/phone';
 import * as P from 'codela-panel/products';
 import * as S from 'codela-panel/settings';
 import * as V from 'codela-panel/storefront';
@@ -31,7 +32,7 @@ const routes = [
 	[ 'vitrin/sayfa/:id', V.sections ], [ 'vitrin/sayfa/:id/:n', V.section ], [ 'vitrin/sayfa/:id/:n/:m', V.item ],
 	[ 'mesajlar', K.messages ], [ 'mesajlar/:id', K.message ], [ 'musteriler', K.customers ], [ 'musteriler/:id', K.customer ],
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
-	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], [ 'ayarlar/teknik', S.technical ],
+	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], [ 'ayarlar/teknik', S.technical ],
 	[ 'ayarlar/odeme', C.payment ], [ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/satici', S.seller ],
 	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ],
 ];
@@ -70,4 +71,12 @@ start( {
 	},
 	// Lists and counts were set aside by the change: the badge on Siparişler follows at once.
 	changed: () => { if ( ! recall( 'home' ) ) get( 'home' ).then( counts ).catch( () => {} ); },
+} );
+keepUp().catch( () => {} );
+// A phone that is signed out is not told any more; the way out never waits long for it.
+document.addEventListener( 'click', event => {
+	const link = event.target.closest( 'a' );
+	if ( ! link || link.href !== new URL( boot.logout, location.href ).href ) return;
+	event.preventDefault();
+	Promise.race( [ leave().catch( () => {} ), new Promise( done => setTimeout( done, 2500 ) ) ] ).then( () => { location.href = link.href; } );
 } );

@@ -30,6 +30,17 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
 - Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. İade kargo kodu henüz yoktur.
 
+### Telefona bildirim (P1-31)
+
+- Yeni sipariş, havale bildirimi ve destek mesajı panel kapalıyken de telefona düşer. Kart ödemesi beklenen sipariş haber verilmez; her sipariş bir kez haber olur. Mağaza sahibinin kendi girdiği sipariş haber olmaz.
+- Bildirimler ve Ayarlar › Bana gelen bildirimler'den açılır. Android ve bilgisayarda bir dokunuş yeter. iPhone yalnız ana ekrana eklenen uygulamaya izin verdiği için önce ana ekrana ekleme adımları gösterilir.
+- Kilit ekranında tutar, ilk ürünün adı ve sipariş numarası yazar; müşterinin adı yazmaz.
+- Standart Web Push'tur (RFC 8291, 8292), aracı firma ya da ücret yoktur. İçerik o telefon için şifrelenir, Apple ve Google göremez. Sunucu yalnız Apple, Google, Mozilla ve Microsoft'un bildirim adreslerine gider.
+- Gönderme müşterinin sayfasını bekletmez: önce sayfa biter, sonra bildirim gider; bunu yapamayan sunucuda WooCommerce'in iş kuyruğu gönderir. Servis meşgulse iki dakika sonra bir kez daha denenir.
+- Çıkış yapınca, şifre değişince ya da yetki kalkınca telefon susar. Kişi başına en çok altı cihaz.
+- `/panel/sw/` ve `/panel/manifest/` oturumsuz açılır, gizli bilgi taşımaz. Arka plandaki parça sayfa saklamaz; güncelleme eski kalmaz.
+- Deneme mağazasında kapalıdır (sipariş gelmez).
+
 ### Beden ve renk (P1-30)
 
 - Ürün sayfasındaki "Beden ve renk"te bedenler ve renkler virgülle yazılır; ikisinin her eşi WooCommerce'in kendi seçeneği olur. En fazla 8 beden ve 8 renk.
@@ -102,6 +113,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
 | `includes/store-app-refund.php` | İade: ne kadar, hangi ürün, para nasıl döner |
 | `includes/store-app-notices.php` | Bildirimler |
+| `includes/store-app-phone.php` | Telefona bildirim: cihazlar, şifreleme, gönderme, ana ekran simgesi |
 | `includes/store-app-options.php` | Beden ve renk: seçenekleri kurma, değiştirme, kaldırma |
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-link.php` | Ödeme linki: ürün listesi ve linkin mağazada açılması |
@@ -137,4 +149,4 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 3 | Codela Merkez paneli (P1-16) | codela.dev'de, kapalı gelir; ayrı belge: [merkez.md](merkez.md) |
 | 4 | Üyelik ve deneme mağazası, hosting ve alan adı bağlantısı | Sırada, tek tek |
 
-İlk parçada bilerek olmayanlar: Brain'le konuşma, telefona bildirim, iade kargo kodu, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.
+Henüz olmayanlar: iade kargo kodu, fatura, sipariş düzenleme. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.

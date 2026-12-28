@@ -1,6 +1,7 @@
 /** Ayarlar: the shop's own details, whether it is open, and what the owner is told about. */
 import { boot, post, remember, forget } from 'codela-panel/api';
-import { esc, icon, tap, val, row, toggle, group, hint, title, ghosts, save, field, area, select, option, toast } from 'codela-panel/ui';
+import { esc, icon, tap, val, row, toggle, group, hint, title, ghosts, save, field, area, select, option, toast, label } from 'codela-panel/ui';
+import { phoneRow } from 'codela-panel/phone';
 
 const load = () => 'settings';
 function kept( data, message = 'Kaydedildi', next = 'back' ) {
@@ -55,7 +56,7 @@ export const contact = child( {
 
 const told = [ [ 'order', 'bag', 'Yeni sipariş' ], [ 'cancelled', 'x', 'İptal edilen sipariş' ], [ 'failed', 'card', 'Alınamayan ödeme' ], [ 'low', 'box', 'Stok azalınca' ], [ 'out', 'alert', 'Stok bitince' ] ];
 export const notices = child( {
-	view: ( { notices: n } ) => title( 'Bana gelen bildirimler' ) + group( [ row( { to: 'ayarlar/bildirimler/adres' }, 'mail', 'E-postan', val( n.to ) ) ] ) + group( told.filter( ( [ key ] ) => key in n ).map( ( [ key, name, text ] ) => toggle( 'tell:' + key, name, text, n[ key ] ) ) ),
+	view: ( { notices: n } ) => title( 'Bana gelen bildirimler' ) + group( [ phoneRow(), row( { to: 'ayarlar/bildirimler/adres' }, 'mail', 'E-postan', val( n.to ) ) ] ) + label( 'E-postana gelenler' ) + group( told.filter( ( [ key ] ) => key in n ).map( ( [ key, name, text ] ) => toggle( 'tell:' + key, name, text, n[ key ] ) ) ),
 	act: ( { notices: n }, name, key ) => name === 'tell' ? post( 'settings/notices', { [ key ]: ! n[ key ] } ).then( answer => kept( answer, answer.notices[ key ] ? 'E-posta gelecek' : 'E-posta gelmeyecek', 'stay' ) ) : null,
 } );
 export const mailbox = child( { back: 'ayarlar/bildirimler',

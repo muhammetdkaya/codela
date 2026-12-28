@@ -8,6 +8,7 @@
  * @var array $codela_app {
  *   boot: first data (store, user, base …), modules: name => address for the import map,
  *   entry: the script that starts it, styles: more style sheets, label: name of the side menu,
+ *   install: whether it may be put on the home screen,
  *   tabs and menu: path => [ label, icon, hidden, name of the number beside it ].
  * }
  */
@@ -55,6 +56,12 @@ $codela_link = static function ( string $path, array $item, string $class, bool 
 <meta name="theme-color" content="#f8f8f8">
 <meta name="format-detection" content="telephone=no">
 <title><?php echo esc_html( $codela_name ); ?></title>
+<?php if ( $codela_app['install'] ) : ?>
+<link rel="manifest" href="<?php echo esc_url( StoreApp::url( 'manifest' ) ); ?>">
+<link rel="apple-touch-icon" href="<?php echo esc_url( StoreAppPhone::icon( 180 ) ); ?>">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="<?php echo esc_attr( $codela_name ); ?>">
+<?php endif; ?>
 <?php
 // The saved look is applied before the first paint; a dark phone never flashes white.
 wp_print_inline_script_tag( "try{var t=localStorage.getItem('codela.panel.theme')||'system';if(t==='dark'||t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}" );

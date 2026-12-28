@@ -449,3 +449,13 @@ button.row:active,a.row:active{background:var(--alt)}
 .bl-next .chip{flex:none;min-height:40px;padding:0 15px;border-radius:99px;background:var(--alt);font-size:14.5px;white-space:nowrap}
 @media(max-width:370px){.bl-diff{flex-direction:column;align-items:flex-end;gap:1px}.bl-diff .icon{display:none}}
 @media(prefers-reduced-motion:reduce){.bl-wave i,.bl-aura{animation:none!important}.bl-wave i:nth-child(even){height:18px}}
+/* Numbered steps */
+.step{align-items:flex-start;padding-block:13px}
+.step>i{flex:none;display:grid;place-items:center;width:26px;height:26px;margin-top:1px;border:1px solid var(--line);border-radius:50%;font-size:13px;font-style:normal;font-weight:650;color:var(--sub)}
+.step .grow{white-space:normal;line-height:1.35}.step small{display:block;margin-top:3px;color:var(--sub);font-size:14px}
+/* How a notice looks on a locked screen */
+.push-see{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:22px;background:var(--panel);box-shadow:0 10px 34px -12px #14151b38,0 0 0 1px var(--line)}
+.push-see img{flex:none;width:40px;height:40px;border-radius:10px;object-fit:cover}
+.push-see .grow{flex:1;min-width:0}.push-see b{display:block;font-size:15.5px;font-weight:600;letter-spacing:-.02em}
+.push-see small{display:block;margin-top:2px;color:var(--sub);font-size:14.5px}
+.push-see time{align-self:flex-start;color:var(--muted);font-size:13px}
