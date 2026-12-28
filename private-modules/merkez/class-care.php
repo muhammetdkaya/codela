@@ -228,7 +228,7 @@ final class Care {
 	/** Everything Merkez keeps about a person, in sections of [ name, value ] lines. */
 	private static function about( \WP_User $user ): array {
 		$stages = [ 'building' => 'Hazırlanıyor', 'open' => 'Açık', 'resting' => 'Kapalı' ];
-		$out    = [ [ 'id' => 'hesap-' . $user->ID, 'head' => 'Hesabın', 'lines' => [ [ 'Ad', $user->display_name ], [ 'E-posta', $user->user_email ], [ 'Üyelik', wp_date( 'j F Y', strtotime( $user->user_registered . ' UTC' ) ) ], [ 'E-posta hatırlatmaları', self::quiet( $user->ID ) ? 'Kapalı' : 'Açık' ] ] ] ];
+		$out    = [ [ 'id' => 'hesap-' . $user->ID, 'head' => 'Hesabın', 'lines' => [ [ 'Ad', $user->display_name ], [ 'E-posta', $user->user_email ], [ 'Üyelik', wp_date( 'j F Y', strtotime( $user->user_registered . ' UTC' ) ) ], [ 'Üyelik sözleşmesini kabul', Terms::accepted( $user->ID ) ], [ 'E-posta hatırlatmaları', self::quiet( $user->ID ) ? 'Kapalı' : 'Açık' ] ] ] ];
 		foreach ( self::shops_of( $user->ID ) as $shop ) {
 			$data  = Shops::data( $shop->ID );
 			$trial = Trials::of( $shop->ID );

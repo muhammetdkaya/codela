@@ -43,7 +43,7 @@ const routes = [
 	[ 'mesajlar', K.messages ], [ 'mesajlar/:id/kargo', K.returnCargo ], [ 'mesajlar/:id', K.message ], [ 'musteriler', K.customers ], [ 'musteriler/:id', K.customer ],
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
 	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], [ 'ayarlar/teknik', S.technical ],
-	[ 'ayarlar/odeme', C.payment ], [ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/kargo/teslim', C.pickup ], [ 'ayarlar/satici', S.seller ],
+	[ 'ayarlar/odeme', C.payment ], [ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/kargo/teslim', C.pickup ], [ 'ayarlar/satici', S.seller ], [ 'ayarlar/etbis', S.etbis ],
 	[ 'ayarlar/baglantilar', Y.links ], ...brought( 'routes' ), ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ),
 	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
 	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),

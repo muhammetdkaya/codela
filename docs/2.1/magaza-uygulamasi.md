@@ -14,6 +14,13 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### ETBİS kaydı (P1-60)
+
+- Satıcı bilgileri'nin altında. Kayıt ETBİS'in kendi sitesinde yapılır; mağaza sahibi verdiği linki ya da HTML parçasını buraya yapıştırır, link mağazanın en altında "ETBİS" diye çıkar (Codela Storefront teması).
+- Yalnız `eticaret.gov.tr` adresi kabul edilir (`modules/kvkk/class-etbis.php`). Oraya hiçbir şey gönderilmez.
+- Satışa açık ve satıcı adı yazılı mağazada Panel'de bir kez hatırlatılır; "Bana gerekmiyor" denince kaybolur. Kime zorunlu olduğunu panel söylemez, muhasebeciye sormasını yazar.
+- ETBİS'in sitesi geliştirme ortamından açılamadı; verdiği linkin biçimi denenmedi, bu yüzden link değiştirilmeden saklanır.
+
 ### Parçalı kargo (P1-59)
 
 - Siparişin "…" menüsünde "Bir kısmını gönder". Bu paketteki adetler seçilir, kalanlar "Hazırlanacak"ta bekler; durum "Bir kısmı yolda" yazar. Hepsi seçilirse olağan kargo adımıdır.
@@ -327,6 +334,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-options.php` | Beden ve renk: seçenekleri kurma, değiştirme, kaldırma |
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
+| `modules/kvkk/class-etbis.php` | ETBİS linki: okuma, hatırlatma, mağazanın altındaki bağlantı |
 | `modules/shipping/cargo-tracking/class-parcels.php` | Parçalı kargo: paketler, kalan ürünler, müşteriye e-posta |
 | `modules/growth/back-in-stock/` | Stok gelince haber: ürün sayfasındaki kutu, bekleyenler, tek seferlik e-posta |
 | `modules/shipping/store-pickup/` | Mağazadan teslim: ödeme sayfasındaki seçenek, sipariş durumu, müşteriye e-posta |

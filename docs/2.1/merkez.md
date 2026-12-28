@@ -85,6 +85,12 @@ Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme da
 - Yeni kurulan Codela'da bütün modüller kapalı gelir; sitedeki eklentilerle iki kez aynı iş yapılmaz.
 - Yalnız alan adının ana adresindeki siteler eklenir; `site.com/magaza` gibi klasördekiler eklenmez.
 
+## Üyelik metinleri (P1-60)
+
+- Ayarlar › Deneme mağazaları › Üyelik metinleri. Üyelik sözleşmesi ve aydınlatma metni sitede birer sayfadır, ekip burada seçer. **İkisi de yayında olmadan mağazayı yalnız ekip açar**; biri yayından kalkarsa üyelere yeniden kapanır (`Trials::for_members()`).
+- Üye mağaza açarken ya da sitesini eklerken düğmenin altında metinlerin linkini görür. O anda sözleşmenin hangi hâlini kabul ettiği (sayfa, değişme tarihi, saat) üyede saklanır ve "Bilgilerimi indir"de yazar.
+- Metinleri hukukçu yazar; sessiz kabul yerine işaretli kutu isterse `open.js` içindeki `terms()` değişir.
+
 ## Henüz olmayanlar
 
 Denemenin satışa açılması (ekranları var, hostinge kopyalama ve ödeme yok), ödeme linki ve hosting bağlantısı, alan adı alma, yedek listesi ve geri yükleme, uzaktan güncelleme, mağazanın bütün verisini Merkez'den indirme.

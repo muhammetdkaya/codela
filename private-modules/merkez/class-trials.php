@@ -72,6 +72,9 @@ final class Trials {
 	/** @return \WP_Error|true */
 	public static function choose( \WP_REST_Request $request ) {
 		$change = [];
+		if ( 'members' === $request['who'] && ! Terms::ready() ) {
+			return StoreAppApi::fail( 'texts', 409 );
+		}
 		if ( null !== $request['who'] ) {
 			$change['who'] = (string) $request['who'];
 		}
@@ -84,13 +87,17 @@ final class Trials {
 
 	/** What the team sees about them. */
 	public static function status(): array {
-		return array_intersect_key( self::settings(), array_flip( [ 'who', 'limit', 'samples' ] ) ) + [ 'open' => count( self::shops() ), 'wrong' => self::wrong() ];
+		return array_intersect_key( self::settings(), array_flip( [ 'who', 'limit', 'samples' ] ) ) + [ 'texts' => Terms::ready(), 'open' => count( self::shops() ), 'wrong' => self::wrong() ];
+	}
+
+	/** Members are let in once the team says so and the texts they agree to are there. */
+	public static function for_members(): bool {
+		return 'members' === self::settings()['who'] && Terms::ready();
 	}
 
 	/** May this person open one now? A customer has one store; the team opens as many as fit, and the first of them prepares the sample. */
 	public static function may_open(): bool {
-		$settings = self::settings();
-		return Module::team() || is_user_logged_in() && 'members' === $settings['who'] && self::kinds() && ! Shops::all();
+		return Module::team() || is_user_logged_in() && self::for_members() && self::kinds() && ! Shops::all();
 	}
 
 	/** Every store that has a trial, as post ids. */
@@ -310,6 +317,7 @@ final class Trials {
 			if ( '' !== $place ) {
 				return StoreAppApi::fail( $place, 409 );
 			}
+			Terms::accept();
 			$user = wp_get_current_user();
 			$slug = self::claim( $name );
 			$id   = Shops::add( $name, $user->ID );

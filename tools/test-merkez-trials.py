@@ -120,9 +120,15 @@ choose = '$q = new WP_REST_Request; foreach (%s as $k => $v) { $q->set_param($k,
 opened = '$r = Trials::open("%s", "ev"); return is_wp_error($r) ? $r->get_error_code() : $r;'
 wp(choose % '["who"=>"team"]')
 expect(wp(opened % 'Işık Butik', MEMBER) == 'panel_closed', 'kapalıyken üye mağaza açtı')
+closed = '$q = new WP_REST_Request; $q->set_param("who", "members"); $r = Trials::choose($q); return is_wp_error($r) ? $r->get_error_code() : $r;'
+TEXTS = '$q = new WP_REST_Request; foreach ([ "member" => "Üyelik sözleşmesi", "notice" => "Aydınlatma metni" ] as $k => $n) { $q->set_param($k, wp_insert_post([ "post_type" => "page", "post_status" => "publish", "post_title" => $n, "post_content" => "Deneme metni" ])); } update_option("ci_metinler_eski", get_option("codela_merkez_terms", [])); $r = \\Codela\\Modules\\Merkez\\Terms::choose($q); return $r["ready"];'
+if wp('return \\Codela\\Modules\\Merkez\\Terms::ready();') is not True:
+    expect(wp(closed) == 'panel_texts', 'sözleşme olmadan herkese açıldı')
+expect(wp(TEXTS) is True, 'üyelik metinleri seçilemedi')
 wp(choose % '["who"=>"members"]')
 shop = wp(opened % 'Işık Butik', MEMBER)
 expect(isinstance(shop, dict) and '/deneme/isik-butik' in shop['go'], 'üye mağaza açamadı', shop)
+expect('metnin tarihi' in wp('return \\Codela\\Modules\\Merkez\\Terms::accepted(get_current_user_id());', MEMBER), 'sözleşme kabulü saklanmadı')
 expect(wp(opened % 'İkinci', MEMBER) == 'panel_closed', 'bir üye iki mağaza açtı')
 other = wp(opened % 'Işık Butik')
 expect(isinstance(other, dict) and other['go'].split('?')[0] != shop['go'].split('?')[0], 'aynı ad aynı adresi aldı', other)
@@ -330,6 +336,7 @@ expect(not [t for t in left if t.startswith(table)] and [t for t in left if t.st
 expect(before - {t for t in before if t.startswith('cdt')} == left - {t for t in left if t.startswith('cdt')}, 'sitenin tabloları değişti')
 expect(not os.path.exists(os.path.dirname(record)) and visitor.go(STORE + '/')[0] == 404, 'silinen mağaza açılıyor')
 
+wp('foreach (get_option("codela_merkez_terms", []) as $id) { wp_delete_post($id, true); } update_option("codela_merkez_terms", get_option("ci_metinler_eski", [])); delete_option("ci_metinler_eski"); return true;')
 removed = wp(f'$ok = Trials::remove({other["id"]}); wp_delete_post({other["id"]}, true); wp_delete_post({ID}, true); require_once ABSPATH . "wp-admin/includes/user.php"; wp_delete_user(get_user_by("login", "{MEMBER}")->ID); ' + (choose % '["who"=>"team"]').replace('return true;', 'return $ok;'))
 expect(removed is True, 'temizlenemedi')
 print(f'Deneme mağazası kabulü tamam: {checked} kontrol.')

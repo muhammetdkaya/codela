@@ -12,6 +12,7 @@ namespace Codela\Includes;
 use Codela\Modules\BackInStock\Waiting;
 use Codela\Modules\CargoLabel\Geliver;
 use Codela\Modules\CargoTracking\Parcels;
+use Codela\Modules\Kvkk\Etbis;
 use Codela\Modules\Marketplaces\Markets;
 use Codela\Modules\StorePickup\Pickup;
 
@@ -972,6 +973,9 @@ final class StoreAppApi {
 				$short  = self::short_variants( $product );
 				$jobs[] = [ 'kind' => 'stock', 'product' => $product->get_id(), 'name' => self::text( $product->get_name() ), 'left' => (int) self::stock( $product ), 'options' => $short, 'count' => count( $low ) ];
 			}
+		}
+		if ( ! StoreAppTeam::duty() && Etbis::due() ) {
+			$jobs[] = [ 'kind' => 'etbis' ];
 		}
 		$orders = (int) array_sum( array_map( 'wc_orders_count', array_intersect( [ 'processing', 'on-hold', 'completed', 'shipped', Pickup::STATUS ], self::live_statuses() ) ) );
 		/** Whoever runs the store for its owner may add what its own part of the page needs. */

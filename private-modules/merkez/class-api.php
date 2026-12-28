@@ -45,6 +45,8 @@ final class Api {
 		self::route( 'open', 'POST', 'trial_open', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ], 'kind' => $kind ] );
 		self::route( 'trials', 'GET', 'trials', [], true );
 		self::route( 'trials', 'POST', 'trials_choose', [ 'who' => [ 'type' => 'string', 'enum' => [ 'team', 'members' ] ], 'limit' => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 200 ] ], true );
+		self::route( 'terms', 'GET', 'terms', [], true );
+		self::route( 'terms', 'POST', 'terms_choose', array_fill_keys( [ 'member', 'notice' ], [ 'type' => 'integer', 'default' => 0, 'minimum' => 0 ] ), true );
 		self::route( 'trials/sample', 'POST', 'trials_sample', [ 'done' => [ 'type' => 'boolean', 'default' => false ], 'kind' => $kind ], true );
 		self::route( 'talks', 'GET', 'talks', [ 'filter' => [ 'type' => 'string', 'default' => 'all' ] ] );
 		self::route( 'talks', 'POST', 'talk_open', $text + [ 'topic' => [ 'type' => 'string', 'default' => 'other' ], 'shop' => [ 'type' => 'integer', 'default' => 0 ] ] );
@@ -195,8 +197,16 @@ final class Api {
 	}
 
 	public static function trials_choose( \WP_REST_Request $request ) {
-		Trials::choose( $request );
-		return Trials::status();
+		$done = Trials::choose( $request );
+		return is_wp_error( $done ) ? $done : Trials::status();
+	}
+
+	public static function terms(): array {
+		return Terms::status();
+	}
+
+	public static function terms_choose( \WP_REST_Request $request ) {
+		return Terms::choose( $request );
 	}
 
 	public static function trials_sample( \WP_REST_Request $request ) {

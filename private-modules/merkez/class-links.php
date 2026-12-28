@@ -26,7 +26,7 @@ final class Links {
 
 	/** The same people who may open a trial store; the team decides who they are. */
 	public static function may(): bool {
-		return Module::team() || is_user_logged_in() && 'members' === Trials::settings()['who'];
+		return Module::team() || is_user_logged_in() && Trials::for_members();
 	}
 
 	private static function kept(): array {
@@ -150,6 +150,7 @@ final class Links {
 		if ( ! self::mine( $kept['site']['address'] ) && count( self::mine() ) >= self::MOST ) {
 			return StoreAppApi::fail( 'most', 409 );
 		}
+		Terms::accept();
 		$token = wp_generate_password( 48, false );
 		self::keep( [ 'token' => $token, 'sent' => time() ] + $kept );
 		return [ 'go' => add_query_arg( [ 'action' => 'codela_account', 'token' => $token ], $kept['site']['admin'] . 'admin-post.php' ) ];

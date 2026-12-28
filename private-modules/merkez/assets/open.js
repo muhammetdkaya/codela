@@ -25,8 +25,10 @@ const kinds = {
 const choices = () => Object.keys( kinds ).filter( kind => boot.kinds.includes( kind ) );
 const asks = () => choices().length > 1;
 
-const firstPanel = () => `<h1 tabindex="-1">Mağazanı aç, 14 gün ücretsiz</h1><button class="primary" type="submit" aria-disabled="true">${ asks() ? 'İleri' : 'Mağazamı aç' }</button>${ tap( { to: 'magaza/bagla', cls: 'oa-alt' }, 'WordPress sitem var' ) }`;
-const kindPanel = () => `<h1 tabindex="-1">Vitrinine ne koyalım?</h1><div class="oa-kinds" role="group" aria-label="Ne satıyorsun?">${ choices().map( kind => `<button type="button" class="oa-kind" data-kind="${ kind }" aria-pressed="false" aria-label="${ kinds[ kind ][ 1 ] }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ kinds[ kind ][ 2 ] }"/></svg>${ kinds[ kind ][ 0 ] }</button>` ).join( '' ) }</div><button class="primary" type="submit" aria-disabled="true">Mağazamı aç</button>`;
+/** Said beside the button that opens the store. */
+export const terms = cls => { const { member, notice } = boot.terms, link = ( one, text ) => `<a href="${ esc( one.url ) }" target="_blank" rel="noopener">${ text }</a>`; return member ? `<p class="${ cls }">Devam edersen ${ link( member, 'üyelik sözleşmesini' ) } kabul etmiş olursun.${ notice ? ' ' + link( notice, 'Aydınlatma metni' ) : '' }</p>` : ''; };
+const firstPanel = () => `<h1 tabindex="-1">Mağazanı aç, 14 gün ücretsiz</h1><button class="primary" type="submit" aria-disabled="true">${ asks() ? 'İleri' : 'Mağazamı aç' }</button>${ asks() ? '' : terms( 'oa-terms' ) }${ tap( { to: 'magaza/bagla', cls: 'oa-alt' }, 'WordPress sitem var' ) }`;
+const kindPanel = () => `<h1 tabindex="-1">Vitrinine ne koyalım?</h1><div class="oa-kinds" role="group" aria-label="Ne satıyorsun?">${ choices().map( kind => `<button type="button" class="oa-kind" data-kind="${ kind }" aria-pressed="false" aria-label="${ kinds[ kind ][ 1 ] }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ kinds[ kind ][ 2 ] }"/></svg>${ kinds[ kind ][ 0 ] }</button>` ).join( '' ) }</div><button class="primary" type="submit" aria-disabled="true">Mağazamı aç</button>${ terms( 'oa-terms' ) }`;
 export const view = () => `<form class="open" data-scene="name">
 	<div class="oa-scene"><div class="oa-floor"></div><div class="oa-spill"></div>
 		<div class="oa-door"><i class="oa-way"></i><i class="oa-leaf"></i></div>

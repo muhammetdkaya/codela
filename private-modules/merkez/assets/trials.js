@@ -1,6 +1,6 @@
 /** Trial stores: opening one, going into it, and what the team decides about them. */
 import { boot, post, remember, forget } from 'codela-panel/api';
-import { icon, tap, info, group, choice, label, hint, title, blank, ghosts, toast } from 'codela-panel/ui';
+import { icon, tap, val, row, info, group, select, save, choice, label, hint, title, blank, ghosts, toast } from 'codela-panel/ui';
 import { view, ready, submit, prepare } from 'codela-merkez/open';
 
 /** Leaves for the store; the page stays busy until the browser has gone. */
@@ -42,11 +42,22 @@ export const manage = { tab: 'ayarlar', back: 'ayarlar', load: 'trials', ghost: 
 		const head = title( 'Deneme mağazaları', 'Üyeler codela.dev içinde 14 gün ücretsiz mağaza açar.' );
 		if ( d.wrong ) return head + blank( 'alert', d.wrong );
 		return head + label( 'Kim açabilir?' ) + `<div role="radiogroup" aria-label="Kim açabilir?">${ group( [ choice( 'who:team', 'Yalnız Codela ekibi', d.who === 'team' ), choice( 'who:members', 'Üye olan herkes', d.who === 'members' ) ] ) }</div>`
+			+ group( [ row( { to: 'ayarlar/deneme/metinler' }, 'doc', 'Üyelik metinleri', val( d.texts ? 'Hazır' : 'Eksik', d.texts ? '' : 'warn' ) ) ] )
 			+ group( [ info( 'store', 'Açık deneme', `${ d.open } / ${ d.limit }` ) ] )
 			+ label( 'Hazır mağazalar' ) + group( Object.entries( names ).map( ( [ kind, name ] ) => info( 'box', name, d.samples[ kind ] === 'ready' ? 'Hazır' : 'Hazır değil' ) ) )
 			+ `<div class="cta">${ tap( { act: 'build', cls: 'outline' }, icon( 'refresh', 19 ) + 'Hepsini yeniden hazırla' ) }</div>` + hint( 'Hazır olmayan, ekipten biri onu ilk seçtiğinde hazırlanır. Üyeler yalnız hazır olanları görür. Açılmış mağazalar değişmez.' );
 	},
 	act: ( _, name, value, screen ) => name === 'build' ? build( screen ) : name === 'who' ? post( 'trials', { who: value } ).then( d => { remember( 'trials', d ); forget( 'home' ); return 'stay'; } ) : null,
+};
+
+/** The two texts a member agrees to; they are pages of this site, written by a lawyer. */
+export const texts = { tab: 'ayarlar', back: 'ayarlar/deneme', load: 'terms', ghost: () => ghosts( 3 ),
+	view( d ) {
+		const pages = [ [ 0, 'Seç' ], ...d.pages.map( p => [ p.id, p.name ] ) ];
+		return title( 'Üyelik metinleri', 'Üye mağaza açarken bunları görür. İkisi de hazır olmadan mağazayı yalnız Codela ekibi açar.' )
+			+ `<form>${ group( [ select( 'member', 'Üyelik sözleşmesi', d.member, pages ), select( 'notice', 'Aydınlatma metni', d.notice, pages ) ] ) }${ hint( 'Metinleri hukukçu yazmalı. Sitede sayfa olarak yayınla, sonra buradan seç.' ) }${ save() }</form>`;
+	},
+	submit: ( _, data ) => post( 'terms', { member: +data.member, notice: +data.notice } ).then( d => { remember( 'terms', d ); forget( 'trials' ); forget( 'home' ); toast( d.ready ? 'Metinler hazır' : 'Kaydedildi' ); return 'back'; } ),
 };
 
 /** Removing a trial takes its products, orders and pictures with it, so it is asked on a page of its own. */

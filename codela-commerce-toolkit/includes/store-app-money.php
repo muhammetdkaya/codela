@@ -14,6 +14,7 @@ namespace Codela\Includes;
 
 use Codela\Modules\CardPayment\Cards;
 use Codela\Modules\CardPayment\Gateway;
+use Codela\Modules\Kvkk\Etbis;
 use Codela\Modules\StorePickup\Pickup;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -48,6 +49,7 @@ final class StoreAppMoney {
 			'limit' => $text( 20 ),
 		] );
 		Pickup::register();
+		Etbis::register();
 		$route( 'settings/seller', 'POST', 'save_seller', [ 'address' => $text( 500 ) ] + array_fill_keys( [ 'legal_name', 'phone', 'email', 'tax_office', 'tax_number', 'mersis_number' ], $text( 200 ) ) );
 	}
 

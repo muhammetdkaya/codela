@@ -238,6 +238,7 @@ jobs:
           wp eval-file tools/test-store-app-pickup-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-teslim.log"
           wp eval-file tools/test-store-app-waiting-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-stok-haberi.log"
           wp eval-file tools/test-store-app-parcels-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-paketler.log"
+          wp eval-file tools/test-store-app-etbis-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-etbis.log"
           wp eval-file tools/test-store-app-brain-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-brain.log"
           wp eval-file tools/test-store-app-options-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-secenek.log"
           wp eval-file tools/test-store-app-phone-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-telefon.log"

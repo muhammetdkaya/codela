@@ -79,6 +79,9 @@ body:has(.open) #page{background:#101113}
 @keyframes oa-in{from{opacity:0;transform:translateY(14px)}}
 .open :is(button,input):focus-visible{outline:0}
 .open button:focus-visible{outline:2px solid #ffd79a;outline-offset:3px}
+/* What opening the store says yes to. */
+.oa-terms{margin:2px 0 -4px;text-align:center;font-size:13px;line-height:1.45;color:var(--soft)}
+.oa-terms a{color:#f7f5f2}
 /* The other way in, for someone who has a site; it gives its place to the keyboard. */
 .open .oa-alt{display:grid;place-items:center;min-height:46px;margin-bottom:-8px;color:#f7f5f2;font-size:16px;text-decoration:none}
 .open.is-typing .oa-alt{display:none}

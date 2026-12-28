@@ -10,6 +10,7 @@ use Codela\Includes\StoreAppAccount;
 use Codela\Modules\Merkez\Care;
 use Codela\Modules\Merkez\Links;
 use Codela\Modules\Merkez\Shops;
+use Codela\Modules\Merkez\Terms;
 use Codela\Modules\Merkez\Trials;
 
 if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
@@ -20,7 +21,7 @@ $expect = static function ( bool $ok, string $text ) use ( &$checks ): void {
 };
 $admin = get_user_by( 'login', $args[0] ?? '' );
 $expect( $admin && user_can( $admin, 'manage_options' ), 'Yönetici hesabı bulunamadı.' );
-$kept  = [ 'codela_settings' => get_option( 'codela_settings' ), 'codela_account' => get_option( 'codela_account' ), 'codela_merkez_trials' => get_option( 'codela_merkez_trials' ), 'permalink_structure' => get_option( 'permalink_structure' ) ];
+$kept  = [ 'codela_settings' => get_option( 'codela_settings' ), 'codela_account' => get_option( 'codela_account' ), 'codela_merkez_trials' => get_option( 'codela_merkez_trials' ), 'codela_merkez_terms' => get_option( 'codela_merkez_terms' ), 'permalink_structure' => get_option( 'permalink_structure' ) ];
 $tag   = strtolower( wp_generate_password( 6, false ) );
 $host  = "ada-$tag.example.com";
 $site  = 'https://' . $host;
@@ -81,7 +82,21 @@ wp_set_current_user( $ada );
 $who( 'team' );
 foreach ( [ [ 'GET', 'link' ], [ 'POST', 'link', [ 'address' => $host ] ], [ 'POST', 'link/start' ], [ 'POST', 'link/finish' ] ] as $door ) { $expect( 403 === $call( ...$door )[0], 'Yalnız ekipken üyeye açık: ' . $door[1] ); }
 $expect( false === $call( 'GET', 'home' )[1]['link'], 'Yalnız ekipken üyeye gösterildi.' );
+// Members are let in only when the texts they agree to are there.
+delete_option( 'codela_merkez_terms' );
 $who( 'members' );
+$expect( false === $call( 'GET', 'home' )[1]['link'], 'Sözleşme olmadan üyeye açıldı.' );
+foreach ( [ [ 'GET', 'terms' ], [ 'POST', 'terms', [ 'member' => 1 ] ] ] as $door ) { $expect( 403 === $call( ...$door )[0], 'Metinleri üye seçebiliyor.' ); }
+wp_set_current_user( $admin->ID );
+foreach ( [ 'Üyelik sözleşmesi', 'Aydınlatma metni' ] as $name ) { $made[] = $texts[] = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $name, 'post_content' => 'Deneme metni' ] ); }
+$expect( 'panel_same' === $call( 'POST', 'terms', [ 'member' => $texts[0], 'notice' => $texts[0] ] )[2] && 404 === $call( 'POST', 'terms', [ 'member' => 999999999 ] )[0], 'Aynı sayfa ya da olmayan sayfa seçildi.' );
+$expect( false === $call( 'POST', 'terms', [ 'member' => $texts[0] ] )[1]['ready'] && 'panel_texts' === $call( 'POST', 'trials', [ 'who' => 'members' ] )[2], 'Tek metinle herkese açıldı.' );
+$expect( true === $call( 'POST', 'terms', [ 'member' => $texts[0], 'notice' => $texts[1] ] )[1]['ready'] && 200 === $call( 'POST', 'trials', [ 'who' => 'members' ] )[0], 'İki metinle açılmadı.' );
+wp_update_post( [ 'ID' => $texts[1], 'post_status' => 'draft' ] );
+$expect( ! Terms::ready() && null === Terms::links()['notice'], 'Yayından kalkan metin hazır sayıldı.' );
+wp_update_post( [ 'ID' => $texts[1], 'post_status' => 'publish' ] );
+wp_set_current_user( $ada );
+$expect( '' === Terms::accepted( $ada ), 'Görmeden kabul etmiş sayıldı.' );
 $expect( true === $call( 'GET', 'home' )[1]['link'] && [ 'site' => null, 'waiting' => false ] === $call( 'GET', 'link' )[1], 'Boş başlangıç yanlış.' );
 foreach ( [ 'yok boyle', '127.0.0.1', 'localhost', '', home_url( '/' ) ] as $wrong ) { $expect( 400 === $call( 'POST', 'link', [ 'address' => $wrong ] )[0], 'Olmayan adrese bakıldı: ' . $wrong ); }
 $expect( [] === $asked, 'Yanlış adres için dışarı çıkıldı.' );
@@ -133,6 +148,7 @@ $see();
 parse_str( (string) wp_parse_url( $data['go'] ?? '', PHP_URL_QUERY ), $sent );
 $expect( 200 === $status && str_starts_with( $data['go'], "https://www.$host/wp-admin/admin-post.php?" ) && 'codela_account' === $sent['action'] && 48 === strlen( $sent['token'] ), 'Onay adresi yanlış.' );
 $expect( true === $call( 'GET', 'link' )[1]['waiting'], 'Dönüş beklenmiyor.' );
+$expect( str_contains( Terms::accepted( $ada ), 'metnin tarihi' ), 'Sözleşme kabulü saklanmadı.' );
 $expect( ! str_contains( wp_json_encode( $call( 'GET', 'link' )[1] ), $sent['token'] ), 'Anahtar sayfaya yazıldı.' );
 $expect( [ 409, 'panel_noyes' ] === [ $call( 'POST', 'link/finish' )[0], $call( 'POST', 'link/finish' )[2] ] && ! $call( 'GET', 'home' )[1]['shops'], 'Onaysız mağaza eklendi.' );
 

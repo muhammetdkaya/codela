@@ -72,9 +72,24 @@ export const profile = ( looks, choose ) => child( {
 
 /** What the sales contract prints about the seller. */
 export const seller = child( {
-	view: ( { seller: x } ) => title( 'Satıcı bilgileri', 'Müşterin satış sözleşmesinde bunu görür.' ) + `<form data-form="seller">${ group( [ field( 'legal_name', 'Ad veya unvan', x.legal_name, { required: true, maxlength: 200 } ), area( 'address', 'Adres', x.address, { required: true, maxlength: 500 } ), field( 'phone', 'Telefon', x.phone, { type: 'tel', maxlength: 40 } ), field( 'email', 'E-posta', x.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ) ] ) }
-		${ group( [ field( 'tax_office', 'Vergi dairesi', x.tax_office, { maxlength: 100 } ), field( 'tax_number', 'Vergi no', x.tax_number, { inputmode: 'numeric', maxlength: 20 } ), field( 'mersis_number', 'MERSİS no', x.mersis_number, { inputmode: 'numeric', maxlength: 24, placeholder: 'Varsa' } ) ] ) }${ save() }</form>`,
+	view: ( { seller: x, etbis: e } ) => title( 'Satıcı bilgileri', 'Müşterin satış sözleşmesinde bunu görür.' ) + `<form data-form="seller">${ group( [ field( 'legal_name', 'Ad veya unvan', x.legal_name, { required: true, maxlength: 200 } ), area( 'address', 'Adres', x.address, { required: true, maxlength: 500 } ), field( 'phone', 'Telefon', x.phone, { type: 'tel', maxlength: 40 } ), field( 'email', 'E-posta', x.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ) ] ) }
+		${ group( [ field( 'tax_office', 'Vergi dairesi', x.tax_office, { maxlength: 100 } ), field( 'tax_number', 'Vergi no', x.tax_number, { inputmode: 'numeric', maxlength: 20 } ), field( 'mersis_number', 'MERSİS no', x.mersis_number, { inputmode: 'numeric', maxlength: 24, placeholder: 'Varsa' } ) ] ) }${ save() }</form>` + group( [ row( { to: 'ayarlar/etbis' }, 'shield', 'ETBİS kaydı', val( e?.url ? 'Eklendi' : 'Ekle' ) ) ] ),
 	submit: ( _, data ) => post( 'settings/seller', data ).then( answer => kept( answer ) ),
+} );
+
+/** The state's register of shopping sites: done there, shown here. */
+const step = ( n, name, text ) => `<div class="row step"><i>${ n }</i><span class="grow">${ esc( name ) }<small>${ esc( text ) }</small></span></div>`;
+export const etbis = child( { back: 'ayarlar/satici',
+	view( { etbis: e, domain } ) {
+		if ( ! e ) return title( 'ETBİS kaydı' );
+		const out = { target: '_blank', rel: 'noopener' };
+		if ( e.url ) return title( 'ETBİS kaydı', 'Mağazanın en altında görünür.' ) + group( [ row( { href: e.url, extra: out }, 'check', 'Kaydını gör' ) ] ) + '<button type="button" class="quiet danger" data-act="unlink">Linki kaldır</button>';
+		return title( 'ETBİS kaydı', 'Ticaret Bakanlığı’nın internetten satış yapan siteler için kaydı.' ) + group( [ step( 1, 'ETBİS’e gir', 'e-Devlet şifrenle girersin' ), step( 2, 'Siteni ekle', domain ), step( 3, 'Verdiği linki buraya yapıştır', 'Müşterin sitenin kayıtlı olduğunu görür' ) ] )
+			+ group( [ row( { href: e.site, extra: out }, 'monitor', 'ETBİS’i aç' ) ] ) + `<form data-form="etbis">${ group( [ field( 'link', 'Link', '', { required: true, autocapitalize: 'off', spellcheck: 'false', placeholder: 'eticaret.gov.tr/…' } ) ] ) }${ hint( 'Sana gerekli mi, emin değilsen muhasebecine sor.' ) }${ save() }</form>`
+			+ ( e.skip ? '' : '<button type="button" class="quiet" data-act="skip">Bana gerekmiyor</button>' );
+	},
+	submit: ( _, data ) => post( 'settings/etbis', { link: data.link } ).then( answer => { forget( 'home' ); return kept( answer, 'ETBİS linkin eklendi' ); } ),
+	act: ( _, name ) => name === 'skip' ? post( 'settings/etbis', { skip: true } ).then( answer => { forget( 'home' ); return kept( answer, 'Bir daha hatırlatmayız' ); } ) : name === 'unlink' ? post( 'settings/etbis', { link: '' } ).then( answer => kept( answer, 'Link kaldırıldı', 'stay' ) ) : null,
 } );
 
 export const technical = child( {

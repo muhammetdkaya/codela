@@ -90,6 +90,7 @@ final class StoreAppSettings {
 			'shipping' => array_map( [ StoreAppApi::class, 'text' ], StorePanel::turkey_shipping_methods() ),
 			'user'     => [ 'name' => $user->display_name, 'email' => $user->user_email, 'admin' => $admin ],
 			'seller'   => StoreAppTeam::duty() ? null : StoreAppMoney::seller(),
+			'etbis'    => StoreAppTeam::duty() ? null : \Codela\Modules\Kvkk\Etbis::page(),
 			'links'    => array_filter( [
 				'codela'   => $admin ? admin_url( 'admin.php?page=codela-commerce-toolkit' ) : '',
 				'woo'      => $admin ? admin_url( 'admin.php?page=wc-settings' ) : '',

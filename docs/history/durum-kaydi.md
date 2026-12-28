@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-60 ETBİS kaydı ve üyelik metinleri
+
+- Yapılan: `modules/kvkk/class-etbis.php`, panelde ETBİS sayfası; Merkez'de `class-terms.php` ve "Üyelik metinleri" sayfası.
+- **Etkisi:** codela.dev'de "Üye olan herkes" seçiliyse, iki metin seçilene kadar yeni mağazayı yalnız ekip açar. Açılmış mağazalar değişmez.
+- Denendi: `tools/test-store-app-etbis-wordpress.php`, `tools/test-merkez-link-wordpress.php`, deneme mağazası kabulü; tarayıcıda.
+- Denenmedi: ETBİS'in gerçek linki (site bu ortamdan açılmadı).
+
 ## 28 Aralık 2026 — P1-59 Parçalı kargo
 
 - Yapılan: `modules/shipping/cargo-tracking/class-parcels.php`, panelde "Bir kısmını gönder" sayfası.
