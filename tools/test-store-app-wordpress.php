@@ -301,6 +301,31 @@ foreach ( $before as $name => $value ) {
 	null === $value ? delete_option( $name ) : update_option( $name, $value );
 }
 
+// The menu grows with the shop and never shrinks.
+$stage = get_option( 'codela_panel_stage', null );
+$inside = static function ( string $name, ...$with ) { $method = new ReflectionMethod( StoreApp::class, $name ); $method->setAccessible( true ); return $method->invoke( null, ...$with ); };
+$grown  = static function ( array $kept, int $orders, bool $open ) use ( $inside ): array {
+	$next = $inside( 'grow', $kept, $orders, $open );
+	update_option( 'codela_panel_stage', $next, false );
+	return $next;
+};
+$first = [ 'stage' => 0, 'from' => 0, 'at' => 0 ];
+$expect( 3 === $grown( $first, 12, true )['stage'] && [] === StoreApp::boot_data()['joined'], 'Siparişleriyle gelen mağazaya sayfalar yeni diye gösterildi.' );
+$one = $grown( $first, 0, false );
+$two = $grown( $one, 1, false );
+$expect( 1 === $one['stage'] && 2 === $two['stage'] && time() - $two['at'] < 60, 'İlk siparişte menü büyümedi.' );
+$expect( 2 === $grown( $one, 0, true )['stage'] && $two === $grown( $two, 0, false ), 'Açılan mağazada menü büyümedi ya da sonra küçüldü.' );
+$expect( 3 === $grown( $two, 10, true )['stage'] && [ 'musteriler', 'raporlar', 'kampanyalar' ] === StoreApp::boot_data()['joined'], 'Onuncu siparişte sayfalar gelmedi.' );
+update_option( 'codela_panel_stage', [ 'stage' => 3, 'from' => 2, 'at' => time() - 4 * DAY_IN_SECONDS ], false );
+$expect( [] === StoreApp::boot_data()['joined'], '“Yeni” üç günden sonra da duruyor.' );
+delete_option( 'codela_panel_stage' );
+$expect( StoreApp::stage()['stage'] > 1 && StoreApp::stage() === get_option( 'codela_panel_stage' ), 'Siparişi olan mağaza hazırlanıyor sayıldı.' );
+foreach ( [ 1 => 'vitrin', 2 => 'siparisler', 3 => 'siparisler' ] as $step => $middle ) {
+	$parts = $inside( 'menus', $step, true );
+	$expect( [ '', $middle, 'urunler' ] === array_keys( $parts['tabs'] ) && 8 === count( $parts['tabs'] + $parts['menu'] + $parts['rest'] ), 'Menüde sayfa kayboldu: ' . $step . ' ' . wp_json_encode( array_map( 'array_keys', $parts ) ) );
+}
+null === $stage ? delete_option( 'codela_panel_stage' ) : update_option( 'codela_panel_stage', $stage, false );
+
 $order->delete( true );
 $product->delete( true );
 wc_get_product( $made['id'] )->delete( true );

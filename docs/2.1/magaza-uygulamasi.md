@@ -30,6 +30,12 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
 - Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. İade kargo kodu henüz yoktur.
 
+### Menü mağazayla büyür (P1-29)
+
+- Hazırlanan mağazada alt menü Panel, Vitrin, Ürünler'dir (Muhammet, 27 Aralık 2026). Mağaza açılınca ya da ilk sipariş gelince ortaya Siparişler geçer, Vitrin sol menüye iner, Mesajlar eklenir. Onuncu siparişte Müşteriler, Raporlar ve Kampanyalar gelir.
+- Zamanı gelmeyenler sol menüde "Diğer sayfalar" altındadır; hiçbiri kilitli değildir. Yeni gelen satırda üç gün ya da açılana kadar "Yeni" yazar.
+- Aşama `codela_panel_stage` kaydındadır ve geri dönmez: iptal edilen sipariş ya da kapanan mağaza menüyü küçültmez. Siparişleriyle gelen mağaza tam menüyle başlar.
+
 ### Brain'le konuşma (P1-27)
 
 - Panelde arama kutusu yoktur (Muhammet, 22 Aralık 2026). Her ana sayfanın sağ üstünde iki simge durur: mikrofon ve sayfanın kendi işi (filtre ya da bildirimler). Mikrofon Brain'i açar ve dinlemeye başlar; klavye simgesiyle yazılır.

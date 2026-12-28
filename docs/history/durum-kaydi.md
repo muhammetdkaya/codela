@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-29 Mağazayla büyüyen menü
+
+- Yapılan: üç aşamalı alt ve sol menü, "Diğer sayfalar", "Yeni" işareti.
+- Denendi: `tools/test-store-app-wordpress.php`, `tools/test-merkez-trials.py` 1084 kontrol; tarayıcıda deneme mağazası ve on siparişi geçmiş mağaza.
+
 ## 28 Aralık 2026 — P1-28 Codela Merkez'de kalan ekranlar
 
 - Yapılan: bildirimler, saatlik kontrol ve çalışma süresi, yenileme e-postası, giriş izni, mağazayı kapatma, bilgileri indirme, başka hostinge ve firmaya geçiş sayfaları, yedek sıklığı.

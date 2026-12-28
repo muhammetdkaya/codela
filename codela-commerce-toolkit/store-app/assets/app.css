@@ -40,6 +40,9 @@ h1,h2,h3,p,dl,dd{margin:0}
 .menu-line{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:0 12px;border-radius:14px;font-size:16px;color:var(--ink);text-decoration:none;text-align:left}
 .menu-line .count{margin-left:auto;padding:2px 8px;border-radius:99px;background:var(--tint);color:var(--amber);font-size:12.5px;font-weight:700}
 .menu-line.chosen{background:var(--alt);font-weight:600}
+.menu-line .new-line{margin-left:auto;color:var(--amber);font-size:13px;font-weight:650}.menu-line .count:not([hidden])+.new-line{margin-left:0}
+.menu-rest{margin-top:8px}.menu-rest summary{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:14px;color:var(--sub);font-size:15px;list-style:none;cursor:pointer}
+.menu-rest summary::-webkit-details-marker{display:none}.menu-rest summary::after{content:'';width:7px;height:7px;margin:-4px 0 0 10px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}.menu-rest[open] summary::after{margin-top:3px;transform:rotate(-135deg)}
 #drawer hr{border:0;border-top:1px solid var(--line);margin:8px 12px}
 @media(hover:hover){.menu-line:hover{background:var(--alt)}}
 @media(max-width:800px){

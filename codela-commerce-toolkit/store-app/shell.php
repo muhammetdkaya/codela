@@ -81,6 +81,12 @@ wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => $codela_app[
 	</div>
 	<?php endif; ?>
 	<?php foreach ( $codela_app['menu'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'menu-line' ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
+	<?php if ( $codela_app['rest'] ) : ?>
+	<details class="menu-rest">
+		<summary>Diğer sayfalar</summary>
+		<?php foreach ( $codela_app['rest'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'menu-line' ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
+	</details>
+	<?php endif; ?>
 </nav>
 <div id="page">
 	<header class="sf-header"><span></span></header>
