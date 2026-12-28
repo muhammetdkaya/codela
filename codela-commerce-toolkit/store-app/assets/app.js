@@ -17,6 +17,7 @@ import * as T from 'codela-panel/team';
 import { brain } from 'codela-panel/brain';
 import { phone, keepUp, leave } from 'codela-panel/phone';
 import * as P from 'codela-panel/products';
+import * as D from 'codela-panel/goods';
 import * as S from 'codela-panel/settings';
 import * as V from 'codela-panel/storefront';
 import * as M from 'codela-panel/modules';
@@ -36,7 +37,7 @@ const routes = [
 	[ 'siparisler/:id/teslimat', O.delivery ], [ 'siparisler/:id/odeme', O.payment ], [ 'siparisler/:id/gecmis', O.history ], [ 'siparisler/:id/not', O.note ],
 	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/hazir', O.call ], [ 'siparisler/:id/parca', O.part ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ], [ 'siparisler/:id/iade', refund ], [ 'siparisler/:id/duzenle', edit ], [ 'siparisler/:id/fatura', bill ],
 	[ 'urunler', P.products ], [ 'urunler/yeni', P.newProduct ], [ 'urunler/yorumlar', W.reviews ], [ 'urunler/yorum/:id', W.review ], [ 'urunler/:id/yorumlar', W.productReviews ], [ 'urunler/:id', P.product ], [ 'urunler/:id/fiyat', P.price ], [ 'urunler/:id/stok', P.stock ], [ 'urunler/:id/secenek', P.options ],
-	[ 'urunler/:id/bilgi', P.about ], [ 'urunler/:id/kategori', P.category ], [ 'urunler/:id/kod', P.code ], [ 'urunler/:id/agirlik', P.weight ], [ 'urunler/:id/foto', P.photos ],
+	[ 'urunler/:id/bilgi', P.about ], [ 'urunler/:id/kategori', P.category ], [ 'urunler/:id/kod', P.code ], [ 'urunler/:id/agirlik', P.weight ], [ 'urunler/:id/foto', P.photos ], [ 'urunler/:id/tur', D.kind ], [ 'urunler/:id/dosya', D.file ], [ 'urunler/:id/google', D.google ],
 	[ 'raporlar', R.reports ], [ 'raporlar/urunler', R.best ], [ 'raporlar/kaynak', R.origin ],
 	[ 'kampanyalar', G.campaigns ], [ 'kampanyalar/yeni', G.newCoupon ], [ 'kampanyalar/:id', G.coupon ],
 	[ 'vitrin', V.storefront ], [ 'vitrin/logo', V.logo ], [ 'vitrin/renk', V.colour ], [ 'vitrin/menu', V.look ],

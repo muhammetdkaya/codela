@@ -7,7 +7,7 @@ import { esc, icon, money, typed, picture, tap, val, row, info, toggle, choice, 
 
 export const filters = [ [ 'all', 'Hepsi' ], [ 'low', 'Stoğu azalan' ], [ 'out', 'Tükenen' ], [ 'draft', 'Taslak' ] ];
 const path = id => 'products/' + id;
-const at = p => `urunler/${ p.id }`;
+export const at = p => `urunler/${ p.id }`;
 
 function stockText( p ) {
 	if ( ! p.visible ) return [ 'Taslak', '' ];
@@ -32,7 +32,7 @@ export const products = {
 	menu: filter => [ ...( boot.can.publish ? [ { to: 'urunler/yeni', name: 'Ürün ekle', icon: 'plus' }, ...brought( 'adds' ), null ] : [] ), ...( boot.can.reviews ? [ { to: 'urunler/yorumlar', name: 'Yorumlar', icon: 'star' }, null ] : [] ), ...filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ],
 };
 
-function store( data, message = 'Kaydedildi' ) {
+export function store( data, message = 'Kaydedildi' ) {
 	forget( 'products?' ); forget( 'home' );
 	remember( path( data.id ), data );
 	if ( message ) toast( message );
@@ -41,7 +41,7 @@ function store( data, message = 'Kaydedildi' ) {
 const change = ( p, body, message ) => post( path( p.id ), body ).then( data => store( data, message ) );
 
 const base = { tab: 'urunler', load: p => path( p.id ), ghost: () => ghosts( 5 ) };
-const child = ( name, view, more = {} ) => ( { ...base, back: p => 'urunler/' + p.id, view: p => title( name, p.name ) + view( p ), ...more } );
+export const child = ( name, view, more = {} ) => ( { ...base, back: p => 'urunler/' + p.id, view: p => title( typeof name === 'string' ? name : name( p ), p.name ) + view( p ), ...more } );
 
 export const product = { ...base, back: 'urunler',
 	view( p ) {
@@ -53,17 +53,21 @@ export const product = { ...base, back: 'urunler',
 		return head + `<div class="photos">${ p.photos.map( ( f, i ) => tap( { to: at( p ) + '/foto', cls: 'shot', extra: { 'aria-label': i ? 'Fotoğraf ' + ( i + 1 ) : 'Kapak fotoğrafı' } }, `<img src="${ esc( f.url ) }" alt="">` ) ).join( '' ) }${ tap( { to: at( p ) + '/foto', cls: 'shot add', extra: { 'aria-label': 'Fotoğraf ekle' } }, icon( 'plus', 24 ) ) }</div>` +
 			group( [
 				row( { to: at( p ) + '/fiyat' }, 'tag', 'Fiyat', price ),
-				row( { to: at( p ) + '/stok' }, 'box', 'Stok', val( stock, tone ) ),
+				p.kind === 'file' && row( { to: at( p ) + '/dosya' }, 'doc', 'Dosya', p.files.length ? val( p.files.length > 1 ? p.files.length + ' dosya' : p.files[ 0 ].name ) : val( 'Ekle', 'warn' ) ),
+				// A file never runs out unless somebody counts it; a service counts places, not pieces.
+				( p.kind !== 'file' || p.stock !== null || p.variants.length ) && row( { to: at( p ) + '/stok' }, p.kind === 'service' ? 'people' : 'box', p.kind === 'service' ? 'Boş yer' : 'Stok', val( p.kind === 'service' && p.stock === null && p.inStock ? 'Sınırsız' : stock, tone ) ),
 				p.waiting && info( 'people', 'Stok bekleyen', p.waiting + ' kişi' ),
-				row( { to: at( p ) + '/secenek' }, 'layers', 'Beden ve renk', val( p.variants.length ? p.variants.length + ' seçenek' : 'Ekle' ) ),
+				( p.kind === 'goods' || p.variants.length ) && row( { to: at( p ) + '/secenek' }, 'layers', 'Beden ve renk', val( p.variants.length ? p.variants.length + ' seçenek' : 'Ekle' ) ),
 			] ) + group( [
 				row( { to: at( p ) + '/bilgi' }, 'edit', 'Ad ve açıklama', p.description ? '' : val( 'Açıklama yok' ) ),
 				row( { to: at( p ) + '/kategori' }, 'grid', 'Kategori', val( p.categories.length > 1 ? p.categories.length + ' kategori' : p.categories[ 0 ]?.name || 'Seç' ) ),
 				p.reviews?.count && row( { to: at( p ) + '/yorumlar' }, 'star', 'Yorumlar', p.reviews.waiting ? val( p.reviews.waiting + ' bekliyor', 'warn' ) : val( String( p.reviews.count ) ) ),
+				row( { to: at( p ) + '/tur' }, 'bag', 'Tür', val( { goods: 'Ürün', service: 'Hizmet', file: 'Dosya' }[ p.kind ] ) ),
 				toggle( 'visible', 'eye', 'Yayında', p.visible ),
 			] ) + group( [
 				row( { to: at( p ) + '/kod' }, 'barcode', 'Stok kodu', val( p.sku || 'Ekle' ) ),
 				p.shipped && row( { to: at( p ) + '/agirlik' }, 'truck', 'Kargo ağırlığı', val( p.weight ? typed( p.weight ) + ' ' + p.weightUnit : 'Ekle' ) ),
+				p.google && row( { to: at( p ) + '/google' }, 'monitor', 'Google görünümü', val( p.google.title || p.google.description ? '' : 'Otomatik' ) ),
 			] ) + group( [ p.visible && row( { href: p.view }, 'store', 'Mağazada gör' ), boot.links && p.visible && p.inStock && p.price !== null && ! p.variants.length && row( { act: 'send' }, 'share', 'Ödeme linkini gönder' ) ] );
 	},
 	async act( p, name ) {
@@ -71,6 +75,7 @@ export const product = { ...base, back: 'urunler',
 		if ( name !== 'visible' ) return;
 		try { store( await post( path( p.id ), { visible: ! p.visible } ), p.visible ? 'Taslağa alındı' : 'Yayında' ); return 'stay'; } catch ( error ) {
 			if ( error.code === 'noprice' ) { toast( error.message, 'alert' ); return 'open:' + at( p ) + '/fiyat'; }
+			if ( error.code === 'nofile' ) { toast( error.message, 'alert' ); return 'open:' + at( p ) + '/dosya'; }
 			throw error;
 		}
 	},
@@ -93,7 +98,7 @@ export const price = child( 'Fiyat', p => {
 	},
 } );
 
-export const stock = child( 'Stok', p => `<form data-form="stock">${ p.variants.length ? group( p.variants.map( v => stepper( 's' + v.id, v.name, v.stock, { placeholder: '–' } ) ) ) : group( [ stepper( 'stock', 'Elindeki adet', p.stock, { placeholder: '–' } ) ] ) }${ hint( 'Boş bırakırsan stok sayılmaz, ürün hep satışta kalır.' ) }${ save() }</form>`, {
+export const stock = child( p => p.kind === 'service' ? 'Boş yer' : 'Stok', p => `<form data-form="stock">${ p.variants.length ? group( p.variants.map( v => stepper( 's' + v.id, v.name, v.stock, { placeholder: '–' } ) ) ) : group( [ stepper( 'stock', p.kind === 'service' ? 'Kaç kişi alabilir?' : 'Elindeki adet', p.stock, { placeholder: '–' } ) ] ) }${ hint( p.kind === 'service' ? 'Boş bırakırsan sınır olmaz, hep satışta kalır.' : 'Boş bırakırsan stok sayılmaz, ürün hep satışta kalır.' ) }${ save() }</form>`, {
 	submit: ( p, data ) => change( p, p.variants.length ? { variants: Object.fromEntries( p.variants.map( v => [ v.id, { stock: data[ 's' + v.id ] } ] ) ) } : { stock: data.stock } ),
 } );
 

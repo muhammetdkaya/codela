@@ -20608,3 +20608,9 @@ msgstr ""
 
 msgid "All settings"
 msgstr ""
+
+msgid "Address for the invoice"
+msgstr ""
+
+msgid "You can leave it empty"
+msgstr ""

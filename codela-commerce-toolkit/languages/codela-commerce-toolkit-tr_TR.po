@@ -23164,3 +23164,9 @@ msgstr "Panelde aç"
 
 msgid "All settings"
 msgstr "Bütün ayarlar"
+
+msgid "Address for the invoice"
+msgstr "Fatura adresi"
+
+msgid "You can leave it empty"
+msgstr "Boş bırakabilirsin"

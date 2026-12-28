@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-64 Ürün türü ve Google görünümü
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Temadaki karşılığı codela-storefront PR 380.
+- Biten: ürün sayfasında "Tür" (ürün, hizmet ya da ders, dosya), "Dosya" ve "Google görünümü"; hizmet ve dosyada kısa ödeme sayfası, kargosuz sipariş.
+- Doğrulama: `tools/test-store-app-goods-wordpress.php` (32 denetim, modüller açık ve kapalı), bütün panel ve Merkez testleri, yerelde hizmet, dosya ve kargolu ürünle siparişin sonuna kadar; indirilen dosya yüklenenle aynı, klasördeki dosyanın kendi adresi 403.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
 ## 28 Aralık 2026 — P1-63 Nasıl başlamak istersin?
 
 - Yapılan: mağaza açılışında soru, panelin seçilen sayfada açılması. Denendi: deneme mağazası kabulü; tarayıcıda 393, 320 koyu, 1280.
