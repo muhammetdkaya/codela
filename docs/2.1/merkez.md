@@ -93,6 +93,11 @@ Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme da
 - Yeni kurulan Codela'da bütün modüller kapalı gelir; sitedeki eklentilerle iki kez aynı iş yapılmaz.
 - Yalnız alan adının ana adresindeki siteler eklenir; `site.com/magaza` gibi klasördekiler eklenmez.
 
+## Nasıl başlamak istersin? (P1-63)
+
+- Vitrin seçilip "Mağazamı aç"a basılınca mağaza hemen kurulmaya başlar, o sırada bu soru gelir. Cevap (`yeni`, `getir`) geçiş linkine `ac` diye eklenir; kapı (`trial/rules.php`) yalnız bu iki sayfayı tanır.
+- Geçiş linki bir dakikalıktır. Üye daha uzun düşünürse yenisi istenir.
+
 ## Üyelik metinleri (P1-60)
 
 - Ayarlar › Deneme mağazaları › Üyelik metinleri. Üyelik sözleşmesi ve aydınlatma metni sitede birer sayfadır, ekip burada seçer. **İkisi de yayında olmadan mağazayı yalnız ekip açar**; biri yayından kalkarsa üyelere yeniden kapanır (`Trials::for_members()`).

@@ -13,6 +13,7 @@ import secrets
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 SITE, URL, ADMIN = os.environ['SITE'], os.environ['SITE_URL'].rstrip('/'), os.environ['ADMIN']
@@ -167,6 +168,10 @@ expect(owner.go(shop['go'])[2].get('Location') == STORE + '/panel/' and list(own
 expect(all(cookie.path == STORE[len(URL):] + '/' for cookie in owner.jar), 'oturum çerezi başka yere de gidiyor')
 visitor.go(shop['go'])
 expect(not list(visitor.jar), 'geçiş ikinci kez kullanıldı')
+# "Nasıl başlamak istersin?" cevabı yalnız iki sayfayı açar.
+for word, page in {'yeni': 'urunler/yeni/', 'getir': 'urunler/getir/', 'https://example.com': '', '../../wp-admin/': ''}.items():
+    fresh = wp(f'return Trials::pass({ID});', MEMBER)
+    expect(owner.go(fresh + '&ac=' + urllib.parse.quote(word))[2].get('Location') == STORE + '/panel/' + page, 'mağaza istenen sayfada açılmadı: ' + word)
 expect(owner.go(OTHER + '/panel/')[0] == 302, 'sahibi başka mağazaya girdi')
 
 # İçerisi: kendi ürünü, kendi modülleri; WordPress yönetimi ve sitenin kendisi yok.

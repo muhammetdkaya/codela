@@ -2,6 +2,10 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-63 Nasıl başlamak istersin?
+
+- Yapılan: mağaza açılışında soru, panelin seçilen sayfada açılması. Denendi: deneme mağazası kabulü; tarayıcıda 393, 320 koyu, 1280.
+
 ## 28 Aralık 2026 — P1-62 Codela Merkez ayrı eklenti
 
 - Yapılan: `codela-merkez/` klasörü, dağıtımda `companions/` yolu, bir kez çalışan taşıyıcı modül.

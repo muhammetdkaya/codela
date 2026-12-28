@@ -2,10 +2,10 @@
  * Mağazanı aç: the scene in which a member's store is opened. The name is written on a sign,
  * the shop comes down below it, what is sold is put in its window, and while the store is really
  * being made its door opens and the walk in ends in the store's own panel. The scene stays on the
- * page; only its step changes: name, kind, work, in.
+ * page; only its step changes: name, kind, how, work, in.
  */
 import { boot, post, forget } from 'codela-panel/api';
-import { esc, tap } from 'codela-panel/ui';
+import { esc, icon, tap } from 'codela-panel/ui';
 
 const $ = q => document.querySelector( q ), scene = () => $( '.open' );
 const calm = () => matchMedia( '(prefers-reduced-motion:reduce)' ).matches;
@@ -29,6 +29,9 @@ const asks = () => choices().length > 1;
 export const terms = cls => { const { member, notice } = boot.terms, link = ( one, text ) => `<a href="${ esc( one.url ) }" target="_blank" rel="noopener">${ text }</a>`; return member ? `<p class="${ cls }">Devam edersen ${ link( member, 'üyelik sözleşmesini' ) } kabul etmiş olursun.${ notice ? ' ' + link( notice, 'Aydınlatma metni' ) : '' }</p>` : ''; };
 const firstPanel = () => `<h1 tabindex="-1">Mağazanı aç, 14 gün ücretsiz</h1><button class="primary" type="submit" aria-disabled="true">${ asks() ? 'İleri' : 'Mağazamı aç' }</button>${ asks() ? '' : terms( 'oa-terms' ) }${ tap( { to: 'magaza/bagla', cls: 'oa-alt' }, 'WordPress sitem var' ) }`;
 const kindPanel = () => `<h1 tabindex="-1">Vitrinine ne koyalım?</h1><div class="oa-kinds" role="group" aria-label="Ne satıyorsun?">${ choices().map( kind => `<button type="button" class="oa-kind" data-kind="${ kind }" aria-pressed="false" aria-label="${ kinds[ kind ][ 1 ] }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ kinds[ kind ][ 2 ] }"/></svg>${ kinds[ kind ][ 0 ] }</button>` ).join( '' ) }</div><button class="primary" type="submit" aria-disabled="true">Mağazamı aç</button>${ terms( 'oa-terms' ) }`;
+/** Asked while the store is being made: where the panel opens. The door knows these words (trial/rules.php). */
+const ways = [ [ 'yeni', 'camera', 'İlk ürünümü ekleyeyim' ], [ 'getir', 'box', 'Ürünlerimi getireyim', 'Shopier ya da Excel’den' ], [ '', 'eye', 'Önce bir bakayım' ] ];
+const howPanel = () => `<h1 tabindex="-1">Nasıl başlamak istersin?</h1><div class="oa-ways">${ ways.map( ( [ way, name, text, sub ] ) => `<button type="button" data-way="${ way }">${ icon( name, 22 ) }<span>${ text }${ sub ? `<small>${ sub }</small>` : '' }</span></button>` ).join( '' ) }</div><p class="oa-note" role="status">Mağazan hazırlanıyor</p>`;
 export const view = () => `<form class="open" data-scene="name">
 	<div class="oa-scene"><div class="oa-floor"></div><div class="oa-spill"></div>
 		<div class="oa-door"><i class="oa-way"></i><i class="oa-leaf"></i></div>
@@ -86,7 +89,7 @@ function go( step, panel ) {
 	const el = scene();
 	el.dataset.scene = step;
 	// The window stays dark until it is known what goes in it.
-	el.toggleAttribute( 'data-lit', step === 'work' || step === 'in' || step === 'kind' && !! el.dataset.kind );
+	el.toggleAttribute( 'data-lit', step === 'how' || step === 'work' || step === 'in' || step === 'kind' && !! el.dataset.kind );
 	const input = el.querySelector( 'input' ), box = el.querySelector( '.oa-panel' );
 	input.readOnly = step !== 'name';
 	if ( step !== 'name' ) input.blur();
@@ -139,7 +142,8 @@ export function ready() {
 	if ( ! el || el.dataset.ready ) return;
 	el.dataset.ready = '1';
 	el.addEventListener( 'click', event => {
-		const kind = event.target.closest( '.oa-kind' )?.dataset.kind;
+		const kind = event.target.closest( '.oa-kind' )?.dataset.kind, way = event.target.closest( '[data-way]' );
+		if ( way ) return chosen?.( way.dataset.way );
 		if ( kind ) fill( kind );
 		// The name is still on the sign: a tap there goes back to writing it.
 		else if ( el.dataset.scene === 'kind' && event.target.closest( '.oa-sign' ) ) { go( 'name', firstPanel() ); const input = el.querySelector( 'input' ); write( input ); input.focus(); }
@@ -183,12 +187,14 @@ export async function prepare( kind, say ) {
 /** The very first store of a kind waits for its sample; the ones after it do not. */
 const make = ( name, kind ) => post( 'open', { name, kind } ).catch( error => {
 	if ( error.code !== 'unready' ) throw error;
-	const note = scene().querySelector( '.oa-note' );
-	return prepare( kind, text => { note.textContent = text; } ).then( () => { note.textContent = 'Mağazan kopyalanıyor'; return post( 'open', { name, kind } ); } );
+	const note = text => { const el = scene()?.querySelector( '.oa-note' ); if ( el ) el.textContent = text; };
+	return prepare( kind, note ).then( () => { note( 'Mağazan kopyalanıyor' ); return post( 'open', { name, kind } ); } );
 } );
 
 /* ---------------------------------------------------------- Opening it */
 
+/** What the member taps on the question; set while it is on the screen. */
+let chosen = null;
 export async function submit( _, data, form ) {
 	const input = form.querySelector( 'input' ), name = data.name.trim();
 	if ( ! name ) { input.focus(); return; }
@@ -197,16 +203,24 @@ export async function submit( _, data, form ) {
 		if ( ! scene().dataset.kind ) return;
 	} else fill( choices()[ 0 ] );
 	const kind = scene().dataset.kind;
-	go( 'work', '<h1 tabindex="-1">Mağazan açılıyor</h1><p class="oa-note" role="status">Birkaç saniye sürer</p>' );
+	go( 'how', howPanel() );
 	try {
-		// The store is usually quicker than the shop on the screen; the light is given its moment.
-		const [ made ] = await Promise.all( [ make( name, kind ), wait( 2300 ) ] );
-		forget( 'home' );
+		// It is made while the question is read: whoever answers late does not wait at all.
+		const making = make( name, kind );
+		let since = 0;
+		making.then( () => { since = Date.now(); forget( 'home' ); const note = scene()?.querySelector( '.oa-ways + .oa-note' ); if ( note ) note.textContent = 'Mağazan hazır'; }, () => {} );
+		const way = await Promise.race( [ new Promise( done => { chosen = done; } ), making.then( () => new Promise( () => {} ) ) ] );
+		chosen = null;
+		go( 'work', '<h1 tabindex="-1">Mağazan açılıyor</h1><p class="oa-note" role="status">Birkaç saniye sürer</p>' );
+		let [ made ] = await Promise.all( [ making, wait( 900 ) ] );
+		// The pass into the store is good for a minute; whoever thought longer gets a new one.
+		if ( Date.now() - since > 3e4 ) made = await post( `shops/${ made.id }/enter`, {} );
 		go( 'in' );
 		await wait( 1250 );
-		location.assign( made.go );
+		location.assign( made.go + ( way ? '&ac=' + way : '' ) );
 		return new Promise( () => {} );
 	} catch ( error ) {
+		chosen = null;
 		go( 'name', firstPanel() );
 		write( input );
 		form.querySelector( '.oa-panel h1' ).insertAdjacentHTML( 'afterend', `<p class="oa-note is-wrong" role="alert">${ esc( error.message ) }</p>` );

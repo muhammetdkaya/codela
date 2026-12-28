@@ -89,3 +89,11 @@ body:has(.open) #page{background:#101113}
 /* The header's one button stays, so Destek and Çıkış are always a tap away. */
 body:has(.open) .sf-header::before{display:none}
 @media(prefers-reduced-motion:reduce){.open *,.open *::after{animation:none!important;transition:none!important}}
+.oa-ways{overflow:hidden;border-radius:24px;background:#1b1c20;box-shadow:inset 0 0 0 1px #ffffff17}
+.oa-ways button{position:relative;display:flex;align-items:center;gap:15px;width:100%;min-height:60px;padding:9px 18px;border:0;background:none;color:#f7f5f2;font:600 16.5px/1.25 inherit;font-family:inherit;letter-spacing:-.02em;text-align:left;cursor:pointer}
+.oa-ways button+button::before{content:'';position:absolute;top:0;left:55px;right:0;border-top:1px solid #ffffff17}
+.oa-ways .icon{flex:none;color:var(--glow)}
+.oa-ways small{display:block;margin-top:2px;color:var(--soft);font-size:13.5px;font-weight:400;letter-spacing:-.01em}
+.oa-ways button:active{background:#ffffff0d}
+.oa-ways button:focus-visible{outline:2px solid #ffd79a;outline-offset:-3px;border-radius:22px}
+@media(max-height:620px){.oa-ways button{min-height:52px;padding-block:6px}}
