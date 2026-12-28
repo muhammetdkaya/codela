@@ -38,7 +38,7 @@ function kept( t, message ) {
 export const message = { tab: 'mesajlar', back: 'mesajlar', live: true, end: true, load: p => path( p.id ), ghost: () => ghosts( 4 ),
 	view( t ) {
 		const said = t.messages.map( m => `<div class="bubble${ m.mine ? ' mine' : '' }"><span class="sr">${ m.mine ? 'Sen' : esc( t.name ) }: </span>${ esc( m.text ) }<small>${ esc( when( m.at, true ) ) }</small></div>` ).join( '' );
-		return title( t.name || 'Müşteri', states[ t.status ] || '' ) + group( [ t.order ? row( { to: 'siparisler/' + t.order.id }, 'bag', t.subject || kind( t ), val( '#' + t.order.number ) ) : info( 'message', t.subject || kind( t ), '' ) ] ) +
+		return title( t.name || 'Müşteri', states[ t.status ] || '' ) + group( [ t.order ? row( { to: 'siparisler/' + t.order.id }, 'bag', t.subject || kind( t ), val( '#' + t.order.number ) ) : info( 'message', t.subject || kind( t ), '' ), t.type === 'return' && t.status === 'approved' && t.order && row( { to: `siparisler/${ t.order.id }/iade` }, 'undo', 'Parayı iade et' ) ] ) +
 			`<div class="talk" role="log">${ said }</div>` + ( t.files.length ? `<div class="files">${ t.files.map( ( url, i ) => `<a href="${ esc( url ) }" target="_blank" rel="noopener" aria-label="Fotoğraf ${ i + 1 }"><img src="${ esc( url ) }" alt="" loading="lazy"></a>` ).join( '' ) }</div>` : '' ) +
 			( t.closed ? hint( 'Bu konuşma kapandı. Yeniden açarsan yazabilirsin.' ) : `<form class="compose" data-form="reply"><textarea name="text" rows="1" maxlength="5000" required aria-label="Cevabın" placeholder="${ t.mail ? 'Cevabın, e-postayla haber gider' : 'Cevabın hesabında görünür' }"></textarea><button type="submit" aria-label="Gönder">${ icon( 'send', 22 ) }</button></form>` );
 	},

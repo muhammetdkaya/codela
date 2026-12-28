@@ -4,7 +4,9 @@ export const boot = JSON.parse( document.getElementById( 'codela-panel-data' ).t
 /** Error code => what the person reads. A panel adds its own. */
 export const words = {
 	changed: 'Az önce değişti. Güncel hali açıldı.',
-	paid: 'Ödemesi alınan sipariş buradan iptal edilmez.',
+	paid: 'Ödemesi alınan sipariş iptal edilmez, iade edilir.',
+	refund: 'İade tutarını 100 gibi yaz.',
+	refused: 'Ödeme firması iadeyi kabul etmedi, para gitmedi. Sebebi siparişin geçmişinde yazar.',
 	missing: 'Bu kayıt bulunamadı.',
 	forbidden: 'Bunun için yetkin yok.',
 	price: 'Fiyatı 1.250,90 gibi yaz.',

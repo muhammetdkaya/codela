@@ -253,6 +253,13 @@ button.row:active,a.row:active{background:var(--alt)}
 .line b{display:block;font-size:17px;font-weight:600;letter-spacing:-.025em;line-height:1.3;overflow-wrap:anywhere}
 .line small{display:block;margin-top:3px;color:var(--sub);font-size:14px}
 .line>span:last-child{flex:none;font-size:16.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.line.back .pic{width:52px;height:52px}
+.line.back b{font-size:16.5px}
+.line.back.none .pic,.line.back.none .grow{opacity:.45}
+.line.back>button{padding:8px 0 8px 8px}
+.line.back .stepper{font-weight:500}
+.line.back .stepper input{width:34px}
+.line.back .stepper button{width:40px}
 .sums{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin-bottom:20px;color:var(--sub);font-size:15.5px}
 .sums dd{text-align:right;font-variant-numeric:tabular-nums}
 .sums .total{margin-top:2px;color:var(--ink);font-size:19px;font-weight:700;letter-spacing:-.03em}
@@ -304,6 +311,14 @@ button.row:active,a.row:active{background:var(--alt)}
 .job .grow{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.35}
 .job small{display:block;margin-top:2px;color:var(--sub);font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .job>span:last-child{color:var(--amber);font-size:13px;font-weight:700;white-space:nowrap}
+.list-label:has(+.notice){padding-left:0}
+.lines+.hint{margin:-4px 0 14px;padding:0}
+.job.notice time{flex:none;align-self:flex-start;display:flex;align-items:center;gap:7px;margin-top:3px;color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+.job.notice .new{width:8px;height:8px;border-radius:50%;background:var(--amber)}
+.job.notice .grow{font-weight:500}.job.notice.fresh .grow{font-weight:650}
+.bell{position:relative}
+.bell>b{position:absolute;top:-2px;right:-2px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border:2px solid var(--base);border-radius:99px;background:var(--gold);color:#251b10;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.bell>b[hidden]{display:none}
 .shopcard{position:relative;display:block;margin-bottom:16px;border-radius:24px;overflow:hidden;background:var(--panel);border:1px solid var(--line);padding:20px;color:var(--ink);text-decoration:none}
 
 /* Campaigns */

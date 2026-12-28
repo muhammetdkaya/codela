@@ -3,7 +3,7 @@
  * Deneme (how long it runs, who sees the shop) and Mağazamı aç (the domain, the hosting, the price, the way there).
  * Merkez writes this copy to <site>/deneme/rules/panel.js (class-trials.php).
  */
-import { boot, post, remember, forget } from 'codela-panel/api';
+import { boot, post, remember, forget, words } from 'codela-panel/api';
 import { row, info, stack, group, hint, title, main, save, ghosts, toast, label, picture, tap, val, esc, icon } from 'codela-panel/ui';
 
 /* ------------------------------------------------------------ Deneme */
@@ -34,6 +34,7 @@ const trial = { tab: '', back: '', load: () => 'link', ghost: () => title( 'Dene
 
 /* ------------------------------------------------------------ Mağazamı aç */
 
+Object.assign( words, { plan_domain: 'Alan adını magazam.com gibi yaz. Türkçe harf kullanma.', plan_moving: 'Mağazan taşınırken bu değişmez.' } );
 const tl = n => n.toLocaleString( 'tr-TR' ) + ' ₺';
 const keep = async change => { forget( 'home' ); return remember( 'plan', await post( 'plan', change ) ); };
 const page = { tab: '', load: () => 'plan' };

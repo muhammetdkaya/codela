@@ -59,9 +59,11 @@ export const status = child( 'Durum', o => {
 		: i === now + 1 && o.next ? tap( { to: at( o ) + '/' + step[ o.next ][ 1 ], cls: 'row' }, `<span class="grow">${ esc( label( key ) ) }</span>${ icon( 'next', 16 ) }` )
 			: `<div class="row off"><span class="grow">${ esc( label( key ) ) }</span></div>` );
 	return group( list, 'plain' ) +
-		( o.canCancel ? group( [ row( { to: at( o ) + '/iptal' }, 'x', 'Siparişi iptal et' ) ] )
-			: o.paidAt && ! closed && o.refunded < o.total ? group( [ row( { href: o.edit }, 'undo', 'İade et' ) ] ) + hint( 'İade şimdilik WooCommerce’in sipariş sayfasında yapılır.' )
-				: o.state === 'review' ? group( [ row( { href: o.edit }, 'alert', 'WooCommerce’te incele' ) ] ) : '' );
+		group( [
+			o.canCancel && row( { to: at( o ) + '/iptal' }, 'x', o.state === 'ship' ? 'Teslim alınmadı' : 'Siparişi iptal et' ),
+			o.canRefund && row( { to: at( o ) + '/iade' }, 'undo', 'İade et' ),
+			o.state === 'review' && row( { href: o.edit }, 'alert', 'WooCommerce’te incele' ),
+		] );
 }, { sub: false } );
 
 export const digits = phone => { const d = String( phone ).replace( /\D/g, '' ).replace( /^00/, '' ); return d.startsWith( '90' ) && d.length === 12 ? d : d.length === 11 && d[ 0 ] === '0' ? '9' + d : d.length === 10 && d[ 0 ] === '5' ? '90' + d : d; };
@@ -87,7 +89,7 @@ export const payment = child( 'Ödeme', o => group( [
 	info( 'check', 'Durum', paidText( o ), ! o.paidAt && [ 'wire', 'wait' ].includes( o.state ) ? 'warn' : '' ),
 	o.paidAt && info( 'clock', 'Ödendi', when( o.paidAt, true ) ),
 	info( 'tag', 'Tutar', money( o.total ) ),
-	o.refunded && info( 'undo', 'İade edilen', money( o.refunded ) ),
+	...o.refunds.map( r => info( 'undo', 'İade · ' + when( r.at, true ), '-' + money( r.amount ) ) ),
 ] ) + ( o.next === 'confirm' ? main( { to: at( o ) + '/onay' }, 'bank', stepName( o ) ) : '' ), { sub: false } );
 
 export const history = child( 'Geçmiş', o => group( o.history.map( h => stack( 'clock', when( h.at, true ), [ h.text ] ) ) ) || blank( 'clock', 'Henüz bir şey olmadı.' ) );
@@ -112,7 +114,7 @@ const confirmPage = ( open, name, note, label, glyph, run ) => child( name, o =>
 
 export const confirm = confirmPage( o => o.next === 'confirm', o => o.state === 'wire' ? 'Havale geldi mi?' : 'Ödeme geldi mi?', o => `Önce hesabına ${ money( o.total ) } geçtiğini kontrol et. Onaylayınca sipariş hazırlanacaklara geçer, müşteriye e-posta gider.`, 'Ödemeyi onayla', 'bank', o => act( o, 'confirm', {}, 'Ödeme onaylandı' ) );
 export const finish = confirmPage( o => o.next === 'finish', o => o.physical ? 'Teslim edildi mi?' : 'Tamamlandı mı?', o => o.physical ? 'Müşteriye siparişinin tamamlandığı yazılır.' : 'İş bittiyse ya da dosya gönderildiyse işaretle.', o => o.physical ? 'Teslim edildi' : 'Tamamlandı', 'check', o => act( o, 'finish', {}, o.physical ? 'Teslim edildi' : 'Tamamlandı' ) );
-export const cancel = confirmPage( o => o.canCancel, 'Siparişi iptal et', 'Ürünler stoğa geri döner, müşteriye e-posta gider.', 'Siparişi iptal et', 'x', o => act( o, 'cancel', {}, 'Sipariş iptal edildi' ) );
+export const cancel = confirmPage( o => o.canCancel, o => o.state === 'ship' ? 'Teslim alınmadı mı?' : 'Siparişi iptal et', o => o.state === 'ship' ? 'Kapıda ödeme alınmadı. Sipariş iptal olur, ürünler stoğa geri döner.' : 'Ürünler stoğa geri döner, müşteriye e-posta gider.', 'Siparişi iptal et', 'x', o => act( o, 'cancel', {}, 'Sipariş iptal edildi' ) );
 
 const LAST = 'codela.panel.carrier';
 export const ship = child( 'Kargoya ver', o => {

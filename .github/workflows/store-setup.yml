@@ -216,6 +216,7 @@ jobs:
           wp user create magaza magaza@example.test --role=codela_store_owner --user_pass="$owner_pass" --path="$SITE"
           wp eval-file tools/test-store-panel-wordpress.php roles magaza --path="$SITE" 2>&1 | tee "$REPORT/6-magazam.log"
           wp eval-file tools/test-store-app-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-uygulama.log"
+          wp eval-file tools/test-store-app-refund-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-iade.log"
           # Codela Merkez lives outside the package; the test site reads it from this checkout and forgets it afterwards.
           mkdir -p "$SITE/wp-content/mu-plugins"
           echo "<?php add_filter( 'codela_module_roots', static function ( \$roots ) { \$roots[] = [ 'dir' => '$GITHUB_WORKSPACE/private-modules/', 'url' => '$SITE_URL/private-modules/' ]; return \$roots; } );" > "$SITE/wp-content/mu-plugins/ci-merkez.php"

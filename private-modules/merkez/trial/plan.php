@@ -82,13 +82,13 @@ function codela_trial_plan_save( WP_REST_Request $request ) {
 	if ( isset( $request['stage'] ) ) {
 		$plan['since'] = 'go' === $request['stage'] ? ( $plan['since'] ?: time() ) : 0;
 	} elseif ( $plan['since'] ) {
-		return new WP_Error( 'panel_plan_moving', 'Mağazan taşınırken bu değişmez.', [ 'status' => 409 ] );
+		return new WP_Error( 'panel_plan_moving', 'plan_moving', [ 'status' => 409 ] );
 	}
 	if ( isset( $request['domain'] ) ) {
 		$link   = $request['link'] ?? $plan['link'];
 		$domain = codela_trial_plan_domain( $request['domain'], 'new' === $link );
 		if ( '' === $domain ) {
-			return new WP_Error( 'panel_plan_domain', 'Alan adını magazam.com gibi yaz. Türkçe harf kullanma.', [ 'status' => 400 ] );
+			return new WP_Error( 'panel_plan_domain', 'plan_domain', [ 'status' => 400 ] );
 		}
 		$plan = [ 'link' => $link, 'domain' => $domain ] + $plan;
 	}

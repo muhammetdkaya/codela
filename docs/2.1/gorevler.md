@@ -167,6 +167,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Panelde alan adı, hosting ve ücret seçilir; ödeme ve kurulum örnek görünümdür. Beklerken yapılan dört hazırlık (ürün, satıcı bilgileri, kargo, ödeme) gerçek ayarlardır.
 - Kabul: Yalnız Codela ekibinin deneme mağazasında görünür. Çalışmayan her sayfa “Örnek görünüm” der; ödeme veya kart bilgisi istenmez. Hazırlık adımları mağazanın gerçek durumundan okunur, örnek ürünler sayılmaz.
 
+### P1-24 Panelde iade ve bildirimler
+- Sahip: Claude · Önkoşul: P1-13 · Durum: Tamam
+- Sonuç: Mağaza sahibi iadeyi WooCommerce'e girmeden yapar; neler olduğunu tek listede görür.
+- Kabul: Vergili, kuponlu, indirimli siparişler parça parça iade edildiğinde toplam kuruşu kuruşuna siparişin tutarıdır ve stok geri döner. İkinci dokunuş ikinci iade olmaz. Reddedilen kart iadesi kayıt bırakmaz. Yetkisi olmayan göremez.
+
 ### P1-18 Kayıtlı adresi olmayan üyenin kasası
 - Sahip: Claude · Önkoşul: yok · Durum: Tamam
 - Sorun: Klasik kasada giriş yapmış ama kayıtlı adresi olmayan müşteri “Siparişi onayla”ya basınca hiçbir şey olmuyordu. Kayıtlı adresleri denetleyen kod, seçilecek adres yokken de siparişi durduruyordu. 1.2.67 sürümünde de vardır.
