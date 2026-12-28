@@ -11,8 +11,8 @@ const path = id => 'orders/' + id;
 const at = o => `siparisler/${ o.id }`;
 const who = o => `#${ o.number } · ${ o.name }`;
 
-/** In a list of all orders the buyer comes first; among one person's orders, what was bought. */
-export const orderRow = ( o, one = false ) => tap( { to: at( o ), cls: 'item' }, `${ picture( o.image ) }<span class="grow"><b>${ esc( ( one ? o.goods : o.name ) || '#' + o.number ) }</b><small>#${ esc( o.number ) } · ${ esc( when( o.at ) ) }</small></span><span class="end">${ money( o.total ) }<small class="${ tones[ o.state ] || '' }">${ esc( stateName( o ) ) }</small></span>` );
+/** In a list of all orders the buyer comes first; among one person's orders, what was bought. `map` also passes a row's index: only `true` counts. */
+export const orderRow = ( o, one = false ) => tap( { to: at( o ), cls: 'item' }, `${ picture( o.image ) }<span class="grow"><b>${ esc( ( one === true ? o.goods : o.name ) || '#' + o.number ) }</b><small>#${ esc( o.number ) } · ${ esc( when( o.at ) ) }</small></span><span class="end">${ money( o.total ) }<small class="${ tones[ o.state ] || '' }">${ esc( stateName( o ) ) }</small></span>` );
 
 export const orders = {
 	tab: 'siparisler',

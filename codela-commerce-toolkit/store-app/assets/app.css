@@ -251,6 +251,8 @@ button.row:active,a.row:active{background:var(--alt)}
 .find:focus-within{outline:2px solid var(--amber);outline-offset:-1px}
 .find input{flex:1;min-width:0;height:46px;padding:0;border:0;outline:0;background:none;color:var(--ink);font-size:16.5px;appearance:none}
 .find input::-webkit-search-cancel-button{display:none}.find ::placeholder{color:var(--sub);opacity:1}
+.find button{display:grid;place-items:center;width:36px;height:44px;margin-right:-10px;color:var(--sub)}
+.find+[data-found]>.hint{margin-top:14px}
 .group.before{margin-bottom:16px}
 .item .amber{color:var(--amber)}.item .green{color:var(--green)}.item .red{color:var(--red)}
 .tag{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:99px;background:var(--alt);color:var(--sub);font-size:12px}
@@ -323,7 +325,7 @@ button.row:active,a.row:active{background:var(--alt)}
 .job .grow{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.35}
 .job small{display:block;margin-top:2px;color:var(--sub);font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .job>span:last-child{color:var(--amber);font-size:13px;font-weight:700;white-space:nowrap}
-.list-label:has(+.notice){padding-left:0}
+.list-label:has(+.notice),.list-label:has(+div>.item){padding-left:0}
 .lines+.hint{margin:-4px 0 14px;padding:0}
 .job.notice time{flex:none;align-self:flex-start;display:flex;align-items:center;gap:7px;margin-top:3px;color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
 .job.notice .new{width:8px;height:8px;border-radius:50%;background:var(--amber)}

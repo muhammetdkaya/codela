@@ -30,6 +30,11 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
 - Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. İade kargo kodu henüz yoktur.
 
+### Ara (P1-26)
+
+- Siparişler, Ürünler ve Müşteriler'in üstündeki büyüteç tek arama sayfasını açar; hangi listeden gelindiyse o önce yazılır.
+- Sipariş numarası, ad, e-posta, telefon, adres ve alınan ürün WooCommerce'in kendi aramasıyla bulunur; ürün adı ve stok koduyla da. Müşteri, kendi adı, e-postası veya telefonu eşleşen kişidir.
+
 ### Ödeme linki (P1-25)
 
 - Instagram'dan, WhatsApp'tan gelen satış içindir. Mağaza sahibi ürünleri seçer, linki telefonunun paylaş penceresinden gönderir. Müşteri açınca ürünler sepetindedir; adresini yazar, kargosunu seçer, öder.
@@ -79,6 +84,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
 | `includes/store-app-refund.php` | İade: ne kadar, hangi ürün, para nasıl döner |
 | `includes/store-app-notices.php` | Bildirimler |
+| `includes/store-app-search.php` | Ara |
 | `includes/store-app-link.php` | Ödeme linki: ürün listesi ve linkin mağazada açılması |
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |

@@ -53,7 +53,7 @@ export const message = { tab: 'mesajlar', back: 'mesajlar', live: true, end: tru
 
 /* --------------------------------------------------------- Customers */
 
-const customerRow = c => tap( { to: 'musteriler/' + c.id, cls: 'item' }, `${ face( c.name ) }<span class="grow"><b>${ esc( c.name || 'Adsız müşteri' ) }</b><small>${ esc( c.city ) }</small></span><span class="end"><small>${ c.orders } sipariş</small></span>` );
+export const customerRow = c => tap( { to: 'musteriler/' + c.id, cls: 'item' }, `${ face( c.name ) }<span class="grow"><b>${ esc( c.name || 'Adsız müşteri' ) }</b><small>${ esc( c.city ) }</small></span><span class="end"><small>${ c.orders } sipariş</small></span>` );
 export const customers = { root: true, tab: 'musteriler', load: () => 'customers?filter=all', ghost: () => title( 'Müşteriler' ) + ghosts(),
 	view: data => title( 'Müşteriler' ) + `<div data-list>${ data.rows.map( customerRow ).join( '' ) || blank( 'people', 'İlk siparişinle birlikte burada görünür.' ) }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' ),
 	rows: customerRow,
