@@ -21,7 +21,7 @@ const kinds = {
 	lock: r => [ 'lock', 'Güvenlik sertifikası bitiyor', until( r.until ) + ' tarihinde', at( { id: r.shop }, 'durum' ), true ],
 	trial: r => r.left ? [ 'clock', r.left > 1 ? `Denemenin bitmesine ${ r.left } gün var` : 'Bugün denemenin son günü', 'Bitince ürünlerin durur', at( { id: r.shop } ), r.left < 2 ] : [ 'clock', 'Deneme süresi doldu', r.kept ? `Ürünlerin ${ r.kept } gün daha durur` : 'Ürünlerin silinecek', at( { id: r.shop } ), true ],
 	came: r => [ 'store', 'Codela mağazana girdi', 'Verdiğin izinle', at( { id: r.shop }, 'izin' ) ],
-	talk: r => [ 'message', boot.team ? `${ r.name || 'Müşteri' } yazdı` : 'Codela sana yazdı', r.text, 'destek/' + r.talk ],
+	talk: r => [ 'message', boot.team ? `${ r.name || 'Müşteri' } yazdı` : 'Codela sana yazdı', r.photo ? 'Fotoğraf' : r.text, 'destek/' + r.talk ],
 };
 const span = stamp => { const text = when( stamp ); return /^\d\d:\d\d$/.test( text ) ? 'Bugün' : text.startsWith( 'Dün' ) ? 'Dün' : 'Daha önce'; };
 let since = null;

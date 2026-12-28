@@ -15,9 +15,9 @@ async function shrink( file, logo ) {
 		return await new Promise( done => canvas.toBlob( blob => done( blob || file ), logo ? 'image/png' : 'image/jpeg', .87 ) );
 	} catch { return file; }
 }
-export async function send( file, logo = false ) {
+export async function send( file, logo = false, to = 'photos' ) {
 	const small = await shrink( file, logo ), name = ( file.name || 'fotograf' ).replace( /\.[^.]*$/, '' ) || 'fotograf';
-	return upload( 'photos', 'photo', small, name + ( small.type === 'image/png' ? '.png' : small.type === 'image/webp' ? '.webp' : '.jpg' ) );
+	return upload( to, 'photo', small, name + ( small.type === 'image/png' ? '.png' : small.type === 'image/webp' ? '.webp' : '.jpg' ) );
 }
 export const types = 'image/jpeg,image/png,image/webp,image/heic';
 export const pickers = `<div class="pickers"><label class="picker">${ icon( 'image', 24 ) }Galeri<input type="file" accept="${ types }" multiple data-photos></label><label class="picker">${ icon( 'camera', 24 ) }Kamera<input type="file" accept="image/*" capture="environment" data-photos></label></div>`;

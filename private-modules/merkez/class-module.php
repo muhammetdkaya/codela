@@ -17,6 +17,7 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/class-shops.php';
 require_once __DIR__ . '/class-talks.php';
 require_once __DIR__ . '/class-trials.php';
+require_once __DIR__ . '/class-photos.php';
 require_once __DIR__ . '/class-care.php';
 require_once __DIR__ . '/class-api.php';
 
@@ -66,6 +67,9 @@ final class Module extends \Codela\Core\ModuleBase {
 			Care::send_file();
 			exit;
 		}
+		if ( Photos::send( $path ) ) {
+			exit;
+		}
 		$user = wp_get_current_user();
 		$team = self::team();
 		StoreApp::page( [
@@ -88,7 +92,7 @@ final class Module extends \Codela\Core\ModuleBase {
 				'timezone' => wp_timezone_string(),
 				'logout'   => html_entity_decode( wp_logout_url( home_url( '/' ) ) ),
 			],
-			'modules' => array_intersect_key( StoreApp::modules(), array_flip( [ 'codela-panel/api', 'codela-panel/icons', 'codela-panel/ui', 'codela-panel/dock', 'codela-panel/machine' ] ) )
+			'modules' => array_intersect_key( StoreApp::modules(), array_flip( [ 'codela-panel/api', 'codela-panel/icons', 'codela-panel/ui', 'codela-panel/dock', 'codela-panel/machine', 'codela-panel/photo' ] ) )
 				+ [ 'codela-merkez/shops' => self::asset( 'shops.js' ), 'codela-merkez/trials' => self::asset( 'trials.js' ), 'codela-merkez/open' => self::asset( 'open.js' ), 'codela-merkez/support' => self::asset( 'support.js' ), 'codela-merkez/care' => self::asset( 'care.js' ) ],
 			'entry'   => self::asset( 'app.js' ),
 			'styles'  => [ self::asset( 'merkez.css' ), self::asset( 'open.css' ) ],
