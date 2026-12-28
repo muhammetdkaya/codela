@@ -14,6 +14,8 @@ export const payment = child( { load: () => 'payment',
 	view: p => title( 'Ödeme yöntemleri' ) + group( [
 		p.wire !== null && toggle( 'turn:wire', 'bank', 'Havale / EFT', p.wire ),
 		p.door !== null && toggle( 'turn:door', 'truck', 'Kapıda ödeme', p.door ),
+		...p.cards.map( c => row( { to: 'ayarlar/baglantilar/' + c.firm }, 'card', p.cards.length > 1 ? 'Kartla ödeme, ' + c.name : 'Kartla ödeme', val( ! c.on ? 'Kapalı' : c.test ? 'Deneme' : c.name ) ) ),
+		! p.cards.length && ! p.others.some( x => x.on ) && row( { to: 'ayarlar/baglantilar' }, 'card', 'Kartla ödeme', val( 'Bağla' ) ),
 		...p.others.map( x => row( { href: x.link }, 'card', x.name, val( x.on ? 'Açık' : 'Kapalı' ) ) ),
 	] ) + hint( 'Müşterin ödeme sayfasında açık olanlardan seçer.' ) + ( p.wire === null ? '' : label( 'Havale hesapların' ) + group( [
 		...p.accounts.map( ( a, n ) => row( { to: 'ayarlar/odeme/hesap/' + n }, 'bank', a.bank || a.name, val( last( a.iban ) ) ) ),

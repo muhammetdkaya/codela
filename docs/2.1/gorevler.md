@@ -186,6 +186,12 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-53 Kartla ödeme: iyzico ve PayTR
+- Sahip: Claude · Önkoşul: P1-52 · Durum: Tamam (gerçek hesapla deneme bekliyor)
+- Sonuç: Mağaza sahibi iyzico ya da PayTR anahtarlarını panelde yapıştırır, kartla ödeme ödeme sayfasında ilk sırada açılır. İade panelden karta döner.
+- Kabul: Tek sipariş, tek stok düşümü; aynı bildirim ikinci kez gelince ikinci işlem yok. Tutarı uymayan ödeme siparişi hazırlatmaz. Sayfayı kapatan müşterinin ödemesi bulunur. Vade farkı kuruşu kuruşuna. Anahtarlar yalnız mağazada ve şifreli; depoda, loglarda ve CI çıktısında yok.
+- Bekleyen: gerçek ya da deneme hesabıyla bir ödeme ve bir iade (P1-4'ün kabulü bununla kapanır).
+
 ### P1-52 Bağlantılar modül oldu
 - Sahip: Claude · Önkoşul: P1-42 … P1-51 · Durum: Tamam
 - Sonuç: Kargo barkodu, e-Fatura, pazaryerleri, reklam ve ölçüm kendi modülünde; Netgsm SMS modülünde. Panel sayfalarını modüllerden alır, aynı ayarlar WordPress'te de vardır.

@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-53 Kartla ödeme: iyzico ve PayTR
+
+- Yapılan: yeni modül `modules/checkout/card-payment/`. Bağlantılar'da "Kartla ödeme", Ödeme yöntemleri'nde kart satırı, WordPress'te aynı ayarlar. Klasik ve blok ödeme sayfasında çalışır.
+- Denendi: `tools/test-store-app-card-wordpress.php` (sahte iyzico ve PayTR), tarayıcıda red, ödeme, sayfa kapatma, panelden iade, aynı anda gelen altı istek.
+- Denenmedi: gerçek ya da deneme hesabı. İlk mağazada küçük bir ödeme ve iade yapılmalı.
+
 ## 28 Aralık 2026 — P1-52 Bağlantılar modül oldu
 
 - Yapılan: panelin içine yazılmış beş bağlantı `modules/` altına taşındı; ortak buluşma yeri `includes/store-app-connections.php`. Panelin görünüşü değişmedi, Modüller'e dört satır geldi.

@@ -42,6 +42,11 @@ function codela_get_module_i18n( string $slug ) : array {
 				'name' => __( 'Cart Recovery', 'codela-commerce-toolkit' ),
 				'desc' => __( 'Capture abandoned carts and send automated recovery emails.', 'codela-commerce-toolkit' ),
 			];
+		case 'card-payment':
+			return [
+				'name' => __( 'Card Payment', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Take card payments through your own iyzico or PayTR account. The money goes straight to it.', 'codela-commerce-toolkit' ),
+			];
 		case 'cargo-label':
 			return [
 				'name' => __( 'Cargo Labels', 'codela-commerce-toolkit' ),

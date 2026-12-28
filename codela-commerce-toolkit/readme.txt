@@ -275,6 +275,13 @@ Built-in templates can link to the providers below. The linked privacy notices a
 
 Administrators can add or replace carrier URLs. The terms and privacy policy for a custom carrier endpoint depend on the provider selected by the administrator.
 
+= iyzico and PayTR — card payments =
+
+Only when the store owner connects their own iyzico or PayTR account, and only when a customer chooses to pay by card, the site calls that firm: iyzico (api.iyzipay.com, or sandbox-api.iyzipay.com with practice keys) or PayTR (www.paytr.com). It sends what a payment needs: the buyer's name, email, phone, address and IP address, the names and prices of the goods, the order number, the total and the site address. The customer writes the card on the firm's own page; for PayTR that page and its small resizing script are shown inside the store's payment page. The card number never reaches the site. The site then asks the firm whether the payment has been made, and asks it to send money back when the store owner makes a refund. The money goes straight to the store owner's account at that firm.
+
+* iyzico: [service](https://www.iyzico.com/), [terms](https://www.iyzico.com/en/general-conditions), [privacy](https://www.iyzico.com/en/privacy-policy)
+* PayTR: [service](https://www.paytr.com/), [privacy](https://www.paytr.com/en?p=12848)
+
 = Geliver — cargo labels =
 
 Only when the store owner connects their own Geliver account with its key, the site calls api.geliver.io. Asking for prices or making a label sends the recipient's name, phone, email and address, the names and quantities of the goods, the parcel's size, the order number and total, and the site address. A label for a parcel that a customer sends back carries the same details of that customer, and the customer gets its code and label address in the store's messages. Afterwards the site asks for the parcel's status, downloads the label's PDF when it is printed, and Geliver sends signed status notices to the site. The key is kept encrypted. Labels are paid from the owner's balance at Geliver. No request is made before an account is connected or after it is disconnected.

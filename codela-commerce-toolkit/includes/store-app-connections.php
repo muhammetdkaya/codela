@@ -24,6 +24,7 @@ final class StoreAppConnections {
 
 	/** The part of the namespace that is a module's own => its folder under modules/. The order is the panel's. */
 	private const HOMES = [
+		'CardPayment'  => 'checkout/card-payment',
 		'CargoLabel'   => 'shipping/cargo-label',
 		'Marketplaces' => 'marketplaces',
 		'EInvoice'     => 'finance/e-invoice',

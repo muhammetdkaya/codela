@@ -174,6 +174,8 @@ function codela_module_preview_features( string $slug ): string {
             if ( $address ) {
                 $head .= '<style>' . $address::preview_styles() . '</style>';
             }
+            $add( 'card-payment', static fn() => \Codela\Includes\StoreAppConnections::picture( 'card-payment' ) );
+            $head .= $flow_css;
             $add( 'address', static fn( $module ) => $module->preview_markup() );
             $gift = codela_module_preview_instance( 'gift-wrap' );
             if ( $gift ) {

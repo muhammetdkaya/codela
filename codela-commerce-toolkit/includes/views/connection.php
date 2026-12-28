@@ -56,7 +56,7 @@ $form = static function ( string $firm, string $step, string $inside, string $bu
 			</div>
 			<div class="codela-card-body cdl-p-0">
 				<?php if ( $note ) : ?>
-					<p class="cdl-connection-note"><code><?php echo esc_html( $note ); ?></code></p>
+					<p class="cdl-connection-note"><?php echo isset( $one['say'] ) ? esc_html( $one['say'] ) . '<br>' : ''; ?><code><?php echo esc_html( $note ); ?></code></p>
 				<?php endif; ?>
 				<?php
 				foreach ( $on || array_filter( array_column( $one['settings'] ?? [], 'always' ) ) ? $one['settings'] ?? [] : [] as $step => $more ) {
