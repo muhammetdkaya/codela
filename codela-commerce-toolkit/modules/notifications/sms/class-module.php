@@ -182,7 +182,16 @@ class Module extends \Codela\Core\ModuleBase {
         return $encrypted;
     }
 
-    public function send_api_message( $phone, $message ) {
+    /** The cargo firm and the tracking link are known to the store app. */
+    protected function parse_template( $template, $order ) {
+        return parent::parse_template( $order instanceof \WC_Order ? \Codela\Includes\StoreAppSms::cargo( (string) $template, $order ) : $template, $order );
+    }
+
+    public function send_api_message( $phone, $message, string $purpose = 'transactional' ) {
+        // The owner's own Netgsm account, connected in the store app, goes before Twilio.
+        if ( \Codela\Includes\StoreAppSms::on() ) {
+            return \Codela\Includes\StoreAppSms::send( $this->format_phone_number( $phone ), (string) $message, $purpose );
+        }
         $s   = $this->get_settings();
         $sid = trim( $s['twilio_sid'] ?? '' );
         $tok = trim( $s['twilio_token'] ?? '' );
@@ -294,6 +303,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     public function trigger_status_change( $order_id, $old_status, $new_status, $order ) {
+        if ( \Codela\Includes\StoreAppSms::takes( (int) $order_id, (string) $new_status ) ) { return; }
         $s         = $this->get_settings();
         $event_key = in_array( $new_status, [ 'shipped', 'kargoda' ], true ) ? 'status_shipped' : 'status_' . $new_status;
 

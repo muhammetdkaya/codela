@@ -454,6 +454,7 @@ if ( ! function_exists( 'codela_cleanup_current_site_data' ) ) {
             'codela_biller_go',
             'codela_biller_day',
             'codela_market_sync',
+            'codela_sms_later',
             'codela_market_now',
             'codela_market_bill',
             'codela_kvkk_legacy_import_batch',

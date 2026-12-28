@@ -1,5 +1,5 @@
 /**
- * Bağlantılar. Geliver (geliver.js), three invoice firms (biller.js), Trendyol and N11 (market.js), Google, Meta and TikTok (visit.js) work; the others are drawn before they do (Muhammet, 28 December 2026:
+ * Bağlantılar. Geliver (geliver.js), three invoice firms (biller.js), Trendyol and N11 (market.js), Google, Meta and TikTok (visit.js) and Netgsm (sms.js) work; the others are drawn before they do (Muhammet, 28 December 2026:
  * first the screens, then what is behind them). Only a trial store and an administrator see those
  * (`boot.preview`); nothing on them takes a key, and each says that it is on its way.
  */
@@ -8,6 +8,7 @@ import { linked } from 'codela-panel/geliver';
 import { firms as billers } from 'codela-panel/biller';
 import { rows as markets } from 'codela-panel/market';
 import { rows as visits } from 'codela-panel/visit';
+import { line as sms } from 'codela-panel/sms';
 import { esc, icon, val, row, group, hint, label, title, blank, ghosts } from 'codela-panel/ui';
 
 const groups = {
@@ -15,13 +16,12 @@ const groups = {
 	pazar: [ 'Pazaryeri', 'store', [ 'Siparişler panele düşer', 'Stok her yerde aynı kalır' ] ],
 	fatura: [ 'Fatura', 'receipt', [ 'Fatura tek dokunuşla kesilir', 'PDF’i siparişe eklenir' ] ],
 	reklam: [ 'Reklam ve ölçüm', 'monitor', [] ],
-	mesaj: [ 'SMS', 'sms', [ 'Sipariş mesajları SMS ile de gider', 'Gece mesaj gitmez' ] ],
+	mesaj: [ 'SMS', 'sms', [] ],
 };
 const firms = {
 	yurtici: [ 'Yurtiçi Kargo', 'kargo', [ 'Kullanıcı adı', 'Parola' ] ], aras: [ 'Aras Kargo', 'kargo', [ 'Müşteri kodu', 'Kullanıcı adı', 'Parola' ] ], hepsijet: [ 'HepsiJet', 'kargo', [ 'Firma kodu', 'Parola' ] ],
 	hepsiburada: [ 'Hepsiburada', 'pazar', [ 'Mağaza numarası', 'Servis anahtarı' ] ],
 	isbasi: [ 'Logo İşbaşı', 'fatura', [ 'Kullanıcı adı', 'Anahtar' ] ],
-	netgsm: [ 'Netgsm', 'mesaj', [ 'Kullanıcı adı', 'Parola', 'Mesaj başlığı' ] ],
 };
 const later = text => `<div class="cta fixed"><button type="button" class="primary" disabled>${ esc( text ) }</button></div>`;
 
@@ -33,6 +33,7 @@ export const links = { tab: 'ayarlar', back: 'ayarlar',
 			...( key === 'fatura' ? Object.entries( billers ).map( ( [ id, f ] ) => row( { to: 'ayarlar/baglantilar/' + id }, glyph, f.name, data.biller.firm === id ? val( data.biller.broken ? 'Kontrol et' : 'Bağlı', data.biller.broken ? 'warn' : '' ) : '' ) ) : [] ),
 			...( key === 'pazar' ? markets( data ) : [] ),
 			...( key === 'reklam' ? visits( data ) : [] ),
+			key === 'mesaj' && sms( data ),
 			...( boot.preview ? Object.entries( firms ).filter( ( [ , f ] ) => f[ 1 ] === key ).map( ( [ id, f ] ) => row( { to: 'ayarlar/baglantilar/' + id }, glyph, f[ 0 ], val( 'Yakında' ) ) ) : [] ),
 		] );
 		return list && label( name ) + list;

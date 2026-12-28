@@ -594,6 +594,14 @@ class Module extends \Codela\Core\ModuleBase {
         $recipient_type  = self::resolve_recipient_type_for_log( $source, $to, $order_id, (string) ( $args['recipient_type'] ?? '' ) );
         $recipient_label = self::resolve_recipient_label_for_log( $recipient_type, $source, $to, $order_id, (string) ( $args['recipient_name'] ?? '' ) );
 
+        // Somebody who bought in a marketplace hears from the marketplace; the shop may not write to them.
+        if ( $order_id > 0 && 'customer' === $recipient_type && class_exists( '\\Codela\\Includes\\StoreAppMarket' ) ) {
+            $order = wc_get_order( $order_id );
+            if ( $order instanceof \WC_Order && \Codela\Includes\StoreAppMarket::is( $order ) ) {
+                return 'skipped_market';
+            }
+        }
+
         // Anti-spam: order_id dahil ayni siparis 10 sn icinde iki kez gonderilmez.
         // order_id olmayan genel bildirimler icin 0 kullanilir.
         $spam_scope = '' !== $event_id ? $event_id : sha1( $subject . '|' . $message );
@@ -704,7 +712,7 @@ class Module extends \Codela\Core\ModuleBase {
             return $err;
         }
 
-        $result  = $module->send_api_message( $to, $message );
+        $result  = $module->send_api_message( $to, $message, $purpose );
         $success = ( $result === true );
         $error   = $success ? '' : (string) $result;
 

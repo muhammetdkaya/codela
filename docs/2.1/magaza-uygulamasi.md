@@ -95,6 +95,17 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - N11 saatleri "GMT+3" diye anlatır. İleride görünen saat, İstanbul saatinin UTC gibi yazılmış halidir; geri alınır.
 - Birden çok pazaryeri birlikte bağlanır; bir yerdeki satış mağazadan geçip öbürlerine gider.
 
+### SMS (P1-48)
+
+- Mağaza sahibi abone numarasını ve **API alt kullanıcısının** şifresini yazar. Gönderici adları Netgsm'den gelir; tekse sorulmaz, birden çoksa seçilir. Kalan SMS sayfada görünür.
+- **Altı haber:** ödeme bekleniyor, sipariş alındı, kargoya verildi, teslim edildi, iptal edildi, iade edildi. İlk bağlanan mağazada yalnız "alındı" ve "kargoya verildi" açıktır, çünkü her SMS para tutar. Açık olanlar ve yazıları Bildirim Merkezi'nin SMS ayarlarıyla aynı yerde durur; Netgsm'den önce yapılmış seçimler korunur.
+- **Yazı:** kodlar `[Sipariş no]`, `[Takip linki]` gibi görünür, düğmeyle eklenir. Sayfa yazının yaklaşık kaç SMS tuttuğunu söyler. Takip linki yoksa o cümle hiç gitmez.
+- **Gönderim:** `woocommerce_order_status_changed` yalnız sıraya koyar (`codela_sms_later`), mesaj cron ile gider. O anda sipariş hâlâ aynı durumdaysa ve bu haber daha önce gitmediyse (`_codela_sms_<olay>`) gönderilir. Netgsm cevap vermezse iki kez daha denenir; Netgsm aynı yazıyı bir saat içinde ikinci kez iletmediği için bu güvenlidir.
+- **Gece:** 22.00–09.00 arası gelen haber sabah 09.00–09.10 arasında gider. "Gece gitmesin" kapatılabilir.
+- Eklentinin öteki SMS'leri de (sepet hatırlatma, destek) Netgsm bağlıyken buradan gider. Satış amaçlı olanlar İYS kontrolüyle (`iysfilter` 11) gider.
+- `â`, `₺`, `’` gibi işaretler sadeleşir; yoksa bütün mesaj iki kattan pahalıya gelir.
+- Kod: `StoreAppSms`; çıkış noktası `Sms\Module::send_api_message`. Netgsm bağlı değilse Twilio eskisi gibi çalışır. Testlerde `tools/fake-netgsm.php`.
+
 ### Reklam ve ölçüm (P1-47)
 
 - Mağaza sahibinden **tek numara** istenir (Ölçüm kimliği ya da Pixel numarası). Firmanın gösterdiği kodun tamamı da yapıştırılabilir, numara içinden alınır. Erişim anahtarı istenmez: sunucudan gönderim alıcının e-posta ve telefonunu gerektirir, bu yüzden bilerek yok.
@@ -251,6 +262,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-geliver.php`, `store-app/assets/geliver.js` | Geliver: bağlantı, fiyatlar, barkod, kargonun durumu |
 | `includes/store-app-market.php`, `includes/markets/`, `store-app/assets/market.js` | Pazaryeri bağlantısı, stok eşitleme, siparişin pazaryeri sayfası ve kargo etiketi |
 | `includes/store-app-visit.php`, `assets/js/codela-visit.js`, `store-app/assets/visit.js` | Reklam ve ölçüm, çerez izni, Google Merchant ürün listesi |
+| `includes/store-app-sms.php`, `store-app/assets/sms.js` | Netgsm bağlantısı, müşteriye giden SMS haberleri |
 | `store-app/assets/soon.js` | Bağlantılar listesi ve henüz çalışmayanların sayfaları |
 | `includes/store-app-bill.php`, `store-app/assets/bill.js` | Fatura bilgileri ve PDF |
 | `includes/store-app-edit.php`, `store-app/assets/edit.js` | Siparişi düzenle |

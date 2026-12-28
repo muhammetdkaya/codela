@@ -93,6 +93,7 @@ final class StoreAppApi {
 		StoreAppBiller::register();
 		StoreAppMarket::register();
 		StoreAppVisit::register();
+		StoreAppSms::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. A helper's duty has its own list of doors (StoreAppTeam). */
@@ -355,7 +356,7 @@ final class StoreAppApi {
 		return codela_is_module_active( 'cargo-tracking' ) && class_exists( '\Codela\Modules\CargoTracking\Module' ) ? '\Codela\Modules\CargoTracking\Module' : null;
 	}
 
-	private static function cargo( \WC_Order $order ): array {
+	public static function cargo( \WC_Order $order ): array {
 		$module = self::cargo_module();
 		if ( ! $module ) {
 			return [ 'on' => false, 'carriers' => [], 'carrier' => '', 'tracking' => '', 'url' => '' ];
