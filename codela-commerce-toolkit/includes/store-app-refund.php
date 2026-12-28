@@ -35,7 +35,8 @@ final class StoreAppRefund {
 
 	/** Money that came in and has not gone back yet. */
 	public static function open( \WC_Order $order ): bool {
-		return (float) $order->get_remaining_refund_amount() > 0
+		// A marketplace gives its buyer's money back by itself.
+		return ! StoreAppMarket::is( $order ) && (float) $order->get_remaining_refund_amount() > 0
 			&& ! in_array( $order->get_status(), [ 'pending', 'on-hold', 'failed', 'cancelled', 'refunded' ], true )
 			&& ( $order->get_date_paid() || $order->has_status( 'completed' ) );
 	}

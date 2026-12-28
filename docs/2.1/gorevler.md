@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-44 Trendyol
+- Sahip: Claude · Önkoşul: P1-42, P1-43 · Durum: Tamam; gerçek Trendyol hesabıyla denenmedi
+- Sonuç: Trendyol siparişleri panele düşer, kargo etiketi panelden basılır, stok iki yerde aynı kalır, fatura Trendyol'a da gider.
+- Kabul: Bir paket iki sipariş olmaz, aynı satış iki kez düşmez. Mağaza sahibi hangi adedin doğru olduğunu söylemeden stoğa dokunulmaz; fiyata hiç dokunulmaz. Dışarıdan gelen habere inanılmaz. Anahtarlar ve alıcının kimlik numarası mağazada açık durmaz. Trendyol'un müşterisine mağazadan e-posta gitmez.
+
 ### P1-43 Fatura firmaları
 - Sahip: Claude · Önkoşul: P1-34, P1-41, P1-42 · Durum: Tamam; gerçek hesapla denenmedi
 - Sonuç: Mağaza sahibi KolayBi, Bizim Hesap ya da Paraşüt hesabını bağlar, faturayı siparişten keser; PDF siparişe eklenir.
