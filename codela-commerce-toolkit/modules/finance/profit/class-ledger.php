@@ -96,6 +96,15 @@ final class Ledger {
 		return $out + [ 'rows' => $rows, 'unknown' => $unknown, 'count' => count( $totals ) ];
 	}
 
+	/** The page of the panel with numbers of no real shop, for the module's preview: name, what stands beside it, share. */
+	public static function sample(): array {
+		$rows = [];
+		foreach ( [ __( 'Sales', 'codela-commerce-toolkit' ) => 9720, __( 'Cost of the goods', 'codela-commerce-toolkit' ) => 4600, __( 'Ads', 'codela-commerce-toolkit' ) => 800, __( 'Cargo', 'codela-commerce-toolkit' ) => 600, __( 'Card fees', 'codela-commerce-toolkit' ) => 292, __( 'Left to you', 'codela-commerce-toolkit' ) => 3428 ] as $name => $sum ) {
+			$rows[] = [ $name, html_entity_decode( wp_strip_all_tags( wc_price( $sum, [ 'decimals' => 0 ] ) ), ENT_QUOTES, 'UTF-8' ), $sum / 97.2 ];
+		}
+		return $rows;
+	}
+
 	/**
 	 * How each order was paid and sent.
 	 *

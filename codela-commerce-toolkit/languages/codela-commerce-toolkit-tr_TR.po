@@ -23197,3 +23197,30 @@ msgstr "Ziyaretçilerin nereye kadar geliyor?"
 
 msgid "The numbers are in the store panel, under Reports. No cookie is set and nobody can be recognised from them."
 msgstr "Rakamlar mağaza panelinde, Raporlar sayfasındadır. Çerez kullanılmaz, rakamlardan kimse tanınamaz."
+
+msgid "Entered the store"
+msgstr "Mağazaya girdi"
+
+msgid "Looked at a product"
+msgstr "Ürüne baktı"
+
+msgid "Added to cart"
+msgstr "Sepete ekledi"
+
+msgid "Went to checkout"
+msgstr "Ödemeye geçti"
+
+msgid "Ordered"
+msgstr "Sipariş verdi"
+
+msgid "Cost of the goods"
+msgstr "Ürün maliyeti"
+
+msgid "Ads"
+msgstr "Reklam"
+
+msgid "Card fees"
+msgstr "Kart kesintisi"
+
+msgid "Left to you"
+msgstr "Sana kalan"

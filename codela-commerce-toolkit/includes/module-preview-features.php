@@ -193,6 +193,7 @@ function codela_module_preview_features( string $slug ): string {
             $head .= $flow_css;
             $add( 'accounting-export', static fn( $module ) => $module->preview_markup( $order ) );
             $head .= '<style>.pv-csv{overflow-x:auto;border:1px solid #e3e3e8;border-radius:8px;background:#fff}.pv-csv table{border-collapse:collapse;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}.pv-csv th,.pv-csv td{padding:6px 10px;border-bottom:1px solid #efeff2;text-align:left}.pv-csv th{background:#f5f5f7;color:#6e6e73;font-weight:600}.pv-csv tr:last-child td{border-bottom:0}</style>';
+            $add( 'profit', static fn() => codela_module_preview_bars( \Codela\Modules\Profit\Ledger::sample() ) );
             $add( 'quote-pdf', static fn( $module ) => $module->quote_button_markup( $product ) );
             break;
         case 'fraud':

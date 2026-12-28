@@ -129,6 +129,15 @@ final class Steps {
 		}
 	}
 
+	/** The page of the panel with numbers of no real shop, for the module's preview: name, what stands beside it, share. */
+	public static function sample(): array {
+		$rows = [];
+		foreach ( [ __( 'Entered the store', 'codela-commerce-toolkit' ) => 1420, __( 'Looked at a product', 'codela-commerce-toolkit' ) => 866, __( 'Added to cart', 'codela-commerce-toolkit' ) => 185, __( 'Went to checkout', 'codela-commerce-toolkit' ) => 85, __( 'Ordered', 'codela-commerce-toolkit' ) => 41 ] as $name => $people ) {
+			$rows[] = [ $name, number_format_i18n( $people ), $people / 14.2 ];
+		}
+		return $rows;
+	}
+
 	/** People at each step since a day, and the first day there is a number for. */
 	public static function count( string $from ): array {
 		global $wpdb;

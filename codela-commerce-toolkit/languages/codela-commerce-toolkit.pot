@@ -20641,3 +20641,30 @@ msgstr ""
 
 msgid "The numbers are in the store panel, under Reports. No cookie is set and nobody can be recognised from them."
 msgstr ""
+
+msgid "Entered the store"
+msgstr ""
+
+msgid "Looked at a product"
+msgstr ""
+
+msgid "Added to cart"
+msgstr ""
+
+msgid "Went to checkout"
+msgstr ""
+
+msgid "Ordered"
+msgstr ""
+
+msgid "Cost of the goods"
+msgstr ""
+
+msgid "Ads"
+msgstr ""
+
+msgid "Card fees"
+msgstr ""
+
+msgid "Left to you"
+msgstr ""
