@@ -156,6 +156,44 @@ $seen = $call( 'GET', 'orders/' . $order->get_id() )[1];
 $expect( 'Sürat Kargo' === $seen['parcel']['firm'] && 'surat' === $seen['parcel']['carrier'] && 61.9 === $seen['parcel']['price'] && '64124002705' === $seen['parcel']['barcode'] && str_starts_with( $seen['parcel']['url'], 'https://labels3.geliver.io/' ) && 'ship' === $seen['next'] && 'processing' === $state( $order ), 'Barkod siparişte yanlış.', $seen['parcel'] );
 $expect( ! $seen['canEdit'] && 1 === count( array_filter( $seen['history'], static fn( $h ) => str_contains( $h['text'], '64124002705' ) ) ), 'Barkodlu siparişin adresi değişebiliyor ya da geçmişte yok.' );
 
+/* ------------------------------------------------------------ Many at once */
+
+$wrong = $sell( [ 'phone' => '0212 000' ] );
+$ripe  = $sell();
+$door  = $sell( [], 'cod' );
+$line  = static fn( array $page, WC_Order $of, string $list = 'rows' ): ?array => array_values( array_filter( $page[ $list ], static fn( $r ) => $r['id'] === $of->get_id() ) )[0] ?? null;
+$all   = $call( 'GET', 'labels' )[1];
+$expect( $all['on'] && $g->balance === $all['balance'] && '' === $all['broken'] && ! $line( $all, $order ), 'Barkodu olan sipariş yeniden barkod bekliyor.', $all );
+$expect( 'label_phone' === $line( $all, $wrong )['why'] && '' === $line( $all, $ripe )['why'] && 3 === $line( $all, $ripe )['desi'] && ! $line( $all, $ripe )['asked'] && 'Kadıköy' === $line( $all, $ripe )['city'], 'Barkod bekleyenler yanlış.', $all );
+$expect( 0.0 === (float) $line( $all, $ripe )['due'] && abs( (float) $line( $all, $door )['due'] - (float) $door->get_total() ) < 0.01, 'Kapıda alınacak yanlış.', $all );
+$expect( array_search( $wrong->get_id(), array_column( $all['rows'], 'id' ), true ) < array_search( $door->get_id(), array_column( $all['rows'], 'id' ), true ), 'En eski sipariş önde değil.' );
+$expect( 'Sürat Kargo' === $line( $all, $order, 'ready' )['firm'] && $line( $all, $order, 'ready' )['at'] > time() - 100, 'Çıkan barkod yazdırılacaklarda yok.', $all['ready'] );
+$call( 'POST', $to( $ripe ), [ 'desi' => 4 ] );
+$expect( $line( $call( 'GET', 'labels' )[1], $ripe )['asked'] && 4 === $line( $call( 'GET', 'labels' )[1], $ripe )['desi'] && 4 !== (int) get_option( 'codela_geliver' )['desi'], 'Sorulan fiyat hatırlanmadı ya da bir siparişin desisi hepsine geçti.' );
+$g->log = [];
+$few    = $call( 'GET', 'labels', [ 'ready' => true ] )[1];
+$expect( ! $few['rows'] && $line( $few, $order, 'ready' ) && ! $g->log, 'Yazdırma sayfası gereksiz yere Geliver’e gitti.', $g->log );
+
+// The label's own file, only from Geliver and only when it is a PDF.
+$print = null;
+$paper = static function ( $done, $args, $url ) use ( &$print ) { return 'labels3.geliver.io' === wp_parse_url( $url, PHP_URL_HOST ) ? $print : $done; };
+add_filter( 'pre_http_request', $paper, PHP_INT_MAX, 3 );
+$sheet = static fn( string $body, int $code = 200 ) => [ 'headers' => [], 'body' => $body, 'response' => [ 'code' => $code, 'message' => '' ], 'cookies' => [], 'filename' => null ];
+$pull  = static function () use ( $to, $order ) {
+	$request = new WP_REST_Request( 'GET', '/codela/v1/panel/' . $to( $order, '/file' ) );
+	$answer  = rest_do_request( $request );
+	ob_start();
+	$served = apply_filters( 'rest_pre_serve_request', false, $answer, $request, rest_get_server() );
+	remove_all_filters( 'rest_pre_serve_request' );
+	return [ $answer->get_status(), $answer->get_headers()['Content-Type'] ?? '', $served ? ob_get_clean() : (string) ob_get_clean() . '-', $answer->get_data()['code'] ?? '' ];
+};
+$print = $sheet( "%PDF-1.4 deneme" );
+$expect( [ 200, 'application/pdf', '%PDF-1.4 deneme', '' ] === $pull(), 'Barkod dosyası gelmedi.', $pull() );
+foreach ( [ $sheet( '<html>giriş</html>' ), $sheet( '%PDF-1.4', 500 ), new WP_Error( 'http_request_failed', 'timeout' ) ] as $print ) { $expect( [ 502, 'panel_label_file' ] === [ ( $no = $pull() )[0], $no[3] ], 'PDF olmayan cevap barkod sayıldı.', $no ); }
+$expect( 'panel_missing' === $call( 'GET', $to( $ripe, '/file' ) )[1]['code'], 'Barkodu olmayan siparişin dosyası var.' );
+remove_filter( 'pre_http_request', $paper, PHP_INT_MAX );
+foreach ( [ $wrong, $ripe, $door ] as $extra ) { $extra->update_status( 'cancelled' ); }
+
 // Both the purchase and the look after it are lost: the label is found later, never bought or thrown away twice.
 $later = $sell();
 $list  = $call( 'POST', $to( $later ), [ 'desi' => 1 ] )[1]['offers'];

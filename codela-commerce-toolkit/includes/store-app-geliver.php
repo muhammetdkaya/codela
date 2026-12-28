@@ -28,6 +28,8 @@ final class StoreAppGeliver {
 	private const OPEN   = '_codela_geliver_open';
 	private const SWEEP  = 'codela_geliver_sweep';
 	private const DESI   = 100;
+	/** Orders on the page "Toplu barkod". */
+	private const AT_ONCE = 30;
 
 	/** Geliver's firm => [ its name, the same firm in the tracking module ]. */
 	private const FIRMS = [
@@ -64,6 +66,8 @@ final class StoreAppGeliver {
 		StoreAppApi::route( 'links/geliver', 'POST', 'connect', StorePanel::CAP, [ 'key' => [ 'type' => 'string', 'required' => true, 'maxLength' => 2000 ] ], self::class );
 		StoreAppApi::route( 'links/geliver/test', 'POST', 'practise', StorePanel::CAP, [ 'on' => [ 'type' => 'boolean', 'required' => true ] ], self::class );
 		StoreAppApi::route( 'links/geliver/remove', 'POST', 'disconnect', StorePanel::CAP, [], self::class );
+		StoreAppApi::route( 'labels', 'GET', 'labels', 'edit_shop_orders', [ 'ready' => [ 'type' => 'boolean', 'default' => false ] ], self::class );
+		StoreAppApi::route( 'orders/(?P<id>\d+)/label/file', 'GET', 'file', 'edit_shop_orders', $id, self::class );
 		StoreAppApi::route( 'orders/(?P<id>\d+)/label', 'GET', 'label', 'edit_shop_orders', $id, self::class );
 		StoreAppApi::route( 'orders/(?P<id>\d+)/label', 'POST', 'quote', 'edit_shop_orders', $id + [ 'desi' => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => self::DESI, 'required' => true ] ], self::class );
 		StoreAppApi::route( 'orders/(?P<id>\d+)/label/buy', 'POST', 'buy', 'edit_shop_orders', $id + [
@@ -304,6 +308,11 @@ final class StoreAppGeliver {
 
 	/** Weight or volume of the goods, whichever is more; a shop that has written neither starts from its last answer. */
 	private static function desi( \WC_Order $order ): int {
+		return min( self::DESI, max( 1, self::measured( $order ) ?: (int) self::kept()['desi'] ) );
+	}
+
+	/** What the goods themselves say, 0 when nobody has written their weight or size. */
+	private static function measured( \WC_Order $order ): int {
 		$weight = 0.0;
 		$volume = 0.0;
 		foreach ( $order->get_items() as $item ) {
@@ -314,8 +323,7 @@ final class StoreAppGeliver {
 			$weight += (float) wc_get_weight( (float) $product->get_weight(), 'kg' ) * $item->get_quantity();
 			$volume += (float) wc_get_dimension( (float) $product->get_length(), 'cm' ) * (float) wc_get_dimension( (float) $product->get_width(), 'cm' ) * (float) wc_get_dimension( (float) $product->get_height(), 'cm' ) * $item->get_quantity();
 		}
-		$desi = (int) ceil( round( max( $weight, $volume / 3000 ), 3 ) );
-		return min( self::DESI, max( 1, $desi ?: (int) self::kept()['desi'] ) );
+		return (int) ceil( round( max( $weight, $volume / 3000 ), 3 ) );
 	}
 
 	private static function goods( \WC_Order $order ): array {
@@ -384,6 +392,86 @@ final class StoreAppGeliver {
 			'done'   => $done,
 			'label'  => self::of( $order ),
 		];
+	}
+
+	/**
+	 * "Toplu barkod": the last month's orders that wait to be sent, the oldest first, and the labels that wait for the
+	 * courier. Prices are asked and labels bought through each order's own door, one after another.
+	 */
+	public static function labels( \WP_REST_Request $request ): array {
+		$out = [ 'on' => self::on(), 'test' => (bool) self::kept()['test'], 'balance' => null, 'broken' => '', 'rows' => [], 'ready' => [], 'more' => false ];
+		if ( ! $out['on'] ) {
+			return $out;
+		}
+		// The page that prints needs neither the balance nor the orders that wait.
+		if ( ! $request['ready'] ) {
+			$out = array_intersect_key( self::link(), $out ) + $out;
+		}
+		$line = static fn( \WC_Order $order ): array => [ 'id' => $order->get_id(), 'number' => $order->get_order_number(), 'name' => trim( StoreAppApi::text( $order->get_formatted_shipping_full_name() ) ) ?: StoreAppApi::buyer( $order ) ];
+		$query = [ 'type' => 'shop_order', 'status' => 'processing', 'limit' => 50, 'orderby' => 'date', 'order' => 'ASC', 'date_created' => '>=' . ( time() - 30 * DAY_IN_SECONDS ) ];
+		for ( $page = 1; $page <= 10 && ! $out['more'] && ! $request['ready'] && ! $out['broken']; $page++ ) {
+			$orders = wc_get_orders( $query + [ 'page' => $page ] );
+			foreach ( $orders as $order ) {
+				if ( ! $order instanceof \WC_Order || 'ship' !== StoreAppApi::next_step( $order ) || ! empty( self::data( $order )['label'] ) ) {
+					continue;
+				}
+				if ( count( $out['rows'] ) >= self::AT_ONCE ) {
+					$out['more'] = true;
+					break;
+				}
+				$address       = self::address( $order );
+				$data          = self::data( $order );
+				$desi          = (int) ( $data['desi'] ?? 0 ) ?: self::desi( $order );
+				$out['rows'][] = $line( $order ) + [
+					'city'  => trim( StoreAppApi::text( $order->get_shipping_city() ?: $order->get_billing_city() ) ),
+					'desi'  => $desi,
+					'due'   => self::due( $order ),
+					'why'   => is_wp_error( $address ) ? $address->get_error_message() : '',
+					// Prices asked for before still hold.
+					'asked' => ! is_wp_error( $address ) && ! empty( $data['id'] ) && ( $data['mark'] ?? '' ) === self::mark( $order, $address, $desi ),
+				];
+			}
+			if ( count( $orders ) < 50 ) {
+				break;
+			}
+		}
+		$late = 5;
+		foreach ( wc_get_orders( [ 'type' => 'shop_order', 'limit' => 100, 'orderby' => 'date', 'order' => 'ASC', 'meta_key' => self::OPEN, 'meta_value' => '1' ] ) as $order ) { // phpcs:ignore WordPress.DB.SlowDBQuery -- Only parcels under way.
+			$label = self::of( $order );
+			// A label whose file was not ready yet when it was bought.
+			if ( $request['ready'] && $label && 'PRE_TRANSIT' === $label['state'] && ! $label['url'] && $late-- > 0 && ! is_wp_error( self::follow( $order->get_id() ) ) ) {
+				$label = self::of( wc_get_order( $order->get_id() ) );
+			}
+			if ( $label && 'PRE_TRANSIT' === $label['state'] && $label['url'] ) {
+				$out['ready'][] = $line( $order ) + [ 'firm' => $label['firm'], 'at' => $label['at'] ];
+			}
+		}
+		return $out;
+	}
+
+	/** The label's PDF, so that the panel can put many into one and print them together. */
+	public static function file( \WP_REST_Request $request ) {
+		$order = StoreAppApi::load_order( (int) $request['id'] );
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+		$url = self::safe( (string) ( self::of( $order )['url'] ?? '' ) );
+		if ( '' === $url ) {
+			return StoreAppApi::fail( 'missing', 404 );
+		}
+		$answer = wp_safe_remote_get( $url, [ 'timeout' => 20, 'redirection' => 3, 'limit_response_size' => 5 * MB_IN_BYTES, 'user-agent' => 'Codela/' . CODELA_VERSION ] );
+		$file   = (string) wp_remote_retrieve_body( $answer );
+		if ( 200 !== wp_remote_retrieve_response_code( $answer ) || ! str_starts_with( $file, '%PDF-' ) || strlen( $file ) >= 5 * MB_IN_BYTES ) {
+			return StoreAppApi::fail( 'label_file', 502 );
+		}
+		add_filter( 'rest_pre_serve_request', static function ( $served, $result ) use ( $file ) {
+			if ( $served || 200 !== $result->get_status() ) {
+				return $served;
+			}
+			echo $file; // phpcs:ignore WordPress.Security.EscapeOutput -- A PDF from Geliver, handed to the panel's own script.
+			return true;
+		}, 10, 2 );
+		return new \WP_REST_Response( null, 200, [ 'Content-Type' => 'application/pdf', 'Content-Length' => (string) strlen( $file ), 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff' ] );
 	}
 
 	public static function label( \WP_REST_Request $request ) {
@@ -472,7 +560,9 @@ final class StoreAppGeliver {
 				self::call( 'DELETE', '/shipments/' . rawurlencode( $old['id'] ) );
 			}
 			self::store( $order, [ 'id' => $id, 'desi' => $desi, 'mark' => self::mark( $order, $address, $desi ) ] );
-			self::keep( [ 'desi' => $desi ] );
+			if ( ! self::measured( $order ) ) {
+				self::keep( [ 'desi' => $desi ] );
+			}
 			return self::page( $order, (array) $made['data'] );
 		} );
 	}

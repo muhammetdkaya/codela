@@ -151,7 +151,12 @@ button.row:active,a.row:active{background:var(--alt)}
 .option:has([type=checkbox]:checked)>.pick::after{content:"";width:5px;height:10px;margin-top:-3px;border:solid var(--panel);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .option:has([type=checkbox]:focus-visible){outline:2px solid var(--amber);outline-offset:-3px;border-radius:22px}
 .going .option:has(:disabled)>.pick{display:none}.going .option .val{flex:0 1 46%}
-.option small{display:block;color:var(--sub);font-size:13.5px;font-weight:400}
+.option small{display:block;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:13.5px;font-weight:400}
+.group+form{margin-top:16px}
+.option>.end{flex:none;display:grid;justify-items:end;font-variant-numeric:tabular-nums}.option>.end b{min-height:21px;font-weight:500}
+.option>.end select{padding:4px 0;border:0;background:none;color:var(--sub);font:inherit;font-size:13.5px;text-align:right}
+.option.snag{padding-block:9px}.option.snag small{white-space:normal}
+.option.busy>.end b{width:58px;margin:3px 0;min-height:15px;border-radius:6px;background:var(--line)}.option:has([type=checkbox]:disabled)>.pick{opacity:.35}
 .option>.price{font-weight:500;font-variant-numeric:tabular-nums}
 .option:has([type=radio]:focus-visible){outline:2px solid var(--amber);outline-offset:-3px;border-radius:22px}
 .filer{cursor:pointer}

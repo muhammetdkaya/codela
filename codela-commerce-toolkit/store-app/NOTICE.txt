@@ -26,3 +26,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Inter (SIL Open Font License 1.1, Copyright (c) 2016 The Inter Project Authors)
 https://github.com/rsms/inter - licence text in assets/fonts/LICENSE.txt
+
+pdf-lib 1.17.1 (MIT, Copyright (c) 2019 Andrew Dillon)
+https://github.com/Hopding/pdf-lib - assets/pdf-lib-1.17.1.js is the published
+dist/pdf-lib.esm.min.js without its source map line. It joins cargo labels into one PDF.
+It carries @pdf-lib/standard-fonts and @pdf-lib/upng (MIT, Andrew Dillon), UPNG.js (MIT,
+Copyright (c) 2017 Photopea), pako (MIT and Zlib, Copyright (c) 2014-2017 Vitaly Puzrin and
+Andrei Tuputcyn) and tslib (Apache License 2.0, Copyright (c) Microsoft Corporation; its
+notice stays at the top of the file, the text is at http://www.apache.org/licenses/LICENSE-2.0).
+The MIT License text above applies to the others.

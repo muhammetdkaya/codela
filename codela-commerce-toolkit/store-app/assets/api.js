@@ -57,6 +57,7 @@ export const words = {
 	market_key: 'Bilgiler kabul edilmedi. Hepsini yeniden kopyalayıp dene.',
 	market_down: 'Pazaryeri şu an cevap vermiyor. Biraz sonra yeniden dene.',
 	market_no: 'Pazaryeri kabul etmedi.',
+	label_file: 'Barkod Geliver’den alınamadı. Biraz sonra yeniden dene.',
 	sms_key: 'Abone numarası ya da şifre kabul edilmedi. API kullanıcısının şifresini yaz.',
 	sms_header: 'Hesabında onaylı gönderici adı yok. Önce Netgsm’den al.',
 	sms_down: 'Netgsm şu an cevap vermiyor. Biraz sonra yeniden dene.',

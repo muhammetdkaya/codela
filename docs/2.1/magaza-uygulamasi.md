@@ -52,7 +52,11 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Geliver'in imzalı haberi (`codela/v1/geliver`) yalnız "yeniden sor" demektir; içindeki duruma inanılmaz. Haber gelmezse saatlik kontrol sorar (`codela_geliver_sweep`).
 - Barkodlu siparişin adresi ve adedi değişmez, önce barkod iptal edilir. Yola çıkan barkod iptal edilmez.
 - Anahtar şifreli saklanır, panele geri dönmez. Kargo sorumlusu barkod çıkarır, bağlantıyı görmez. Deneme mağazasında sayfa görünür, bağlantı kapalıdır (`codela_store_app_links`). Yönetici "Ücretsiz deneme barkodu"nu açabilir.
-- Sonra: iade barkodu, birden çok paket, toplu barkod.
+- **Toplu barkod** (Siparişler menüsü, P1-50): son bir ayın barkod bekleyen siparişleri, en eskiden başlayarak en çok 30 tane. Fiyatlar siparişlerin kendi kapısından üçer üçer sorulur; daha önce sorulmuş ve değişmemiş fiyat yeniden sorulmaz. Desi satırda değişir. "En ucuzu" ya da tek bir firma seçilir; paketleri tek kuryeye vermek isteyen firmayı seçer.
+- Barkodlar sırayla alınır. Fiyatı değişen atlanır; bakiye ya da bağlantı biterse durur. Çıkanlar "Barkodları yazdır" sayfasına düşer: orada kuryeyi bekleyen bütün barkodlar durur, bugünküler seçili gelir.
+- Geliver toplu etiket vermez. Etiketleri site alır (`orders/ID/label/file`, yalnız geliver.io adresinden, yalnız PDF) ve panel tek dosyada birleştirir. Birleştiren `pdf-lib` 206 KB'dir, yalnız bu sayfada iner. Firmanın etiketi yeniden çizilmez ve küçültülmez.
+- Bir siparişin ürünlerinden gelen desi "son yazılan desi" sayılmaz; yoksa ağır bir sipariş ağırlığı yazılmamış bütün siparişlere geçiyordu.
+- Sonra: birden çok paket.
 
 ### Fatura firmaları (P1-43)
 
@@ -260,6 +264,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-new.php`, `store-app/assets/new.js` | Yeni sipariş |
 | `includes/store-app-carts.php`, `store-app/assets/carts.js` | Sepette kalanlar |
 | `includes/store-app-team.php`, `store-app/assets/team.js` | Ekip ve yetkiler: görevler, kapılar, davet |
+| `store-app/assets/labels.js`, `store-app/assets/pdf-lib-1.17.1.js` | Toplu barkod ve barkodları tek dosyada yazdırma |
 | `includes/store-app-geliver.php`, `store-app/assets/geliver.js` | Geliver: bağlantı, fiyatlar, barkod, kargonun durumu |
 | `includes/store-app-market.php`, `includes/markets/`, `store-app/assets/market.js` | Pazaryeri bağlantısı, stok eşitleme, siparişin pazaryeri sayfası ve kargo etiketi |
 | `includes/store-app-visit.php`, `assets/js/codela-visit.js`, `store-app/assets/visit.js` | Reklam ve ölçüm, çerez izni, Google Merchant ürün listesi |
