@@ -180,11 +180,17 @@ final class StoreAppJobs {
 
 	/* ------------------------------------------------------------ The page */
 
+	/** SQL for rows(): an anonymised human action is never a job. All codes come from constants. */
+	public static function automatic(): string {
+		$codes = implode( "', '", array_merge( self::DID, self::PHOTOS ) );
+		return "(who = 0 AND (what IN ( '$codes' ) OR what LIKE 'market:%%'))";
+	}
+
 	/** One line a day for each kind of work. */
 	private static function days( int $since ): array {
 		$shift = (int) wp_date( 'Z' );
 		$rows  = StoreAppHistory::rows(
-			'who = 0 AND at > %d', [ $since ],
+			self::automatic() . ' AND at > %d', [ $since ],
 			"MAX(id) AS id, what, MAX(at) AS at, SUM( IF( what IN ( 'alts', 'light' ), thing, 1 ) ) AS n, FLOOR( ( at + $shift ) / 86400 ) AS day",
 			'GROUP BY day, what ORDER BY at DESC, id DESC LIMIT 100'
 		);

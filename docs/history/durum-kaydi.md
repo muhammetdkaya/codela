@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-77 Değişiklik geçmişi ve kişisel veri araçları
+
+- WordPress dışa aktarma ve silme araçlarına paneldeki hesap bağları eklendi. Eski kod yeni kabulde durdu. Yerelde ekip, aynı numaralı ürün, tekrar, kapalı panel, iki sayfa kayıt ve Brain işleri denendi.
+- Mağaza sahibi Ayarlar üzerinden geçmişi açtı. 320, 393 ve 1280 pikselde açık ve koyu görünüm denendi. Denemeler yapay hesaplarla sınırlı.
+- Sürüm numaraları değişmedi, müşteri yayını yok. Dağıtım sonucu birleştirmeden sonra doğrulanacak.
+
 ## 28 Aralık 2026 — P1-75 Panelde yeni siparişin toplamı
 
 - İkili sayı gösterimi yüzünden bir kuruşluk fark atlanabiliyordu. Yeni test eski kodda durdu. Düzeltmeyle 56 kontrol geçti. İki yönde de tutar değişince sipariş ve stok korunuyor.

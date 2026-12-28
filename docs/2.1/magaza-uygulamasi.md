@@ -59,6 +59,8 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ### Değişiklik geçmişi ve Brain'in işleri (P1-71, P1-72)
 
+- **Hesap bağlantısı (P1-77).** WordPress kişisel veri araçları panel kapalıyken de çalışır. Dışa aktarmada hesap sahibinin yaptığı ve ekibin o hesap hakkında yaptığı işlem ile zamanı çıkar. Sipariş, ürün ve başka hesap ayrıntıları çıkmaz. Silme isteği işleme alındığında yalnız ilgili kullanıcı numaraları ayrılır. İşlem adı ve zamanı kalır, Brain sayacına eklenmez. Kod `includes/store-app-history.php`, `includes/store-app-jobs.php`, `includes/store-app.php` ve kabul testi `tools/test-store-app-history-wordpress.php`.
+
 - Panelin bir şey değiştiren bütün istekleri `StoreAppApi::route` içinden geçer; `StoreAppHistory::follow` işi yapar, iş olduysa tabloya kısa bir kod yazar. Kodun cümlesi `history.js` içindedir.
 - Yeni bir POST yolu eklenince `StoreAppHistory::LINES` ya da `QUIET` listesine yazılır; kabul testi listede olmayan yolu bulur.
 - Ürün önce ve sonra okunur, yalnız fark yazılır. Sayfa ve kupon imzayla karşılaştırılır. Ayarlar yalnız bir seçenek gerçekten yazıldıysa girer. Gönderilen veri hiç saklanmaz.

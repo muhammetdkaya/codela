@@ -38,6 +38,7 @@ final class StoreApp {
 		StoreAppPhone::boot();
 		StoreAppTeam::boot();
 		StoreAppAccount::boot();
+		StoreAppHistory::boot();
 		StoreAppJobs::boot();
 		foreach ( [ 'woocommerce_new_order', 'woocommerce_order_status_changed', 'woocommerce_order_refunded', 'woocommerce_delete_order', 'woocommerce_trash_order' ] as $hook ) {
 			add_action( $hook, [ StoreAppApi::class, 'flush_day' ] );
