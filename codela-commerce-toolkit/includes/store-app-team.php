@@ -33,7 +33,8 @@ final class StoreAppTeam {
 	];
 
 	private const ID       = '(?P<id>\d+)';
-	private const ORDERS   = [ 'edit_shop_orders', 'edit_others_shop_orders', 'edit_private_shop_orders', 'edit_published_shop_orders', 'read_private_shop_orders' ];
+	/** WooCommerce before 10.7 asks for `edit_others_posts` where an order lives in its own tables. */
+	private const ORDERS   = [ 'edit_shop_orders', 'edit_others_shop_orders', 'edit_private_shop_orders', 'edit_published_shop_orders', 'read_private_shop_orders', 'edit_others_posts' ];
 	private const PRODUCTS = [ 'edit_products', 'edit_others_products', 'edit_private_products', 'edit_published_products', 'publish_products', 'read_private_products', 'upload_files', 'manage_product_terms', 'edit_product_terms', 'assign_product_terms' ];
 
 	/** "GET path" => true, or the parameter that decides and the values it may have. */
