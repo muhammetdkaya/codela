@@ -52,6 +52,9 @@ final class StoreAppEdit {
 
 	/** Is there anything to change? Asked for every order page, so it looks no further than it must. */
 	public static function open( \WC_Order $order ): bool {
+		if ( StoreAppMarket::is( $order ) ) {
+			return false;
+		}
 		if ( self::counts_open( $order ) || self::address_open( $order ) ) {
 			return true;
 		}

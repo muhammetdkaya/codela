@@ -71,6 +71,20 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Kod: `StoreAppBiller` ortak yürüyüş, `includes/billers/` firmaların kendi dili. Yeni firma bir sınıf (`step`, `pdf`) ve bir bağlantı sayfasıdır. Testlerde firmalar `tools/fake-invoice-firms.php` ile taklit edilir.
 - Sonra: toplu fatura, kendiliğinden kesme, iptal, tahsilat.
 
+### Trendyol (P1-44)
+
+- Trendyol'daki her paket burada bir sipariştir ve paket numarasıyla bulunur; iki kez yazılmaz. Paket orada bölünürse eski sipariş iptal olur, yeni paketler ayrı sipariş olarak gelir.
+- Sipariş yalnız Trendyol'un dediği yönde ve hep ileri gider. Buradan kargoya verilmez, iptal ya da iade edilmez, düzenlenmez. Tek adım "Hazırlamaya başla"dır: Trendyol'a bildirilir, sonra kargo etiketi basılır.
+- Siparişler beş dakikada bir sorulur (`codela_market_sync`), son on dakika yeniden bakılır. Trendyol'un haberi (`codela/v1/market/ty`) yalnız "şimdi sor" demektir; içindeki söze inanılmaz. Trendyol kendi adı geçen adresi kabul etmediği için yol kısadır.
+- Bağlanınca yalnız orada bekleyen siparişler gelir, stoğa dokunulmaz. **Stok için mağaza sahibi bir kez karar verir:** kendi adetleri mi doğru, Trendyol'dakiler mi. Ondan sonraki satış iki yerde de düşer. Önce siparişler okunur, sonra stok gönderilir.
+- Ürün, Trendyol'daki barkod ya da stok koduyla mağazadaki stok koduna veya barkoda (GTIN) bakılarak eşleşir. Adedi yazılı olmayan ürüne dokunulmaz, "tükendi" denirse sıfır gider. Fiyat hiçbir yönde gitmez.
+- Değişen stok işaretlenir ve yirmi saniye sonra toplu gider; günde bir kez hepsi karşılaştırılır. Trendyol aynı isteği on beş dakika içinde ikinci kez almaz: işaret silinmez, üç dakikada bir yeniden denenir, yirmi dakikayı geçerse sayfada yazar.
+- Alıcının e-postası saklanmaz: mağazadan ona mesaj gitmez, Müşteriler'de görünmez. Kimlik ya da vergi numarası da saklanmaz; fatura kesilirken Trendyol'dan sorulur, alınamazsa fatura kesilmez.
+- Fatura Trendyol satışı olarak kesilir (site, ödeme ve kargo firması oradan). PDF gelince ya da elle eklenince Trendyol'a yüklenir (`codela_market_bill`); deneme faturası gitmez.
+- Kargo sorumlusu "Hazırlamaya başla" der ve etiketi basar; bağlantıyı yalnız mağaza sahibi görür. Deneme mağazasında bağlantı kapalıdır (`codela_store_app_links`).
+- Kod: `StoreAppMarket` ortak yürüyüş, `includes/markets/` pazaryerinin kendi dili. Yeni pazaryeri bir sınıf ve `market.js` içinde bir satırdır. Testlerde Trendyol `tools/fake-trendyol.php` ile taklit edilir.
+- Sonra: ürünü buradan Trendyol'a açmak, sorular, iade talepleri, fiyat.
+
 ### Bağlantılar: önce görsel (P1-40)
 
 - Karar (Muhammet, 28 Aralık 2026): önce ekranlar panelde görünür, arkası sonra bağlanır.
@@ -213,6 +227,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-carts.php`, `store-app/assets/carts.js` | Sepette kalanlar |
 | `includes/store-app-team.php`, `store-app/assets/team.js` | Ekip ve yetkiler: görevler, kapılar, davet |
 | `includes/store-app-geliver.php`, `store-app/assets/geliver.js` | Geliver: bağlantı, fiyatlar, barkod, kargonun durumu |
+| `includes/store-app-market.php`, `includes/markets/`, `store-app/assets/market.js` | Pazaryeri bağlantısı, stok eşitleme, siparişin pazaryeri sayfası ve kargo etiketi |
 | `store-app/assets/soon.js` | Bağlantılar listesi ve henüz çalışmayanların sayfaları |
 | `includes/store-app-bill.php`, `store-app/assets/bill.js` | Fatura bilgileri ve PDF |
 | `includes/store-app-edit.php`, `store-app/assets/edit.js` | Siparişi düzenle |

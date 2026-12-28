@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-44 Trendyol
+
+- Yapılan: Trendyol bağlantısı; siparişlerin panele düşmesi ve ilerlemesi, hazırlanıyor bildirimi, kargo etiketi, stok eşitleme, faturanın Trendyol'a gitmesi. Kaynak: developers.trendyol.com.
+- Denendi: `tools/test-store-app-market-wordpress.php` (Trendyol taklidiyle; iki sipariş kayıt biçiminde, kaybolan cevaplar, bölünen paket, sahte haber, reddedilen stok); etiketin barkodu okuyucuyla; tarayıcıda 320, 393 ve 1280 piksel, aydınlık ve koyu.
+- Denenmedi: gerçek Trendyol hesabı. Hesap sahibinin anahtarı gerekir.
+
 ## 28 Aralık 2026 — P1-43 Fatura firmaları
 
 - Yapılan: KolayBi, Bizim Hesap ve Paraşüt bağlantısı; siparişte "Faturayı kes", arka planda tamamlama, PDF'in siparişe eklenmesi. Kaynak: developer.kolaybi.com, apidocs.bizimhesap.com, devhub.parasut.com ve Paraşüt'ün API tanımı.

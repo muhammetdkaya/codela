@@ -47,7 +47,11 @@ final class StoreAppBiller {
 		'ptt'      => [ 'PTT Kargo', 'POSTA VE TELGRAF TEŞKİLATI A.Ş.', '7320068060' ],
 		'surat'    => [ 'Sürat Kargo', 'PORT KARGO VE LOJİSTİK A.Ş.', '7321640262' ],
 		'yurtici'  => [ 'Yurtiçi Kargo', 'YURTİÇİ KARGO SERVİSİ A.Ş.', '9860008925' ],
+		'horoz'    => [ 'Horoz Lojistik', 'HOROZ LOJİSTİK KARGO HİZMETLERİ VE TİCARET A.Ş.', '4630097122' ],
+		'tex'      => [ 'Trendyol Express', 'TRENDYOL LOJİSTİK A.Ş.', '8590921777' ],
 	];
+	/** A marketplace says who carries the parcel in words: a part of them => the firm. */
+	private const SAID = [ 'trendyol express' => 'tex', 'hepsijet' => 'hepsijet', 'yurt' => 'yurtici', 'aras' => 'aras', 'mng' => 'mng', 'dhl' => 'mng', 'sürat' => 'surat', 'surat' => 'surat', 'ptt' => 'ptt', 'kolay gelsin' => 'kolay', 'horoz' => 'horoz' ];
 
 	public static function boot(): void {
 		add_action( self::GO, [ self::class, 'later' ] );
@@ -261,13 +265,16 @@ final class StoreAppBiller {
 
 	/** @return string The number the invoice carries: the buyer's own, or '' when there is none. */
 	private static function number( \WC_Order $order, string $firm = '' ): string {
+		if ( StoreAppMarket::is( $order ) ) {
+			return StoreAppMarket::number( $order );
+		}
 		$class = '\\Codela\\Modules\\CheckoutPro\\Module';
 		return codela_is_module_active( 'checkout-pro' ) && class_exists( $class ) ? ( new $class( null ) )->app_bill_number( $order, $firm ) : '';
 	}
 
 	private static function tax( \WC_Order $order ): array {
 		$class = '\\Codela\\Modules\\CheckoutPro\\Module';
-		return codela_is_module_active( 'checkout-pro' ) && class_exists( $class ) ? ( new $class( null ) )->app_bill( $order ) : [ 'company' => '', 'office' => '', 'field' => '', 'masked' => '' ];
+		return StoreAppMarket::tax( $order ) ?? ( codela_is_module_active( 'checkout-pro' ) && class_exists( $class ) ? ( new $class( null ) )->app_bill( $order ) : [ 'company' => '', 'office' => '', 'field' => '', 'masked' => '' ] );
 	}
 
 	/** Who the invoice is made out to, without the number itself; or why it cannot be. */
@@ -284,6 +291,10 @@ final class StoreAppBiller {
 		}
 		if ( 'TR' !== ( $get( 'country' ) ?: 'TR' ) ) {
 			return StoreAppApi::fail( 'bill_abroad', 409 );
+		}
+		// The marketplace has a number for this buyer, but does not say it now: no invoice to nobody instead.
+		if ( '' === $number && '' !== $tax['field'] && StoreAppMarket::is( $order ) ) {
+			return StoreAppApi::fail( 'bill_number', 409 );
 		}
 		if ( $company && ( '' === $number || 10 === strlen( $number ) && '' === trim( $tax['office'] ) ) ) {
 			return StoreAppApi::fail( 'bill_tax', 409 );
@@ -336,7 +347,8 @@ final class StoreAppBiller {
 			if ( $item instanceof \WC_Order_Item_Product && $gross( $item ) > 0 ) {
 				$product = $item->get_variation_id() ?: $item->get_product_id();
 				$card    = $product ? wc_get_product( $product ) : null;
-				$lines[] = [ 'item' => (int) $id, 'kind' => 'goods', 'key' => $card ? 'p' . $product : 'other', 'sku' => $card ? mb_substr( (string) $card->get_sku(), 0, 100 ) : '', 'name' => mb_substr( trim( StoreAppApi::text( $item->get_name() ) ), 0, 200 ) ?: 'Ürün', 'qty' => max( 0.0001, (float) $item->get_quantity() ), 'gross' => $gross( $item ), 'rate' => $rate( $item ) ];
+				$said    = $item->get_meta( StoreAppMarket::VAT );
+				$lines[] = [ 'item' => (int) $id, 'kind' => 'goods', 'key' => $card ? 'p' . $product : 'other', 'sku' => $card ? mb_substr( (string) $card->get_sku(), 0, 100 ) : '', 'name' => mb_substr( trim( StoreAppApi::text( $item->get_name() ) ), 0, 200 ) ?: 'Ürün', 'qty' => max( 0.0001, (float) $item->get_quantity() ), 'gross' => $gross( $item ), 'rate' => is_numeric( $said ) && (float) $said > 0 ? (float) $said : $rate( $item ) ];
 			}
 		}
 		foreach ( [ 'shipping' => 'Kargo', 'fee' => 'Ek ücret' ] as $kind => $name ) {
@@ -428,6 +440,10 @@ final class StoreAppBiller {
 		if ( 'admin' === $order->get_created_via() ) {
 			return null;
 		}
+		$sold = StoreAppMarket::sold( $order );
+		if ( $sold ) {
+			return [ 'type' => 'agent', 'name' => $sold['name'], 'date' => self::on_day( $order->get_date_paid() ?: $order->get_date_created() ), 'url' => $sold['url'] ];
+		}
 		$method = $order->get_payment_method();
 		$names  = [ 'iyzi' => 'iyzico', 'paytr' => 'PayTR', 'param' => 'Param', 'shopier' => 'Shopier', 'stripe' => 'Stripe', 'paycell' => 'Paycell', 'papara' => 'Papara', 'sipay' => 'Sipay', 'craftgate' => 'Craftgate' ];
 		$name   = '';
@@ -449,6 +465,12 @@ final class StoreAppBiller {
 
 	/** Who carries the parcel: known from the order, else asked. */
 	private static function carrier( \WC_Order $order ): string {
+		$sold = StoreAppMarket::sold( $order );
+		foreach ( $sold ? self::SAID : [] as $part => $slug ) {
+			if ( str_contains( mb_strtolower( $sold['carrier'] ), $part ) ) {
+				return $slug;
+			}
+		}
 		$class = '\\Codela\\Modules\\CargoTracking\\Module';
 		$slug  = class_exists( $class ) ? (string) $order->get_meta( $class::META_CARRIER ) : '';
 		$slug  = isset( self::CARRIERS[ $slug ] ) ? $slug : (string) ( StoreAppGeliver::of( $order )['carrier'] ?? '' );
@@ -508,6 +530,11 @@ final class StoreAppBiller {
 	/** Can one be made now? */
 	private static function free( \WC_Order $order ): bool {
 		return self::on() && ! self::holds( $order ) && ! in_array( $order->get_status(), [ 'pending', 'on-hold', 'cancelled', 'refunded', 'failed' ], true ) && (float) $order->get_total() > 0;
+	}
+
+	/** Made on the firm's practice ground: it is nobody's invoice. */
+	public static function practice( \WC_Order $order ): bool {
+		return ! empty( self::data( $order )['test'] );
 	}
 
 	/** One word for the order's own page, or ''. */
@@ -570,7 +597,7 @@ final class StoreAppBiller {
 			'total'    => $facts['due'] / 100,
 			'ship'     => 'bizimhesap' !== $kept['firm'] && StoreAppApi::has_physical( $order ) && '' === self::carrier( $order ),
 			'carrier'  => $kept['carrier'],
-			'carriers' => array_map( static fn( $slug, $c ) => [ $slug, $c[0] ], array_keys( self::CARRIERS ), self::CARRIERS ),
+			'carriers' => array_map( static fn( $slug ) => [ $slug, self::CARRIERS[ $slug ][0] ], array_values( array_diff( array_keys( self::CARRIERS ), StoreAppMarket::is( $order ) ? [] : [ 'tex' ] ) ) ),
 			'mark'     => self::mark( $order, $facts ),
 		];
 	}
@@ -810,6 +837,10 @@ final class StoreAppBiller {
 			$put   = class_exists( $class ) ? ( new $class( null ) )->app_receive( $order, $pdf, $name ) : StoreAppApi::fail( 'failed' );
 			$pdf   = ! is_wp_error( $put );
 			$order->read_meta_data( true );
+			if ( $pdf && ! $bill['test'] ) {
+				StoreAppMarket::billed( $order->get_id() );
+				$order->read_meta_data( true );
+			}
 		}
 		if ( true === $pdf || $bill['official'] < time() - HOUR_IN_SECONDS ) {
 			self::finish( $order, true === $pdf );

@@ -1,6 +1,7 @@
 /** Siparişler: the list, one order, and the small pages that hang from it. */
 import { boot, post, remember, forget } from 'codela-panel/api';
 import { parcel } from 'codela-panel/geliver';
+import * as market from 'codela-panel/market';
 import { esc, icon, money, when, picture, tap, val, row, info, stack, group, hint, title, blank, ghosts, main, save, area, field, choice, share, toast } from 'codela-panel/ui';
 
 const names = { review: 'İncelemede', ready: 'Hazırlanacak', wire: 'Havale bekliyor', wait: 'Ödeme bekliyor', ship: 'Kargoda', done: 'Teslim edildi', refunded: 'İade edildi', cancelled: 'İptal edildi', failed: 'Ödeme olmadı' };
@@ -13,7 +14,7 @@ const at = o => `siparisler/${ o.id }`;
 const who = o => `#${ o.number } · ${ o.name }`;
 
 /** In a list of all orders the buyer comes first; among one person's orders, what was bought. `map` also passes a row's index: only `true` counts. */
-export const orderRow = ( o, one = false ) => tap( { to: at( o ), cls: 'item' }, `${ picture( o.image ) }<span class="grow"><b>${ esc( ( one === true ? o.goods : o.name ) || '#' + o.number ) }</b><small>#${ esc( o.number ) } · ${ esc( when( o.at ) ) }</small></span><span class="end">${ money( o.total ) }<small class="${ tones[ o.state ] || '' }">${ esc( stateName( o ) ) }</small></span>` );
+export const orderRow = ( o, one = false ) => tap( { to: at( o ), cls: 'item' }, `${ picture( o.image ) }<span class="grow"><b>${ esc( ( one === true ? o.goods : o.name ) || '#' + o.number ) }</b><small>${ o.via ? esc( `${ o.via } · ${ when( o.at ) } · #${ o.number }` ) : `#${ esc( o.number ) } · ${ esc( when( o.at ) ) }` }</small></span><span class="end">${ money( o.total ) }<small class="${ tones[ o.state ] || '' }">${ esc( stateName( o ) ) }</small></span>` );
 
 export const orders = {
 	root: true, tab: 'siparisler',
@@ -44,10 +45,11 @@ export const order = { ...base, back: 'siparisler', menu: tools,
 		const unpaid = ! o.paidAt && [ 'wire', 'wait' ].includes( o.state );
 		return title( 'Sipariş #' + o.number, when( o.at, true ) ) +
 			`<div class="lines">${ o.items.map( i => `<div class="line">${ picture( i.image, 26 ) }<span class="grow"><b>${ esc( i.name ) }</b><small>${ esc( [ i.options, i.qty + ' adet' ].filter( Boolean ).join( ' · ' ) ) }</small></span><span>${ money( i.total ) }</span></div>` ).join( '' ) }</div>
-			<dl class="sums">${ o.physical && o.address.length || o.shipping ? `<dt>Kargo</dt><dd>${ o.shipping ? money( o.shipping ) : 'Ücretsiz' }</dd>` : '' }${ o.fees ? `<dt>${ o.fees < 0 ? 'İndirim' : 'Ek ücret' }</dt><dd>${ money( o.fees ) }</dd>` : '' }${ o.discount ? `<dt>İndirim</dt><dd>-${ money( o.discount ) }</dd>` : '' }<dt class="total">Toplam</dt><dd class="total">${ money( o.total ) }</dd>${ o.refunded ? `<dt>İade edilen</dt><dd>-${ money( o.refunded ) }</dd>` : '' }</dl>` +
+			<dl class="sums">${ o.physical && o.address.length && ! o.market || o.shipping ? `<dt>Kargo</dt><dd>${ o.shipping ? money( o.shipping ) : 'Ücretsiz' }</dd>` : '' }${ o.fees ? `<dt>${ o.fees < 0 ? 'İndirim' : 'Ek ücret' }</dt><dd>${ money( o.fees ) }</dd>` : '' }${ o.discount ? `<dt>İndirim</dt><dd>-${ money( o.discount ) }</dd>` : '' }<dt class="total">Toplam</dt><dd class="total">${ money( o.total ) }</dd>${ o.refunded ? `<dt>İade edilen</dt><dd>-${ money( o.refunded ) }</dd>` : '' }</dl>` +
 			group( [
 				row( { to: at( o ) + '/durum' }, 'flow', 'Durum', val( stateName( o ), { amber: 'warn', red: 'red' }[ tones[ o.state ] ] ) ),
-				( o.name || o.phone || o.email ) && row( { to: at( o ) + '/musteri' }, 'people', 'Müşteri', val( o.name ) ),
+				o.market && market.line( o ),
+				o.phone || o.email ? row( { to: at( o ) + '/musteri' }, 'people', 'Müşteri', val( o.name ) ) : o.name && info( 'people', 'Müşteri', o.name ),
 				o.physical && o.address.length && row( { to: at( o ) + '/teslimat' }, 'truck', 'Teslimat', val( o.city ) ),
 				o.parcel && row( { to: at( o ) + '/barkod' }, 'barcode', o.parcel.firm, val( parcel( o.parcel ), [ 'FAILURE', 'RETURNED' ].includes( o.parcel.state ) ? 'red' : '' ) ),
 				row( { to: at( o ) + '/odeme' }, 'card', 'Ödeme', val( paidText( o ), unpaid ? 'warn' : '' ) ),
@@ -55,7 +57,13 @@ export const order = { ...base, back: 'siparisler', menu: tools,
 			] ) + group( [
 				row( { to: at( o ) + '/not' }, 'edit', 'Mağaza notu', val( o.notes.length ? ( o.notes.length > 1 ? o.notes.length + ' not' : 'Var' ) : 'Ekle' ) ),
 				row( { to: at( o ) + '/gecmis' }, 'clock', 'Geçmiş' ),
-			] ) + ( o.next === 'ship' && o.parcel?.url ? main( { href: o.parcel.url, extra: { target: '_blank', rel: 'noopener' } }, 'barcode', 'Barkodu yazdır' ) : o.next ? main( { to: stepTo( o ) }, step[ o.next ][ 0 ], stepName( o ) ) : '' );
+			] ) + ( o.next === 'ship' && o.parcel?.url ? main( { href: o.parcel.url, extra: { target: '_blank', rel: 'noopener' } }, 'barcode', 'Barkodu yazdır' ) : o.market ? market.next( o ) : o.next ? main( { to: stepTo( o ) }, step[ o.next ][ 0 ], stepName( o ) ) : '' );
+	},
+	async act( o, name ) {
+		if ( name !== 'pick' ) return null;
+		const now = await market.pick( o );
+		store( now, now.market.state === 'picking' ? `${ market.firms[ o.market.firm ].to } bildirildi` : 'Sipariş bu arada değişmiş' );
+		return 'stay';
 	},
 };
 
@@ -68,7 +76,7 @@ export const status = child( 'Durum', o => {
 	const list = flow.map( ( key, i ) => i === now ? `<div class="row now" aria-current="step"><span class="grow">${ esc( label( key ) ) }</span>${ icon( 'check', 20 ) }</div>`
 		: i === now + 1 && o.next ? tap( { to: stepTo( o ), cls: 'row' }, `<span class="grow">${ esc( label( key ) ) }</span>${ icon( 'next', 16 ) }` )
 			: `<div class="row off"><span class="grow">${ esc( label( key ) ) }</span></div>` );
-	return group( list, 'plain' ) +
+	return group( list, 'plain' ) + ( o.market ? hint( `${ market.firms[ o.market.firm ].at } ilerledikçe kendiliğinden değişir.` ) : '' ) +
 		group( [
 			o.canCancel && row( { to: at( o ) + '/iptal' }, 'x', o.state === 'ship' ? 'Teslim alınmadı' : 'Siparişi iptal et' ),
 			o.canRefund && row( { to: at( o ) + '/iade' }, 'undo', 'İade et' ),

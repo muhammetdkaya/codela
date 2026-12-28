@@ -43,7 +43,7 @@ final class StoreAppBill {
 	/** The buyer's side of the bill. */
 	private static function to( \WC_Order $order ): array {
 		$class  = '\\Codela\\Modules\\CheckoutPro\\Module';
-		$extra  = codela_is_module_active( 'checkout-pro' ) && class_exists( $class ) ? ( new $class( null ) )->app_bill( $order ) : [ 'company' => '', 'office' => '', 'field' => '', 'masked' => '', 'key' => '' ];
+		$extra  = StoreAppMarket::tax( $order ) ?? ( codela_is_module_active( 'checkout-pro' ) && class_exists( $class ) ? ( new $class( null ) )->app_bill( $order ) : [ 'company' => '', 'office' => '', 'field' => '', 'masked' => '', 'key' => '' ] );
 		// The whole number and the file are handed out by wp-admin's own doors, which know only the owner.
 		if ( StoreAppTeam::duty() ) {
 			$extra['key'] = '';
@@ -81,6 +81,7 @@ final class StoreAppBill {
 			'reveal' => admin_url( 'admin-ajax.php', 'relative' ),
 			'join'   => StoreAppBiller::offered(),
 			'biller' => StoreAppBiller::of( $order, 'here' === self::file_state( $order ) ),
+			'market' => StoreAppMarket::bill_of( $order ),
 		];
 	}
 
@@ -117,7 +118,11 @@ final class StoreAppBill {
 	public static function put( \WP_REST_Request $request ) {
 		$file = (array) ( $request->get_file_params()['bill'] ?? [] );
 		$path = empty( $file['error'] ) && is_string( $file['tmp_name'] ?? null ) ? $file['tmp_name'] : '';
-		return self::change( $request, static fn( $files, $order ) => $files->app_store( $order, $path, sanitize_file_name( (string) ( $file['name'] ?? '' ) ) ) );
+		return self::change( $request, static function ( $files, $order ) use ( $path, $file ) {
+			$kept = $files->app_store( $order, $path, sanitize_file_name( (string) ( $file['name'] ?? '' ) ) );
+			is_wp_error( $kept ) || StoreAppMarket::billed( $order->get_id() );
+			return $kept;
+		} );
 	}
 
 	public static function send( \WP_REST_Request $request ) {

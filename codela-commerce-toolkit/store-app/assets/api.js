@@ -54,6 +54,9 @@ export const words = {
 	biller_right: 'Paraşüt’te “Uygulama Entegrasyonları” yetkin kapalı. Açıp yeniden bağla.',
 	biller_again: 'Onayın süresi geçti. Yeniden dene.',
 	biller_other: 'Bu faturanın firması artık bağlı değil.',
+	market_key: 'Bilgiler kabul edilmedi. Üçünü de yeniden kopyalayıp dene.',
+	market_down: 'Pazaryeri şu an cevap vermiyor. Biraz sonra yeniden dene.',
+	market_no: 'Pazaryeri kabul etmedi.',
 	return_code: 'Kargo firmasını ve kodu yaz.',
 	new_discount: 'İndirim, ürünlerin tutarından fazla olamaz.',
 	cart_ask: 'Bu müşteri hatırlatma istemiyor.',
@@ -91,7 +94,8 @@ export const words = {
 	failed: 'Olmadı. Biraz sonra yeniden dene.',
 };
 export class PanelError extends Error {
-	constructor( code ) { super( words[ code ] || words.failed ); this.code = code; }
+	/** `note`: what the other side said about it, in its own words. */
+	constructor( code, note = '' ) { const said = words[ code ] || words.failed; super( note ? said.replace( /\.$/, ': ' ) + note : said ); this.code = code; }
 }
 
 async function send( path, options = {} ) {
@@ -108,7 +112,7 @@ async function send( path, options = {} ) {
 		location.reload();
 		return new Promise( () => {} );
 	}
-	throw new PanelError( String( data?.code || '' ).replace( /^(panel|rest)_/, '' ) );
+	throw new PanelError( String( data?.code || '' ).replace( /^(panel|rest)_/, '' ), data?.data?.note );
 }
 
 const seen = new Map();

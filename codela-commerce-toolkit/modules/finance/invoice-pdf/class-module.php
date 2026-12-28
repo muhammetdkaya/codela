@@ -1001,6 +1001,16 @@ class Module extends \Codela\Core\ModuleBase {
         return $this->store_and_commit_bytes( $order, $bytes, $name, 'invoice_firm', 0, __( 'Invoice PDF came from the invoice firm.', 'codela-commerce-toolkit' ) );
     }
 
+    /**
+     * The file itself, for the marketplace that hands it to its buyer (StoreAppMarket). It goes there in the
+     * background, when nobody is signed in; there is no door from outside to here.
+     *
+     * @return string|\WP_Error
+     */
+    public function app_bytes( $order ) {
+        return $this->read_invoice_bytes( $order );
+    }
+
     /** @return array|\WP_Error */
     public function app_remove( $order ) {
         return $this->user_can_manage_order( $order ) ? $this->delete_invoice_for_order( $order ) : new \WP_Error( 'invoice_pdf_forbidden', '' );

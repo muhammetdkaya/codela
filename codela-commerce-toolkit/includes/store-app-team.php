@@ -49,6 +49,7 @@ final class StoreAppTeam {
 			'POST orders/' . self::ID . '/label'        => true,
 			'POST orders/' . self::ID . '/label/buy'    => true,
 			'POST orders/' . self::ID . '/label/cancel' => true,
+			'POST orders/' . self::ID . '/market/pick'  => true,
 		],
 		'products' => [
 			'GET products'                          => true,

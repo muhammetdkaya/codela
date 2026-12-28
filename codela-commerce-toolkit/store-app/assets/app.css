@@ -243,6 +243,7 @@ button.row:active,a.row:active{background:var(--alt)}
 .item .grow{flex:1;min-width:0}
 .item b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16.5px;font-weight:600;letter-spacing:-.025em}
 .item small{display:block;margin-top:2px;color:var(--sub);font-size:13.5px;white-space:nowrap}
+.item .grow small{overflow:hidden;text-overflow:ellipsis}
 .item .end{flex:none;text-align:right;font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums}
 .item .end small{font-weight:400}
 .item .end>small:only-child{margin:0;font-size:15px}
@@ -282,10 +283,23 @@ button.row:active,a.row:active{background:var(--alt)}
 .sums{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin-bottom:20px;color:var(--sub);font-size:15.5px}
 .sums dd{text-align:right;font-variant-numeric:tabular-nums}
 .bill-sums{margin:18px 0 0;padding:0 16px}
-.error+.group{margin-top:12px}
+.error+.group,.error+form{margin-top:12px}
 .field:has([data-vat]){grid-template-columns:minmax(0,1fr) 84px;padding-block:8px}
 .field [data-vat]{height:38px}
 .sums .total{margin-top:2px;color:var(--ink);font-size:19px;font-weight:700;letter-spacing:-.03em}
+
+/* A marketplace's parcel: the label is paper, on every screen */
+.ship-label{display:grid;gap:12px;max-width:380px;margin:0 auto;padding:18px;border-radius:6px;background:#fff;color:#000;box-shadow:0 0 0 1px #0002,0 18px 40px -24px #0008;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+@media(min-width:801px){.ship-label{margin:0}}
+.ship-label .top,.ship-label .foot{display:flex;justify-content:space-between;gap:12px}
+.ship-label .top{font-size:17px}
+.ship-label svg{display:block;width:100%;height:92px}
+.ship-label .number{margin:-6px 0 0;font-size:17px;font-weight:600;letter-spacing:.08em;text-align:center;font-variant-numeric:tabular-nums}
+.ship-label .to{padding-top:12px;border-top:1px solid #000}
+.ship-label .to small{display:block;font-size:12px}
+.ship-label .to b{display:block;font-size:17px}
+.ship-label ul{margin:0;padding:12px 0 0;border-top:1px solid #000;list-style:none}
+.ship-label .foot{padding-top:12px;border-top:1px solid #000;font-size:12.5px}
 
 /* Product page */
 .photos{display:flex;align-items:center;gap:10px;margin:0 -20px 18px;padding:2px 20px 4px;overflow-x:auto;scrollbar-width:none}
@@ -429,6 +443,7 @@ button.row:active,a.row:active{background:var(--alt)}
 @keyframes retreat{to{transform:translateX(-22%);filter:brightness(.8)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{#drawer,.sf-header,.sf-mobile-dock,.cta,#toast{display:none!important}#page{margin:0}}
+@media print{html:has(.ship-label),body:has(.ship-label),#page:has(.ship-label){min-height:0;background:#fff}#screen:has(.ship-label){min-height:0;max-width:none;margin:0;padding:0}#screen:has(.ship-label)>:not(.ship-label){display:none!important}.ship-label{max-width:none;margin:0;padding:5mm;border-radius:0;box-shadow:none;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ship-label svg{height:26mm}}
 
 /* Brain: what is said stands in the header, the answer fills the page */
 .sf-shell .bl-bar{flex:1;display:flex;align-items:center;gap:10px;min-width:0;margin:0 -4px}

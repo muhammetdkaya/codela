@@ -16,6 +16,7 @@ import * as Y from 'codela-panel/soon';
 import * as T from 'codela-panel/team';
 import * as L from 'codela-panel/geliver';
 import * as F from 'codela-panel/biller';
+import * as Z from 'codela-panel/market';
 import { brain } from 'codela-panel/brain';
 import { phone, keepUp, leave } from 'codela-panel/phone';
 import * as P from 'codela-panel/products';
@@ -43,7 +44,7 @@ const routes = [
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
 	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], [ 'ayarlar/teknik', S.technical ],
 	[ 'ayarlar/odeme', C.payment ], [ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/satici', S.seller ],
-	[ 'ayarlar/baglantilar', Y.links ], [ 'ayarlar/baglantilar/geliver', L.geliver ], [ 'ayarlar/baglantilar/kolaybi', F.kolaybi ], [ 'ayarlar/baglantilar/bizimhesap', F.bizimhesap ], [ 'ayarlar/baglantilar/parasut', F.parasut ], ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ), [ 'siparisler/:id/barkod', L.barcode ], [ 'siparisler/:id/barkod/iptal', L.voided ],
+	[ 'ayarlar/baglantilar', Y.links ], [ 'ayarlar/baglantilar/geliver', L.geliver ], [ 'ayarlar/baglantilar/kolaybi', F.kolaybi ], [ 'ayarlar/baglantilar/bizimhesap', F.bizimhesap ], [ 'ayarlar/baglantilar/parasut', F.parasut ], ...Z.routes, ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ), [ 'siparisler/:id/barkod', L.barcode ], [ 'siparisler/:id/barkod/iptal', L.voided ], [ 'siparisler/:id/pazar', Z.parcel ], [ 'siparisler/:id/etiket', Z.label ],
 	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
 	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),
 	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ],
@@ -51,7 +52,7 @@ const routes = [
 
 /** A helper has the pages of the duty; the server refuses the rest whatever this list says. */
 const seen = '(\\/:id(\\/(durum|musteri|teslimat|odeme|gecmis|not';
-const own_pages = { cargo: `siparisler${ seen }|kargo|barkod(\\/iptal)?|teslim))?)?`, products: 'urunler(\\/(yeni|:id(\\/(?!yorumlar).*)?))?', support: `mesajlar.*|musteriler.*|urunler\\/yorum.*|siparisler${ seen }))?)?` }[ boot.duty ];
+const own_pages = { cargo: `siparisler${ seen }|kargo|barkod(\\/iptal)?|teslim|pazar|etiket))?)?`, products: 'urunler(\\/(yeni|:id(\\/(?!yorumlar).*)?))?', support: `mesajlar.*|musteriler.*|urunler\\/yorum.*|siparisler${ seen }))?)?` }[ boot.duty ];
 const narrow = own_pages && new RegExp( `^(${ own_pages }|hesabim)$` ), shut = /^(ayarlar\/(baglantilar|odeme|satici|bildirimler|telefon|ekip)|hesabim)/;
 const open_to = narrow ? routes.filter( ( [ path ] ) => narrow.test( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => ! shut.test( path ) ) : routes;
 
