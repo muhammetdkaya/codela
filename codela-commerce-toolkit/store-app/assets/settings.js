@@ -27,8 +27,8 @@ export const settings = { root: true, load, ghost: () => title( 'Ayarlar' ) + gh
 			row( { to: 'ayarlar/kargo' }, 'truck', 'Kargo ücreti', s.shipping.length ? '' : val( 'Yok', 'warn' ) ),
 			s.seller && row( { to: 'ayarlar/satici' }, 'receipt', 'Satıcı bilgileri', s.seller.legal_name && s.seller.address ? '' : val( 'Eksik', 'warn' ) ),
 		] ) +
-		group( [ row( { to: 'ayarlar/moduller' }, 'grid', 'Modüller' ) ] ) +
-		group( [ row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bana gelen bildirimler' ), row( { to: 'ayarlar/profil' }, 'sun', 'Profil ve görünüm' ) ] ) +
+		group( [ boot.preview && row( { to: 'ayarlar/baglantilar' }, 'link', 'Bağlantılar' ), row( { to: 'ayarlar/moduller' }, 'grid', 'Modüller' ) ] ) +
+		group( [ row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bana gelen bildirimler' ), row( { to: 'ayarlar/profil' }, 'sun', 'Profil ve görünüm' ), boot.preview && row( { to: 'ayarlar/ekip' }, 'people', 'Ekip ve yetkiler' ) ] ) +
 		( s.user.admin ? group( [ row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ) ] ) : '' ),
 };
 const child = page => ( { tab: 'ayarlar', back: 'ayarlar', load, ghost: () => ghosts( 4 ), ...page } );

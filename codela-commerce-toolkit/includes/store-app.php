@@ -187,7 +187,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'edit', 'bill', 'new', 'carts', 'reviews', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'edit', 'bill', 'new', 'carts', 'soon', 'reviews', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;
@@ -219,6 +219,8 @@ final class StoreApp {
 			'support'  => StoreAppPeople::support_on(),
 			'links'    => true,
 			'carts'    => StoreAppCarts::on(),
+			// Screens that do not work yet: a shop that sells never shows them to its owner.
+			'preview'  => current_user_can( 'manage_options' ),
 			'phone'    => StoreAppPhone::boot_data(),
 			'stage'    => $stage['stage'],
 			'joined'   => $stage['at'] > time() - 3 * DAY_IN_SECONDS ? array_keys( array_filter( self::JOINS, static fn( $day ) => $day > $stage['from'] && $day <= $stage['stage'] ) ) : [],

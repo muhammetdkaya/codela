@@ -12,6 +12,7 @@ import { notices } from 'codela-panel/notices';
 import { payLink } from 'codela-panel/link';
 import { newOrder, newBuyer } from 'codela-panel/new';
 import * as B from 'codela-panel/carts';
+import * as Y from 'codela-panel/soon';
 import { brain } from 'codela-panel/brain';
 import { phone, keepUp, leave } from 'codela-panel/phone';
 import * as P from 'codela-panel/products';
@@ -39,6 +40,7 @@ const routes = [
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
 	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], [ 'ayarlar/teknik', S.technical ],
 	[ 'ayarlar/odeme', C.payment ], [ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/satici', S.seller ],
+	...( boot.preview ? [ [ 'ayarlar/baglantilar', Y.links ], [ 'ayarlar/baglantilar/:slug', Y.link ], [ 'ayarlar/ekip', Y.team ], [ 'ayarlar/ekip/yeni', Y.invite ] ] : [] ),
 	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ],
 ];
 
