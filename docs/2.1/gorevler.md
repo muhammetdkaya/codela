@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-73 Ne satacağımı bulalım
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-63, P1-64 · Durum: Tamam
+- İş: Mağaza açılışındaki dördüncü seçenek. "Elinden ne geliyor?" sorusundan altı fikir çıkar; seçilen fikir adı ve türüyle (ürün, hizmet, dosya) yeni ürün sayfasında açılır.
+- Kabul: En çok iki soru sorulur, fiyat önerilmez. Ürünü olmayan her mağazada "Ürün ekle" altında da durur.
+
 ### P1-72 Brain'in kendi bitirdiği işler
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-27 · Durum: Tamam
 - İş: Ayarlar › Brain: iki anahtar ve "Bitirdiği işler". Her gece ürün fotoğraflarının eksik açıklaması yazılır, fotoğraflar hafifler; modüllerin kendi yaptığı işler (sepet ve ödeme hatırlatması, stok haberi, yorum isteği, teslim, pazaryeri siparişi) sayılır.
@@ -238,7 +243,7 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-19, P1-54 · Durum: Tamam
 - İş: Deneme mağazası hazırlanırken üye nasıl başlayacağını seçer: ilk ürünü ekle, ürünlerini getir, önce bak. Panel o sayfada açılır.
 - Kabul: Soru kurulumu bekletmez, mağaza arkada hazırlanır. Bir dakikadan uzun düşünen de girer. Cevap verilmeden çıkılırsa mağaza yine durur.
-- Kalan: "Ne satacağımı bulalım" (hizmet ve dosya türü geldikten sonra), Instagram ve pazaryerinden ürün getirme.
+- Kalan: Instagram ve pazaryerinden ürün getirme.
 
 ### P1-62 Codela Merkez ayrı eklenti
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-16 · Durum: Tamam

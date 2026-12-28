@@ -29,6 +29,7 @@ import * as F from 'codela-panel/figures';
 import * as Rules from 'codela-panel/rules';
 import * as Write from 'codela-panel/contents';
 import * as Past from 'codela-panel/history';
+import * as Idea from 'codela-panel/ideas';
 import * as G from 'codela-panel/campaigns';
 import * as own from 'codela-panel/own';
 import { parts, brought } from 'codela-panel/parts';
@@ -40,7 +41,7 @@ const routes = [
 	[ 'siparisler', O.orders ], [ 'siparisler/link', payLink ], [ 'siparisler/sepetler', B.carts ], [ 'siparisler/sepet/:id', B.cart ], [ 'siparisler/yeni', newOrder ], [ 'siparisler/yeni/musteri', newBuyer ], [ 'siparisler/:id', O.order ], [ 'siparisler/:id/durum', O.status ], [ 'siparisler/:id/musteri', O.customer ],
 	[ 'siparisler/:id/teslimat', O.delivery ], [ 'siparisler/:id/odeme', O.payment ], [ 'siparisler/:id/gecmis', O.history ], [ 'siparisler/:id/not', O.note ],
 	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/inceleme', O.guard ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/hazir', O.call ], [ 'siparisler/:id/parca', O.part ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ], [ 'siparisler/:id/iade', refund ], [ 'siparisler/:id/duzenle', edit ], [ 'siparisler/:id/fatura', bill ],
-	[ 'urunler', P.products ], [ 'urunler/yeni', P.newProduct ], [ 'urunler/yorumlar', W.reviews ], [ 'urunler/yorum/:id', W.review ], [ 'urunler/:id/yorumlar', W.productReviews ], [ 'urunler/:id', P.product ], [ 'urunler/:id/fiyat', P.price ], [ 'urunler/:id/stok', P.stock ], [ 'urunler/:id/secenek', P.options ],
+	[ 'urunler', P.products ], [ 'urunler/yeni', P.newProduct ], [ 'urunler/fikir', Idea.skills ], [ 'urunler/fikir/:slug', Idea.ideas ], [ 'urunler/yorumlar', W.reviews ], [ 'urunler/yorum/:id', W.review ], [ 'urunler/:id/yorumlar', W.productReviews ], [ 'urunler/:id', P.product ], [ 'urunler/:id/fiyat', P.price ], [ 'urunler/:id/stok', P.stock ], [ 'urunler/:id/secenek', P.options ],
 	[ 'urunler/:id/bilgi', P.about ], [ 'urunler/:id/kategori', P.category ], [ 'urunler/:id/kod', P.code ], [ 'urunler/:id/agirlik', P.weight ], [ 'urunler/:id/foto', P.photos ], [ 'urunler/:id/tur', D.kind ], [ 'urunler/:id/dosya', D.file ], [ 'urunler/:id/google', D.google ],
 	[ 'raporlar', R.reports ], [ 'raporlar/urunler', R.best ], [ 'raporlar/kaynak', R.origin ], [ 'raporlar/huni', F.steps ], [ 'raporlar/karlilik', F.profit ], [ 'raporlar/karlilik/gider', F.spend ], [ 'raporlar/karlilik/maliyet', F.goods ], [ 'raporlar/karlilik/urunler', F.earned ], [ 'raporlar/excel', F.excel ],
 	[ 'kampanyalar', G.campaigns ], [ 'kampanyalar/yeni', G.newCoupon ], [ 'kampanyalar/kurallar', Rules.rules ], [ 'kampanyalar/kurallar/yeni', Rules.newRule ], [ 'kampanyalar/kurallar/:id', Rules.rule ], [ 'kampanyalar/:id', G.coupon ],
@@ -59,7 +60,7 @@ const routes = [
 
 /** A helper has the pages of the duty, the modules' own among them; the server refuses the rest whatever this list says. */
 const seen = '(\\/:id(\\/(durum|musteri|teslimat|odeme|gecmis|not';
-const own_pages = { cargo: `siparisler${ seen }|kargo|teslim))?)?`, products: 'urunler(\\/(yeni|:id(\\/(?!yorumlar).*)?))?', support: `mesajlar.*|musteriler.*|urunler\\/yorum.*|siparisler${ seen }))?)?` }[ boot.duty ];
+const own_pages = { cargo: `siparisler${ seen }|kargo|teslim))?)?`, products: 'urunler(\\/(yeni|fikir(\\/[a-z-]+)?|:id(\\/(?!yorumlar).*)?))?', support: `mesajlar.*|musteriler.*|urunler\\/yorum.*|siparisler${ seen }))?)?` }[ boot.duty ];
 const narrow = own_pages && new RegExp( `^(${ own_pages }|hesabim)$` ), shut = /^(ayarlar\/(baglantilar|odeme|satici|bildirimler|telefon|ekip)|hesabim)/;
 const theirs = parts.flatMap( part => part.duty?.[ boot.duty ] || [] );
 const open_to = narrow ? routes.filter( ( [ path ] ) => narrow.test( path ) || theirs.includes( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => ! shut.test( path ) ) : routes;

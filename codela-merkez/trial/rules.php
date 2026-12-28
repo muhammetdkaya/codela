@@ -89,8 +89,8 @@ function codela_trial_enter( string $pass ): void {
 		add_filter( 'auth_cookie_expiration', static fn() => 2 * HOUR_IN_SECONDS );
 	}
 	wp_set_auth_cookie( CODELA_TRIAL_OWNER, false, is_ssl() );
-	// The answer to "Nasıl başlamak istersin?": one of two pages, or the panel's first.
-	$first = [ 'yeni' => 'urunler/yeni/', 'getir' => 'urunler/getir/' ][ is_string( $_GET['ac'] ?? null ) ? $_GET['ac'] : '' ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- Compared only.
+	// The answer to "Nasıl başlamak istersin?": one of these pages, or the panel's first.
+	$first = [ 'yeni' => 'urunler/yeni/', 'getir' => 'urunler/getir/', 'fikir' => 'urunler/fikir/' ][ is_string( $_GET['ac'] ?? null ) ? $_GET['ac'] : '' ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- Compared only.
 	wp_safe_redirect( home_url( '/panel/' . $first ) );
 	exit;
 }

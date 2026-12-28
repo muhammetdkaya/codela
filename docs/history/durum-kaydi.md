@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-73 Ne satacağımı bulalım
+
+- Bileşen: eklenti 1.2.67 ve Codela Merkez, sürüm yükseltilmedi.
+- Biten: "Nasıl başlamak istersin?" sorusunun dördüncü seçeneği ve fikir sayfaları. Merkez'i modülden eklentiye taşıyan geçici modül silindi (P1-62).
+- Doğrulama: `tools/test-merkez-trials.py`, `tools/test-deploy-codela-dev.py`; telefon, küçük telefon ve bilgisayarda bakıldı.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
 ## 28 Aralık 2026 — P1-71 Değişiklik geçmişi, P1-72 Brain'in bitirdiği işler
 
 - Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Yeni tablo: `codela_panel_log`.

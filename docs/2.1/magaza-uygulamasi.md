@@ -398,6 +398,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
 | `includes/store-app-goods.php`, `store-app/assets/goods.js` | Ürün türü, indirilecek dosyalar, Google görünümü, kargosuz sepetin ödeme sayfası |
 | `modules/growth/basket-rules/`, `includes/store-app-rules.php`, `store-app/assets/rules.js` | Sepet kuralları: hesabı, kapıları, sayfaları |
+| `store-app/assets/ideas.js` | Ne satacağımı bulalım: sorular ve fikirler |
 | `includes/store-app-history.php`, `includes/store-app-jobs.php`, `store-app/assets/history.js` | Değişiklik geçmişi ve Brain'in bitirdiği işler |
 | `includes/store-app-contents.php`, `store-app/assets/contents.js` | Sayfa ve blog yazıları |
 | `includes/store-app-figures.php`, `store-app/assets/figures.js` | Dönüşüm hunisi, kârlılık, Excel |
