@@ -532,6 +532,12 @@ final class StoreAppBiller {
 		return self::on() && ! self::holds( $order ) && ! in_array( $order->get_status(), [ 'pending', 'on-hold', 'cancelled', 'refunded', 'failed' ], true ) && (float) $order->get_total() > 0;
 	}
 
+	/** Its number and its day, where an invoice firm made it. */
+	public static function made( \WC_Order $order ): array {
+		$bill = self::data( $order );
+		return [ 'no' => (string) ( $bill['no'] ?? '' ), 'at' => (int) ( $bill['official'] ?? $bill['at'] ?? time() ) ];
+	}
+
 	/** Made on the firm's practice ground: it is nobody's invoice. */
 	public static function practice( \WC_Order $order ): bool {
 		return ! empty( self::data( $order )['test'] );

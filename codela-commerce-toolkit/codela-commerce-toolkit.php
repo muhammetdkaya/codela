@@ -176,6 +176,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/billers/bizimhesap.php';
 require_once CODELA_PLUGIN_DIR . 'includes/billers/parasut.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-market.php';
 require_once CODELA_PLUGIN_DIR . 'includes/markets/trendyol.php';
+require_once CODELA_PLUGIN_DIR . 'includes/markets/n11.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-carts.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-new.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-reviews.php';

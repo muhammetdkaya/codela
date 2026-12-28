@@ -21,6 +21,8 @@ final class Trendyol {
 
 	public const NAME = 'Trendyol';
 	public const SITE = 'https://www.trendyol.com/';
+	/** Seconds that Trendyol wants between two pages of orders. */
+	public const PAUSE = 5;
 	private const KEY = 'trendyol';
 	private const API = 'https://apigw.trendyol.com/integration';
 
@@ -62,13 +64,13 @@ final class Trendyol {
 		return $data;
 	}
 
-	/** Do these open the door? */
+	/** Do these open the door? @return array|\WP_Error Whose shop it is. */
 	public static function enter( array $given ) {
 		if ( ! preg_match( '/^\d{1,12}$/', $given['seller'] ) || ! preg_match( '/^[\x21-\x7E]{8,200}$/', $given['key'] ) || ! preg_match( '/^[\x21-\x7E]{8,200}$/', $given['secret'] ) ) {
 			return StoreAppApi::fail( 'market_key' );
 		}
 		$seen = self::call( 'GET', '/product/sellers/{seller}/products/approved?page=0&size=1', null, $given );
-		return is_wp_error( $seen ) ? $seen : true;
+		return is_wp_error( $seen ) ? $seen : [ 'seller' => $given['seller'] ];
 	}
 
 	/** @return string|\WP_Error */
@@ -90,7 +92,7 @@ final class Trendyol {
 	}
 
 	/** @return array|null|\WP_Error */
-	public static function one( string $package ) {
+	public static function one( string $package, string $number ) {
 		$page = self::call( 'GET', '/order/sellers/{seller}/v2/orders?' . http_build_query( [ 'shipmentPackageIds' => $package ] ) );
 		return is_wp_error( $page ) ? $page : ( array_values( array_filter( self::parcels( $page ), static fn( $one ) => $one['package'] === $package ) )[0] ?? null );
 	}
@@ -182,9 +184,9 @@ final class Trendyol {
 	}
 
 	/** @return true|\WP_Error */
-	public static function bill( string $package, string $file ) {
+	public static function bill( array $job ) {
 		$edge = 'codela-' . bin2hex( random_bytes( 12 ) );
-		$body = "--$edge\r\nContent-Disposition: form-data; name=\"shipmentPackageId\"\r\n\r\n$package\r\n--$edge\r\nContent-Disposition: form-data; name=\"file\"; filename=\"fatura.pdf\"\r\nContent-Type: application/pdf\r\n\r\n$file\r\n--$edge--\r\n";
+		$body = "--$edge\r\nContent-Disposition: form-data; name=\"shipmentPackageId\"\r\n\r\n{$job['package']}\r\n--$edge\r\nContent-Disposition: form-data; name=\"file\"; filename=\"fatura.pdf\"\r\nContent-Type: application/pdf\r\n\r\n{$job['file']}\r\n--$edge--\r\n";
 		$done = self::call( 'POST', '/sellers/{seller}/seller-invoice-file', $body, null, 'multipart/form-data; boundary=' . $edge );
 		return is_wp_error( $done ) ? $done : true;
 	}

@@ -85,6 +85,16 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Kod: `StoreAppMarket` ortak yürüyüş, `includes/markets/` pazaryerinin kendi dili. Yeni pazaryeri bir sınıf ve `market.js` içinde bir satırdır. Testlerde Trendyol `tools/fake-trendyol.php` ile taklit edilir.
 - Sonra: ürünü buradan Trendyol'a açmak, sorular, iade talepleri, fiyat.
 
+### N11 (P1-45)
+
+- Trendyol ile aynı yürüyüş (`StoreAppMarket`); farkları `includes/markets/n11.php` içindedir.
+- N11 haber vermez, siparişler yalnız sorulur. Art arda gelen soruda adresi kapattığı için iki soru arasında bir saniye beklenir.
+- Ürünü N11'e satıcının kendi stok kodu tanıtır; eşleşmede önce o, sonra barkod bakılır. N11 deposundan giden ürün ve sipariş buraya gelmez.
+- Fatura tutarı N11'in "satıcının keseceği" tutarıdır: N11'in kendi indirimi satıcıdan düşmez.
+- N11 dosya değil link ister. Link (`codela/v1/market/bill/…/fatura.pdf`) siparişe özel uzun bir anahtar taşır, yalnız o faturayı açar, arama motoruna kapalıdır; fatura silinince bir şey açmaz.
+- N11 saatleri "GMT+3" diye anlatır. İleride görünen saat, İstanbul saatinin UTC gibi yazılmış halidir; geri alınır.
+- Birden çok pazaryeri birlikte bağlanır; bir yerdeki satış mağazadan geçip öbürlerine gider.
+
 ### Bağlantılar: önce görsel (P1-40)
 
 - Karar (Muhammet, 28 Aralık 2026): önce ekranlar panelde görünür, arkası sonra bağlanır.

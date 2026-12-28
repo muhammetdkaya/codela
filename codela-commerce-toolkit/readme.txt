@@ -299,6 +299,13 @@ Only when the optional store app is on and the store owner connects their own Tr
 * Terms: https://www.trendyol.com/kullanim_kosullari
 * Privacy: https://www.trendyol.com/kisisel_verilerin_korunmasi
 
+= N11 — marketplace orders and stock =
+
+Only when the optional store app is on and the store owner connects their own N11 seller account, the site calls N11's seller API (api.n11.com). About every five minutes it asks for the seller's own orders and keeps them as orders of the store: the buyer's name, phone, delivery and invoice address, the goods and prices, and the cargo code. The buyer's e-mail address and identity or tax number are not kept; the number is asked for again only while an invoice is being made. The site also reads the stock codes and stock of the seller's own products there. It sends: the news that a parcel is being prepared, a private link to the invoice PDF of an N11 order, and, after the owner has chosen to keep stock equal, stock codes with their stock numbers. Prices and data about the store's own visitors and customers are never sent. Keys are kept encrypted. Nothing is sent before an account is connected or after it is disconnected.
+
+* Service: https://www.n11.com/ and https://so.n11.com/. Its seller terms are the ones accepted when the shop is opened there.
+* Privacy: https://www.n11.com/genel/gizlilik-politikasi-116361795
+
 = Browser push services — order news on the store owner's phone =
 
 Only when the optional store app is on and a signed-in store manager turns on notifications for their own phone or computer, the site sends a short encrypted notice to the push service of that person's own browser: Apple (web.push.apple.com), Google (fcm.googleapis.com), Mozilla (updates.push.services.mozilla.com) or Microsoft (notify.windows.com). It is sent when an order, a bank transfer notice or a support message arrives. The notice holds the order total, the first product's name and the order number, never the customer's name, and is encrypted for that device, so the push service cannot read it. The service learns the device address it issued itself, the site address and the time. Nothing is sent about visitors or customers. Turning the switch off, signing out or changing the password ends it.
