@@ -2,7 +2,7 @@
 import { boot, post, get, remember, forget, PanelError } from 'codela-panel/api';
 import { linkTo } from 'codela-panel/link';
 import { pickers, send, types } from 'codela-panel/photo';
-import { esc, icon, money, typed, picture, tap, val, row, info, toggle, choice, group, hint, title, blank, ghosts, main, save, field, unit, area, stepper, share, toast } from 'codela-panel/ui';
+import { esc, icon, money, typed, picture, tap, val, row, info, toggle, choice, group, hint, title, blank, ghosts, main, save, field, unit, area, stepper, share, toast, label } from 'codela-panel/ui';
 
 export const filters = [ [ 'all', 'Hepsi' ], [ 'low', 'Stoğu azalan' ], [ 'out', 'Tükenen' ], [ 'draft', 'Taslak' ] ];
 const path = id => 'products/' + id;
@@ -50,6 +50,7 @@ export const product = { ...base, back: 'urunler',
 			group( [
 				row( { to: at( p ) + '/fiyat' }, 'tag', 'Fiyat', price ),
 				row( { to: at( p ) + '/stok' }, 'box', 'Stok', val( stock, tone ) ),
+				row( { to: at( p ) + '/secenek' }, 'layers', 'Beden ve renk', val( p.variants.length ? p.variants.length + ' seçenek' : 'Ekle' ) ),
 			] ) + group( [
 				row( { to: at( p ) + '/bilgi' }, 'edit', 'Ad ve açıklama', p.description ? '' : val( 'Açıklama yok' ) ),
 				row( { to: at( p ) + '/kategori' }, 'grid', 'Kategori', val( p.categories.length > 1 ? p.categories.length + ' kategori' : p.categories[ 0 ]?.name || 'Seç' ) ),
@@ -69,14 +70,17 @@ export const product = { ...base, back: 'urunler',
 	},
 };
 
+/** The product whose options are being priced one by one, though they still cost the same. */
+let apart = 0;
 export const price = child( 'Fiyat', p => {
-	const same = p.variants.length && p.variants.every( v => v.price === p.variants[ 0 ].price && v.sale === p.variants[ 0 ].sale );
+	const same = p.variants.length && apart !== p.id && p.variants.every( v => v.price === p.variants[ 0 ].price && v.sale === p.variants[ 0 ].sale );
 	const pair = ( regular, sale, prefix = '' ) => unit( prefix + 'price', 'Satış fiyatı', typed( regular ), boot.currency, { required: true } ) + unit( prefix + 'sale', 'İndirimli fiyat', typed( sale ), boot.currency, { placeholder: 'İsteğe bağlı' } );
 	const body = ! p.variants.length ? group( [ pair( p.priceInput, p.saleInput ) ] )
-		: same ? group( [ pair( p.variants[ 0 ].price, p.variants[ 0 ].sale ) ] ) + hint( `Bütün seçeneklerde aynı (${ p.variants.length } seçenek).` )
+		: same ? group( [ pair( p.variants[ 0 ].price, p.variants[ 0 ].sale ) ] ) + hint( `Bütün seçeneklerde aynı (${ p.variants.length } seçenek).` ) + ( p.variants.length > 1 ? group( [ row( { act: 'apart' }, 'layers', 'Her seçeneğe ayrı fiyat' ) ] ) : '' )
 			: p.variants.map( v => `<h3 class="label">${ esc( v.name ) }</h3>` + group( [ pair( v.price, v.sale, v.id + '.' ) ] ) ).join( '' );
 	return `<form data-form="price" data-same="${ same ? 1 : '' }">${ body }${ save() }</form>`;
 }, {
+	act( p, name ) { if ( name === 'apart' ) { apart = p.id; return 'stay'; } },
 	submit( p, data, form ) {
 		if ( ! p.variants.length ) return change( p, { price: data.price, sale: data.sale } );
 		return change( p, { variants: Object.fromEntries( p.variants.map( v => [ v.id, form.dataset.same ? { price: data.price, sale: data.sale } : { price: data[ v.id + '.price' ], sale: data[ v.id + '.sale' ] } ] ) ) } );
@@ -85,6 +89,36 @@ export const price = child( 'Fiyat', p => {
 
 export const stock = child( 'Stok', p => `<form data-form="stock">${ p.variants.length ? group( p.variants.map( v => stepper( 's' + v.id, v.name, v.stock, { placeholder: '–' } ) ) ) : group( [ stepper( 'stock', 'Elindeki adet', p.stock, { placeholder: '–' } ) ] ) }${ hint( 'Boş bırakırsan stok sayılmaz, ürün hep satışta kalır.' ) }${ save() }</form>`, {
 	submit: ( p, data ) => change( p, p.variants.length ? { variants: Object.fromEntries( p.variants.map( v => [ v.id, { stock: data[ 's' + v.id ] } ] ) ) } : { stock: data.stock } ),
+} );
+
+/* ---------------------------------------------------- Sizes and colours */
+
+const list = text => { const seen = new Set(); return text.split( /[,;\n]/ ).map( x => x.replaceAll( '|', ' ' ).trim() ).filter( x => { const low = x.toLocaleLowerCase( 'tr' ); return x && ! seen.has( low ) && seen.add( low ); } ); };
+const pairs = ( sizes, colors ) => ( sizes.length ? sizes : [ '' ] ).flatMap( s => ( colors.length ? colors : [ '' ] ).map( c => [ s, c ] ) ).filter( ( [ s, c ] ) => s || c );
+export const options = child( 'Beden ve renk', p => ! p.options
+	? hint( 'Bu ürünün seçenekleri WordPress’te kurulmuş. Bozulmasın diye buradan değişmez; fiyat ve stokları kendi sayfalarında duruyor.' ) + group( [ row( { href: p.edit }, 'edit', 'WordPress’te düzenle' ) ] )
+	: `<form data-form="options">${ group( [ field( 'sizes', 'Bedenler', p.options.sizes.join( ', ' ), { maxlength: 300, placeholder: 'S, M, L', autocapitalize: 'characters', enterkeyhint: 'done' } ), field( 'colors', 'Renkler', p.options.colors.join( ', ' ), { maxlength: 300, placeholder: 'Ekru, Siyah', autocapitalize: 'words', enterkeyhint: 'done' } ) ] ) }${ hint( 'Virgülle ayır. En fazla 8 beden ve 8 renk.' ) }<div data-pairs></div>${ save() }</form>`, {
+	/** The list follows what is typed; a number already written stays with its option. */
+	ready( screen, p ) {
+		const form = screen.querySelector( 'form' );
+		if ( ! form ) return;
+		const box = form.querySelector( '[data-pairs]' ), had = pairs( p.options.sizes, p.options.colors ), kept = { ...p.options.stock };
+		const draw = () => {
+			for ( const input of box.querySelectorAll( 'input' ) ) kept[ input.dataset.key ] = input.value;
+			const sizes = list( form.elements.sizes.value ), colors = list( form.elements.colors.value ), now = pairs( sizes, colors );
+			// S that becomes "S, Ekru" keeps its pieces. Where pieces are counted, a new option starts at none: it may not be sold without end.
+			const pieces = ( [ s, c ] ) => kept[ s + '|' + c ] ?? ( had.length && had.every( x => ! x[ 1 ] ) && c === now[ 0 ][ 1 ] ? kept[ s + '|' ] : had.length && had.every( x => ! x[ 0 ] ) && s === now[ 0 ][ 0 ] ? kept[ '|' + c ] : p.stock === null ? '' : 0 ) ?? '';
+			const gone = now.length ? [ ...p.options.sizes.filter( x => sizes.length && ! sizes.includes( x ) ), ...p.options.colors.filter( x => colors.length && ! colors.includes( x ) ) ] : [];
+			box.innerHTML = ( now.length ? label( 'Stok' ) + group( now.map( x => stepper( '', x.filter( Boolean ).join( ' · ' ), pieces( x ), { placeholder: '–', 'data-key': x.join( '|' ) } ) ) ) + hint( ! had.length && p.stock > 0 ? `Şu an ${ p.stock } adet var. Seçeneklere dağıt.` : 'Boş bırakırsan o seçenek sayılmaz, hep satışta kalır.' )
+				: had.length ? hint( 'Seçenekler kalkar, ürün tek parça olur. Stokları toplanır.' ) : '' ) + ( gone.length ? hint( `Kaldırılacak: ${ gone.join( ', ' ) }. Eski siparişlerde adı durur.` ) : '' );
+		};
+		form.addEventListener( 'input', event => { if ( [ 'sizes', 'colors' ].includes( event.target.name ) ) draw(); } );
+		draw();
+	},
+	submit( p, data, form ) {
+		const stock = Object.fromEntries( [ ...form.querySelectorAll( '[data-key]' ) ].map( input => [ input.dataset.key, input.value ] ) );
+		return post( path( p.id ) + '/options', { sizes: list( data.sizes ), colors: list( data.colors ), stock } ).then( data => store( data ) );
+	},
 } );
 
 export const about = child( 'Ad ve açıklama', p => `<form data-form="about">${ group( [ field( 'name', 'Ürün adı', p.name, { required: true, maxlength: 200 } ), p.formatted ? '' : area( 'description', 'Açıklama', p.description, { maxlength: 5000, placeholder: 'Malzeme, ölçü, bakım' } ) ] ) }${ p.formatted ? hint( 'Açıklama WordPress’te biçimlendirilmiş. Bozulmasın diye buradan değişmez.' ) + group( [ row( { href: p.edit }, 'edit', 'Açıklamayı WordPress’te düzenle' ) ] ) : '' }${ save() }</form>`, {

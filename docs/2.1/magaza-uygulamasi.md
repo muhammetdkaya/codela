@@ -30,6 +30,14 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
 - Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. İade kargo kodu henüz yoktur.
 
+### Beden ve renk (P1-30)
+
+- Ürün sayfasındaki "Beden ve renk"te bedenler ve renkler virgülle yazılır; ikisinin her eşi WooCommerce'in kendi seçeneği olur. En fazla 8 beden ve 8 renk.
+- Kalan seçeneğin fiyatı ve stoğu durur. Bedenlere ilk renk eklenince eski S, "S, Ekru" olur. Hepsi silinince ürün yeniden tek parça olur; stoklar toplanır, fiyat ilk seçeneğinkidir.
+- Stoğu sayılan üründe yeni seçenek 0 adetle başlar, yanlışlıkla sınırsız satılmaz.
+- Fiyat sayfasında "Her seçeneğe ayrı fiyat" vardır.
+- WordPress'te ortak nitelikle ya da "herhangi bir beden" ile kurulmuş seçeneklere dokunulmaz; sayfa WordPress'e yönlendirir.
+
 ### Menü mağazayla büyür (P1-29)
 
 - Hazırlanan mağazada alt menü Panel, Vitrin, Ürünler'dir (Muhammet, 27 Aralık 2026). Mağaza açılınca ya da ilk sipariş gelince ortaya Siparişler geçer, Vitrin sol menüye iner, Mesajlar eklenir. Onuncu siparişte Müşteriler, Raporlar ve Kampanyalar gelir.
@@ -94,6 +102,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
 | `includes/store-app-refund.php` | İade: ne kadar, hangi ürün, para nasıl döner |
 | `includes/store-app-notices.php` | Bildirimler |
+| `includes/store-app-options.php` | Beden ve renk: seçenekleri kurma, değiştirme, kaldırma |
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-link.php` | Ödeme linki: ürün listesi ve linkin mağazada açılması |
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |

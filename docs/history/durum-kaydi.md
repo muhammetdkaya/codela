@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-30 Beden ve renk
+
+- Yapılan: ürüne beden ve renk ekleme, değiştirme, kaldırma; seçeneğe ayrı fiyat.
+- Denendi: `tools/test-store-app-options-wordpress.php`; tarayıcıda 320, 393 ve 1280 piksel, aydınlık ve koyu.
+
 ## 28 Aralık 2026 — P1-29 Mağazayla büyüyen menü
 
 - Yapılan: üç aşamalı alt ve sol menü, "Diğer sayfalar", "Yeni" işareti.
