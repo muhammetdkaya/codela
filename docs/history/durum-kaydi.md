@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-48 SMS
+
+- Yapılan: Netgsm bağlantısı, müşteriye giden altı haberin açılıp kapanması ve yazısı, gece bekletme, deneme mesajı, kalan SMS. Kaynak: netgsm.com.tr/dokuman.
+- Bulunan ve düzeltilen: WhatsApp, SMS ve Codela e-postaları pazaryerinden gelen müşteriye de gidebiliyordu; artık `Notifications\Module::notify` bunu durdurur.
+- Denendi: `tools/test-store-app-sms-wordpress.php` (Netgsm taklidiyle: yanlış şifre, değişen şifre, cevap vermeyen Netgsm, gece, tekrar, iptal, takipsiz kargo, yurt dışı numara, İYS); tarayıcıda 320, 393 ve 1280 piksel.
+- Denenmedi: gerçek Netgsm hesabı. Hesap sahibinin şifresi gerekir.
+
 ## 28 Aralık 2026 — P1-47 Reklam ve ölçüm
 
 - Yapılan: Google Analytics, Meta ve TikTok bağlantısı, mağazada çerez izni, Google Merchant ürün listesi. Kaynak: developers.google.com (consent mode), support.google.com/merchants (ürün verisi), ads.tiktok.com (standart olaylar).

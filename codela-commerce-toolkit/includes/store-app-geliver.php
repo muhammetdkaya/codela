@@ -132,7 +132,7 @@ final class StoreAppGeliver {
 
 	/** What the page Bağlantılar needs. The key itself never comes back. */
 	public static function links(): array {
-		return [ 'geliver' => self::link(), 'biller' => StoreAppBiller::link(), 'markets' => StoreAppMarket::links(), 'visit' => StoreAppVisit::links() ];
+		return [ 'geliver' => self::link(), 'biller' => StoreAppBiller::link(), 'markets' => StoreAppMarket::links(), 'visit' => StoreAppVisit::links(), 'sms' => StoreAppSms::link() ];
 	}
 
 	private static function link(): array {
