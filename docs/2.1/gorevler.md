@@ -244,7 +244,7 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-16 · Durum: Tamam
 - İş: Merkez, Codela'nın modülü olmaktan çıkar, `codela-merkez/` eklentisi olur.
 - Kabul: Codela'nın modül listesinde Merkez yoktur. codela.dev'de geçiş kendiliğinden olur, Merkez bir an kapanmaz, kayıt değişmez.
-- Kalan: codela.dev taşındıktan sonra `private-modules/merkez/` silinir.
+- Taşıyıcı modül, codela.dev taşındıktan sonra silindi.
 
 ### P1-61 Modül ayarları panelde
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-52 · Durum: Tamam

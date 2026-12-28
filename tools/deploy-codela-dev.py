@@ -29,7 +29,7 @@ MAIN = 'codela-commerce-toolkit.php'
 SOURCE = Path('codela-commerce-toolkit')
 PRIVATE_MODULES = Path('private-modules')
 # Modules that live only on codela.dev; anything else under private-modules/ stops the deployment.
-PRIVATE_SLUGS = ('customer-acquisition', 'merkez')
+PRIVATE_SLUGS = ('customer-acquisition',)
 # A plugin of codela.dev's own. The FTPS account ends at Codela's folder, so its code travels in the
 # same release and plugins/codela-merkez/ holds one line that leads to it (docs/2.1/merkez.md).
 COMPANION = Path('codela-merkez')
