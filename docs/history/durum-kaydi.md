@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-74 Kart tahsilatı ve sipariş tutarı
+
+- Eklenti 1.2.67 ve tema 0.1.467 sürüm numaraları değişmedi. Tek çekimdeki fazlalık, siparişin değişen para birimi ve PayTR taksit doğrulaması ele alındı.
+- Yerel WordPress 7.1.3 ve WooCommerce 11.2.1 üzerinde önceki kodla yeni testler hata verdi. Düzeltmeyle kartın 150 kontrolü geçti. PayTR bağlantı ekranı 320, 393 ve 1280 pikselde açık ve koyu görünümle açıldı.
+- Ödeme firmaları testte taklit edildi. Gerçek hesap ve müşteri yayını yok. Dağıtım sonucu birleştirmeden sonra doğrulanacak. Sırada P1-75 var.
+
 ## 28 Aralık 2026 — Devir notu ve yerel mağaza
 
 - Bileşen: yalnız belge ve `tools/yerel/`; eklenti ve tema değişmedi.

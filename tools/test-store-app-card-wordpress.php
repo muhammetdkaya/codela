@@ -193,6 +193,9 @@ $odd = static function ( array $said, string $word, ?callable $first = null ) us
 };
 $odd( [ 'price' => 1.0, 'paidPrice' => 1.0 ], 'istenenden farklı' );
 $odd( [ 'paidPrice' => 1.0 ], 'istenenden farklı' );
+// P1-74: a one-shot payment has no instalment surcharge, and a changed currency is a changed order.
+$odd( [ 'paidPrice' => ( $cents( $cup->get_price() ) * 2 + 1 ) / 100, 'installment' => 1 ], 'istenenden farklı' );
+$odd( [], 'sipariş değişti', static function ( WC_Order $order ) { $order->set_currency( 'EUR' ); $order->save(); } );
 $odd( [], 'sipariş değişti', static function ( WC_Order $order ) use ( $shirt ) { $order->add_product( $shirt, 1 ); $order->calculate_totals(); $order->save(); } );
 $page = $sell( [ [ $cup, 1 ] ] ); $go( $page, 'iyzico' ); [ $ref, $try ] = $last( $page );
 $iyzico->pages[ $try['token'] ]['body']['currency'] = 'USD'; $iyzico->pay( $try['token'] ); $back( $ref );
@@ -309,6 +312,31 @@ $expect( 404 === $told( $gone )[0], 'Tanınmayan siparişe tamam dendi.' );
 $as( $owner->ID );
 $expect( '' === $link( 'paytr' )['tell'], 'Bildirim geldiği halde adım duruyor.' );
 $as( 0 );
+
+// The notification may omit the instalment count. Confirm a surplus against the payment status.
+foreach ( [ 1, 3 ] as $pieces ) {
+	$extra = $sell( [ [ $cup, 1 ] ] );
+	$go( $extra, 'paytr' );
+	[ $code, $attempt ] = $last( $extra );
+	$notice = $paytr->pay( $code, [ 'total' => $attempt['cents'] + 1, 'count' => $pieces ] );
+	$expect( 200 === $told( $notice )[0] && 200 === $told( $notice )[0], 'Tekrar gelen bildirim işlenemedi.' );
+	$final = $now( $extra );
+	$split = $pieces > 1;
+	$expect( ( $split ? 'processing' : 'on-hold' ) === $final->get_status() && $attempt['cents'] + (int) $split === $cents( $final->get_total() ) && (bool) $final->get_date_paid() === $split, 'PayTR tek çekim ile taksit farkını ayırmadı.' );
+}
+
+$extra = $sell( [ [ $cup, 1 ] ] ); $go( $extra, 'paytr' ); [ $code, $attempt ] = $last( $extra );
+$notice = $paytr->pay( $code, [ 'total' => $attempt['cents'] + 1, 'count' => 3 ] );
+$paytr->mood = 'down';
+$expect( 200 === $told( $notice )[0] && 'on-hold' === $now( $extra )->get_status() && ! $now( $extra )->get_date_paid(), 'Taksit bilgisi doğrulanmadan fark eklendi.' );
+$paytr->mood = '';
+$cron( $extra );
+$expect( 'processing' === $now( $extra )->get_status() && $attempt['cents'] + 1 === $cents( $now( $extra )->get_total() ), 'Geciken taksit bilgisi alınmadı.' );
+
+$other = $sell( [ [ $cup, 1 ] ] ); $go( $other, 'paytr' ); [ $old_ref ] = $last( $other );
+$other->set_currency( 'EUR' ); $other->save();
+$draw( $other );
+$expect( $last( $other )[0] !== $old_ref && 'EUR' === $last( $other )[1]['money'], 'Para birimi değiştiğinde eski ödeme sayfası gösterildi.' );
 
 /* ---- PayTR: the address was never written there; the way back and the clock still find the money. */
 $order = $sell( [ [ $cup, 1 ] ] ); $go( $order, 'paytr' ); [ $ref ] = $last( $order );

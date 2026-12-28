@@ -122,6 +122,8 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ### Kartla ödeme (P1-53)
 
+- **Tutar ve para birimi (P1-74).** Tek çekimde fazlalık da eksiklik de incelemeye gider. Ödeme sırasında siparişin para birimi değiştiyse tutar aynı kalsa bile sipariş bekletilir. PayTR bildiriminde fazla tutar varsa mağaza taksit sayısını firmadan sorar. Yanıt gecikirse aynı sipariş için arka planda yeniden sorar. Yalnız doğrulanan taksit farkı toplamı artırır. Kod `modules/checkout/card-payment/class-cards.php`, kabul testi `tools/test-store-app-card-wordpress.php`.
+
 - Mağaza kendi iyzico ya da PayTR hesabını Bağlantılar'dan bağlar. Para doğrudan o hesaba geçer, Codela arada değildir. Kart numarası mağazaya hiç gelmez: müşteri iyzico'nun kendi sayfasına gider, PayTR'nin formu mağaza sayfasındaki çerçevede açılır.
 - **Firmanın kendi WooCommerce eklentisi neden kullanılmadı:** iyzico'nunki (GitHub'daki 3.5.7, kaynağı okundu) ödenen tutarı siparişle karşılaştırmıyor ve sayfayı kapatan müşterinin kart ödemesini siparişe yazmıyor. İki eklenti de ayarını WordPress'te ister. P1-4'teki "resmî modül" kararının yerine geçer.
 - **Siparişi ödenmiş yapan tek şey firmanın cevabıdır.** Tarayıcının söylediğine bakılmaz: firma sorulur ya da imzalı bildirimi okunur. Ödenen tutar ve para birimi istenenle aynı olmalıdır; değilse sipariş beklemeye alınır, mağaza sahibine e-posta gider.
