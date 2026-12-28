@@ -157,6 +157,9 @@ require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-preview.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-lifecycle.php';
 // Mağazam: the store owner's simplified panel and role (docs/2.1/magazam-paneli.md).
 require_once CODELA_PLUGIN_DIR . 'includes/store-panel.php';
+// Modules that work through an outside firm; their files are read when they are needed.
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-connections.php';
+\Codela\Includes\StoreAppConnections::boot();
 // Store app: the same owner's panel on the site itself, at /panel/ (docs/2.1/magaza-uygulamasi.md). Opt-in.
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-api.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-settings.php';
@@ -169,16 +172,6 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-refund.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-edit.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-bill.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-team.php';
-require_once CODELA_PLUGIN_DIR . 'includes/store-app-geliver.php';
-require_once CODELA_PLUGIN_DIR . 'includes/store-app-biller.php';
-require_once CODELA_PLUGIN_DIR . 'includes/billers/kolaybi.php';
-require_once CODELA_PLUGIN_DIR . 'includes/billers/bizimhesap.php';
-require_once CODELA_PLUGIN_DIR . 'includes/billers/parasut.php';
-require_once CODELA_PLUGIN_DIR . 'includes/store-app-market.php';
-require_once CODELA_PLUGIN_DIR . 'includes/markets/trendyol.php';
-require_once CODELA_PLUGIN_DIR . 'includes/markets/n11.php';
-require_once CODELA_PLUGIN_DIR . 'includes/store-app-visit.php';
-require_once CODELA_PLUGIN_DIR . 'includes/store-app-sms.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-carts.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-new.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-reviews.php';

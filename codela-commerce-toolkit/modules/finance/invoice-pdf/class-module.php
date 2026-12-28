@@ -992,7 +992,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     /**
-     * The PDF that the shop's invoice firm has made (StoreAppBiller). Often it comes when nobody is signed in,
+     * The PDF that the shop's invoice firm has made (Invoices). Often it comes when nobody is signed in,
      * so the right to it was checked when the invoice was asked for; there is no door from outside to here.
      *
      * @return array|\WP_Error
@@ -1002,7 +1002,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     /**
-     * The file itself, for the marketplace that hands it to its buyer (StoreAppMarket). It goes there in the
+     * The file itself, for the marketplace that hands it to its buyer (Markets). It goes there in the
      * background, when nobody is signed in; there is no door from outside to here.
      *
      * @return string|\WP_Error

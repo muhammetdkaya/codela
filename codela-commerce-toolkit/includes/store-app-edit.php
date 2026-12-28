@@ -10,6 +10,10 @@
 
 namespace Codela\Includes;
 
+use Codela\Modules\CargoLabel\Geliver;
+use Codela\Modules\EInvoice\Invoices;
+use Codela\Modules\Marketplaces\Markets;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -38,21 +42,21 @@ final class StoreAppEdit {
 	}
 
 	private static function counts_open( \WC_Order $order ): bool {
-		return ! $order->get_refunds() && ! StoreAppGeliver::of( $order ) && ! StoreAppBiller::holds( $order ) && ( ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) || 'cod' === $order->get_payment_method() && 'processing' === $order->get_status() );
+		return ! $order->get_refunds() && ! Geliver::of( $order ) && ! Invoices::holds( $order ) && ( ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) || 'cod' === $order->get_payment_method() && 'processing' === $order->get_status() );
 	}
 
 	private static function kinds_open( \WC_Order $order ): bool {
-		return self::waiting( $order ) && ! $order->get_refunds() && ! StoreAppBiller::holds( $order );
+		return self::waiting( $order ) && ! $order->get_refunds() && ! Invoices::holds( $order );
 	}
 
 	private static function address_open( \WC_Order $order ): bool {
 		// A printed label carries the address and what is collected at the door: it is cancelled first.
-		return self::waiting( $order ) && ! StoreAppGeliver::of( $order ) && ( $order->has_shipping_address() || $order->needs_shipping_address() );
+		return self::waiting( $order ) && ! Geliver::of( $order ) && ( $order->has_shipping_address() || $order->needs_shipping_address() );
 	}
 
 	/** Is there anything to change? Asked for every order page, so it looks no further than it must. */
 	public static function open( \WC_Order $order ): bool {
-		if ( StoreAppMarket::is( $order ) ) {
+		if ( Markets::is( $order ) ) {
 			return false;
 		}
 		if ( self::counts_open( $order ) || self::address_open( $order ) ) {

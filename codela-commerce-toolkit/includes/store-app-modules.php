@@ -22,7 +22,8 @@ final class StoreAppModules {
 		'growth', 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar',
 		'cart-recovery', 'review-request', 'bank-transfer', 'eft-notify', 'payment-reminder',
 		'checkout', 'checkout-pro', 'address', 'gift-wrap', 'finance', 'invoice-pdf', 'accounting-export', 'quote-pdf',
-		'shipping', 'cargo-tracking', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
+		'shipping', 'cargo-tracking', 'cargo-label', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
+		'e-invoice', 'marketplaces', 'measurement',
 	];
 
 	/** These tell someone by e-mail, and every Codela e-mail leaves through the "E-posta" module. */
@@ -53,7 +54,9 @@ final class StoreAppModules {
 			'chosen'   => $registry->is_selected( $slug ),
 			// On, but its e-mails go nowhere.
 			'mute'     => in_array( $slug, self::MAILERS, true ) && $registry->is_active( $slug ) && ! self::mail_works(),
-			'settings' => $page && current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=' . $page ) : '',
+			// Works through an outside firm: whether one is connected. null for every other module.
+			'firm'     => StoreAppConnections::linked( $slug ),
+			'settings' => $page && current_user_can( 'manage_options' ) ? StoreAppConnections::settings( $slug ) : '',
 		];
 	}
 
@@ -101,7 +104,7 @@ final class StoreAppModules {
 			}
 			$rows[] = $row;
 		}
-		return [ 'rows' => $rows ];
+		return [ 'rows' => $rows, 'flags' => array_diff_key( StoreAppConnections::flags( StoreAppTeam::narrow() ), [ 'parts' => 0 ] ) ];
 	}
 
 	public static function turn( \WP_REST_Request $request ) {
@@ -111,6 +114,10 @@ final class StoreAppModules {
 		$registry->migrate_group_selections();
 		if ( ! self::usable( $registry->get( $slug ), $slug ) ) {
 			return StoreAppApi::fail( 'missing', 404 );
+		}
+		if ( $on && StoreAppConnections::linked( $slug ) ) {
+			// A firm is waiting behind it: the modules it needs open with it.
+			StoreAppConnections::open( $slug );
 		}
 		if ( ! $registry->parent_is_active( $slug ) ) {
 			return StoreAppApi::fail( 'parent', 409 );

@@ -37,11 +37,6 @@ final class StoreApp {
 		StoreAppLink::boot();
 		StoreAppPhone::boot();
 		StoreAppTeam::boot();
-		StoreAppGeliver::boot();
-		StoreAppBiller::boot();
-		StoreAppMarket::boot();
-		StoreAppVisit::boot();
-		StoreAppSms::boot();
 		foreach ( [ 'woocommerce_new_order', 'woocommerce_order_status_changed', 'woocommerce_order_refunded', 'woocommerce_delete_order', 'woocommerce_trash_order' ] as $hook ) {
 			add_action( $hook, [ StoreAppApi::class, 'flush_day' ] );
 		}
@@ -208,8 +203,11 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'edit', 'bill', 'new', 'carts', 'soon', 'geliver', 'labels', 'biller', 'market', 'visit', 'sms', 'team', 'reviews', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'edit', 'bill', 'new', 'carts', 'soon', 'parts', 'team', 'reviews', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
+		}
+		foreach ( StoreAppConnections::scripts() as $name => $file ) {
+			$map[ 'codela-panel/' . $name ] = add_query_arg( 'v', CODELA_VERSION . '-' . (string) filemtime( CODELA_PLUGIN_DIR . $file ), CODELA_PLUGIN_URL . $file );
 		}
 		return $map;
 	}
@@ -224,7 +222,7 @@ final class StoreApp {
 		$user   = wp_get_current_user();
 		$stage  = self::stage();
 		$narrow = StoreAppTeam::narrow();
-		return StoreAppApi::counts() + [
+		return StoreAppApi::counts() + StoreAppConnections::flags( $narrow ) + [
 			'root'     => esc_url_raw( rest_url( StoreAppApi::NS . '/panel/' ) ),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 			'base'     => (string) wp_parse_url( self::url(), PHP_URL_PATH ),
@@ -238,8 +236,6 @@ final class StoreApp {
 			'support'  => StoreAppPeople::support_on(),
 			'links'    => ! $narrow,
 			'carts'    => ! $narrow && StoreAppCarts::on(),
-			'geliver'  => StoreAppGeliver::on(),
-			'biller'   => ! $narrow && StoreAppBiller::on(),
 			// Whose panel this is: '' for the owner, else the duty of a helper. `team` says whether people can be invited.
 			'duty'     => StoreAppTeam::duty(),
 			'team'     => StoreAppTeam::duty() ? '' : ( StoreAppTeam::on() ? 'on' : 'soon' ),

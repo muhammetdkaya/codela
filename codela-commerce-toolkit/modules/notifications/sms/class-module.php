@@ -22,6 +22,8 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     public function init() {
+        // The shop's own Netgsm account.
+        \Codela\Includes\StoreAppConnections::start( 'sms' );
         add_action( 'wp_ajax_codela_sms_test_message', [ $this, 'ajax_test_message' ] );
         add_action( 'codela_canvas_action_sms_customer_notifications', [ $this, 'handle_canvas_sms_customer_notifications_action' ], 10, 5 );
         add_action( 'codela_canvas_action_sms_send_order_notification_now', [ $this, 'handle_canvas_sms_send_order_notification_now_action' ], 10, 5 );
@@ -184,13 +186,13 @@ class Module extends \Codela\Core\ModuleBase {
 
     /** The cargo firm and the tracking link are known to the store app. */
     protected function parse_template( $template, $order ) {
-        return parent::parse_template( $order instanceof \WC_Order ? \Codela\Includes\StoreAppSms::cargo( (string) $template, $order ) : $template, $order );
+        return parent::parse_template( $order instanceof \WC_Order ? \Codela\Modules\Sms\Netgsm::cargo( (string) $template, $order ) : $template, $order );
     }
 
     public function send_api_message( $phone, $message, string $purpose = 'transactional' ) {
         // The owner's own Netgsm account, connected in the store app, goes before Twilio.
-        if ( \Codela\Includes\StoreAppSms::on() ) {
-            return \Codela\Includes\StoreAppSms::send( $this->format_phone_number( $phone ), (string) $message, $purpose );
+        if ( \Codela\Modules\Sms\Netgsm::on() ) {
+            return \Codela\Modules\Sms\Netgsm::send( $this->format_phone_number( $phone ), (string) $message, $purpose );
         }
         $s   = $this->get_settings();
         $sid = trim( $s['twilio_sid'] ?? '' );
@@ -303,7 +305,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     public function trigger_status_change( $order_id, $old_status, $new_status, $order ) {
-        if ( \Codela\Includes\StoreAppSms::takes( (int) $order_id, (string) $new_status ) ) { return; }
+        if ( \Codela\Modules\Sms\Netgsm::takes( (int) $order_id, (string) $new_status ) ) { return; }
         $s         = $this->get_settings();
         $event_key = in_array( $new_status, [ 'shipped', 'kargoda' ], true ) ? 'status_shipped' : 'status_' . $new_status;
 

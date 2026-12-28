@@ -6,7 +6,7 @@
  * Netgsm is imitated (tools/fake-netgsm.php); nothing leaves the site.
  */
 use Codela\Includes\StoreApp;
-use Codela\Includes\StoreAppSms;
+use Codela\Modules\Sms\Netgsm;
 use Codela\Includes\StorePanel;
 use Codela\Modules\Notifications\Module as Notices;
 
@@ -69,7 +69,7 @@ $join  = static fn( string $user = '0850 303 03 03', string $key = Codela_Fake_N
 
 /* Before: nothing changes for a shop without Netgsm. */
 wp_set_current_user( $owner->ID );
-$expect( [ 'can' => true, 'on' => false, 'broken' => '' ] === $page() && ! $call( 'GET', 'links' )[1]['sms']['on'] && ! StoreAppSms::takes( 1, 'processing' ), 'Bağlanmadan bağlı görünüyor.', $page() );
+$expect( [ 'can' => true, 'on' => false, 'broken' => '', 'header' => '', 'headers' => [], 'night' => true ] === $page() && ! $call( 'GET', 'links' )[1]['sms']['on'] && ! Netgsm::takes( 1, 'processing' ), 'Bağlanmadan bağlı görünüyor.', $page() );
 foreach ( [ [ '12', 'x' ], [ '0850 303 03 03', ' ' ], [ '0850 303 03 03', 'yanlış' ], [ '0850 303 03 04', Codela_Fake_Netgsm::KEY ] ] as [ $user, $key ] ) { [ $status, $said ] = $join( $user, $key ); $expect( $status >= 400 && 'panel_sms_key' === $said['code'] && ! $page()['on'], 'Yanlış bilgi bağlandı.', [ $user, $said ] ); }
 $n->headers = [];
 $expect( 'panel_sms_header' === $join()[1]['code'], 'Gönderici adı olmayan hesap bağlandı.' );

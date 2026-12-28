@@ -6,7 +6,7 @@
  * The firms are imitated (tools/fake-invoice-firms.php) with the fields of their own documents; nothing leaves the site.
  */
 use Codela\Includes\StoreApp;
-use Codela\Includes\StoreAppBiller;
+use Codela\Modules\EInvoice\Invoices;
 use Codela\Includes\StorePanel;
 
 if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
@@ -76,7 +76,7 @@ $expect( '' === $call( 'GET', 'links' )[1]['biller']['firm'] && null === $call( 
 $expect( 'panel_changed' === $cut( $order )[1]['code'] && ! $g->log, 'Bağlı değilken fatura kesildi.' );
 $expect( 'panel_biller_key' === $call( 'POST', 'links/kolaybi', [ 'key' => 'yanlis-anahtar', 'channel' => 'deneme-kanali' ] )[1]['code'] && 'panel_biller_key' === $call( 'POST', 'links/kolaybi', [ 'key' => $g->key, 'channel' => 'baska' ] )[1]['code'] && 'panel_biller_key' === $call( 'POST', 'links/kolaybi', [ 'key' => "kisa\n1 2", 'channel' => 'x' ] )[1]['code'], 'Yanlış anahtar kabul edildi.' );
 $g->down = true;
-$expect( 'panel_biller_down' === $call( 'POST', 'links/kolaybi', [ 'key' => $g->key, 'channel' => 'deneme-kanali' ] )[1]['code'] && ! StoreAppBiller::on(), 'KolayBi kapalıyken bağlandı.' );
+$expect( 'panel_biller_down' === $call( 'POST', 'links/kolaybi', [ 'key' => $g->key, 'channel' => 'deneme-kanali' ] )[1]['code'] && ! Invoices::on(), 'KolayBi kapalıyken bağlandı.' );
 $g->down = false;
 $link = $call( 'POST', 'links/kolaybi', [ 'key' => " {$g->key}\n", 'channel' => 'deneme-kanali', 'test' => true ] );
 $expect( 200 === $link[0] && 'kolaybi' === $link[1]['biller']['firm'] && ! $link[1]['biller']['test'] && 'ofis-api.kolaybi.com' === end( $g->log )[4], 'Bağlanmadı ya da mağaza sahibi deneme hesabı açtı.', $link );
@@ -381,7 +381,7 @@ $expect( 'waiting' === $made[1]['biller']['state'], 'Paraşüt hazırlarken bitt
 $g->slow = false;
 
 // The pass is changed once it runs out, and the new one is kept.
-$old = static function ( array $change ): void { StoreAppBiller::keep_secret( $change ); };
+$old = static function ( array $change ): void { Invoices::keep_secret( $change ); };
 $old( [ 'until' => time() + 10 ] );
 $expect( 'done' === $call( 'POST', $to( $slow, '/next' ) )[1]['biller']['state'] && 1 === $g->refreshed, 'Süresi dolan geçiş yenilenmedi.' );
 $old( [ 'until' => time() + 10 ] );
@@ -403,7 +403,7 @@ $expect( 401 === $call( 'POST', $to( $one, '/make' ), [ 'mark' => str_repeat( 'a
 wp_set_current_user( $owner->ID );
 add_filter( 'codela_store_app_links', '__return_false' );
 foreach ( [ 'kolaybi' => [ 'key' => $g->key, 'channel' => 'deneme-kanali' ], 'bizimhesap' => [ 'key' => 'FIRMA123456789' ], 'parasut' => [ 'key' => 'istemci-1', 'secret' => 'istemci-gizli-1' ] ] as $slug => $set ) { $expect( 403 === $call( 'POST', "links/$slug", $set )[0], "Deneme mağazası bağlandı: $slug" ); }
-$expect( ! StoreAppBiller::on(), 'Deneme mağazasında fatura kesiliyor.' );
+$expect( ! Invoices::on(), 'Deneme mağazasında fatura kesiliyor.' );
 remove_filter( 'codela_store_app_links', '__return_false' );
 $call( 'POST', 'links/kolaybi', [ 'key' => $g->key, 'channel' => 'deneme-kanali' ] );
 $g->down = true;

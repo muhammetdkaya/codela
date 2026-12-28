@@ -22471,3 +22471,120 @@ msgstr "Yeni proje başvurusu"
 
 msgid "Unassigned customer"
 msgstr "Müşteri atanmamış"
+
+msgid "A trial store cannot be connected."
+msgstr "Deneme mağazası bağlanamaz."
+
+msgid "API key"
+msgstr "API anahtarı"
+
+msgid "API sub-user password"
+msgstr "API alt kullanıcı şifresi"
+
+msgid "API token"
+msgstr "API anahtarı"
+
+msgid "Ads & Analytics"
+msgstr "Reklam ve Ölçüm"
+
+msgid "Bring Trendyol and N11 orders into the store and keep stock the same everywhere."
+msgstr "Trendyol ve N11 siparişleri mağazaya düşer, stok her yerde aynı kalır."
+
+msgid "Cargo Labels"
+msgstr "Kargo Barkodu"
+
+msgid "Check the connection"
+msgstr "Bağlantıyı kontrol et"
+
+msgid "Compare cargo prices, make labels and follow parcels through your own Geliver account."
+msgstr "Kendi Geliver hesabınızla kargo fiyatlarını karşılaştırın, barkod çıkarın, paketi izleyin."
+
+msgid "Connect"
+msgstr "Bağla"
+
+msgid "Connect it in the store app"
+msgstr "Mağaza panelinden bağla"
+
+msgid "Connected"
+msgstr "Bağlı"
+
+msgid "Disconnect"
+msgstr "Bağlantıyı kes"
+
+msgid "E-Invoice"
+msgstr "e-Fatura"
+
+msgid "Firm ID"
+msgstr "Firma ID"
+
+msgid "Free practice labels"
+msgstr "Ücretsiz deneme barkodu"
+
+msgid "Google Analytics, Meta, TikTok and a Google Merchant product list, only with the visitor's consent."
+msgstr "Google Analytics, Meta, TikTok ve Google Merchant ürün listesi. Yalnız ziyaretçi izin verince çalışır."
+
+msgid "Hold messages between 22:00 and 09:00"
+msgstr "22.00–09.00 arası mesajları sabaha beklet"
+
+msgid "I run Google Ads"
+msgstr "Google reklamım var"
+
+msgid "Keep it the same: the marketplace has the right numbers"
+msgstr "Aynı kalsın: pazaryerindeki adetler doğru"
+
+msgid "Keep it the same: this store has the right numbers"
+msgstr "Aynı kalsın: mağazamdaki adetler doğru"
+
+msgid "Leave it alone"
+msgstr "Stoğa dokunma"
+
+msgid "Make official invoices from orders through your own KolayBi, Paraşüt or Bizim Hesap account."
+msgstr "Kendi KolayBi, Paraşüt ya da Bizim Hesap hesabınızla siparişten fatura kesin."
+
+msgid "Marketplaces"
+msgstr "Pazaryerleri"
+
+msgid "Measurement ID (G-…)"
+msgstr "Ölçüm kimliği (G-…)"
+
+msgid "Not connected"
+msgstr "Bağlı değil"
+
+msgid "Pixel ID"
+msgstr "Pixel numarası"
+
+msgid "Product list for Google Merchant"
+msgstr "Google Merchant için ürün listesi"
+
+msgid "Saved."
+msgstr "Kaydedildi."
+
+msgid "Seller ID"
+msgstr "Satıcı ID"
+
+msgid "Sender name"
+msgstr "Gönderici adı"
+
+msgid "Subscriber number"
+msgstr "Abone numarası"
+
+msgid "The firm did not accept these details. Check them and try again."
+msgstr "Firma bu bilgileri kabul etmedi. Kontrol edip yeniden deneyin."
+
+msgid "The firm did not answer. Try again in a moment."
+msgstr "Firma cevap vermedi. Biraz sonra yeniden deneyin."
+
+msgid "This cannot be connected here."
+msgstr "Burada bağlanamaz."
+
+msgid "This could not be saved. Try again."
+msgstr "Kaydedilemedi. Yeniden deneyin."
+
+msgid "This firm is connected in the store app. Turn the app on under Codela › General first."
+msgstr "Bu firma mağaza panelinden bağlanır. Önce Codela › Genel altından paneli açın."
+
+msgid "Where to find these details"
+msgstr "Bu bilgiler nerede?"
+
+msgid "Your Netgsm account has no approved sender name yet."
+msgstr "Netgsm hesabınızda onaylı gönderici adı henüz yok."

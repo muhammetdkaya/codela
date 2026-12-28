@@ -11,6 +11,8 @@
 
 namespace Codela\Includes;
 
+use Codela\Modules\CargoLabel\Geliver;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -186,8 +188,8 @@ final class StoreAppPeople {
 			'code'     => (string) $given['code'],
 			'last'     => [ 'carrier' => (string) $last['carrier'], 'code' => (string) $last['code'] ],
 			// Through the shop's own Geliver account: the parcel that was bought for this request.
-			'geliver'  => $ticket['order'] && StoreAppGeliver::on(),
-			'parcel'   => $ticket['order'] ? StoreAppGeliver::of( wc_get_order( $ticket['order']['id'] ), $ticket['id'] ) : null,
+			'geliver'  => $ticket['order'] && Geliver::on(),
+			'parcel'   => $ticket['order'] ? Geliver::of( wc_get_order( $ticket['order']['id'] ), $ticket['id'] ) : null,
 			'carriers' => codela_is_module_active( 'cargo-tracking' ) && class_exists( $tool ) ? array_values( array_unique( array_map( static fn( $one, $key ) => (string) ( $one['label'] ?? $key ), $tool::carriers(), array_keys( $tool::carriers() ) ) ) ) : [],
 		];
 	}
@@ -241,7 +243,7 @@ final class StoreAppPeople {
 	/** Whether the customer has the code of the label that was bought. */
 	public static function given( int $id ): bool {
 		$order = wc_get_order( self::order_of( $id ) );
-		$code  = $order instanceof \WC_Order ? (string) ( StoreAppGeliver::of( $order, $id )['barcode'] ?? '' ) : '';
+		$code  = $order instanceof \WC_Order ? (string) ( Geliver::of( $order, $id )['barcode'] ?? '' ) : '';
 		return '' !== $code && $code === ( (array) get_post_meta( $id, '_codela_return_cargo', true ) + [ 'code' => '' ] )['code'];
 	}
 

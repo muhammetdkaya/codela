@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-52 Bağlantılar modül oldu
+
+- Yapılan: panelin içine yazılmış beş bağlantı `modules/` altına taşındı; ortak buluşma yeri `includes/store-app-connections.php`. Panelin görünüşü değişmedi, Modüller'e dört satır geldi.
+- Bulunan ve düzeltilen: panelde yöneticinin "Ayarları" satırı WordPress'te "izin yok" sayfasına gidiyordu. Bağlantı kodu, kullanmayan mağazada da her sayfada yükleniyordu.
+- Denendi: `tools/test-store-app-connections-wordpress.php` ve bütün panel testleri; tarayıcıda panel ve WordPress ekranları.
+- Denenmedi: gerçek firma hesapları.
+
 ## 28 Aralık 2026 — P1-51 İade barkodu
 
 - Yapılan: Mesajlar'daki onaylanmış iadede "İade kargosu": fiyatlar, kod, müşteriye mesaj, paketin durumu, iptal. Müşterinin konuşmasındaki adresler artık dokunulabilir.

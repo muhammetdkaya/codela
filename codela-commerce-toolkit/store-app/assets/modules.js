@@ -24,13 +24,17 @@ const words = {
 	'gift-wrap': [ 'Hediye paketi ve not', 'Müşteri ödeme sırasında ister', 'gift' ],
 	finance: [ 'Fatura ve muhasebe', 'Fatura PDF, Excel, teklif', 'receipt', 'Faturayı siparişe eklersin, yalnız siparişin sahibi indirir. Siparişleri muhasebecin için Excel’e aktarır.' ],
 	'invoice-pdf': [ 'Fatura PDF', 'Faturayı siparişe ekle', 'receipt' ],
+	'e-invoice': [ 'e-Fatura', 'Faturayı siparişten kes', 'receipt' ],
 	'accounting-export': [ 'Excel’e aktar', 'Siparişleri dosya olarak indir', 'doc' ],
 	'quote-pdf': [ 'Teklif', 'Fiyat yerine teklif iste', 'tag' ],
 	shipping: [ 'Kargo takibi', 'Takip, gecikme ve stok uyarısı', 'truck', 'Takip numarasını müşteriye gösterir, ilerlemeyen gönderiyi ve azalan stoku haber verir.' ],
 	'cargo-tracking': [ 'Kargo takibi', 'Takip numarası ve mesajı', 'truck' ],
+	'cargo-label': [ 'Kargo barkodu', 'Fiyatları karşılaştır, barkod çıkar', 'barcode' ],
 	'delay-monitor': [ 'Kargo gecikmesi', 'Geciken kargoda haber ver', 'clock' ],
 	'stock-alert': [ 'Stok uyarıları', 'Azalınca sana haber ver', 'box' ],
 	'marketplace-sync': [ 'CSV eşitleme', 'Tedarikçiden stok ve fiyat', 'refresh', 'Tedarikçinin dosyasını okur, eşleşen ürünlerin stok ve fiyatını günceller.' ],
+	marketplaces: [ 'Pazaryerleri', 'Trendyol ve N11 siparişleri', 'store', 'Pazaryerindeki siparişlerin panele düşer, stok her yerde aynı kalır.' ],
+	measurement: [ 'Reklam ve ölçüm', 'Google, Meta ve TikTok', 'monitor', 'Mağazanı kaç kişinin gezdiğini ve hangi reklamın sattığını görürsün. Ziyaretçi izin vermeden hiçbir şey sayılmaz.' ],
 	notifications: [ 'Müşteri bildirimleri', 'WhatsApp, SMS, e-posta', 'bell', 'Siparişin durumu değişince müşteriye mesaj gider.' ],
 	whatsapp: [ 'WhatsApp', 'WhatsApp Business hesabınla', 'message' ],
 	sms: [ 'SMS', 'Kısa mesaj firmanla', 'sms' ],
@@ -41,8 +45,8 @@ const words = {
 	kvkk: [ 'Yasal metinler', 'Sözleşme, KVKK, ileti izni', 'shield', 'Ödeme sayfasında satış sözleşmesini ve ön bilgilendirmeyi sorar, onayı saklar.' ],
 	webhooks: [ 'Otomasyon', 'Sipariş olaylarını başka servise ilet', 'flow', 'Yeni sipariş veya durum değişikliğini bağlı servislere iletir.' ],
 };
-const say = m => { const w = words[ m.slug ] || []; return { name: w[ 0 ] || m.name, sub: w[ 1 ] || m.about, icon: w[ 2 ] || 'grid', about: w[ 3 ] || m.about }; };
-const groups = [ [ 'Satış', [ 'growth', 'cart-recovery', 'review-request' ] ], [ 'Ödeme ve fatura', [ 'bank-transfer', 'taksit', 'checkout', 'finance' ] ], [ 'Kargo ve ürün', [ 'shipping', 'marketplace-sync' ] ], [ 'Müşteri', [ 'helpdesk', 'notifications', 'store-appearance' ] ], [ 'Güven ve yasal', [ 'fraud', 'kvkk' ] ], [ 'Diğer', [ 'webhooks' ] ] ];
+export const say = m => { const w = words[ m.slug ] || []; return { name: w[ 0 ] || m.name, sub: w[ 1 ] || m.about, icon: w[ 2 ] || 'grid', about: w[ 3 ] || m.about }; };
+const groups = [ [ 'Satış', [ 'growth', 'marketplaces', 'measurement', 'cart-recovery', 'review-request' ] ], [ 'Ödeme ve fatura', [ 'bank-transfer', 'taksit', 'checkout', 'finance' ] ], [ 'Kargo ve ürün', [ 'shipping', 'marketplace-sync' ] ], [ 'Müşteri', [ 'helpdesk', 'notifications', 'store-appearance' ] ], [ 'Güven ve yasal', [ 'fraud', 'kvkk' ] ], [ 'Diğer', [ 'webhooks' ] ] ];
 
 export const modules = { tab: 'ayarlar', back: 'ayarlar', load, ghost: () => title( 'Modüller' ) + ghosts(),
 	view( { rows } ) {
@@ -58,9 +62,11 @@ export const modules = { tab: 'ayarlar', back: 'ayarlar', load, ghost: () => tit
 /** A module that writes to people, while Codela's e-mails are off. */
 export const muteRow = () => group( [ tap( { act: 'mail', cls: 'row' }, icon( 'mail', 21 ) + '<span class="grow">E-postalar kapalı, kimseye gitmiyor</span>' + val( 'Aç', 'warn' ) ) ], 'mute' );
 export const openMail = () => post( 'modules/mail', {} ).then( data => { remember( 'modules', data ); forget( 'messages' ); toast( 'E-postalar açıldı' ); return 'stay'; } );
-const turn = ( slug, on, name ) => post( 'modules/' + slug, { on } ).then( data => {
+export const turn = ( slug, on, name ) => post( 'modules/' + slug, { on } ).then( data => {
 	remember( 'modules', data );
-	// Orders and settings show what the modules add.
+	Object.assign( boot, data.flags );
+	// Orders, settings and connections show what the modules add.
+	forget( 'links' );
 	forget( 'orders' ); forget( 'settings' ); forget( 'home' );
 	if ( slug === 'helpdesk' ) document.querySelector( '#drawer [data-to=mesajlar]' ).hidden = ! on;
 	toast( name + ( on ? ' açıldı' : ' kapandı' ) );
@@ -72,12 +78,15 @@ export const module = { tab: 'ayarlar', back: 'ayarlar/moduller', load, ghost: (
 		if ( ! m ) return title( 'Modül bulunamadı' ) + blank( 'grid', 'Bu modül sitede yok.' );
 		const w = say( m ), kid = k => {
 			const x = say( k ), text = `${ icon( x.icon, 21 ) }<span><b>${ esc( x.name ) }</b><small>${ esc( x.sub ) }</small></span>`;
+			// Nothing to switch before a firm is connected; connecting it opens the module.
+			if ( k.firm === false && ! boot.duty ) return tap( { to: 'ayarlar/baglantilar', cls: 'duo' }, `<span class="grow kid">${ text }</span>` + val( 'Bağla' ) + icon( 'next', 16 ) );
 			if ( ! m.on ) return `<div class="duo"><span class="grow kid">${ text }</span></div>`;
 			return `<div class="duo${ k.on ? '' : ' dim' }">${ k.on && k.settings ? tap( { href: k.settings, cls: 'grow kid' }, text ) : `<span class="grow kid">${ text }</span>` }${ tap( { act: 'turn:' + k.slug, extra: { role: 'switch', 'aria-checked': String( k.on ), 'aria-label': x.name } }, '<span class="switch"></span>' ) }</div>`;
 		};
 		const kids = m.kids.length ? group( m.kids.map( kid ), 'kids' ) : '';
 		const mute = [ m, ...m.kids ].some( x => x.mute ) ? muteRow() : '';
-		const work = m.slug === 'cart-recovery' && boot.links ? group( [ row( { to: 'siparisler/sepetler' }, 'cart', 'Sepette kalanlar' ) ] ) : '';
+		const work = m.slug === 'cart-recovery' && boot.links ? group( [ row( { to: 'siparisler/sepetler' }, 'cart', 'Sepette kalanlar' ) ] ) : m.firm != null ? group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bağlantılar' ) ] ) : '';
+		if ( ! m.on && m.firm === false && ! boot.duty ) return title( w.name, w.about ) + `<div class="cta open">${ tap( { to: 'ayarlar/baglantilar', cls: 'primary' }, icon( 'link', 19 ) + 'Firmanı bağla' ) }</div>`;
 		if ( ! m.on ) return title( w.name, w.about ) + `<div class="cta open">${ tap( { act: 'turn:' + m.slug, cls: 'primary' }, icon( 'plus', 19 ) + 'Etkinleştir' ) }</div>` + kids;
 		return title( w.name, m.kids.length ? '' : w.about ) + mute + work + kids + group( [ m.settings && row( { href: m.settings }, 'sliders', 'Ayarları' ), tap( { act: 'turn:' + m.slug, cls: 'row danger' }, icon( 'x', 21 ) + '<span class="grow">Modülü kapat</span>' ) ] ) + ( slug === 'kvkk' ? hint( 'Kapatırsan ödeme sayfasında sözleşme onayı sorulmaz.' ) : '' );
 	},

@@ -19894,3 +19894,120 @@ msgstr ""
 #, php-format
 msgid "Version %s"
 msgstr ""
+
+msgid "A trial store cannot be connected."
+msgstr ""
+
+msgid "API key"
+msgstr ""
+
+msgid "API sub-user password"
+msgstr ""
+
+msgid "API token"
+msgstr ""
+
+msgid "Ads & Analytics"
+msgstr ""
+
+msgid "Bring Trendyol and N11 orders into the store and keep stock the same everywhere."
+msgstr ""
+
+msgid "Cargo Labels"
+msgstr ""
+
+msgid "Check the connection"
+msgstr ""
+
+msgid "Compare cargo prices, make labels and follow parcels through your own Geliver account."
+msgstr ""
+
+msgid "Connect"
+msgstr ""
+
+msgid "Connect it in the store app"
+msgstr ""
+
+msgid "Connected"
+msgstr ""
+
+msgid "Disconnect"
+msgstr ""
+
+msgid "E-Invoice"
+msgstr ""
+
+msgid "Firm ID"
+msgstr ""
+
+msgid "Free practice labels"
+msgstr ""
+
+msgid "Google Analytics, Meta, TikTok and a Google Merchant product list, only with the visitor's consent."
+msgstr ""
+
+msgid "Hold messages between 22:00 and 09:00"
+msgstr ""
+
+msgid "I run Google Ads"
+msgstr ""
+
+msgid "Keep it the same: the marketplace has the right numbers"
+msgstr ""
+
+msgid "Keep it the same: this store has the right numbers"
+msgstr ""
+
+msgid "Leave it alone"
+msgstr ""
+
+msgid "Make official invoices from orders through your own KolayBi, Paraşüt or Bizim Hesap account."
+msgstr ""
+
+msgid "Marketplaces"
+msgstr ""
+
+msgid "Measurement ID (G-…)"
+msgstr ""
+
+msgid "Not connected"
+msgstr ""
+
+msgid "Pixel ID"
+msgstr ""
+
+msgid "Product list for Google Merchant"
+msgstr ""
+
+msgid "Saved."
+msgstr ""
+
+msgid "Seller ID"
+msgstr ""
+
+msgid "Sender name"
+msgstr ""
+
+msgid "Subscriber number"
+msgstr ""
+
+msgid "The firm did not accept these details. Check them and try again."
+msgstr ""
+
+msgid "The firm did not answer. Try again in a moment."
+msgstr ""
+
+msgid "This cannot be connected here."
+msgstr ""
+
+msgid "This could not be saved. Try again."
+msgstr ""
+
+msgid "This firm is connected in the store app. Turn the app on under Codela › General first."
+msgstr ""
+
+msgid "Where to find these details"
+msgstr ""
+
+msgid "Your Netgsm account has no approved sender name yet."
+msgstr ""

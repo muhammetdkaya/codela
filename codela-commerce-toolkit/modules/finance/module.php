@@ -2,7 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 /**
  * Finance & Documents — Virtual group module.
- * No PHP class; children (invoice-pdf, accounting-export, quote-pdf) handle all logic.
+ * No PHP class; children (invoice-pdf, e-invoice, accounting-export, quote-pdf) handle all logic.
  */
 return [
     'name'        => 'Documents & Reports',
@@ -11,7 +11,7 @@ return [
     'type'        => 'starter',
     'category'    => 'muhasebe',
     'group'       => true,
-    'children'    => [ 'invoice-pdf', 'accounting-export', 'quote-pdf' ],
+    'children'    => [ 'invoice-pdf', 'e-invoice', 'accounting-export', 'quote-pdf' ],
     'woocommerce' => true,
     'version'     => '1.0.0',
     'page'        => 'codela-finance',

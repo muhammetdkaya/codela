@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-52 Bağlantılar modül oldu
+- Sahip: Claude · Önkoşul: P1-42 … P1-51 · Durum: Tamam
+- Sonuç: Kargo barkodu, e-Fatura, pazaryerleri, reklam ve ölçüm kendi modülünde; Netgsm SMS modülünde. Panel sayfalarını modüllerden alır, aynı ayarlar WordPress'te de vardır.
+- Kabul: Firma bağlanınca modül açılır, son firma ayrılınca kapanır. Kapalı modül çalışmaz, mağaza sayfasında yüklenmez, kaydı silinmez. Önceden bağlanmış mağazada bağlantı kesilmez. Panel kapalıyken bağlantılar çalışır ve WordPress'ten yönetilir.
+
 ### P1-51 İade barkodu
 - Sahip: Claude · Önkoşul: P1-42 · Durum: Tamam; gerçek Geliver hesabıyla denenmedi
 - Sonuç: Onaylanan iadede kargo kodu Geliver'den alınır, müşteriye mesaj olarak gider, dönen paketin nerede olduğu panelde görünür.
