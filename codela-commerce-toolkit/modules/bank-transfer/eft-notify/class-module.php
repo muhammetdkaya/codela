@@ -72,6 +72,18 @@ class Module extends \Codela\Core\ModuleBase {
         // No destructive migration runs here; new records are indexed as they are created.
     }
 
+    /** Store app: which orders were reported as paid since then, newest first. */
+    public static function app_recent( int $since, int $limit ): array {
+        if ( ! ( new self( null ) )->has_eft_table() ) {
+            return [];
+        }
+        global $wpdb;
+        $table = self::table_name();
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- This module's own table; its name is built from the prefix alone.
+        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT order_id, created_at FROM {$table} WHERE created_at >= %s ORDER BY created_at DESC LIMIT %d", wp_date( 'Y-m-d H:i:s', $since ), $limit ) );
+        return array_map( static fn( $row ) => [ 'order' => (int) $row->order_id, 'at' => ( new \DateTimeImmutable( $row->created_at, wp_timezone() ) )->getTimestamp() ], (array) $rows );
+    }
+
     private function has_eft_table( bool $refresh = false ): bool {
         static $has_table = null;
         if ( null !== $has_table && ! $refresh ) {

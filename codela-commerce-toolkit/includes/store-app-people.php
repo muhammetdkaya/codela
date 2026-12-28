@@ -62,15 +62,16 @@ final class StoreAppPeople {
 		return self::support_on() ? \Codela\Modules\Helpdesk\Module::waiting_count() : 0;
 	}
 
+	/** The latest conversations where the customer wrote last. */
+	public static function asking(): array {
+		$desk = self::waiting() ? self::desk() : null;
+		return $desk ? array_values( array_filter( array_map( [ $desk, 'app_ticket' ], $desk->app_list( false, 1, 20 )['ids'] ), static fn( $ticket ) => $ticket && $ticket['waiting'] ) ) : [];
+	}
+
 	/** The customers waiting for an answer, as one line of the day's list. */
 	public static function job(): ?array {
 		$count = self::waiting();
-		$desk  = $count ? self::desk() : null;
-		if ( ! $desk ) {
-			return null;
-		}
-		$first = array_filter( array_map( [ $desk, 'app_ticket' ], $desk->app_list( false, 1, 20 )['ids'] ), static fn( $ticket ) => $ticket && $ticket['waiting'] );
-		$first = array_values( $first );
+		$first = self::asking();
 		return $first ? [ 'kind' => 'reply', 'count' => $count, 'id' => $first[0]['id'], 'names' => array_values( array_unique( array_map( static fn( $ticket ) => StoreAppApi::text( $ticket['name'] ), array_slice( $first, 0, 3 ) ) ) ) ] : null;
 	}
 

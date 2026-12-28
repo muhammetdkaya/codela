@@ -1,6 +1,6 @@
 # Mağaza uygulaması (P1-9, P1-10)
 
-Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini WordPress yönetimine girmeden, sitenin kendi adresinde (`/panel/`) yönettiği ekranlar. Bu not [Mağazam paneli tasarım notunun](magazam-paneli.md) "ayrı bir ön yüz uygulaması kurulmaz" ve "listeler yeniden yazılmaz" kararlarının yerini alır (Muhammet, 18–20 ve 27 Aralık 2026). Rol, yetki ve wp-admin ekranlarıyla ilgili bölümleri geçerlidir.
+Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini WordPress yönetimine girmeden, sitenin kendi adresinde (`/panel/`) yönettiği ekranlar. Bu not [Mağazam paneli tasarım notunun](magazam-paneli.md) "ayrı bir ön yüz uygulaması kurulmaz" ve "listeler yeniden yazılmaz" kararlarının yerini alır (Muhammet, 18–20 ve 27 Aralık 2026). Rol, yetki ve wp-admin ekranlarıyla ilgili bölümleri geçerlidir.
 
 ## Kararlar
 
@@ -9,7 +9,7 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 3. **İkinci bir kayıt tutulmaz.** Ürün, sipariş, stok ve fiyat WooCommerce'indir. Her değişiklik WooCommerce nesneleriyle ya da işin sahibi modülle (kargo takibi) yapılır; e-posta, stok ve kancalar wp-admin'deki gibi çalışır. Fiyat okuma wp-admin formuyla aynıdır (`StorePanel::parse_price`).
 4. **Temadan bağımsızdır.** Sayfa `wp_head()` çağırmaz; tema ve diğer eklentiler panele karışmaz.
 5. **Sipariş yalnız sıradaki adıma geçer.** Adımı sunucu hesaplar (`next_step`). İstek, ekranda görülen durumu da gönderir; sipariş o sırada değiştiyse işlem yapılmaz, güncel hali açılır.
-6. **Ödenmiş sipariş buradan iptal edilmez.** Para iadesi şimdilik WooCommerce'in sipariş sayfasındadır.
+6. **Ödenmiş sipariş iptal edilmez, iade edilir.** Kapıda ödemeli sipariş teslim alınmadıysa kargodayken de iptal edilir; ürünler stoğa döner.
 7. **Her bilginin tek yeri vardır.** Mağaza bilgileri WooCommerce ayarlarıdır; iletişim bilgisi Ayarlar'dan bir kez yazılır, iletişim sayfasındaki bölüm de aynı kayıttan güncellenir. wp-admin'deki Mağazam formları ve uygulama aynı kaydetme işlevlerini kullanır (`StorePanel::save_*`).
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
@@ -21,6 +21,20 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Kargo üç seçenektir: belirli tutardan sonra ücretsiz, her siparişte aynı ücret, hep ücretsiz. Türkiye'ye hizmet eden WooCommerce bölgesinin iki yöntemi (sabit ücret, ücretsiz kargo) değişir. Bölgeye, ürüne, formüle veya firmaya bağlı bir kurulum "özel" sayılır ve değiştirilmez.
 - Ücretsiz kargo sınırı kupondan önceki tutara göre hesaplanır (Muhammet, 18 Aralık 2026) ve sınır aşılınca ücretli seçenek gösterilmez.
 - Mağaza sahibi yalnız açılınca çalışan modülleri görür. Anahtar, oran veya hukuki metin isteyenler (KVKK, taksit, bildirimler, otomasyon, CSV) site yöneticisindedir.
+
+### İade (P1-24)
+
+- İade WooCommerce'in kendi kaydıdır (`wc_create_refund`): stok, e-posta, raporlar ve "İade edildi" durumu ondan gelir.
+- Ürün ve adet seçilir ya da tutar yazılır. Her adedin tutarını sunucu hesaplar ve ekrana gönderir; düğmede yazan tutarla iade edilen tutar aynı değilse iade yapılmaz. Eksi ücret olarak tutulan indirimler (havale indirimi gibi) ürünlere paylaştırılır.
+- Ödeme yöntemi iadeyi destekliyorsa para karta kendiliğinden döner ve bu kapatılabilir. Desteklemiyorsa parayı mağaza gönderir, panel kaydını tutar. Ödeme firması reddederse iade kaydı açılmaz, sebep siparişin geçmişine yazılır.
+- Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
+- Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. İade kargo kodu henüz yoktur.
+
+### Bildirimler (P1-24)
+
+- Son 14 günün siparişleri, havale bildirimleri, cevap bekleyen mesajları ve ürün yorumları tek listededir. Ayrı kayıt tutulmaz; yalnız kişinin nereye kadar baktığı saklanır.
+- Kart ödemesi tamamlanmamış sipariş bildirim olmaz. Liste ne olduğunu, "Brain önerileri" ne yapılacağını söyler.
+- Telefona düşen bildirim henüz yoktur.
 
 ### Mesajlar ve Müşteriler (P1-13)
 
@@ -55,6 +69,8 @@ Güncelleme: 27 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-api.php` | `codela/v1/panel/*` veri kapıları: siparişler, ürünler, gün özeti |
 | `includes/store-app-settings.php` | Ayarlar ve Vitrin'in veri kapıları |
 | `includes/store-app-modules.php` | Modüllerin listesi ve anahtarı |
+| `includes/store-app-refund.php` | İade: ne kadar, hangi ürün, para nasıl döner |
+| `includes/store-app-notices.php` | Bildirimler |
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin. Codela Merkez ile ortak |
@@ -87,4 +103,4 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 3 | Codela Merkez paneli (P1-16) | codela.dev'de, kapalı gelir; ayrı belge: [merkez.md](merkez.md) |
 | 4 | Üyelik ve deneme mağazası, hosting ve alan adı bağlantısı | Sırada, tek tek |
 
-İlk parçada bilerek olmayanlar: Brain'le konuşma, bildirimler, iade, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.
+İlk parçada bilerek olmayanlar: Brain'le konuşma, telefona bildirim, iade kargo kodu, fatura, sipariş düzenleme, seçenek ekleme, mağazayla büyüyen menü. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.

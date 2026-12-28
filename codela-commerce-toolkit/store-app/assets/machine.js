@@ -218,7 +218,7 @@ document.addEventListener( 'click', event => {
 	const step = event.target.closest( '[data-step]' );
 	if ( step ) {
 		const input = step.parentElement.querySelector( 'input' );
-		input.value = Math.max( 0, ( parseInt( input.value, 10 ) || 0 ) + +step.dataset.step );
+		input.value = Math.min( input.max || Infinity, Math.max( 0, ( parseInt( input.value, 10 ) || 0 ) + +step.dataset.step ) );
 		return input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 	}
 	const link = event.target.closest( 'a[data-to]' );

@@ -76,6 +76,8 @@ final class StoreAppApi {
 		StoreAppPeople::register();
 		StoreAppReports::register();
 		StoreAppCoupons::register();
+		StoreAppRefund::register();
+		StoreAppNotices::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */
@@ -99,7 +101,7 @@ final class StoreAppApi {
 
 	/* ------------------------------------------------------------- Orders */
 
-	private static function load_order( int $id ) {
+	public static function load_order( int $id ) {
 		$order = wc_get_order( $id );
 		if ( ! $order instanceof \WC_Order || 'shop_order' !== $order->get_type() || in_array( $order->get_status(), [ 'checkout-draft', 'auto-draft', 'trash' ], true ) ) {
 			return self::fail( 'missing', 404 );
@@ -149,13 +151,13 @@ final class StoreAppApi {
 		return false;
 	}
 
-	/** Only an order nobody has paid for may be cancelled here; money goes back through WooCommerce's refund screen. */
+	/** Only an order nobody has paid for may be cancelled here, also one that was turned away at the door; paid money goes back through İade (StoreAppRefund). */
 	private static function can_cancel( \WC_Order $order ): bool {
 		return ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true )
-			|| 'processing' === $order->get_status() && 'cod' === $order->get_payment_method();
+			|| 'cod' === $order->get_payment_method() && ( 'processing' === $order->get_status() || ! $order->get_date_paid() && in_array( $order->get_status(), self::ORDER_FILTERS['ship'], true ) );
 	}
 
-	private static function image( $product, string $size = 'woocommerce_thumbnail' ): string {
+	public static function image( $product, string $size = 'woocommerce_thumbnail' ): string {
 		$id = $product instanceof \WC_Product ? (int) $product->get_image_id() : 0;
 		if ( ! $id && $product instanceof \WC_Product_Variation ) {
 			$parent = wc_get_product( $product->get_parent_id() );
@@ -164,7 +166,7 @@ final class StoreAppApi {
 		return $id ? (string) wp_get_attachment_image_url( $id, $size ) : '';
 	}
 
-	private static function buyer( \WC_Order $order ): string {
+	public static function buyer( \WC_Order $order ): string {
 		$name = trim( $order->get_formatted_billing_full_name() );
 		return '' !== $name ? $name : trim( $order->get_formatted_shipping_full_name() );
 	}
@@ -223,7 +225,7 @@ final class StoreAppApi {
 		return is_wp_error( $order ) ? $order : self::order_detail( $order );
 	}
 
-	private static function order_detail( \WC_Order $order ): array {
+	public static function order_detail( \WC_Order $order ): array {
 		$items = [];
 		foreach ( $order->get_items() as $item ) {
 			if ( ! $item instanceof \WC_Order_Item_Product ) {
@@ -270,6 +272,8 @@ final class StoreAppApi {
 			'status'    => $order->get_status(),
 			'next'      => self::next_step( $order ),
 			'canCancel' => self::can_cancel( $order ),
+			'canRefund' => StoreAppRefund::open( $order ),
+			'refunds'   => StoreAppRefund::past( $order ),
 			'items'     => $items,
 			'shipping'  => (float) $order->get_shipping_total() + (float) $order->get_shipping_tax(),
 			'discount'  => (float) $order->get_total_discount( false ),
@@ -778,6 +782,7 @@ final class StoreAppApi {
 	public static function flush_day(): void {
 		delete_transient( self::DAY_CACHE );
 		StoreAppReports::flush();
+		StoreAppNotices::flush();
 	}
 
 	/** Today and yesterday, order by order: the chart is drawn from the same numbers as the total. */
@@ -871,6 +876,7 @@ final class StoreAppApi {
 			'orders'    => $orders,
 			'products'  => self::shelf(),
 			'waiting'   => StoreAppPeople::waiting(),
+			'fresh'     => StoreAppNotices::fresh(),
 			'jobs'      => $jobs,
 			'ready'     => (int) wc_orders_count( 'processing' ),
 		] );
