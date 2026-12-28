@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-26 Arama
+
+- Yapılan: tek arama sayfası, üç listenin üstünde büyüteç.
+- Düzeltilen: Siparişler listesinde ilk satır dışında müşteri adı yerine ürün adı yazıyordu.
+- Denendi: `tools/test-store-app-wordpress.php`; tarayıcıda numara, ad, stok kodu, e-posta ve bulunmayan söz.
+
 ## 28 Aralık 2026 — P1-25 Ödeme linki
 
 - Yapılan: Siparişler'den ve ürün sayfasından ödeme linki; müşteri tarafında sepeti dolduran adres; ödemesi yarım kalan siparişin linkini gönderme.

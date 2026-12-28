@@ -55,7 +55,7 @@ $path = 'orders/' . $order->get_id();
 
 // Nobody else gets in, and a missing store capability closes every route.
 $private = [ [ 'GET', 'settings' ], [ 'GET', 'storefront' ], [ 'POST', 'settings/store' ], [ 'POST', 'settings/contact' ], [ 'POST', 'settings/notices' ], [ 'POST', 'storefront/look' ], [ 'GET', 'modules' ], [ 'POST', 'modules/growth' ], [ 'GET', 'payment' ], [ 'POST', 'payment/turn' ], [ 'POST', 'payment/accounts' ], [ 'GET', 'shipping' ], [ 'POST', 'shipping' ], [ 'POST', 'settings/seller' ], [ 'GET', 'messages' ], [ 'GET', 'messages/1' ], [ 'POST', 'messages/1' ], [ 'GET', 'customers' ], [ 'GET', 'customers/1' ] ];
-$routes = [ ...$private, [ 'GET', 'home' ], [ 'GET', 'reports' ], [ 'GET', 'coupons' ], [ 'GET', 'coupons/new' ], [ 'POST', 'coupons' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
+$routes = [ ...$private, [ 'GET', 'home' ], [ 'GET', 'search' ], [ 'GET', 'link/products' ], [ 'GET', 'reports' ], [ 'GET', 'coupons' ], [ 'GET', 'coupons/new' ], [ 'POST', 'coupons' ], [ 'GET', 'orders' ], [ 'GET', $path ], [ 'POST', $path ], [ 'GET', 'products' ], [ 'POST', 'products' ], [ 'GET', 'products/' . $product->get_id() ], [ 'POST', 'products/' . $product->get_id() ], [ 'GET', 'categories' ], [ 'POST', 'photos' ] ];
 $valid  = [ 'do' => 'cancel', 'from' => 'on-hold', 'name' => 'X', 'on' => true, 'method' => 'wire', 'mode' => 'free' ];
 wp_set_current_user( 0 );
 foreach ( $routes as [ $method, $route ] ) {
@@ -88,6 +88,23 @@ $expect( 3 === (int) wc_get_product( $product->get_id() )->get_stock_quantity(),
 $expect( 'Kapıya bırakma' === ( $data['notes'][0]['text'] ?? '' ) && $data['history'], 'Not eklenmedi.' );
 $expect( 404 === $call( 'POST', $path, [ 'do' => 'unnote', 'note' => $data['history'][0]['id'] ] )[0], 'Geçmiş kaydı silinebildi.' );
 $expect( [] === $call( 'POST', $path, [ 'do' => 'unnote', 'note' => $data['notes'][0]['id'] ] )[1]['notes'], 'Not silinmedi.' );
+
+// Ara: the order by its number, the person by name, e-mail or phone, the product by name or code.
+$order->set_billing_last_name( 'Şığırcı' );
+$order->set_billing_email( 'arama-deneme@example.com' );
+$order->set_billing_phone( '0532 111 22 33' );
+$order->save();
+$product->set_sku( 'ARA-' . $product->get_id() );
+$product->save();
+$found = static fn( string $q ) => $call( 'GET', 'search', [ 'q' => $q ] )[1];
+$holds = static fn( array $rows, int $id ) => in_array( $id, array_column( $rows, 'id' ), true );
+$expect( $order->get_id() === ( $found( '#' . $order->get_order_number() )['orders'][0]['id'] ?? 0 ), 'Sipariş numarasıyla bulunmadı.' );
+foreach ( [ 'Şığırcı', 'arama-deneme@', '532 111 22 33' ] as $q ) {
+	$expect( $holds( $found( $q )['customers'], $order->get_id() ), 'Müşteri bulunmadı: ' . $q );
+}
+$expect( $holds( $found( 'Uygulama Testi' )['products'], $product->get_id() ) && $holds( $found( 'ARA-' . $product->get_id() )['products'], $product->get_id() ), 'Ürün bulunmadı.' );
+$expect( [] === $found( 'Uygulama Testi' )['customers'], 'Ürünü alan, adı aranan müşteri sanıldı.' );
+$expect( [ 'orders' => [], 'customers' => [], 'products' => [] ] === $found( 'x' ) && [] === array_merge( ...array_values( $found( 'bulunmaz' . wp_rand() ) ) ), 'Boş arama sonuç verdi.' );
 
 // Products: a wrong field changes nothing, a right one is WooCommerce's own value.
 $item = 'products/' . $product->get_id();

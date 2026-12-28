@@ -185,6 +185,28 @@ final class StoreAppPeople {
 		return [ 'rows' => $rows, 'more' => count( (array) $found ) > self::PER_PAGE ];
 	}
 
+	/** The people behind these orders whose own name, e-mail or phone holds the words that were typed. */
+	public static function among( array $orders, string $text, int $most ): array {
+		$plain  = static fn( string $value ): string => strtolower( remove_accents( str_replace( [ 'İ', 'I', 'ı' ], 'i', $value ) ) );
+		$words  = $plain( $text );
+		$digits = ltrim( (string) preg_replace( '/\D/', '', $text ), '0' );
+		$found  = [];
+		foreach ( $orders as $order ) {
+			$email = strtolower( $order->get_billing_email() );
+			$phone = (string) preg_replace( '/\D/', '', $order->get_billing_phone() );
+			$own   = str_contains( $plain( self::name( $order ) ), $words ) || str_contains( $email, $words ) || strlen( $digits ) > 3 && str_contains( $phone, $digits );
+			if ( '' === $email || isset( $found[ $email ] ) || ! $own || ! in_array( 'wc-' . $order->get_status(), self::counted(), true ) ) {
+				continue;
+			}
+			$count           = wc_get_orders( [ 'type' => 'shop_order', 'billing_email' => $email, 'status' => self::counted(), 'limit' => 1, 'return' => 'ids', 'paginate' => true ] )->total;
+			$found[ $email ] = [ 'id' => $order->get_id(), 'name' => self::name( $order ), 'city' => self::city( $order ), 'orders' => (int) $count ];
+			if ( count( $found ) === $most ) {
+				break;
+			}
+		}
+		return array_values( $found );
+	}
+
 	private static function name( \WC_Order $order ): string {
 		return StoreAppApi::text( trim( $order->get_formatted_billing_full_name() ) ?: trim( $order->get_formatted_shipping_full_name() ) );
 	}

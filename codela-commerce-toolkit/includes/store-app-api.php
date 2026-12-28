@@ -79,6 +79,7 @@ final class StoreAppApi {
 		StoreAppRefund::register();
 		StoreAppNotices::register();
 		StoreAppLink::register();
+		StoreAppSearch::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */
@@ -443,7 +444,7 @@ final class StoreAppApi {
 		return $short;
 	}
 
-	private static function product_row( \WC_Product $product ): array {
+	public static function product_row( \WC_Product $product ): array {
 		$variable = $product->is_type( 'variable' );
 		$stock    = self::stock( $product );
 		return [

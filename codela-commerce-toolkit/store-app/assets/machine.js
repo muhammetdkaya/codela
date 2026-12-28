@@ -45,7 +45,7 @@ function drawHeader() {
 	const start = inner
 		? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="back" aria-label="Geri">${ icon( 'back', 24 ) }</button>`
 		: `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft sf-menu-trigger" data-act="menu" aria-label="Menü" aria-expanded="false" aria-controls="drawer"><span class="sf-menu-mark"><span></span><span></span></span></button>`;
-	const end = hooks.corner?.( here, data ) || ( menu ? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="tools" aria-label="İşlemler ve filtre" aria-haspopup="menu">${ icon( inner ? 'more' : 'tools', 22 ) }</button>` : '' );
+	const end = hooks.corner?.( here, data ) || ( hooks.beside?.( here ) || '' ) + ( menu ? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="tools" aria-label="İşlemler ve filtre" aria-haspopup="menu">${ icon( inner ? 'more' : 'tools', 22 ) }</button>` : '' );
 	header.innerHTML = `<span>${ start }</span><span class="sf-actions">${ end }</span>`;
 }
 function drawMenu() {
