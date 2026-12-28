@@ -6,7 +6,6 @@
 
 namespace Codela\Includes;
 
-use Codela\Core\ModuleRegistry;
 use Codela\Modules\Profit\Ledger;
 use Codela\Modules\VisitorCount\Steps;
 
@@ -45,24 +44,10 @@ final class StoreAppFigures {
 	}
 
 	public static function open( \WP_REST_Request $request ) {
-		$registry = ModuleRegistry::instance();
-		$slug     = (string) $request['slug'];
-		if ( ! StoreAppModules::offered( $slug ) ) {
-			return StoreAppApi::fail( 'missing', 404 );
-		}
-		$registry->migrate_group_selections();
-		$above = sanitize_key( (string) ( $registry->get( $slug )['parent'] ?? '' ) );
-		if ( $above && ! $registry->is_active( $above ) ) {
-			// Opening the group would also wake what the owner once put to sleep in it.
-			if ( array_filter( (array) ( $registry->get( $above )['children'] ?? [] ), static fn( $child ) => $child !== $slug && $registry->is_selected( $child ) ) ) {
-				return StoreAppApi::fail( 'parent', 409 );
-			}
-			codela_enable_module( $above );
-			$registry->activate( $above );
-		}
-		codela_enable_module( $slug );
-		if ( ! $registry->activate( $slug ) || ! $registry->is_active( $slug ) ) {
-			return StoreAppApi::fail( 'failed', 500 );
+		$slug = (string) $request['slug'];
+		$done = StoreAppModules::begin( $slug );
+		if ( is_wp_error( $done ) ) {
+			return $done;
 		}
 		if ( 'visitor-count' === $slug ) {
 			Steps::install();

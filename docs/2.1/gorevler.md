@@ -186,6 +186,12 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-67 Sepet kuralları
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-11 · Durum: Tamam
+- İş: Kod istemeyen kampanyalar: "3 al 2 öde", "2. ürüne %50", "1.500 ₺ üstüne %15". Kampanyalar › Sepet kuralları sayfasından açılır, `basket-rules` modülüyle çalışır.
+- Kabul: Kural sepette kendiliğinden uygulanır, hak bitince kendiliğinden çıkar. Birden çok kural varsa müşteriye en çok kazandıran geçer. İndirim siparişin satırlarına WooCommerce kuponu olarak yazılır; fatura ve iade buna göre çalışır.
+- Kalan: sepette "1 ürün daha ekle" hatırlatması.
+
 ### P1-66 Dönüşüm hunisi, kârlılık ve Excel
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-17 · Durum: Tamam
 - İş: Raporlar'da üç sayfa: mağazaya girenlerin kaçı aldı, giderler düşünce ne kaldı, siparişler Excel dosyası olarak. Her biri bir modüldür (`visitor-count`, `profit`, `accounting-export`) ve kendi sayfasından açılır.

@@ -20668,3 +20668,39 @@ msgstr ""
 
 msgid "Left to you"
 msgstr ""
+
+msgid "Basket Rules"
+msgstr ""
+
+msgid "Offers like \"buy 3 pay 2\" that apply by themselves, without a code."
+msgstr ""
+
+msgid "Buy 3 pay 2"
+msgstr ""
+
+msgid "The cheapest one is free. No code needed."
+msgstr ""
+
+msgid "The cheapest one is discounted. No code needed."
+msgstr ""
+
+msgid "Applied in the basket. No code needed."
+msgstr ""
+
+msgid "%2$s%% off over %1$s"
+msgstr ""
+
+msgid "%2$s off over %1$s"
+msgstr ""
+
+msgid "Buy %1$d pay %2$d"
+msgstr ""
+
+msgid "Item %1$d is %2$s%% off"
+msgstr ""
+
+msgid "Offers without a code"
+msgstr ""
+
+msgid "The rules are written in the store panel, under Campaigns. While this module is off none of them applies."
+msgstr ""

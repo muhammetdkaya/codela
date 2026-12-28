@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class StoreAppModules {
 
 	private const OWNER = [
-		'growth', 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar', 'back-in-stock', 'visitor-count', 'whatsapp-button',
+		'growth', 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar', 'back-in-stock', 'visitor-count', 'basket-rules', 'whatsapp-button',
 		'cart-recovery', 'review-request', 'bank-transfer', 'eft-notify', 'payment-reminder',
 		'checkout', 'checkout-pro', 'card-payment', 'address', 'gift-wrap', 'finance', 'invoice-pdf', 'accounting-export', 'profit', 'quote-pdf',
 		'shipping', 'cargo-tracking', 'cargo-label', 'store-pickup', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
@@ -70,6 +70,26 @@ final class StoreAppModules {
 
 	private static function usable( ?array $module, string $slug ): bool {
 		return $module && ! ( StoreAppTeam::duty() && in_array( $slug, self::MONEY, true ) ) && ( current_user_can( 'manage_options' ) || in_array( $slug, self::OWNER, true ) ) && empty( $module['settings_only'] ) && ModuleRegistry::instance()->can_activate( $slug );
+	}
+
+	/** Opened from the page that needs it, together with the group it stands in. @return true|\WP_Error */
+	public static function begin( string $slug ) {
+		$registry = ModuleRegistry::instance();
+		if ( ! self::offered( $slug ) ) {
+			return StoreAppApi::fail( 'missing', 404 );
+		}
+		$registry->migrate_group_selections();
+		$above = sanitize_key( (string) ( $registry->get( $slug )['parent'] ?? '' ) );
+		if ( $above && ! $registry->is_active( $above ) ) {
+			// Opening the group would also wake what the owner once put to sleep in it.
+			if ( array_filter( (array) ( $registry->get( $above )['children'] ?? [] ), static fn( $child ) => $child !== $slug && $registry->is_selected( $child ) ) ) {
+				return StoreAppApi::fail( 'parent', 409 );
+			}
+			codela_enable_module( $above );
+			$registry->activate( $above );
+		}
+		codela_enable_module( $slug );
+		return $registry->activate( $slug ) && $registry->is_active( $slug ) ? true : StoreAppApi::fail( 'failed', 500 );
 	}
 
 	/** It writes to people, but its e-mails go nowhere. */

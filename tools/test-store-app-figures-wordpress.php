@@ -90,7 +90,7 @@ $expect( in_array( $call( 'GET', 'reports/profit' )[0], [ 401, 403 ], true ) && 
 wp_set_current_user( $owner->ID );
 
 /* ------------------------------------------------ What is left */
-$expect( 'panel_percent' === $code( $call( 'POST', 'reports/profit/costs', [ 'card' => '120' ] ) ) && 'panel_price' === $code( $call( 'POST', 'reports/profit/costs', [ 'cargo' => 'on' ] ) ) && false === Ledger::costs()['told'], 'Yanlış gider kaydoldu.' );
+$expect( 'panel_rate' === $code( $call( 'POST', 'reports/profit/costs', [ 'card' => '120' ] ) ) && 'panel_price' === $code( $call( 'POST', 'reports/profit/costs', [ 'cargo' => 'on' ] ) ) && false === Ledger::costs()['told'], 'Yanlış gider kaydoldu.' );
 [ $status, $data ] = $call( 'POST', 'reports/profit/costs', [ 'card' => '2', 'cargo' => '50', 'ads' => '3.000', 'period' => 'day' ] );
 $expect( 200 === $status && [ 'told' => true, 'card' => '2', 'cargo' => '50', 'ads' => '3000', 'market' => '' ] == $data['costs'], 'Giderler kaydolmadı.', $data['costs'] );
 $before  = $data;

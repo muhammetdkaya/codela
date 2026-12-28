@@ -41,6 +41,14 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Maliyeti yalnız satıcı görür.** Ürünler görevindeki yardımcıya gönderilmez.
 - **Excel dosyası telefonda yazılır** (`xlsx.js`); sunucu yalnız satırları verir. Yazı hiçbir zaman formül olmaz. Telefonda paylaşım penceresi açılır, bilgisayarda iner.
 
+### Sepet kuralları (P1-67)
+
+- **İndirimi WooCommerce hesaplar.** Kural hak edildiği sürece sepette yalnız bellekte duran bir kupon bulunur (`woocommerce_get_shop_coupon_data`). Vergi, sipariş satırı, fatura ve iade her kuponda nasılsa öyledir. Kuponlar WooCommerce'te kapalı olsa da kural çalışır.
+- **Adet kampanyası yüzdeye çevrilir.** "3 al 2 öde"de bedava olan en ucuz ürünlerin tutarı, kuralın kapsadığı ürünlere oranla dağıtılır. Sipariş kuralı değil bu oranı saklar; kural silinince eski siparişin tutarı değişmez.
+- **Kurallar üst üste binmez.** En çok kazandıran geçer. "Başka kuponla birleşmez" diyen kupon kullanılırsa kural uygulanmaz.
+- **Kuralın adı yazılmaz, kurulur.** Ad siparişte kupon kodu olarak durduğundan iki kuralın adı aynı olamaz. Kullanım sayısı da bu addan sayılır.
+- **İlk kural modülü açar.** Modül kapalıyken kurallar durur, sayfası "Kurallar şimdi kapalı" der.
+
 ### Modül ayarları (P1-61)
 
 - Modülün sayfasında adına ya da "Ayarları" satırına dokununca `ayarlar/moduller/<modül>/ayar` açılır: birkaç alan, tek "Kaydet". Prototipteki yerinde açılan satır yerine sayfa: her ayar için ayrı sayfaya gidip gelmek gerekmez.
@@ -373,6 +381,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
 | `includes/store-app-goods.php`, `store-app/assets/goods.js` | Ürün türü, indirilecek dosyalar, Google görünümü, kargosuz sepetin ödeme sayfası |
+| `modules/growth/basket-rules/`, `includes/store-app-rules.php`, `store-app/assets/rules.js` | Sepet kuralları: hesabı, kapıları, sayfaları |
 | `includes/store-app-figures.php`, `store-app/assets/figures.js` | Dönüşüm hunisi, kârlılık, Excel |
 | `modules/growth/visitor-count/`, `modules/finance/profit/` | Ziyaretçi sayacı; satıştan kalanın hesabı |
 | `store-app/assets/xlsx.js` | Excel dosyası yazma |

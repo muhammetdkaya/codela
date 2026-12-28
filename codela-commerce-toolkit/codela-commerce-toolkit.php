@@ -167,6 +167,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-modules.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-tune.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-goods.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-figures.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-rules.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-money.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-people.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-reports.php';
@@ -190,6 +191,7 @@ require_once CODELA_PLUGIN_DIR . 'modules/shipping/store-pickup/class-pickup.php
 require_once CODELA_PLUGIN_DIR . 'modules/growth/back-in-stock/class-waiting.php';
 \Codela\Modules\BackInStock\Waiting::boot();
 require_once CODELA_PLUGIN_DIR . 'modules/growth/visitor-count/class-steps.php';
+require_once CODELA_PLUGIN_DIR . 'modules/growth/basket-rules/class-rules.php';
 require_once CODELA_PLUGIN_DIR . 'modules/finance/profit/class-ledger.php';
 require_once CODELA_PLUGIN_DIR . 'modules/shipping/cargo-tracking/class-parcels.php';
 \Codela\Modules\CargoTracking\Parcels::boot();

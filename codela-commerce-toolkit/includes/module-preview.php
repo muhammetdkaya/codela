@@ -270,6 +270,7 @@ if ( ! function_exists( 'codela_module_preview_growth' ) ) {
             [ 'slug' => 'free-shipping-bar', 'markup' => ( ( $fsb = codela_module_preview_instance( 'free-shipping-bar' ) ) && method_exists( $fsb, 'render_markup' ) ) ? $fsb->render_markup( 350.0, 500.0, 'preview' ) : '' ],
             [ 'slug' => 'back-in-stock', 'markup' => ( ( $back = codela_module_preview_instance( 'back-in-stock' ) ) && method_exists( $back, 'preview_markup' ) ) ? $back->preview_markup() : '' ],
             [ 'slug' => 'visitor-count', 'markup' => codela_module_preview_bars( \Codela\Modules\VisitorCount\Steps::sample() ) ],
+            [ 'slug' => 'basket-rules', 'markup' => ( ( $rules = codela_module_preview_instance( 'basket-rules' ) ) && method_exists( $rules, 'preview_markup' ) ) ? $rules->preview_markup() : '' ],
             [ 'slug' => 'whatsapp-button', 'markup' => ( ( $wab = codela_module_preview_instance( 'whatsapp-button' ) ) && method_exists( $wab, 'preview_markup' ) ) ? $wab->preview_markup() : '' ],
         ];
 

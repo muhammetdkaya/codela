@@ -539,3 +539,5 @@ form [data-when]>.group{margin-top:16px}form [data-when]>.bare{margin-top:0}
 .shares .good i{background-image:linear-gradient(var(--green),var(--green))}
 .field.cost{grid-template-columns:auto minmax(0,1fr) 116px}.field.cost{min-height:64px}.field.cost .pic{width:44px;height:44px;border-radius:12px}.item .end.red{color:var(--red)}
 .sales+.group,.sales+.shares,.group+.shares,.hint+.shares,.shares+.group{margin-top:16px}
+.say+*{margin-top:12px}.say{display:grid;gap:4px;padding:18px;text-align:center}.say b{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.2}.say small{color:var(--sub);font-size:14px;line-height:1.4}
+[data-part][hidden]{display:none}form [data-part]{margin-top:12px}

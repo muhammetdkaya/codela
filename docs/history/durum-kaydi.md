@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-67 Sepet kuralları
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Yeni modül: Sepet kuralları. Temadaki karşılığı codela-storefront PR 381 (sepette indirim satırı).
+- Biten: Kampanyalar › Sepet kuralları; ürün sayfasında kampanya satırı; sepette ve ödemede kendiliğinden uygulanan indirim.
+- Doğrulama: `tools/test-store-app-rules-wordpress.php`, modüller açık ve kapalı; yerelde telefonda ürün, sepet ve ödeme.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
 ## 28 Aralık 2026 — P1-66 Dönüşüm hunisi, kârlılık ve Excel
 
 - Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Yeni modüller: Ziyaretçi sayacı, Kârlılık. Yeni tablo: `codela_visit_steps` (kaldırmada silinir).

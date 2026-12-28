@@ -16,12 +16,12 @@ const line = c => {
 export const campaigns = {
 	root: true, load: 'coupons',
 	ghost: () => title( 'Kampanyalar' ) + ghosts( 4 ),
-	view: d => title( 'Kampanyalar' ) + tap( { to: 'kampanyalar/yeni', cls: 'add-line' }, icon( 'plus', 20 ) + '<span>Yeni kupon</span>' )
+	view: d => title( 'Kampanyalar' ) + ( d.rules == null ? '' : group( [ row( { to: 'kampanyalar/kurallar' }, 'cart', 'Sepet kuralları', val( d.rules ? d.rules + ' açık' : '3 al 2 öde' ) ) ] ) + label( 'Kuponlar' ) ) + tap( { to: 'kampanyalar/yeni', cls: 'add-line' }, icon( 'plus', 20 ) + '<span>Yeni kupon</span>' )
 		+ `<div data-list>${ d.rows.map( line ).join( '' ) || blank( 'tag', 'Henüz kuponun yok.' ) }</div>` + ( d.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' ),
 	rows: line,
 };
 
-const flip = ( name, text, on ) => `<button type="button" class="row" role="switch" aria-checked="${ on }" data-act="flip:${ name }"><span class="grow">${ text }</span><span class="switch"></span></button><input type="hidden" name="${ name }" value="${ on ? 1 : '' }">`;
+export const flip = ( name, text, on ) => `<button type="button" class="row" role="switch" aria-checked="${ on }" data-act="flip:${ name }"><span class="grow">${ text }</span><span class="switch"></span></button><input type="hidden" name="${ name }" value="${ on ? 1 : '' }">`;
 const limits = c => [ c.special ? 'Özel seçim' : c.categories.find( x => x.id === c.category )?.name, c.min && money( c.min ) + ' üstü', c.last && day( c.last ), c.input.limit && c.input.limit + ' kez' ].filter( Boolean ).join( ' · ' );
 
 function form( c ) {

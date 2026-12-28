@@ -40,7 +40,7 @@ final class Ledger {
 		foreach ( self::COSTS as $key => $most ) {
 			$value = StorePanel::parse_price( (string) ( $sent[ $key ] ?? '' ) );
 			if ( null === $value || (float) $value > $most ) {
-				return $most > 100 ? 'price' : 'percent';
+				return $most > 100 ? 'price' : 'rate';
 			}
 			$costs[ $key ] = (float) $value;
 		}

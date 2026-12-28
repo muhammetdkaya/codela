@@ -229,6 +229,11 @@ function codela_get_module_i18n( string $slug ) : array {
 				'name' => __( 'Visitor Counter', 'codela-commerce-toolkit' ),
 				'desc' => __( 'Counts how many people enter the store and how far they get, without cookies.', 'codela-commerce-toolkit' ),
 			];
+		case 'basket-rules':
+			return [
+				'name' => __( 'Basket Rules', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Offers like "buy 3 pay 2" that apply by themselves, without a code.', 'codela-commerce-toolkit' ),
+			];
 		case 'profit':
 			return [
 				'name' => __( 'Profit', 'codela-commerce-toolkit' ),

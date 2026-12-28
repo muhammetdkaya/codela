@@ -94,6 +94,7 @@ final class StoreAppApi {
 		StoreAppPeople::register();
 		StoreAppReports::register();
 		StoreAppFigures::register();
+		StoreAppRules::register();
 		StoreAppCoupons::register();
 		StoreAppRefund::register();
 		StoreAppEdit::register();
