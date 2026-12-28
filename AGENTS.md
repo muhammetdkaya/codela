@@ -4,7 +4,7 @@ Bu dosya bu depoda çalışan tüm ajanlar (Codex, Claude ve diğerleri) içindi
 
 ## Başlarken
 
-1. Bu dosyayı ve yapacağın işle ilgili belgeyi oku. 2.1 işlerinde önce [docs/2.1/README.md](docs/2.1/README.md), [docs/2.1/gorevler.md](docs/2.1/gorevler.md) ve [docs/2.1/calisma-modeli.md](docs/2.1/calisma-modeli.md) okunur; görev kimliği olmayan 2.1 işi başlatılmaz.
+1. Bu dosyayı ve yapacağın işle ilgili belgeyi oku. 2.1 işlerinde önce [docs/2.1/README.md](docs/2.1/README.md), [docs/2.1/gorevler.md](docs/2.1/gorevler.md) ve [docs/2.1/calisma-modeli.md](docs/2.1/calisma-modeli.md) okunur; görev kimliği olmayan 2.1 işi başlatılmaz. İşi devralan ajan [docs/2.1/devir.md](docs/2.1/devir.md) dosyasını da okur.
 2. Güncel main'i, açık PR'ları ve ilgili kodu incele. Belgelerdeki tarihli durumun hâlâ geçerli olduğunu doğrula; tamamlanmış işi yeniden yapma, başkasının açık değişikliğinin üzerine yazma.
 3. Kullanıcıdan burada kayıtlı tercihleri yeniden anlatmasını isteme.
 

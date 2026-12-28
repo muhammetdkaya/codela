@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — Devir notu ve yerel mağaza
+
+- Bileşen: yalnız belge ve `tools/yerel/`; eklenti ve tema değişmedi.
+- Biten: `docs/2.1/devir.md`; yerel mağazayı kuran, testleri koşan ve ekran görüntüsü alan üç araç.
+- Doğrulama: araç boş bir klasörde sıfırdan kuruldu, panel ve Merkez testlerinin hepsi orada geçti.
+- Sıradaki: bağımsız denetim, 1.2.67'den güncelleme provası.
+
 ## 28 Aralık 2026 — P1-73 Ne satacağımı bulalım
 
 - Bileşen: eklenti 1.2.67 ve Codela Merkez, sürüm yükseltilmedi.

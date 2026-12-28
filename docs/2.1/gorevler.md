@@ -1,6 +1,6 @@
 # Codela 2.1 görevleri
 
-Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş akışı ve roller [calisma-modeli.md](calisma-modeli.md) dosyasındadır.
+Güncelleme: 28 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş akışı ve roller [calisma-modeli.md](calisma-modeli.md) dosyasındadır.
 
 **Durumlar:** `Bekliyor` (önkoşulları tamamlanınca başlatılabilir) · `Engelli` (nedeni yazılır) · `Ertelendi` (aşama kapısından önce başlatılmaz) · `Tamam` (PR birleşti). `Sürüyor` ve `İncelemede` durumları listeye yazılmaz; açık PR'dan okunur.
 
@@ -360,7 +360,7 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Panelin her kapısı her görevle denenir, listede olmayan kapalıdır. wp-admin ve WooCommerce kapıları kapalıdır, ödünç yetki istekten sonra kalmaz. Görev, davet e-postasından şifre konunca başlar. Çıkarılan kişi hemen dışarıda kalır.
 
 ### P1-40 Bağlantılar ve Ekip ekranları
-- Sahip: Claude · Önkoşul: P1-10 · Durum: Görseli tamam; ekip P1-41 ile çalışıyor, bağlantılar P3-4 ile çalışacak
+- Sahip: Claude · Önkoşul: P1-10 · Durum: Tamam; ekip P1-41, bağlantılar P1-42 … P1-53 ile çalışıyor
 - Sonuç: Taslaktaki iki sayfa panelde görünür.
 - Kabul: Satış yapan mağazanın sahibi görmez, sayfa hiçbir bilgi almaz.
 
