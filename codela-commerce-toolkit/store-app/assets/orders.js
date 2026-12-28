@@ -15,7 +15,7 @@ const who = o => `#${ o.number } · ${ o.name }`;
 export const orderRow = ( o, one = false ) => tap( { to: at( o ), cls: 'item' }, `${ picture( o.image ) }<span class="grow"><b>${ esc( ( one === true ? o.goods : o.name ) || '#' + o.number ) }</b><small>#${ esc( o.number ) } · ${ esc( when( o.at ) ) }</small></span><span class="end">${ money( o.total ) }<small class="${ tones[ o.state ] || '' }">${ esc( stateName( o ) ) }</small></span>` );
 
 export const orders = {
-	tab: 'siparisler',
+	root: true, tab: 'siparisler',
 	load: ( _, filter ) => `orders?filter=${ filter }`,
 	ghost: () => title( 'Siparişler' ) + ghosts(),
 	view( data, _, filter ) {

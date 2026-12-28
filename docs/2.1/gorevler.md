@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-29 Mağazayla büyüyen menü
+- Sahip: Claude · Önkoşul: P1-9 · Durum: Tamam
+- Sonuç: Yeni mağaza sahibi yalnız işine yarayan sayfaları görür; Vitrin alt menünün ortasındadır.
+- Kabul: Her aşamada dokuz sayfanın hepsine ulaşılır. Menü küçülmez. Satışı olan mağaza tam menüyle başlar.
+
 ### P1-28 Codela Merkez'de kalan ekranlar
 - Sahip: Claude · Önkoşul: P1-16 · Durum: Tamam
 - Sonuç: Mağaza sahibi yenilemeyi, mağazasının açılmadığını ve cevabı bildirimlerden görür; giriş iznine, mağazasını kapatmaya ve bilgilerini indirmeye kendisi karar verir.

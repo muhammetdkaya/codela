@@ -166,6 +166,7 @@ expect(owner.go(OTHER + '/panel/')[0] == 302, 'sahibi başka mağazaya girdi')
 # İçerisi: kendi ürünü, kendi modülleri; WordPress yönetimi ve sitenin kendisi yok.
 boot, call = rest(STORE, owner)
 expect(boot['store'] == 'Işık Butik' and boot['note']['text'] == 'Deneme · 14 gün kaldı', 'panel mağazayı tanımıyor', boot)
+expect(boot['stage'] == 1 and re.findall(r'data-dock-view="([^"]*)"', owner.go(STORE + '/panel/')[1]) == ['', 'vitrin', 'urunler'], 'deneme mağazasının alt menüsünde Vitrin yok', boot['stage'])
 status, text = call('modules')
 expect(status == 200 and 'merkez' not in text.lower() and 'customer-acquisition' not in text, 'Codela modülleri göründü', text[:300])
 for path in ('wp/v2/users', 'wp/v2/settings', 'wc/v3/settings', 'codela/v1/merkez/home'):

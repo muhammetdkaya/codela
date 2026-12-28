@@ -39,9 +39,22 @@ const routes = [
 const counts = day => { badge( day.ready, 'ready' ); badge( day.waiting, 'waiting' ); fresh = day.fresh; badge( fresh, 'fresh' ); };
 let fresh = 0;
 counts( boot );
+/** A page that has just joined the menu says so for three days, or until this person has opened it. */
+function joined( path ) {
+	let opened = [];
+	try { opened = JSON.parse( localStorage.getItem( 'codela.panel.opened' ) ) || []; } catch {}
+	if ( boot.joined.includes( path ) && ! opened.includes( path ) ) {
+		opened.push( path );
+		try { localStorage.setItem( 'codela.panel.opened', JSON.stringify( opened ) ); } catch {}
+	}
+	for ( const name of boot.joined ) {
+		const line = document.querySelector( `#drawer [data-to=${ name }]` ), mark = line?.querySelector( '.new-line' );
+		if ( opened.includes( name ) ) mark?.remove(); else if ( line && ! mark ) line.insertAdjacentHTML( 'beforeend', '<span class="new-line">Yeni</span>' );
+	}
+}
 start( {
 	routes,
-	tabs: [ '', 'siparisler', 'urunler' ],
+	tabs: [ '', boot.stage > 1 ? 'siparisler' : 'vitrin', 'urunler' ],
 	/** Two icons on every main page: Brain, then the page's own filter or the bell. */
 	corner: ( here, _, inner ) => inner ? '' : [
 		tap( { to: 'brain', cls: 'sf-ui-icon-button ask', extra: { 'aria-label': 'Brain ile konuş' } }, icon( 'mic', 22 ) ),
@@ -49,10 +62,11 @@ start( {
 	],
 	drawn( here, data ) {
 		for ( const page of [ notices, payLink, brain ] ) if ( here.page !== page ) page.left();
+		joined( here.path );
 		if ( here.path !== '' || ! data ) return;
 		counts( data );
-		// The first order came while the app was open.
-		if ( data.orders ) for ( const name of [ 'raporlar', 'musteriler' ] ) document.querySelector( `#drawer [data-to=${ name }]` ).hidden = false;
+		// The first order came while the app was open: the menu of a selling shop is another one.
+		if ( data.orders && boot.stage < 2 && navigator.onLine ) location.reload();
 	},
 	// Lists and counts were set aside by the change: the badge on Siparişler follows at once.
 	changed: () => { if ( ! recall( 'home' ) ) get( 'home' ).then( counts ).catch( () => {} ); },

@@ -57,6 +57,8 @@ function drawMenu() {
 		el.classList.toggle( 'chosen', on );
 		on ? el.setAttribute( 'aria-current', 'page' ) : el.removeAttribute( 'aria-current' );
 	} );
+	const rest = drawer.querySelector( 'details' );
+	if ( rest?.querySelector( '.chosen' ) ) rest.open = true;
 }
 // Where the page was read when the menu opened. The page slides back first and scrolls again after.
 let held = null, releasing = 0;

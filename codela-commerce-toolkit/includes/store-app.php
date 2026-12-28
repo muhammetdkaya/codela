@@ -18,6 +18,11 @@ final class StoreApp {
 
 	public const SLUG    = 'panel';
 	public const SETTING = 'store_app_enabled';
+	private const STAGE = 'codela_panel_stage';
+	/** Orders after which looking back says something. */
+	private const GROWN = 10;
+	/** Page => the stage it joins the menu at. */
+	private const JOINS = [ 'mesajlar' => 2, 'musteriler' => 3, 'raporlar' => 3, 'kampanyalar' => 3 ];
 
 	private static bool $booted = false;
 
@@ -94,21 +99,58 @@ final class StoreApp {
 			'modules' => self::modules(),
 			'entry'   => self::asset( 'app.js' ),
 			'label'   => 'Mağaza menüsü',
-			'tabs'    => [ '' => [ 'Panel', 'home' ], 'siparisler' => [ 'Siparişler', 'bag', false, 'ready' ], 'urunler' => [ 'Ürünler', 'box' ] ],
-			'menu'    => [
-				'mesajlar'    => [ 'Mesajlar', 'inbox', ! $boot['support'], 'waiting' ],
-				'musteriler'  => [ 'Müşteriler', 'people', ! $boot['sold'] ],
-				'raporlar'    => [ 'Raporlar', 'monitor', ! $boot['sold'] ],
-				'kampanyalar' => [ 'Kampanyalar', 'tag', ! $boot['selling'] ],
-				'vitrin'      => [ 'Vitrin', 'brush' ],
-				'ayarlar'     => [ 'Ayarlar', 'settings' ],
-			],
-		] ) );
+		] + self::menus( $boot['stage'], (bool) $boot['support'] ) ) );
+	}
+
+	/* ------------------------------------------------------------ A menu that grows with the shop */
+
+	/**
+	 * 1: being set up, 2: selling, 3: enough orders to look back on. It never goes back: a cancelled
+	 * order or a closed shop does not take a page away again.
+	 *
+	 * @return array{stage:int,from:int,at:int} `from` and `at` say what joined last and when.
+	 */
+	public static function stage(): array {
+		$kept = array_map( 'intval', (array) get_option( self::STAGE, [] ) ) + [ 'stage' => 0, 'from' => 0, 'at' => 0 ];
+		if ( $kept['stage'] >= 3 ) {
+			return $kept;
+		}
+		$orders = (int) array_sum( array_map( 'wc_orders_count', StoreAppApi::live_statuses() ) );
+		$open   = StorePanel::is_launched() && apply_filters( 'codela_store_app_opens', true );
+		$next   = self::grow( $kept, $orders, $open );
+		if ( $next !== $kept ) {
+			update_option( self::STAGE, $next, false );
+		}
+		return $next;
+	}
+
+	private static function grow( array $kept, int $orders, bool $open ): array {
+		$now = $orders >= self::GROWN ? 3 : ( $open || $orders ? 2 : 1 );
+		// A shop that comes with its orders has nothing new to be shown.
+		return $now > $kept['stage'] ? [ 'stage' => $now, 'from' => $kept['stage'], 'at' => $kept['stage'] ? time() : 0 ] : $kept;
+	}
+
+	/** The bottom menu, the side menu and what waits under "Diğer sayfalar". Nothing is locked; a page only joins when it has something to show. */
+	private static function menus( int $stage, bool $support ): array {
+		$orders = [ 'siparisler' => [ 'Siparişler', 'bag', false, 'ready' ] ];
+		$shop   = [ 'vitrin' => [ 'Vitrin', 'brush' ] ];
+		$side   = [
+			'mesajlar'    => [ 'Mesajlar', 'inbox', ! $support, 'waiting' ],
+			'musteriler'  => [ 'Müşteriler', 'people' ],
+			'raporlar'    => [ 'Raporlar', 'monitor' ],
+			'kampanyalar' => [ 'Kampanyalar', 'tag' ],
+		];
+		$later  = array_filter( $side, static fn( $path ) => self::JOINS[ $path ] > $stage, ARRAY_FILTER_USE_KEY );
+		return [
+			'tabs' => [ '' => [ 'Panel', 'home' ] ] + ( $stage > 1 ? $orders : $shop ) + [ 'urunler' => [ 'Ürünler', 'box' ] ],
+			'menu' => array_diff_key( $side, $later ) + ( $stage > 1 ? $shop : [] ) + [ 'ayarlar' => [ 'Ayarlar', 'settings' ] ],
+			'rest' => ( $stage > 1 ? [] : $orders ) + $later,
+		];
 	}
 
 	/** Print a panel's document and stop. The parts are described in store-app/shell.php. */
 	public static function page( array $codela_app ): void {
-		$codela_app += [ 'styles' => [], 'tabs' => [], 'menu' => [] ];
+		$codela_app += [ 'styles' => [], 'tabs' => [], 'menu' => [], 'rest' => [] ];
 		status_header( 200 );
 		header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
 		if ( 'HEAD' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
@@ -153,7 +195,8 @@ final class StoreApp {
 
 	/** What the app needs before its first request. Nothing here is secret beyond the signed-in user's own nonce. */
 	public static function boot_data(): array {
-		$user = wp_get_current_user();
+		$user  = wp_get_current_user();
+		$stage = self::stage();
 		return [
 			'root'     => esc_url_raw( rest_url( StoreAppApi::NS . '/panel/' ) ),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
@@ -170,8 +213,8 @@ final class StoreApp {
 			'fresh'    => StoreAppNotices::fresh(),
 			'support'  => StoreAppPeople::support_on(),
 			'links'    => true,
-			'sold'     => self::sold(),
-			'selling'  => (bool) ( wp_count_posts( 'product' )->publish ?? 0 ),
+			'stage'    => $stage['stage'],
+			'joined'   => $stage['at'] > time() - 3 * DAY_IN_SECONDS ? array_keys( array_filter( self::JOINS, static fn( $day ) => $day > $stage['from'] && $day <= $stage['stage'] ) ) : [],
 			'can'      => [
 				'orders'   => current_user_can( 'edit_shop_orders' ),
 				'products' => current_user_can( 'edit_products' ),
