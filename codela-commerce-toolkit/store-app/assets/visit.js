@@ -48,7 +48,7 @@ const connection = slug => ( { ...base,
 			+ hint( 'Mağazan her ziyaretçiye bir kez çerez izni sorar. İzin vermeyen, sen ve ekibin sayılmaz.' ) + cutOff( 'Bağlantıyı kes' );
 	},
 	submit: async ( _, data ) => kept( await post( `links/visit/${ slug }`, data ), firms[ slug ].name + ' bağlandı' ),
-	async act( _, name, data, screen ) {
+	async act( data, name, _, screen ) {
 		if ( name === 'ads' ) return kept( await post( 'links/ads', { on: ! data.visit.ads } ), data.visit.ads ? 'Kapandı' : 'Reklam izni de sorulacak' );
 		if ( name !== 'remove' ) return null;
 		return sure( screen, 'Kesmek için bir daha dokun' ) ? kept( await post( `links/visit/${ slug }/remove`, {} ), 'Bağlantı kesildi' ) : 'none';
@@ -62,7 +62,7 @@ export const merchant = { ...base,
 		const g = visit.goods;
 		if ( ! g ) return title( 'Google Merchant', 'Ürünlerin Google’da fotoğrafı ve fiyatıyla çıkar.' ) + group( [
 			step( 1, 'Codela ürün listenin adresini verir' ), step( 2, 'Adresi Google Merchant’a yapıştırırsın' ), step( 3, 'Google listeyi her gün kendisi yeniler' ),
-		] ) + ( visit.can ? main( { act: 'open' }, 'link', 'Ürün listemi hazırla' ) : soon );
+		] ) + ( visit.can ? main( { act: 'list' }, 'link', 'Ürün listemi hazırla' ) : soon );
 		return title( 'Google Merchant', 'Ürün listen hazır' )
 			+ group( [
 				info( 'bag', 'Listedeki ürün', g.count ),
@@ -75,7 +75,7 @@ export const merchant = { ...base,
 			+ hint( 'Fotoğrafı ya da fiyatı olmayan ürün listeye girmez.' ) + cutOff( 'Listeyi kapat' );
 	},
 	async act( _, name, __, screen ) {
-		if ( name === 'open' ) return kept( await post( 'links/goods', { on: true } ), 'Listen hazır' );
+		if ( name === 'list' ) return kept( await post( 'links/goods', { on: true } ), 'Listen hazır' );
 		if ( name !== 'remove' ) return null;
 		return sure( screen, 'Adres bir daha çalışmaz. Kapatmak için dokun' ) ? kept( await post( 'links/goods', { on: false } ), 'Liste kapandı' ) : 'none';
 	},
