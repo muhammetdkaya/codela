@@ -90,6 +90,11 @@ final class Parcels {
 
 	/** Each parcel as people read it; the last one's number is the order's own. */
 	private static function told( \WC_Order $order ): array {
+		$sent = self::sent( $order );
+		if ( $sent ) {
+			// Orders outlive the module: while it is off nobody else brings its class.
+			require_once __DIR__ . '/class-module.php';
+		}
 		return array_map( static function ( array $parcel ) use ( $order ): array {
 			$slug     = empty( $parcel['last'] ) ? (string) $parcel['carrier'] : (string) $order->get_meta( Module::META_CARRIER );
 			$tracking = empty( $parcel['last'] ) ? (string) $parcel['tracking'] : (string) $order->get_meta( Module::META_TRACKING );
@@ -99,7 +104,7 @@ final class Parcels {
 				$items[] = [ 'name' => $item ? StoreAppApi::text( $item->get_name() ) : '', 'qty' => (int) $count ];
 			}
 			return [ 'at' => (int) $parcel['at'], 'items' => $items, 'firm' => self::carrier( $slug ), 'tracking' => $tracking, 'url' => $slug && $tracking ? (string) Module::get_track_url( $slug, $tracking ) : '' ];
-		}, self::sent( $order ) );
+		}, $sent );
 	}
 
 	public static function page( \WC_Order $order, bool $waits ): array {

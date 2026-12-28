@@ -23,9 +23,7 @@ register_shutdown_function( static function () use ( &$kept, &$made ): void {
 } );
 update_option( 'codela_settings', [ StoreApp::SETTING => 1 ] + (array) $kept['codela_settings'] );
 $registry = \Codela\Core\ModuleRegistry::instance();
-foreach ( [ 'shipping', 'cargo-tracking' ] as $slug ) { $registry->activate( $slug ); }
 $GLOBALS['wp_rest_server'] = null;
-WC()->mailer()->init();
 $mails = [];
 add_filter( 'pre_wp_mail', static function ( $done, $mail ) use ( &$mails ) { $mails[] = $mail; return true; }, 99, 2 );
 $call = static function ( string $method, int $id, array $body = [] ): array {
@@ -35,6 +33,25 @@ $call = static function ( string $method, int $id, array $body = [] ): array {
 	return [ $response->get_status(), $response->get_data() ];
 };
 wp_set_current_user( $owner->ID );
+
+/* The module off from the start of the page: what was sent before still opens, and nobody has brought the module's class. */
+$registry->deactivate( 'cargo-tracking' );
+$runs = class_exists( Module::class, false );
+$old = $made[] = wc_create_order();
+$old->set_status( 'processing' );
+$old->update_meta_data( '_codela_parcels', [ [ 'at' => time(), 'items' => [ 1 => 1 ], 'carrier' => 'yurtici', 'tracking' => '123456789012' ] ] );
+$old->save();
+$seen = $call( 'GET', $old->get_id() );
+$expect( 200 === $seen[0] && '123456789012' === ( $seen[1]['parcels'][0]['tracking'] ?? '' ) && 'yurtici' !== $seen[1]['parcels'][0]['firm'] && [] === $seen[1]['left'], 'Modül kapalıyken eski parçalı sipariş açılmadı.', $seen );
+foreach ( [ 'shipping', 'cargo-tracking' ] as $slug ) { $registry->activate( $slug ); }
+// The module runs as it does from the first page after it was turned on.
+if ( ! $runs ) {
+	$module = new Module( codela_suite() );
+	$module->init();
+	$module->register_order_statuses();
+	add_action( 'woocommerce_order_status_shipped', [ 'WC_Emails', 'send_transactional_email' ], 10, 10 );
+}
+WC()->mailer()->init();
 $product = static function ( string $name, array $more = [] ) use ( &$made ): WC_Product_Simple {
 	$one = new WC_Product_Simple();
 	$one->set_props( $more + [ 'name' => $name, 'regular_price' => '100', 'status' => 'publish' ] );
