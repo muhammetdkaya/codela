@@ -201,6 +201,7 @@ button.row:active,a.row:active{background:var(--alt)}
 .logo-box{display:grid;justify-items:center;align-content:center;gap:6px;min-height:148px;padding:24px}
 .logo-box img{max-width:min(70%,260px);max-height:96px;object-fit:contain}
 .logo-box b{font-size:24px;letter-spacing:-.04em}.logo-box small{color:var(--sub);font-size:13.5px}
+.field+[data-way]>.field:first-child::before,.field+[data-way]+.field::before,[data-way]:not([hidden])+.field::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
 .logo-box+.row::before,.shot-box+.row::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
 [data-theme=dark] .logo-box:has(img){background:#f4f4f2}
 .shot-box{position:relative;display:grid;place-items:center;width:100%;height:min(62vw,320px);background:var(--alt);color:var(--muted)}

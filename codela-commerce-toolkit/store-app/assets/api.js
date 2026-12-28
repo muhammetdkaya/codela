@@ -40,6 +40,7 @@ export const words = {
 	bill_mail: 'Fatura gönderilemedi. Biraz sonra yeniden dene.',
 	bill_number: 'Numara açılamadı. Biraz sonra yeniden dene.',
 	return_code: 'Kargo firmasını ve kodu yaz.',
+	new_discount: 'İndirim, ürünlerin tutarından fazla olamaz.',
 	edit_stock: 'Stokta bu kadar yok.',
 	edit_empty: 'En az bir ürün kalmalı. Hepsi çıkacaksa siparişi iptal et.',
 	edit_address: 'Alıcı, adres, ilçe ve il boş kalmasın.',

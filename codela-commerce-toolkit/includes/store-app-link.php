@@ -50,7 +50,7 @@ final class StoreAppLink {
 
 	private static function line( \WC_Product $product, string $name ): array {
 		$most = $product->get_max_purchase_quantity();
-		return [ 'id' => $product->get_id(), 'name' => $name, 'price' => (float) wc_get_price_to_display( $product ), 'most' => $most > 0 ? (int) min( 999, $most ) : 999 ];
+		return [ 'id' => $product->get_id(), 'name' => $name, 'price' => (float) wc_get_price_to_display( $product ), 'gross' => (float) wc_get_price_including_tax( $product ), 'most' => $most > 0 ? (int) min( 999, $most ) : 999 ];
 	}
 
 	/** A product as a line of a link, with its options if it has any; null when a basket would not take it. */
