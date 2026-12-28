@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-71 Değişiklik geçmişi, P1-72 Brain'in bitirdiği işler
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Yeni tablo: `codela_panel_log`.
+- Biten: Ayarlar › Değişiklik geçmişi; Ayarlar › Brain ve Bitirdiği işler; ana sayfada "Brain bugün N iş bitirdi".
+- Doğrulama: `tools/test-store-app-history-wordpress.php`, bütün panel ve Merkez testleri.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
 ## 28 Aralık 2026 — P1-69 Sayfa ve blog yazısı, P1-70 Vitrin stili
 
 - Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Temadaki karşılığı codela-storefront PR 382.

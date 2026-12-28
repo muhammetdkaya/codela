@@ -28,6 +28,7 @@ import * as R from 'codela-panel/reports';
 import * as F from 'codela-panel/figures';
 import * as Rules from 'codela-panel/rules';
 import * as Write from 'codela-panel/contents';
+import * as Past from 'codela-panel/history';
 import * as G from 'codela-panel/campaigns';
 import * as own from 'codela-panel/own';
 import { parts, brought } from 'codela-panel/parts';
@@ -52,6 +53,7 @@ const routes = [
 	[ 'ayarlar/baglantilar', Y.links ], ...brought( 'routes' ), ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ),
 	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
 	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),
+	[ 'ayarlar/brain', Past.ways ], [ 'ayarlar/brain/isler', Past.done ], ...( boot.team ? [ [ 'ayarlar/gecmis', Past.history ] ] : [] ),
 	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ], [ 'ayarlar/moduller/:slug/ayar', tune ],
 ];
 

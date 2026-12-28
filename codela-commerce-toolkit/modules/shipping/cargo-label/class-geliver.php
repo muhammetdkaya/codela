@@ -758,6 +758,7 @@ final class Geliver {
 			$order = wc_get_order( $id );
 			if ( 'DELIVERED' === $label['state'] && 'DELIVERED' !== $was['state'] && in_array( $order->get_status(), [ 'shipped', 'kargoda' ], true ) ) {
 				$order->update_status( 'completed', 'Kargo teslim edildi.' );
+				do_action( 'codela_shop_did', 'done' );
 			}
 			$bad = [ 'RETURNED' => 'Kargo geri dönüyor: alıcıya teslim edilemedi.', 'FAILURE' => 'package_lost' === $label['sub'] ? 'Kargo firması paketin kaybolduğunu bildirdi.' : 'Kargo dağıtılamıyor. Alıcıyı ara, adresi kontrol et.', 'CANCELED' => 'Kargo firması gönderiyi iptal etti.' ][ $label['state'] ] ?? '';
 			if ( $bad && $label['state'] !== $was['state'] ) {

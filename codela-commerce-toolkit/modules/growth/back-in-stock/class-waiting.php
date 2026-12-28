@@ -231,6 +231,7 @@ final class Waiting {
 				self::later( $id, HOUR_IN_SECONDS );
 				return;
 			}
+			$mail->is_enabled() && do_action( 'codela_shop_did', 'back' );
 		}
 		// phpcs:enable
 		if ( count( $rows ) === self::BATCH ) {

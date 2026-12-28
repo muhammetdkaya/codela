@@ -57,6 +57,14 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Silinen** 30 gün WordPress çöp kutusunda durur.
 - **Stil temanın, renk eklentinindir;** sayfa ikisini birlikte kaydeder (`storefront/look`). Stili bilmeyen eski temada yalnız renk görünür.
 
+### Değişiklik geçmişi ve Brain'in işleri (P1-71, P1-72)
+
+- Panelin bir şey değiştiren bütün istekleri `StoreAppApi::route` içinden geçer; `StoreAppHistory::follow` işi yapar, iş olduysa tabloya kısa bir kod yazar. Kodun cümlesi `history.js` içindedir.
+- Yeni bir POST yolu eklenince `StoreAppHistory::LINES` ya da `QUIET` listesine yazılır; kabul testi listede olmayan yolu bulur.
+- Ürün önce ve sonra okunur, yalnız fark yazılır. Sayfa ve kupon imzayla karşılaştırılır. Ayarlar yalnız bir seçenek gerçekten yazıldıysa girer. Gönderilen veri hiç saklanmaz.
+- Mağazanın kendi yaptığı iş `do_action( 'codela_shop_did', 'cart' )` ile sayılır. Panelde birinin bastığı düğme sayılmaz.
+- Gece işi 04:00-05:00 arasında, en çok 20 saniyelik parçalarla yürür. Fotoğrafı temanın kendi işlevi hafifletir; özgün dosya ve eski boylar durur, geri alma onlara döner.
+
 ### Modül ayarları (P1-61)
 
 - Modülün sayfasında adına ya da "Ayarları" satırına dokununca `ayarlar/moduller/<modül>/ayar` açılır: birkaç alan, tek "Kaydet". Prototipteki yerinde açılan satır yerine sayfa: her ayar için ayrı sayfaya gidip gelmek gerekmez.
@@ -390,6 +398,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
 | `includes/store-app-goods.php`, `store-app/assets/goods.js` | Ürün türü, indirilecek dosyalar, Google görünümü, kargosuz sepetin ödeme sayfası |
 | `modules/growth/basket-rules/`, `includes/store-app-rules.php`, `store-app/assets/rules.js` | Sepet kuralları: hesabı, kapıları, sayfaları |
+| `includes/store-app-history.php`, `includes/store-app-jobs.php`, `store-app/assets/history.js` | Değişiklik geçmişi ve Brain'in bitirdiği işler |
 | `includes/store-app-contents.php`, `store-app/assets/contents.js` | Sayfa ve blog yazıları |
 | `includes/store-app-figures.php`, `store-app/assets/figures.js` | Dönüşüm hunisi, kârlılık, Excel |
 | `modules/growth/visitor-count/`, `modules/finance/profit/` | Ziyaretçi sayacı; satıştan kalanın hesabı |

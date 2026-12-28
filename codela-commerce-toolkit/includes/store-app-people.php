@@ -123,6 +123,7 @@ final class StoreAppPeople {
 			}
 			$ticket['steps'] = self::steps( $ticket );
 			$ticket['cargo'] = self::return_cargo( $ticket );
+			$ticket['ideas'] = StoreAppJobs::ways()['reply'];
 			$order           = $ticket['waiting'] && $ticket['order'] ? wc_get_order( $ticket['order']['id'] ) : null;
 			if ( $order instanceof \WC_Order ) {
 				// Where the order stands, for the answer Brain writes on the page.

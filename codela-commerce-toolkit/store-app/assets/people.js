@@ -48,7 +48,7 @@ function cargoRow( { id, cargo: c } ) {
  */
 function idea( t ) {
 	const last = t.messages.at( -1 ), o = t.order;
-	if ( ! t.waiting || t.closed || ! last || last.mine || [ 'return', 'exchange' ].includes( t.type ) ) return '';
+	if ( t.ideas === false || ! t.waiting || t.closed || ! last || last.mine || [ 'return', 'exchange' ].includes( t.type ) ) return '';
 	const q = last.text.toLocaleLowerCase( 'tr' ), hi = `Merhaba${ t.name ? ' ' + t.name.split( ' ' )[ 0 ] : '' }, `;
 	if ( t.type === 'damage' && ! t.files.length && t.messages.length === 1 ) return hi + 'yaşadığınız sorun için üzgünüz. Ürünün bir fotoğrafını gönderir misiniz? Hemen bakalım.';
 	if ( /^[^?]{0,80}(teşekkür|tesekkur|sağ ?ol|sagol)[^?]{0,40}$/.test( q ) ) return hi + 'rica ederiz, güle güle kullanın.';

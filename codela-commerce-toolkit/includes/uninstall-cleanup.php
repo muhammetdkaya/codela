@@ -351,6 +351,7 @@ if ( ! function_exists( 'codela_cleanup_current_site_data' ) ) {
             $wpdb->prefix . 'codela_identity_audit',
             $wpdb->prefix . 'codela_waiting',
             $wpdb->prefix . 'codela_visit_steps',
+            $wpdb->prefix . 'codela_panel_log',
         ];
         foreach ( $tables as $table ) {
             $wpdb->query( "DROP TABLE IF EXISTS `{$table}`" );
@@ -459,6 +460,8 @@ if ( ! function_exists( 'codela_cleanup_current_site_data' ) ) {
             'codela_sms_later',
             'codela_market_now',
             'codela_market_bill',
+            'codela_brain_night',
+            'codela_brain_more',
             'codela_kvkk_legacy_import_batch',
             'codela_private_pdf_cleanup_temporary_files',
         ];

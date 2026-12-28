@@ -5,6 +5,7 @@ import { welcome } from 'codela-panel/phone';
 import { esc, icon, money, tap, title, blank, cover, ghosts, toast } from 'codela-panel/ui';
 import { sum, change, hours, readable } from 'codela-panel/chart';
 import { others } from 'codela-panel/products';
+import { today } from 'codela-panel/history';
 
 function job( item ) {
 	const text = {
@@ -66,7 +67,7 @@ export const home = {
 			: first ? '' : firstDay( data.products, data.cover ) ) + ( own.last?.( data ) || '' );
 		const asks = ( data.asks || [] ).map( ask ).join( '' );
 		if ( ! data.orders && ! jobs.length && ! asks ) return top + welcome();
-		return top + ( asks && '<h2>Karar senin</h2>' + asks ) + ( jobs.length || ! asks ? `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) ) : '' ) + welcome();
+		return top + ( asks && '<h2>Karar senin</h2>' + asks ) + ( jobs.length || ! asks ? `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) ) : '' ) + today( data.did ) + welcome();
 	},
 	act: ( data, name, value ) => name === 'yes' ? agree( data.asks[ value ] ) : own.act?.( data, name ),
 	ready( screen, data ) { readable( screen ); return own.ready?.( screen, data ); },
