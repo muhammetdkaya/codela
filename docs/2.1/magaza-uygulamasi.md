@@ -56,6 +56,11 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Barkodlar sırayla alınır. Fiyatı değişen atlanır; bakiye ya da bağlantı biterse durur. Çıkanlar "Barkodları yazdır" sayfasına düşer: orada kuryeyi bekleyen bütün barkodlar durur, bugünküler seçili gelir.
 - Geliver toplu etiket vermez. Etiketleri site alır (`orders/ID/label/file`, yalnız geliver.io adresinden, yalnız PDF) ve panel tek dosyada birleştirir. Birleştiren `pdf-lib` 206 KB'dir, yalnız bu sayfada iner. Firmanın etiketi yeniden çizilmez ve küçültülmez.
 - Bir siparişin ürünlerinden gelen desi "son yazılan desi" sayılmaz; yoksa ağır bir sipariş ağırlığı yazılmamış bütün siparişlere geçiyordu.
+- **İade kargosu** (Mesajlar, P1-51): onaylanan iade ya da değişimde "Kod ver" fiyatları getirir; seçilen firmanın kodu alınır ve müşteriye mesajla, etiketin adresiyle birlikte gider. Kendi anlaşmalı kodu olan mağaza "Kodu kendim yazacağım" ile devam eder.
+- Geliver'e yeni gönderi `isReturn` ile açılır, adresler çevrilmez; yönü Geliver çevirir. Eski gönderiye bağlı iade kapısı kullanılmaz: o yalnız Geliver'den çıkmış ve belli bir aşamaya gelmiş gönderide çalışıyor.
+- İadenin kargo bilgisi siparişte değil iade isteğinde durur (`_codela_geliver`, `codela_ticket`). Kapıları `messages/ID/cargo/label…`; istek numarası yalnız adresten okunur.
+- Dönen paket siparişin durumunu değiştirmez ve para iadesini başlatmaz; "İade paketi mağazaya ulaştı" siparişin geçmişine yazılır. Mağaza önce ürüne bakar, parayı sonra kendisi iade eder.
+- Bilinmeyen: müşterinin etiket yazdırmadan yalnız kodla paketi verip veremeyeceği Geliver belgesinde yazmıyor. Bu yüzden mesajda etiketin adresi de var. İlk gerçek iadede bakılacak.
 - Sonra: birden çok paket.
 
 ### Fatura firmaları (P1-43)

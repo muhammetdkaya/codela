@@ -178,7 +178,7 @@ class Module extends \Codela\Core\ModuleBase {
                     $cls   = $is_me ? 'me' : 'them';
                     $lbl   = $is_me ? __( 'You', 'codela-commerce-toolkit' ) : __( 'Customer Service', 'codela-commerce-toolkit' );
                     echo '<div class="cdl-msg ' . esc_attr( $cls ) . '">';
-                    echo '<div class="cdl-bubble">' . wp_kses_post( wpautop( $c->comment_content ) ) . '</div>';
+                    echo '<div class="cdl-bubble">' . wp_kses_post( make_clickable( wpautop( $c->comment_content ) ) ) . '</div>';
                     echo '<span class="cdl-msg-meta">' . esc_html( $lbl ) . ' &middot; ' . esc_html( wp_date( 'd.m.Y H:i', strtotime( $c->comment_date_gmt . ' GMT' ) ) ) . '</span>';
                     echo '</div>';
                 }

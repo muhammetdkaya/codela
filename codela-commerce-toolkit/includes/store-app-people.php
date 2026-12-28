@@ -185,6 +185,9 @@ final class StoreAppPeople {
 			'carrier'  => (string) $given['carrier'],
 			'code'     => (string) $given['code'],
 			'last'     => [ 'carrier' => (string) $last['carrier'], 'code' => (string) $last['code'] ],
+			// Through the shop's own Geliver account: the parcel that was bought for this request.
+			'geliver'  => $ticket['order'] && StoreAppGeliver::on(),
+			'parcel'   => $ticket['order'] ? StoreAppGeliver::of( wc_get_order( $ticket['order']['id'] ), $ticket['id'] ) : null,
 			'carriers' => codela_is_module_active( 'cargo-tracking' ) && class_exists( $tool ) ? array_values( array_unique( array_map( static fn( $one, $key ) => (string) ( $one['label'] ?? $key ), $tool::carriers(), array_keys( $tool::carriers() ) ) ) ) : [],
 		];
 	}
@@ -205,13 +208,52 @@ final class StoreAppPeople {
 		if ( '' === $given['carrier'] || ! preg_match( '~^[\p{L}\p{N}][\p{L}\p{N} ./-]{2,39}$~u', $given['code'] ) ) {
 			return StoreAppApi::fail( 'return_code' );
 		}
-		$done = $desk->app_reply( $id, sprintf( "İade kargo kodunuz: %1\$s (%2\$s)\nPaketi %2\$s şubesine götürüp bu kodu söylemeniz yeterli.", $given['code'], $given['carrier'] ) );
-		if ( is_wp_error( $done ) ) {
+		$bought = $cargo['parcel'] && $cargo['parcel']['barcode'] === $given['code'];
+		if ( ! self::tell_code( $desk, $id, $given, $bought ? $cargo['parcel']['url'] : '' ) ) {
 			return StoreAppApi::fail( 'failed', 500 );
 		}
-		update_post_meta( $id, '_codela_return_cargo', $given );
-		update_option( self::RETURN_CARGO, $given, false );
+		if ( ! $bought ) {
+			update_option( self::RETURN_CARGO, $given, false );
+		}
 		return self::message( $request );
+	}
+
+	private static function tell_code( object $desk, int $id, array $given, string $label = '' ): bool {
+		$text = sprintf( "İade kargo kodunuz: %1\$s (%2\$s)\nPaketi %2\$s şubesine götürüp bu kodu söylemeniz yeterli.", $given['code'], $given['carrier'] ) . ( $label ? "\nYazıcınız varsa etiketi pakete yapıştırın: $label" : '' );
+		if ( is_wp_error( $desk->app_reply( $id, $text ) ) ) {
+			return false;
+		}
+		update_post_meta( $id, '_codela_return_cargo', $given );
+		return true;
+	}
+
+	/* The three questions Geliver asks about a request whose parcel it brings back. */
+
+	public static function order_of( int $id ): int {
+		$ticket = self::desk()?->app_ticket( $id );
+		return $ticket && in_array( $ticket['type'], [ 'return', 'exchange' ], true ) ? (int) ( $ticket['order']['id'] ?? 0 ) : 0;
+	}
+
+	public static function approved( int $id ): bool {
+		return self::order_of( $id ) && 'approved' === self::desk()->app_ticket( $id )['status'];
+	}
+
+	/** Whether the customer has the code of the label that was bought. */
+	public static function given( int $id ): bool {
+		$order = wc_get_order( self::order_of( $id ) );
+		$code  = $order instanceof \WC_Order ? (string) ( StoreAppGeliver::of( $order, $id )['barcode'] ?? '' ) : '';
+		return '' !== $code && $code === ( (array) get_post_meta( $id, '_codela_return_cargo', true ) + [ 'code' => '' ] )['code'];
+	}
+
+	/** The label was just bought: its code goes to the customer. When it cannot, the page still offers to send it. */
+	public static function hand( int $id, array $label ): bool {
+		$desk = self::desk();
+		return $desk && ! empty( $label['barcode'] ) && self::tell_code( $desk, $id, [ 'carrier' => $label['firm'], 'code' => $label['barcode'] ], $label['url'] );
+	}
+
+	/** The label is gone, and with it the code. */
+	public static function unhand( int $id ): void {
+		delete_post_meta( $id, '_codela_return_cargo' );
 	}
 
 	/* --------------------------------------------------------- Customers */

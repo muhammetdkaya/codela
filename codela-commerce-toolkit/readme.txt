@@ -277,7 +277,7 @@ Administrators can add or replace carrier URLs. The terms and privacy policy for
 
 = Geliver — cargo labels =
 
-Only when the optional store app is on and the store owner connects their own Geliver account with its key, the site calls api.geliver.io. Asking for prices or making a label sends the recipient's name, phone, email and address, the names and quantities of the goods, the parcel's size, the order number and total, and the site address. Afterwards the site asks for the parcel's status, downloads the label's PDF when it is printed, and Geliver sends signed status notices to the site. The key is kept encrypted. Labels are paid from the owner's balance at Geliver. No request is made before an account is connected or after it is disconnected.
+Only when the optional store app is on and the store owner connects their own Geliver account with its key, the site calls api.geliver.io. Asking for prices or making a label sends the recipient's name, phone, email and address, the names and quantities of the goods, the parcel's size, the order number and total, and the site address. A label for a parcel that a customer sends back carries the same details of that customer, and the customer gets its code and label address in the store's messages. Afterwards the site asks for the parcel's status, downloads the label's PDF when it is printed, and Geliver sends signed status notices to the site. The key is kept encrypted. Labels are paid from the owner's balance at Geliver. No request is made before an account is connected or after it is disconnected.
 
 * Service: https://geliver.io/
 * Terms: https://geliver.io/useragreement

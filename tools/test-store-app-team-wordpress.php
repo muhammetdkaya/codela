@@ -72,10 +72,11 @@ $expect( [ 409, 'panel_changed' ] === [ ( $again = $call( 'POST', "team/{$people
 /* ------------------------------------------------------------ Every door, every duty */
 
 $id    = '(?P<id>\d+)';
+$back  = '(?P<ticket>\d+)';
 $open  = [
 	'cargo'    => [ 'GET counts', 'GET orders', 'GET labels', "GET orders/$id", "GET orders/$id/label/file", "GET orders/$id/label", "POST orders/$id/label", "POST orders/$id/label/buy", "POST orders/$id/label/cancel", "POST orders/$id/market/pick" ],
 	'products' => [ 'GET products', 'POST products', "GET products/$id", "POST products/$id", "POST products/$id/options", 'GET categories', 'POST photos' ],
-	'support'  => [ 'GET counts', 'GET orders', "GET orders/$id", 'GET messages', "GET messages/$id", "POST messages/$id/cargo", 'GET customers', "GET customers/$id", 'GET reviews', "GET reviews/$id", "POST reviews/$id" ],
+	'support'  => [ 'GET counts', 'GET orders', "GET orders/$id", 'GET messages', "GET messages/$id", "POST messages/$id/cargo", "GET messages/$back/cargo/label", "POST messages/$back/cargo/label", "POST messages/$back/cargo/label/buy", "POST messages/$back/cargo/label/cancel", 'GET customers', "GET customers/$id", 'GET reviews', "GET reviews/$id", "POST reviews/$id" ],
 ];
 $values = [
 	"POST orders/$id"   => [ 'do', [ 'confirm', 'ship', 'finish', 'cancel', 'note', 'unnote' ], [ 'cargo' => [ 'ship', 'finish', 'note', 'unnote' ], 'support' => [ 'note', 'unnote' ] ] ],

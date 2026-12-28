@@ -68,6 +68,11 @@ final class StoreAppTeam {
 			'GET messages/' . self::ID             => true,
 			'POST messages/' . self::ID            => [ 'to', [ '', 'resolved', 'reopen' ] ],
 			'POST messages/' . self::ID . '/cargo' => true,
+			// Only for a return the owner or the manager has approved.
+			'GET messages/(?P<ticket>\d+)/cargo/label'         => true,
+			'POST messages/(?P<ticket>\d+)/cargo/label'        => true,
+			'POST messages/(?P<ticket>\d+)/cargo/label/buy'    => true,
+			'POST messages/(?P<ticket>\d+)/cargo/label/cancel' => true,
 			'GET customers'                       => true,
 			'GET customers/' . self::ID            => true,
 			'GET reviews'                         => true,
