@@ -143,7 +143,7 @@ final class StoreAppPeople {
 
 	/* --------------------------------------------------------- Customers */
 
-	private static function hpos(): bool {
+	public static function hpos(): bool {
 		return class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
 	}
 
@@ -185,17 +185,12 @@ final class StoreAppPeople {
 		return [ 'rows' => $rows, 'more' => count( (array) $found ) > self::PER_PAGE ];
 	}
 
-	/** The people behind these orders whose own name, e-mail or phone holds the words that were typed. */
-	public static function among( array $orders, string $text, int $most ): array {
-		$plain  = static fn( string $value ): string => strtolower( remove_accents( str_replace( [ 'İ', 'I', 'ı' ], 'i', $value ) ) );
-		$words  = $plain( $text );
-		$digits = ltrim( (string) preg_replace( '/\D/', '', $text ), '0' );
-		$found  = [];
+	/** The people behind these orders, each once, with how many orders they have. */
+	public static function of( array $orders, int $most ): array {
+		$found = [];
 		foreach ( $orders as $order ) {
 			$email = strtolower( $order->get_billing_email() );
-			$phone = (string) preg_replace( '/\D/', '', $order->get_billing_phone() );
-			$own   = str_contains( $plain( self::name( $order ) ), $words ) || str_contains( $email, $words ) || strlen( $digits ) > 3 && str_contains( $phone, $digits );
-			if ( '' === $email || isset( $found[ $email ] ) || ! $own || ! in_array( 'wc-' . $order->get_status(), self::counted(), true ) ) {
+			if ( '' === $email || isset( $found[ $email ] ) || ! in_array( 'wc-' . $order->get_status(), self::counted(), true ) ) {
 				continue;
 			}
 			$count           = wc_get_orders( [ 'type' => 'shop_order', 'billing_email' => $email, 'status' => self::counted(), 'limit' => 1, 'return' => 'ids', 'paginate' => true ] )->total;

@@ -1,12 +1,12 @@
 /** Ödeme linki: the products a customer asked for, as one address that opens the checkout. */
-import { boot, get, recall } from 'codela-panel/api';
+import { boot, get } from 'codela-panel/api';
 import { esc, icon, money, picture, tap, row, group, hint, title, blank, ghosts, main, share } from 'codela-panel/ui';
 
 /** "24x2-26": two of product 24, one of 26. The shop reads it back in StoreAppLink. */
 export const linkTo = lines => boot.home + ( boot.home.includes( '?' ) ? '&' : '?' ) + 'al=' + lines.map( ( [ id, n ] ) => id + ( n > 1 ? 'x' + n : '' ) ).join( '-' );
 
 const MOST = 20;
-/** Product number => { n, price }. Kept while the owner searches; forgotten when the page is left. */
+/** Product number => { n, price }; forgotten when the page is left. */
 const chosen = new Map();
 const SOURCE = 'link/products';
 
@@ -18,11 +18,9 @@ const line = p => p.options.length
 	: `<div class="item">${ picture( p.image ) }<span class="grow"><b>${ esc( p.name ) }</b><small>${ money( p.price ) }</small></span><span data-count="${ p.id }">${ count( p ) }</span></div>`;
 const every = data => data.rows.flatMap( p => p.options.length ? p.options : [ p ] );
 
-let words = '', turn = 0;
-const source = page => `${ SOURCE }?search=${ encodeURIComponent( words ) }` + ( page > 1 ? '&page=' + page : '' );
-/** Everything shown so far: the pages of the present search, one after another. */
-let shown = [];
-const list = data => shown.map( line ).join( '' ) || blank( 'box', words ? 'Bu adla satılan ürün yok.' : 'Satışta ürünün yok.' );
+/** Everything shown so far, one page after another. */
+let shown = [], last = 1;
+const list = data => shown.map( line ).join( '' ) || blank( 'box', 'Satışta ürünün yok.' );
 const rest = data => data.more ? '<button type="button" class="quiet" data-act="next">Daha fazla</button>' : '';
 
 function total( screen ) {
@@ -31,31 +29,22 @@ function total( screen ) {
 	button.innerHTML = icon( 'share', 19 ) + ( chosen.size ? 'Linki gönder · ' + esc( money( sum ) ) : 'Önce ürün seç' );
 }
 
-export const payLink = { tab: 'siparisler', back: 'siparisler', load: () => `${ SOURCE }?search=`, ghost: () => title( 'Ödeme linki' ) + ghosts(),
+export const payLink = { tab: 'siparisler', back: 'siparisler', load: () => SOURCE, ghost: () => title( 'Ödeme linki' ) + ghosts(),
 	view( data ) {
-		words = ''; shown = data.rows;
+		shown = data.rows; last = 1;
 		return title( 'Ödeme linki', 'Müşterin açar, adresini yazar, öder.' )
 			+ ( ! data.open ? group( [ row( { to: 'ayarlar/durum' }, 'store', 'Mağazan kapalı, link çalışmaz' ) ], 'before' ) : ! data.pay ? group( [ row( { to: 'ayarlar/odeme' }, 'card', 'Önce ödeme yöntemi aç' ) ], 'before' ) : '' )
-			+ ( data.rows.length ? `<label class="find">${ icon( 'search', 20 ) }<input type="search" placeholder="Ürün ara" aria-label="Ürün ara" autocomplete="off" enterkeyhint="search" maxlength="80"></label>` : '' )
+			+ ( data.more ? group( [ row( { to: 'brain', cls: 'ask' }, 'mic', 'Adını söyle, ben bulayım' ) ], 'before' ) : '' )
 			+ `<div data-found>${ list( data ) }${ rest( data ) }</div>` + main( { act: 'send' }, 'share', 'Önce ürün seç' );
 	},
-	ready( screen ) {
-		total( screen );
-		const box = screen.querySelector( '.find input' );
-		let timer = 0;
-		box?.addEventListener( 'input', () => { clearTimeout( timer ); timer = setTimeout( () => this.find( screen, box.value.trim() ), 250 ); } );
-	},
-	async find( screen, text, page = 1 ) {
-		const mine = ++turn;
-		words = text;
-		const data = ( page === 1 && recall( source( 1 ) ) ) || await get( source( page ) );
-		if ( mine !== turn || ! screen.querySelector( '[data-found]' ) ) return;
-		shown = page === 1 ? data.rows : [ ...shown, ...data.rows ];
-		this.page = page;
-		screen.querySelector( '[data-found]' ).innerHTML = list( data ) + rest( data );
-	},
+	ready: screen => total( screen ),
 	async act( data, name, id, screen ) {
-		if ( name === 'next' ) return void await this.find( screen, words, ( this.page || 1 ) + 1 );
+		if ( name === 'next' ) {
+			const more = await get( SOURCE + '?page=' + ( last + 1 ) );
+			last++; shown = [ ...shown, ...more.rows ];
+			screen.querySelector( '[data-found]' ).innerHTML = list( more ) + rest( more );
+			return;
+		}
 		if ( name === 'send' ) return void await share( linkTo( [ ...chosen ].map( ( [ key, c ] ) => [ key, c.n ] ) ), 'Ödeme linkin' );
 		if ( name !== 'add' && name !== 'less' ) return null;
 		const l = every( { rows: shown } ).find( x => x.id === +id ), n = ( chosen.get( +id )?.n || 0 ) + ( name === 'add' ? 1 : -1 );
@@ -66,5 +55,5 @@ export const payLink = { tab: 'siparisler', back: 'siparisler', load: () => `${ 
 		cell.querySelector( `[data-act^=${ name === 'less' && n > 0 ? 'less' : 'add' }]` )?.focus( { preventScroll: true } );
 		total( screen );
 	},
-	left() { chosen.clear(); words = ''; },
+	left() { chosen.clear(); },
 };

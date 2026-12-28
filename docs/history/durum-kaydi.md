@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-27 Panelde Brain'le konuşma
+
+- Yapılan: P1-26'daki arama sayfası ve büyüteç kaldırıldı (Muhammet'in 22 Aralık kararına aykırıydı); yerine Brain'le konuşma geldi. Sağ üstteki simgeler tek zeminde birleşti, "Mağazamı gör" yalnız Vitrin'de kaldı.
+- Denendi: `tools/test-store-app-brain-wordpress.php` 67 kontrol; `tools/test-merkez-trials.py` süresi biten deneme mağazası; tarayıcıda 320, 393 ve 1280 piksel, aydınlık ve koyu, taklit mikrofonla.
+- Denenmeyen: gerçek telefonda mikrofon ve ses tanıma.
+
 ## 28 Aralık 2026 — P1-26 Arama
 
 - Yapılan: tek arama sayfası, üç listenin üstünde büyüteç.

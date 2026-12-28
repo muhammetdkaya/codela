@@ -41,12 +41,15 @@ const linkTo = ( path, filter = '' ) => boot.base + ( path ? path + '/' : '' ) +
 const parentOf = spot => typeof spot.page.back === 'function' ? spot.page.back( spot.params ) : spot.page.back ?? null;
 
 function drawHeader() {
+	// A page may bring a header of its own (Brain: what is being said).
+	if ( here.page.bar ) { header.innerHTML = here.page.bar(); return; }
 	const inner = ! rooted( here ), menu = here.page.menu && data !== null;
 	const start = inner
 		? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="back" aria-label="Geri">${ icon( 'back', 24 ) }</button>`
 		: `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft sf-menu-trigger" data-act="menu" aria-label="Menü" aria-expanded="false" aria-controls="drawer"><span class="sf-menu-mark"><span></span><span></span></span></button>`;
-	const end = hooks.corner?.( here, data ) || ( hooks.beside?.( here ) || '' ) + ( menu ? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="tools" aria-label="İşlemler ve filtre" aria-haspopup="menu">${ icon( inner ? 'more' : 'tools', 22 ) }</button>` : '' );
-	header.innerHTML = `<span>${ start }</span><span class="sf-actions">${ end }</span>`;
+	// One glass ground for everything on the right. A page with its own “…” or filter keeps it last.
+	const end = [ hooks.corner?.( here, data, inner ), menu && `<button type="button" class="sf-ui-icon-button" data-act="tools" aria-label="İşlemler ve filtre" aria-haspopup="menu">${ icon( inner ? 'more' : 'tools', 22 ) }</button>` ].flat().filter( Boolean );
+	header.innerHTML = `<span>${ start }</span>${ end.length ? `<span class="sf-actions sf-ui-surface">${ end.join( '' ) }</span>` : '' }`;
 }
 function drawMenu() {
 	drawer.querySelectorAll( '[data-to]' ).forEach( el => {

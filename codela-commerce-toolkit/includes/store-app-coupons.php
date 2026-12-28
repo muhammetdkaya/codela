@@ -74,7 +74,7 @@ final class StoreAppCoupons {
 	}
 
 	/** Looks past WooCommerce's own lookup, which knows only the coupons that are on. */
-	private static function find( string $code, array $statuses = [ 'publish', 'draft', 'pending', 'private', 'future' ], int $except = 0 ): int {
+	public static function find( string $code, array $statuses = [ 'publish', 'draft', 'pending', 'private', 'future' ], int $except = 0 ): int {
 		global $wpdb;
 		$marks = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- One indexed look for a code in use; $marks holds placeholders only.

@@ -4,7 +4,7 @@ import { esc, icon, money, when, picture, tap, val, row, info, stack, group, hin
 
 const names = { review: 'İncelemede', ready: 'Hazırlanacak', wire: 'Havale bekliyor', wait: 'Ödeme bekliyor', ship: 'Kargoda', done: 'Teslim edildi', refunded: 'İade edildi', cancelled: 'İptal edildi', failed: 'Ödeme olmadı' };
 const tones = { review: 'red', ready: 'amber', wire: 'amber', wait: 'amber', ship: 'green', done: 'green', failed: 'red' };
-const stateName = o => o.label || ( o.state === 'done' && o.physical === false ? 'Tamamlandı' : names[ o.state ] || '' );
+export const stateName = o => o.label || ( o.state === 'done' && o.physical === false ? 'Tamamlandı' : names[ o.state ] || '' );
 export const filters = [ [ 'all', 'Hepsi' ], [ 'ready', 'Hazırlanacak' ], [ 'wait', 'Ödeme bekleyen' ], [ 'ship', 'Kargoda' ], [ 'done', 'Teslim edildi' ], [ 'closed', 'İptal ve iade' ] ];
 
 const path = id => 'orders/' + id;

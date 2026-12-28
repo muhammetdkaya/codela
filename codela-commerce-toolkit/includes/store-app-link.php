@@ -26,8 +26,7 @@ final class StoreAppLink {
 
 	public static function register(): void {
 		StoreAppApi::route( 'link/products', 'GET', 'products', 'edit_shop_orders', [
-			'search' => [ 'type' => 'string', 'default' => '', 'maxLength' => 80 ],
-			'page'   => [ 'type' => 'integer', 'default' => 1, 'minimum' => 1, 'maximum' => 1000 ],
+			'page' => [ 'type' => 'integer', 'default' => 1, 'minimum' => 1, 'maximum' => 1000 ],
 		], self::class );
 	}
 
@@ -54,19 +53,23 @@ final class StoreAppLink {
 		return [ 'id' => $product->get_id(), 'name' => $name, 'price' => (float) wc_get_price_to_display( $product ), 'most' => $most > 0 ? (int) min( 999, $most ) : 999 ];
 	}
 
+	/** A product as a line of a link, with its options if it has any; null when a basket would not take it. */
+	public static function offer( $product ): ?array {
+		if ( ! $product instanceof \WC_Product || ! $product->is_type( [ 'simple', 'variable' ] ) || 'publish' !== $product->get_status() ) {
+			return null;
+		}
+		$options = $product->is_type( 'variable' ) ? self::options( $product ) : [];
+		if ( $product->is_type( 'variable' ) ? ! $options : ! self::sells( $product ) ) {
+			return null;
+		}
+		return [ 'image' => StoreAppApi::image( $product ), 'options' => $options ] + self::line( $product, StoreAppApi::text( $product->get_name() ) );
+	}
+
 	/** What can be sold right now, newest first. */
 	public static function products( \WP_REST_Request $request ): array {
-		$found = wc_get_products( [ 'status' => 'publish', 'type' => [ 'simple', 'variable' ], 'stock_status' => [ 'instock', 'onbackorder' ], 's' => trim( (string) $request['search'] ), 'limit' => self::PER_PAGE, 'page' => (int) $request['page'], 'orderby' => 'date', 'order' => 'DESC', 'paginate' => true ] );
-		$rows  = [];
-		foreach ( $found->products as $product ) {
-			$options = $product->is_type( 'variable' ) ? self::options( $product ) : null;
-			if ( [] === $options || null === $options && ! self::sells( $product ) ) {
-				continue;
-			}
-			$rows[] = [ 'image' => StoreAppApi::image( $product ), 'options' => $options ?? [] ] + self::line( $product, StoreAppApi::text( $product->get_name() ) );
-		}
+		$found = wc_get_products( [ 'status' => 'publish', 'type' => [ 'simple', 'variable' ], 'stock_status' => [ 'instock', 'onbackorder' ], 'limit' => self::PER_PAGE, 'page' => (int) $request['page'], 'orderby' => 'date', 'order' => 'DESC', 'paginate' => true ] );
 		return [
-			'rows' => $rows,
+			'rows' => array_values( array_filter( array_map( [ self::class, 'offer' ], $found->products ) ) ),
 			'more' => $found->max_num_pages > (int) $request['page'],
 			'open' => StorePanel::is_launched(),
 			'pay'  => (bool) array_filter( WC()->payment_gateways()->payment_gateways(), static fn( $gateway ) => 'yes' === $gateway->enabled ),
