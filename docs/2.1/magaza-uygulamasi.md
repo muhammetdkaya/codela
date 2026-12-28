@@ -54,10 +54,27 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Anahtar şifreli saklanır, panele geri dönmez. Kargo sorumlusu barkod çıkarır, bağlantıyı görmez. Deneme mağazasında sayfa görünür, bağlantı kapalıdır (`codela_store_app_links`). Yönetici "Ücretsiz deneme barkodu"nu açabilir.
 - Sonra: iade barkodu, birden çok paket, toplu barkod.
 
+### Fatura firmaları (P1-43)
+
+- Karar (Muhammet, 28 Aralık 2026): en bilinen firmalar eklenir. **KolayBi** ve **Paraşüt** resmi e-Fatura ya da e-Arşiv'i keser. **Bizim Hesap** yalnız faturayı içeri alır, mağaza sahibi orada resmileştirir. **Logo İşbaşı** belgesini açık yayınlamadığı için "Yakında" durur.
+- Bir mağazada tek fatura firması bağlıdır; yenisi eskisinin yerine geçer. Kesilen faturalar siparişte kalır.
+- Fatura siparişin Fatura sayfasından kesilir. Dokunmadan önce alıcı, KDV ve toplam görünür; sunucu yalnız ekranda görülenle keser (`mark`). Sipariş arada değiştiyse kesilmez.
+- **İkinci fatura olmaz.** Her adım bir sonrakinden önce siparişe yazılır. Cevap kaybolursa firmada aranır; Bizim Hesap'ta arama kapısı olmadığı için mağaza sahibine sorulur, kendiliğinden yeniden gönderilmez.
+- Firmanın hesapladığı toplam, ödenen tutarla satır başına bir kuruştan fazla farklıysa fatura resmileşmez.
+- KDV: WooCommerce biliyorsa oradan gelir. Bilmiyorsa ürün başına sorulur (%1, %10, %20), cevap üründe hatırlanır. Kargo ve ek ücret ürünlerin oranını, karışık sepette en yükseğini alır. Oranı bunlardan biri olmayan, iadesi olan, yurt dışına ya da TL dışında satılan sipariş buradan kesilmez.
+- Kimlik numarası olmayan kişiye 11111111111 ile kesilir. Numara firmaya yalnız erişim kaydı tutulabiliyorsa gider; tutulamıyorsa fatura durur, numarasız kesilmez. Panele hiç gelmez.
+- İnternet satışında kargo firmasının unvanı ve vergi numarası faturaya yazılır; siparişte belli değilse sorulur.
+- Sayfa kapanınca fatura arka planda biter (`codela_biller_go`). PDF gelince siparişe eklenir, müşteri siparişinde görür. Müşteriye e-posta ayrı dokunuştur.
+- Paraşüt: mağaza sahibi DevHub'da kendi uygulamasını açar, onayı Paraşüt'ün sayfasında verir; şifre buraya gelmez. Geçiş beş dakikalıktır, yenisi eskisini bitirir; tek sırayla yenilenir, hiç kullanılmazsa haftada bir yenilenir (`codela_biller_day`).
+- KolayBi'nin deneme hesabını yalnız yönetici açar; deneme faturası silinip gerçeği kesilebilir.
+- İptal ve iade faturası firmanın kendi programındadır; iade edilen siparişin Fatura sayfası bunu söyler. Firmada fatura ödenmemiş görünür, tahsilat orada işlenir.
+- Kod: `StoreAppBiller` ortak yürüyüş, `includes/billers/` firmaların kendi dili. Yeni firma bir sınıf (`step`, `pdf`) ve bir bağlantı sayfasıdır. Testlerde firmalar `tools/fake-invoice-firms.php` ile taklit edilir.
+- Sonra: toplu fatura, kendiliğinden kesme, iptal, tahsilat.
+
 ### Bağlantılar: önce görsel (P1-40)
 
 - Karar (Muhammet, 28 Aralık 2026): önce ekranlar panelde görünür, arkası sonra bağlanır.
-- Çalışan bağlantıyı (Geliver) her mağaza sahibi görür. Çalışmayanlar `boot.preview` ile açılır: yalnız deneme mağazası ve yönetici görür. Hiçbir alan bilgi almaz, her sayfa "yakında" der.
+- Çalışan bağlantıları (Geliver ve fatura firmaları) her mağaza sahibi görür. Çalışmayanlar `boot.preview` ile açılır: yalnız deneme mağazası ve yönetici görür. Hiçbir alan bilgi almaz, her sayfa "yakında" der.
 - Kargo, pazaryeri, fatura, reklam ve SMS firmaları; her birinde bağlanınca ne olacağı ve hangi bilginin isteneceği. İstenen bilgiler firma bağlanırken firmanın kendi belgesinden yeniden doğrulanacak.
 
 ### Sepette kalanlar (P1-39)

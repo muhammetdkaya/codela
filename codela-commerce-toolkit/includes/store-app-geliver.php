@@ -132,15 +132,19 @@ final class StoreAppGeliver {
 
 	/** What the page Bağlantılar needs. The key itself never comes back. */
 	public static function links(): array {
+		return [ 'geliver' => self::link(), 'biller' => StoreAppBiller::link() ];
+	}
+
+	private static function link(): array {
 		$kept = self::kept();
 		$out  = [ 'can' => self::allowed(), 'on' => self::on(), 'test' => (bool) $kept['test'], 'sender' => '' !== $kept['sender'], 'balance' => null, 'broken' => '' ];
 		if ( ! $out['on'] ) {
-			return [ 'geliver' => $out ];
+			return $out;
 		}
 		$me = self::call( 'GET', '/organizations/me' );
 		if ( is_wp_error( $me ) ) {
 			$out['broken'] = $me->get_error_message();
-			return [ 'geliver' => $out ];
+			return $out;
 		}
 		$sender = (string) ( $me['data']['defaultSenderAddressID'] ?? '' );
 		if ( $sender !== $kept['sender'] ) {
@@ -149,7 +153,7 @@ final class StoreAppGeliver {
 		}
 		$balance        = self::call( 'GET', '/organizations/' . rawurlencode( $kept['org'] ) . '/balance' );
 		$out['balance'] = ! is_wp_error( $balance ) && is_numeric( $balance['data'] ?? null ) ? round( (float) $balance['data'], 2 ) : null;
-		return [ 'geliver' => $out ];
+		return $out;
 	}
 
 	public static function connect( \WP_REST_Request $request ) {
@@ -255,7 +259,7 @@ final class StoreAppGeliver {
 		return str_starts_with( $url, 'https://' ) && ( 'geliver.io' === $host || str_ends_with( $host, '.geliver.io' ) ) ? esc_url_raw( $url, [ 'https' ] ) : '';
 	}
 
-	private static function phone( string $phone ): string {
+	public static function phone( string $phone ): string {
 		$digits = preg_replace( '/^00/', '', (string) preg_replace( '/\D/', '', $phone ) );
 		if ( 10 === strlen( $digits ) ) {
 			$digits = '90' . $digits;
@@ -417,7 +421,7 @@ final class StoreAppGeliver {
 			}
 			$kept = self::kept();
 			if ( '' === $kept['sender'] ) {
-				$kept['sender'] = self::links()['geliver']['sender'] ? self::kept()['sender'] : '';
+				$kept['sender'] = self::link()['sender'] ? self::kept()['sender'] : '';
 				if ( '' === $kept['sender'] ) {
 					return StoreAppApi::fail( 'label_sender', 409 );
 				}

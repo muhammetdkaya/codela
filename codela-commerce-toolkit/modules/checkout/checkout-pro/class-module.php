@@ -5803,6 +5803,24 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     /**
+     * The whole number for the invoice that the shop's own invoice firm makes (StoreAppBiller), or '' when there is
+     * none or it is not a real one. It never reaches the panel. `$firm` says that it is about to leave the site:
+     * that is recorded like every look, and without the record nothing is handed over.
+     */
+    public function app_bill_number( \WC_Order $order, string $firm = '' ) : string {
+        $field = $this->app_bill( $order )['field'];
+        if ( '' === $field ) {
+            return '';
+        }
+        $number = preg_replace( '/\D+/', '', $this->get_order_invoice_value( $order, 'codela/cp_' . $field, '_codela_' . $field ) );
+        // A company that is one person carries that person's own number.
+        if ( ! $this->is_valid_tckn( $number ) && ! ( 'business_id' === $field && $this->is_valid_vkn( $number ) ) ) {
+            return '';
+        }
+        return '' === $firm || $this->audit_identity_reveal( (int) $order->get_id(), $field, 'ok', 'invoice firm: ' . $firm ) ? $number : '';
+    }
+
+    /**
      * P1.5-b: wp-admin order screen — show the invoice identity MASKED with a
      * capability-gated, audited reveal (the raw value is no longer rendered in
      * the WC-native billing fields). Read the value through the dual-read

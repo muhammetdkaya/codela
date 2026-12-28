@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-43 Fatura firmaları
+- Sahip: Claude · Önkoşul: P1-34, P1-41, P1-42 · Durum: Tamam; gerçek hesapla denenmedi
+- Sonuç: Mağaza sahibi KolayBi, Bizim Hesap ya da Paraşüt hesabını bağlar, faturayı siparişten keser; PDF siparişe eklenir.
+- Kabul: Cevap kaybolsa da aynı siparişe ikinci fatura kesilmez. Fatura ödenen tutardadır, tutmayan resmileşmez. Görülmeyen bilgiyle kesilmez. Kimlik numarası ve anahtarlar panele gelmez.
+
 ### P1-42 Geliver ile kargo barkodu
 - Sahip: Claude · Önkoşul: P1-40, P1-41 · Durum: Tamam; gerçek Geliver hesabıyla denenmedi
 - Sonuç: Mağaza sahibi siparişten kargo fiyatlarını görür, barkodu tek dokunuşla çıkarır; sipariş kargoyla birlikte kendiliğinden ilerler.

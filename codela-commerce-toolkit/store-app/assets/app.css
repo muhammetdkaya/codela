@@ -281,6 +281,10 @@ button.row:active,a.row:active{background:var(--alt)}
 .line.back .stepper button{width:40px}
 .sums{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin-bottom:20px;color:var(--sub);font-size:15.5px}
 .sums dd{text-align:right;font-variant-numeric:tabular-nums}
+.bill-sums{margin:18px 0 0;padding:0 16px}
+.error+.group{margin-top:12px}
+.field:has([data-vat]){grid-template-columns:minmax(0,1fr) 84px;padding-block:8px}
+.field [data-vat]{height:38px}
 .sums .total{margin-top:2px;color:var(--ink);font-size:19px;font-weight:700;letter-spacing:-.03em}
 
 /* Product page */
