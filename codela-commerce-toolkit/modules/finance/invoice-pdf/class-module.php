@@ -966,6 +966,41 @@ class Module extends \Codela\Core\ModuleBase {
         return $new_record;
     }
 
+    /* The store app (includes/store-app-bill.php): the same file, the same rules, without wp-admin's form. */
+
+    /** When the invoice of this order was put in and where the shop opens it; null without one. */
+    public function app_invoice( $order ): ?array {
+        $record = $this->resolve_invoice_record( $order );
+        if ( is_wp_error( $record ) || ! $this->user_can_manage_order( $order ) ) {
+            return null;
+        }
+        return [ 'at' => (int) strtotime( (string) ( $record['created_at'] ?? $record['stored_at'] ?? '' ) ), 'url' => $this->admin_download_url( $order ) ];
+    }
+
+    /** Does the buyer find it on the order page? */
+    public function app_shown(): bool {
+        $settings = $this->get_settings();
+        return ! empty( $settings['enabled'] ) && ! empty( $settings['show_in_myaccount'] );
+    }
+
+    /** @return array|\WP_Error */
+    public function app_store( $order, string $path, string $name, string $source = 'admin_upload' ) {
+        return $this->user_can_manage_order( $order )
+            /* translators: %s: administrator display name. */
+            ? $this->store_and_commit_file( $order, $path, $name, $source, get_current_user_id(), sprintf( __( 'Invoice PDF was stored privately by %s.', 'codela-commerce-toolkit' ), $this->current_actor_label() ) )
+            : new \WP_Error( 'invoice_pdf_forbidden', '' );
+    }
+
+    /** @return array|\WP_Error */
+    public function app_remove( $order ) {
+        return $this->user_can_manage_order( $order ) ? $this->delete_invoice_for_order( $order ) : new \WP_Error( 'invoice_pdf_forbidden', '' );
+    }
+
+    /** @return true|\WP_Error */
+    public function app_send( $order ) {
+        return $this->user_can_manage_order( $order ) ? $this->send_official_invoice_email_now( (int) $order->get_id(), false ) : new \WP_Error( 'invoice_pdf_forbidden', '' );
+    }
+
     /** @return array|\WP_Error */
     private function store_and_commit_file( $order, string $path, string $original_name, string $source, int $created_by, string $note ) {
         $validated = $this->validate_local_pdf_file( $path, $original_name, 'admin_upload' === $source );
@@ -1553,7 +1588,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
 
-    private function send_official_invoice_email_now( int $order_id ) {
+    private function send_official_invoice_email_now( int $order_id, bool $automatic = true ) {
         if ( $order_id <= 0 || ! function_exists( 'wc_get_order' ) ) {
             return new \WP_Error(
                 'invalid_invoice_email_order',
@@ -1623,11 +1658,11 @@ Thank you.', 'codela-commerce-toolkit' ),
             );
         }
 
-        $order->add_order_note( __( 'Invoice PDF email was sent by canvas automation.', 'codela-commerce-toolkit' ) );
+        $order->add_order_note( $automatic ? __( 'Invoice PDF email was sent by canvas automation.', 'codela-commerce-toolkit' ) : __( 'Invoice PDF was sent to the customer by email.', 'codela-commerce-toolkit' ), 0, ! $automatic );
 
         if ( function_exists( 'codela_log' ) ) {
             codela_log( 'invoice-pdf', 'canvas_official_invoice_email_sent', $order_id, [
-                'title'       => __( 'Invoice PDF email sent by canvas automation.', 'codela-commerce-toolkit' ),
+                'title'       => $automatic ? __( 'Invoice PDF email sent by canvas automation.', 'codela-commerce-toolkit' ) : __( 'Invoice PDF was sent to the customer by email.', 'codela-commerce-toolkit' ),
                 'message'     => sprintf(
                     /* translators: %d: order ID. */
                     __( 'Order #%d invoice PDF was sent as a private email attachment.', 'codela-commerce-toolkit' ),

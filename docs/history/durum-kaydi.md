@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-34 Panelde fatura
+
+- Yapılan: fatura bilgileri, PDF ekleme, indirme, silme, müşteriye gönderme. Düzeltilen: fatura e-postasının yazısı Türkçe değildi.
+- Denendi: `tools/test-store-app-bill-wordpress.php`; tarayıcıda 320, 393 ve 1280 piksel, aydınlık ve koyu. Yerelde e-posta sunucusu olmadığı için gerçek gönderim denenmedi.
+
 ## 28 Aralık 2026 — P1-33 Siparişi düzenle
 
 - Yapılan: adet, ürün çıkarma, aynı fiyatlı beden/renk değişimi, teslimat bilgisi. Düzeltilen: panelde teslimat adresinde mahalle yoktu; telefon numarası hatasında yanlış cümle çıkıyordu.

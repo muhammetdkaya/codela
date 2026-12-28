@@ -78,6 +78,7 @@ final class StoreAppApi {
 		StoreAppCoupons::register();
 		StoreAppRefund::register();
 		StoreAppEdit::register();
+		StoreAppBill::register();
 		StoreAppNotices::register();
 		StoreAppLink::register();
 		StoreAppBrain::register();
@@ -302,6 +303,7 @@ final class StoreAppApi {
 			'canCancel' => self::can_cancel( $order ),
 			'canRefund' => StoreAppRefund::open( $order ),
 			'canEdit'   => StoreAppEdit::open( $order ),
+			'bill'      => StoreAppBill::state( $order ),
 			'refunds'   => StoreAppRefund::past( $order ),
 			'items'     => $items,
 			'shipping'  => (float) $order->get_shipping_total() + (float) $order->get_shipping_tax(),
