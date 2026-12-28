@@ -15,6 +15,7 @@ return [
 	'opens'   => [ 'finance', 'e-invoice', 'invoice-pdf' ],
 	'scripts' => [ 'biller' ],
 	// Asked for only by wp-admin: words are translated then, not before.
+	'gives'   => static fn(): array => [ __( 'Invoice', 'codela-commerce-toolkit' ), __( 'Invoice PDF', 'codela-commerce-toolkit' ) ],
 	'firms'   => static fn(): array => [
 		'kolaybi'    => [
 			'name'    => 'KolayBi',

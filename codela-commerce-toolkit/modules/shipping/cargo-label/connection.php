@@ -22,6 +22,7 @@ return [
 		'support' => [ "GET $codela_back", "POST $codela_back", "POST $codela_back/buy", "POST $codela_back/cancel" ],
 	],
 	// Asked for only by wp-admin: words are translated then, not before.
+	'gives'   => static fn(): array => [ __( 'Price', 'codela-commerce-toolkit' ), __( 'Label', 'codela-commerce-toolkit' ), __( 'Tracking number', 'codela-commerce-toolkit' ) ],
 	'firms'   => static fn(): array => [
 		'geliver' => [
 			'name'     => 'Geliver',

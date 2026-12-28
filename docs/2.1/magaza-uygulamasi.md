@@ -22,7 +22,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 2. **Modüller** açılır, kapanır: kargo barkodu, e-Fatura, pazaryerleri, reklam ve ölçüm, SMS, mesajlar, sepet… Her modül kendi klasöründedir.
 3. **Firmalar** modülün parçasıdır: Geliver, Paraşüt, Trendyol, Netgsm… Firma eklemek modülün `firms/` klasörüne bir dosya eklemektir.
 
-- **Firma bağlayan modülün klasörü:** `connection.php` (ne olduğu: sınıfı, açtığı modüller, panel parçaları, görevlerin kapıları, WordPress ekranındaki alanlar), kendi sınıfı, `firms/`, `panel/`, `views/settings.php`. Yeni modülün klasörü `StoreAppConnections::HOMES` listesine yazılır; çekirdekte başka yere dokunulmaz.
+- **Firma bağlayan modülün klasörü:** `connection.php` (ne olduğu: sınıfı, açtığı modüller, panel parçaları, görevlerin kapıları, WordPress ekranındaki alanlar, Modüller önizlemesindeki resim), kendi sınıfı, `firms/`, `panel/`, `views/settings.php`. Yeni modülün klasörü `StoreAppConnections::HOMES` listesine yazılır; çekirdekte başka yere dokunulmaz.
 - **Anahtar aranmaz.** Firma bağlanınca modül, gerekiyorsa üst modülüyle birlikte açılır; son firma ayrılınca kapanır. Modüller sayfasından elle kapatılırsa bağlantı silinmez, Bağlantılar'ın en üstünde "Kapalı" başlığıyla durur, "Aç" geri getirir.
 - **Kapalı modül çalışmaz ve mağaza sayfalarında yüklenmez.** Panelin kapıları da yalnız panele gelen soruda kurulur.
 - **Siparişe yazılan doğru kalır.** Çekirdek modülün sınıfına modül kapalıyken de sorabilir (`Markets::is`, `Geliver::of`, `Invoices::holds`): pazaryeri siparişi kapalı modülde de iade edilemez, müşterisine yazılmaz. N11'e verilmiş fatura linki de açık kalır.

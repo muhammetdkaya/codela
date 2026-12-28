@@ -21,6 +21,7 @@ return [
 	'opens'   => [ 'measurement' ],
 	'scripts' => [ 'visit' ],
 	// Asked for only by wp-admin: words are translated then, not before.
+	'gives'   => static fn(): array => [ __( 'Products', 'codela-commerce-toolkit' ), __( 'Add to cart', 'codela-commerce-toolkit' ), __( 'Orders', 'codela-commerce-toolkit' ) ],
 	'firms'   => static fn(): array => [
 		'google'   => $codela_firm( 'google', 'Google Analytics', __( 'Measurement ID (G-…)', 'codela-commerce-toolkit' ), [
 			'ads' => [ 'label' => __( 'I run Google Ads', 'codela-commerce-toolkit' ), 'call' => 'ads', 'name' => 'on', 'now' => static fn( array $link ): bool => $link['ads'] ],

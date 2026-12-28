@@ -36,6 +36,7 @@ return [
 	'scripts' => [ 'market' ],
 	'duties'  => [ 'cargo' => [ 'POST orders/(?P<id>\d+)/market/pick' ] ],
 	// Asked for only by wp-admin: words are translated then, not before.
+	'gives'   => static fn(): array => [ __( 'Orders', 'codela-commerce-toolkit' ), __( 'Stock', 'codela-commerce-toolkit' ) ],
 	'firms'   => static fn(): array => [
 		'trendyol' => $codela_firm( 'trendyol', [ 'seller' => __( 'Seller ID', 'codela-commerce-toolkit' ), 'key' => 'API Key', 'secret' => 'API Secret' ], 'https://partner.trendyol.com/account/info?tab=integrationInformation' ),
 		'n11'      => $codela_firm( 'n11', [ 'key' => 'App Key', 'secret' => 'App Secret' ], 'https://so.n11.com/' ),

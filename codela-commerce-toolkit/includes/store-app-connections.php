@@ -262,6 +262,13 @@ final class StoreAppConnections {
 		exit;
 	}
 
+	/** The module's picture on the page Modules: the firms on one side, what passes between them and the shop on the other. */
+	public static function picture( string $slug ): string {
+		$part = self::part( $slug );
+		$node = static fn( string $text, string $more = '' ): string => '<div class="pv-node' . $more . '"><strong>' . esc_html( $text ) . '</strong></div>';
+		return '<div class="pv-flow">' . $node( implode( ', ', array_column( $part['firms'](), 'name' ) ), ' pv-node--trigger' ) . '<div class="pv-branch">' . implode( '', array_map( $node, $part['gives']() ) ) . '</div></div>';
+	}
+
 	/** Where a module's settings are in wp-admin. */
 	public static function settings( string $slug ): string {
 		return admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=' . $slug );
