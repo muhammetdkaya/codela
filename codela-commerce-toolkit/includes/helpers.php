@@ -3320,6 +3320,11 @@ function codela_enqueue_inline_script( string $handle, string $script, array $de
     wp_enqueue_script( $handle );
     wp_add_inline_script( $handle, $script, 'after' );
 
+    // A block theme builds the page before its <head>: printed now, jQuery would land in the middle of the page and be
+    // missing for every script above it. The queue brings this one out at the end of the page, after what it needs.
+    if ( did_action( 'template_redirect' ) && ! did_action( 'wp_head' ) && ! wp_doing_ajax() && ! wp_is_serving_rest_request() && wp_is_block_theme() ) {
+        return;
+    }
     wp_print_scripts( [ $handle ] );
 }
 

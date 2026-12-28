@@ -306,6 +306,20 @@ Only when the optional store app is on and the store owner connects their own N1
 * Service: https://www.n11.com/ and https://so.n11.com/. Its seller terms are the ones accepted when the shop is opened there.
 * Privacy: https://www.n11.com/genel/gizlilik-politikasi-116361795
 
+= Google Analytics, Meta and TikTok — counting visits and sales =
+
+Only when the optional store app is on and the store owner writes their own measurement or pixel number, the store asks each visitor for leave once, with two equal answers. Until the visitor accepts, nothing of these companies is loaded, no request is made to them and none of their cookies is set. After a yes, the visitor's browser loads the company's own script (www.googletagmanager.com, connect.facebook.net, analytics.tiktok.com) and tells it: the page's address without order keys, the products looked at and put into the basket, the start of the checkout, and an order's number, products and total. As with any script, the company also learns the browser's IP address and type and sets its own cookies. Names, e-mail addresses, phone numbers and postal addresses are not sent. Account pages and the people who work in the store are never measured. The visitor can change the answer at any time from the link in the store's footer; the companies' cookies are then removed. Google may use a visit for ads only when the owner says they advertise there and the visitor has accepted that separately. Nothing is sent before a number is written or after it is removed.
+
+* Google Analytics: [terms](https://marketingplatform.google.com/about/analytics/terms/us/), [privacy](https://policies.google.com/privacy)
+* Meta: [terms](https://www.facebook.com/legal/businesstech), [privacy](https://www.facebook.com/privacy/policy/)
+* TikTok: [terms](https://ads.tiktok.com/i18n/official/policy/terms), [privacy](https://www.tiktok.com/legal/partner-privacy-policy)
+
+= Google Merchant — the store's product list =
+
+When the store owner opens the list, the site answers at one address that cannot be guessed with the products anybody can already see in the store: name, description, price, stock state, photos, barcode and category. The owner gives that address to Google Merchant, which then reads it. The site itself sends nothing. Closing the list ends the address for good.
+
+* [Terms](https://support.google.com/merchants/answer/160173), [privacy](https://policies.google.com/privacy)
+
 = Browser push services — order news on the store owner's phone =
 
 Only when the optional store app is on and a signed-in store manager turns on notifications for their own phone or computer, the site sends a short encrypted notice to the push service of that person's own browser: Apple (web.push.apple.com), Google (fcm.googleapis.com), Mozilla (updates.push.services.mozilla.com) or Microsoft (notify.windows.com). It is sent when an order, a bank transfer notice or a support message arrives. The notice holds the order total, the first product's name and the order number, never the customer's name, and is encrypted for that device, so the push service cannot read it. The service learns the device address it issued itself, the site address and the time. Nothing is sent about visitors or customers. Turning the switch off, signing out or changing the password ends it.
