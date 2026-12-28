@@ -173,7 +173,9 @@ $expect( 200 === $status && false !== $read && 404 === $opens( str_repeat( 'a', 
 $rows = [];
 foreach ( $read->channel->item as $item ) { $row = []; foreach ( $item->children( 'g', true ) as $name => $value ) { $row[ $name ] = (string) $value; } $rows[ $row['id'] ] = $row; }
 $row = $rows[ $bag->get_id() ];
-$expect( [ "$tag Çanta \"Mavi\" & Gri", 'Çanta "Mavi" & Gri & anlatısı', '100.00 ' . get_woocommerce_currency(), '80.00 ' . get_woocommerce_currency(), 'in_stock', '4006381333931', 'new' ] === [ $row['title'], str_replace( ' [bir_kod]', '', $row['description'] ), $row['price'], $row['sale_price'], $row['availability'], $row['gtin'], $row['condition'] ] && ! isset( $row['identifier_exists'] ) && str_contains( $row['image_link'], $tag ), 'Ürün listede yanlış.', $row );
+// WooCommerce has a place for the barcode since 9.2.
+$code = method_exists( $bag, 'get_global_unique_id' ) ? '4006381333931' : '';
+$expect( [ "$tag Çanta \"Mavi\" & Gri", 'Çanta "Mavi" & Gri & anlatısı', '100.00 ' . get_woocommerce_currency(), '80.00 ' . get_woocommerce_currency(), 'in_stock', $code, 'new' ] === [ $row['title'], str_replace( ' [bir_kod]', '', $row['description'] ), $row['price'], $row['sale_price'], $row['availability'], $row['gtin'] ?? '', $row['condition'] ] && isset( $row['identifier_exists'] ) === ( '' === $code ) && str_contains( $row['image_link'], $tag ), 'Ürün listede yanlış.', $row );
 foreach ( [ 'S' => '200.00', 'M' => '220.00' ] as $one => $price ) { $row = $rows[ $parts[ $one ]->get_id() ]; $expect( [ "$tag Gömlek $one", $one, (string) $shirt->get_id(), $price . ' ' . get_woocommerce_currency(), 'no' ] === [ $row['title'], $row['size'], $row['item_group_id'], $row['price'], $row['identifier_exists'] ], 'Beden listede yanlış.', $row ); }
 $expect( 'out_of_stock' === $rows[ $gone->get_id() ]['availability'], 'Tükenen ürün satılıyor görünüyor.' );
 foreach ( [ 'fotoğrafsız' => $bare, 'fiyatsız' => $free, 'gizli' => $quiet, 'örnek' => $demo, 'ana ürün' => $shirt ] as $what => $product ) { $expect( ! isset( $rows[ $product->get_id() ] ), "Listeye $what girdi." ); }
