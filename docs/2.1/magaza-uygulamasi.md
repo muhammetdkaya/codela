@@ -49,6 +49,14 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Kuralın adı yazılmaz, kurulur.** Ad siparişte kupon kodu olarak durduğundan iki kuralın adı aynı olamaz. Kullanım sayısı da bu addan sayılır.
 - **İlk kural modülü açar.** Modül kapalıyken kurallar durur, sayfası "Kurallar şimdi kapalı" der.
 
+### Sayfa, blog yazısı ve vitrin stili (P1-69, P1-70)
+
+- **Düz metin, WordPress bloğu.** "# " başlık, "- " madde, boş satır yeni paragraftır. `StoreAppContents::blocks()` yazar, `text()` geri okur; ikisi birbirinin tersidir. Geri okunamayan bir şey varsa (kalın yazı, görsel, tablo, eski içerik) sayfa panelde düzenlenmeye açılmaz.
+- **Mağazanın kendi sayfaları listede yoktur:** ana sayfa, mağaza, sepet, ödeme, hesabım, blog listesi ve bölümlü sayfalar. Onların yeri Vitrin'dir.
+- **Menü** temanın ana menüsüdür (`primary`). Blog yazısında menüye konan, yazıların listelendiği sayfadır. Mağazanın ana menüsü yoksa anahtar çıkmaz.
+- **Silinen** 30 gün WordPress çöp kutusunda durur.
+- **Stil temanın, renk eklentinindir;** sayfa ikisini birlikte kaydeder (`storefront/look`). Stili bilmeyen eski temada yalnız renk görünür.
+
 ### Modül ayarları (P1-61)
 
 - Modülün sayfasında adına ya da "Ayarları" satırına dokununca `ayarlar/moduller/<modül>/ayar` açılır: birkaç alan, tek "Kaydet". Prototipteki yerinde açılan satır yerine sayfa: her ayar için ayrı sayfaya gidip gelmek gerekmez.
@@ -382,6 +390,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
 | `includes/store-app-goods.php`, `store-app/assets/goods.js` | Ürün türü, indirilecek dosyalar, Google görünümü, kargosuz sepetin ödeme sayfası |
 | `modules/growth/basket-rules/`, `includes/store-app-rules.php`, `store-app/assets/rules.js` | Sepet kuralları: hesabı, kapıları, sayfaları |
+| `includes/store-app-contents.php`, `store-app/assets/contents.js` | Sayfa ve blog yazıları |
 | `includes/store-app-figures.php`, `store-app/assets/figures.js` | Dönüşüm hunisi, kârlılık, Excel |
 | `modules/growth/visitor-count/`, `modules/finance/profit/` | Ziyaretçi sayacı; satıştan kalanın hesabı |
 | `store-app/assets/xlsx.js` | Excel dosyası yazma |

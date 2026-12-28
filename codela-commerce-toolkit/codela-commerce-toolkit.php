@@ -168,6 +168,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-tune.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-goods.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-figures.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-rules.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-contents.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-money.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-people.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-reports.php';

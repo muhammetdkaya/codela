@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-69 Sayfa ve blog yazısı, P1-70 Vitrin stili
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Temadaki karşılığı codela-storefront PR 382.
+- Biten: Vitrin › Sayfa ve yazılar; Vitrin › Stil ve renk (sade, klasik, modern).
+- Doğrulama: `tools/test-store-app-contents-wordpress.php`, bütün panel ve Merkez testleri; yerelde sayfa, blog yazısı ve blog listesi sitede.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
 ## 28 Aralık 2026 — P1-67 Sepet kuralları
 
 - Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Yeni modül: Sepet kuralları. Temadaki karşılığı codela-storefront PR 381 (sepette indirim satırı).

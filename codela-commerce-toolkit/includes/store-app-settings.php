@@ -20,7 +20,7 @@ final class StoreAppSettings {
 	private const STOCK = [ 'low' => 'woocommerce_notify_low_stock', 'out' => 'woocommerce_notify_no_stock' ];
 
 	/** Theme switches the owner may change: name in the app => the theme's own setting. */
-	private const LOOK = [ 'dock' => 'mobile_dock_enabled', 'thumbs' => 'product_gallery_thumbnails', 'nofooter' => 'mobile_footer_hidden', 'footer' => 'footer_text' ];
+	private const LOOK = [ 'style' => 'shop_style', 'dock' => 'mobile_dock_enabled', 'thumbs' => 'product_gallery_thumbnails', 'nofooter' => 'mobile_footer_hidden', 'footer' => 'footer_text' ];
 
 	/** What may be changed in a section and in its items; everything else is kept as it is. */
 	private const SECTION_KEYS = [ 'enabled', 'title', 'description', 'source', 'limit', 'category_id' ];
@@ -44,6 +44,8 @@ final class StoreAppSettings {
 		$route( 'storefront/look', 'POST', 'save_look', [
 			'footer'  => [ 'type' => 'string', 'maxLength' => 300 ],
 			'hideout' => [ 'type' => 'boolean' ],
+			'style'   => [ 'type' => 'string', 'enum' => [ 'plain', 'classic', 'modern' ] ],
+			'color'   => [ 'type' => 'string', 'maxLength' => 7 ],
 		] + array_fill_keys( [ 'dock', 'thumbs', 'nofooter' ], [ 'type' => 'boolean' ] ) );
 		$page = [ 'id' => [ 'type' => 'integer', 'minimum' => 1, 'required' => true ] ];
 		$route( 'storefront/pages/(?P<id>\d+)', 'POST', 'save_section', $page + [
@@ -319,11 +321,16 @@ final class StoreAppSettings {
 		return 'codela-storefront' === get_template() && function_exists( 'codela_theme_settings_sections' );
 	}
 
+	/** What the theme that is there can be asked for: an older one knows fewer. */
+	private static function theme_fields(): array {
+		return array_merge( ...array_column( array_values( codela_theme_settings_sections() ), 'fields' ) ?: [ [] ] );
+	}
+
 	private static function look(): ?array {
 		if ( ! self::themed() ) {
 			return null;
 		}
-		$fields = array_merge( ...array_column( array_values( codela_theme_settings_sections() ), 'fields' ) ?: [ [] ] );
+		$fields = self::theme_fields();
 		$saved  = codela_theme_settings();
 		$out    = [ 'hideout' => 'yes' === get_option( 'woocommerce_hide_out_of_stock_items', 'no' ) ];
 		foreach ( self::LOOK as $name => $key ) {
@@ -347,6 +354,18 @@ final class StoreAppSettings {
 		return [ 'image' => '', 'title' => '' ];
 	}
 
+	/** Three of the shop's own products for the small window on the style page. */
+	private static function shots(): array {
+		$out = [];
+		foreach ( wc_get_products( [ 'status' => 'publish', 'limit' => 12, 'orderby' => 'date', 'order' => 'DESC' ] ) as $product ) {
+			$image = self::picture( (int) $product->get_image_id(), 'woocommerce_thumbnail' );
+			if ( $image && count( $out ) < 3 ) {
+				$out[] = [ 'name' => StoreAppApi::text( $product->get_name() ), 'image' => $image ];
+			}
+		}
+		return $out;
+	}
+
 	public static function storefront(): array {
 		$logo  = (int) get_theme_mod( 'custom_logo', 0 );
 		$pages = array_map( [ self::class, 'page' ], self::layout_pages() );
@@ -356,6 +375,7 @@ final class StoreAppSettings {
 			'logo'       => [ 'id' => $logo, 'url' => self::picture( $logo, 'medium' ) ],
 			'accent'     => class_exists( __NAMESPACE__ . '\\StoreAppearance' ) ? StoreAppearance::get_accent_color() : '',
 			'look'       => self::look(),
+			'shots'      => self::shots(),
 			'pages'      => $pages,
 			'shop'       => (string) wc_get_page_permalink( 'shop' ),
 			'categories' => array_map( static fn( $term ) => [ 'id' => $term->term_id, 'name' => StoreAppApi::text( $term->name ), 'url' => (string) get_term_link( $term ) ], is_array( $cats ) ? $cats : [] ),
@@ -386,7 +406,12 @@ final class StoreAppSettings {
 		if ( isset( $request['hideout'] ) ) {
 			update_option( 'woocommerce_hide_out_of_stock_items', $request['hideout'] ? 'yes' : 'no' );
 		}
-		$changed = array_intersect_key( $request->get_params(), self::LOOK );
+		// The colour belongs to the plugin, the style to the theme; the page saves them together.
+		$color = null === $request['color'] ? '' : sanitize_hex_color( (string) $request['color'] );
+		if ( null === $color || $color && ! StorePanel::save_accent( $color ) ) {
+			return StoreAppApi::fail( 'color' );
+		}
+		$changed = array_intersect_key( $request->get_params(), array_filter( self::LOOK, static fn( $key ) => isset( self::theme_fields()[ $key ] ) ) );
 		if ( $changed ) {
 			// The theme's own save takes the whole group, so what is not shown here goes back as it was.
 			$values = codela_theme_settings();

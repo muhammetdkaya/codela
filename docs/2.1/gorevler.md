@@ -186,6 +186,16 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-70 Vitrin stili
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-10 · Durum: Tamam
+- İş: Vitrin › Stil ve renk: sade, klasik, modern. Stil temanın ayarıdır (`shop_style`), renkle birlikte kaydedilir.
+- Kabul: Seçim kaydedilmeden küçük vitrinde görülür. Sade stil siteye ek dosya yüklemez, harici font indirilmez.
+
+### P1-69 Sayfa ve blog yazısı
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-10 · Durum: Tamam
+- İş: Vitrin › Sayfa ve yazılar: sayfa ve blog yazısı eklemek, düzenlemek, menüye koymak, yayından kaldırmak.
+- Kabul: Yazı düz metin olarak yazılır, WordPress bloğu olarak saklanır. Panelin gösteremediği biçimi (tablo, kalın yazı) olan sayfa burada düzenlenmez, WordPress'e gider. İlk blog yazısı Blog sayfasını da getirir.
+
 ### P1-67 Sepet kuralları
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-11 · Durum: Tamam
 - İş: Kod istemeyen kampanyalar: "3 al 2 öde", "2. ürüne %50", "1.500 ₺ üstüne %15". Kampanyalar › Sepet kuralları sayfasından açılır, `basket-rules` modülüyle çalışır.

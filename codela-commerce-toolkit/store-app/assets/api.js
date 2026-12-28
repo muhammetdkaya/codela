@@ -99,6 +99,7 @@ export const words = {
 	percent: 'Yüzdeyi 1 ile 100 arasında yaz.',
 	amount: 'İndirim tutarını 100 gibi yaz.',
 	last: 'Son günü bugün veya sonrası seç.',
+	title: 'Bir başlık yaz.',
 	every: 'Kaç üründe bir olacağını 2 ile 12 arasında seç.',
 	min: 'Sepet tutarını 1.500 gibi yaz.',
 	samerule: 'Bu kural zaten var.',
