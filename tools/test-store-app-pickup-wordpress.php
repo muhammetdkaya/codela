@@ -4,6 +4,7 @@
  * stays when the module is off.
  *   wp eval-file tools/test-store-app-pickup-wordpress.php <owner-login>
  */
+use Codela\Includes\StoreApp;
 use Codela\Includes\StoreAppApi;
 use Codela\Includes\StorePanel;
 use Codela\Modules\StorePickup\Pickup;
@@ -13,7 +14,7 @@ $checked = 0;
 $expect  = static function ( $condition, string $message, $seen = null ) use ( &$checked ) { ++$checked; if ( ! $condition ) { WP_CLI::error( 'Mağazadan teslim kabulü: ' . $message . ( null === $seen ? '' : ' ' . wp_json_encode( $seen, JSON_UNESCAPED_UNICODE ) ) ); } };
 $owner   = get_user_by( 'login', (string) ( $args[0] ?? '' ) );
 $expect( $owner instanceof WP_User && StorePanel::is_owner( $owner ), 'Mağaza sahibi hesabı bulunamadı.' );
-$names = [ 'codela_active_modules', 'codela_store_pickup_settings', 'codela_store_pickup_used', 'woocommerce_store_address', 'woocommerce_default_country' ];
+$names = [ 'codela_settings', 'codela_active_modules', 'codela_store_pickup_settings', 'codela_store_pickup_used', 'woocommerce_store_address', 'woocommerce_default_country' ];
 $kept  = array_combine( $names, array_map( static fn( $name ) => get_option( $name, null ), $names ) );
 $made  = [];
 register_shutdown_function( static function () use ( &$kept, &$made ): void {
@@ -21,6 +22,8 @@ register_shutdown_function( static function () use ( &$kept, &$made ): void {
 	foreach ( $kept as $name => $value ) { null === $value ? delete_option( $name ) : update_option( $name, $value ); }
 	\WC_Cache_Helper::get_transient_version( 'shipping', true );
 } );
+update_option( 'codela_settings', [ StoreApp::SETTING => 1 ] + (array) $kept['codela_settings'] );
+$GLOBALS['wp_rest_server'] = null;
 $mails = [];
 add_filter( 'pre_wp_mail', static function ( $done, $mail ) use ( &$mails ) { $mails[] = $mail; return true; }, 99, 2 );
 $call = static function ( string $method, string $path, array $body = [] ): array {
