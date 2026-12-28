@@ -54,6 +54,11 @@ final class StoreAppModules {
 		];
 	}
 
+	/** May this person turn it on from the Modüller page? */
+	public static function offered( string $slug ): bool {
+		return self::usable( ModuleRegistry::instance()->get( $slug ), $slug );
+	}
+
 	private static function usable( ?array $module, string $slug ): bool {
 		return $module && ( current_user_can( 'manage_options' ) || in_array( $slug, self::OWNER, true ) ) && empty( $module['settings_only'] ) && ModuleRegistry::instance()->can_activate( $slug );
 	}

@@ -5785,6 +5785,24 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     /**
+     * What the store app shows for making out an invoice. The number is masked here too; the whole of it
+     * comes only through ajax_reveal_identity(), which checks, counts and records every look.
+     */
+    public function app_bill( \WC_Order $order ) : array {
+        $business = $this->get_order_invoice_value( $order, 'codela/cp_business_id', '_codela_business_id' );
+        $type     = sanitize_key( $this->get_order_invoice_value( $order, 'codela/cp_customer_type', '_codela_customer_type' ) );
+        $company  = 'company' === $type || 'individual' !== $type && '' !== $business;
+        $number   = $company ? $business : $this->get_order_invoice_value( $order, 'codela/cp_personal_id', '_codela_personal_id' );
+        return [
+            'company' => $company ? $this->get_order_invoice_value( $order, 'codela/cp_company_name', '_codela_company_name' ) : '',
+            'office'  => $company ? $this->get_order_invoice_value( $order, 'codela/cp_tax_office', '_codela_tax_office' ) : '',
+            'field'   => '' === $number ? '' : ( $company ? 'business_id' : 'personal_id' ),
+            'masked'  => codela_mask_identifier( $number ),
+            'key'     => '' !== $number && $this->can_reveal_identity( (int) $order->get_id() ) ? wp_create_nonce( 'codela_reveal_identity' ) : '',
+        ];
+    }
+
+    /**
      * P1.5-b: wp-admin order screen — show the invoice identity MASKED with a
      * capability-gated, audited reveal (the raw value is no longer rendered in
      * the WC-native billing fields). Read the value through the dual-read

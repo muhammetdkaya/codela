@@ -45,6 +45,7 @@ export const order = { ...base, back: 'siparisler', menu: tools,
 				row( { to: at( o ) + '/musteri' }, 'people', 'Müşteri', val( o.name ) ),
 				o.physical && row( { to: at( o ) + '/teslimat' }, 'truck', 'Teslimat', val( o.city ) ),
 				row( { to: at( o ) + '/odeme' }, 'card', 'Ödeme', val( paidText( o ), unpaid ? 'warn' : '' ) ),
+				( o.bill === 'here' || ! [ 'cancelled', 'failed' ].includes( o.state ) ) && row( { to: at( o ) + '/fatura' }, 'receipt', 'Fatura', val( { here: 'Eklendi', none: 'Ekle' }[ o.bill ] || '' ) ),
 			] ) + group( [
 				row( { to: at( o ) + '/not' }, 'edit', 'Mağaza notu', val( o.notes.length ? ( o.notes.length > 1 ? o.notes.length + ' not' : 'Var' ) : 'Ekle' ) ),
 				row( { to: at( o ) + '/gecmis' }, 'clock', 'Geçmiş' ),

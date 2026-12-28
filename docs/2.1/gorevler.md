@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-34 Panelde fatura
+- Sahip: Claude · Önkoşul: P1-10 · Durum: Tamam
+- Sonuç: Sipariş sayfasından fatura bilgileri kopyalanır, kesilen PDF eklenir, müşteriye gönderilir.
+- Kabul: Vergi numarası dokunmadan görünmez, dosyayı sahibinden ve müşterisinden başkası açamaz, PDF olmayan dosya alınmaz.
+
 ### P1-33 Siparişi düzenle
 - Sahip: Claude · Önkoşul: P1-24, P1-30 · Durum: Tamam
 - Sonuç: Mağaza sahibi siparişin adedini, bedenini, ürünlerini ve teslimat adresini panelden değiştirir. Panelde görünmeyen mahalle de teslimat adresine eklendi.

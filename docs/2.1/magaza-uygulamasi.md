@@ -30,6 +30,12 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
 - Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. İade kargo kodu henüz yoktur.
 
+### Fatura (P1-34)
+
+- Mağaza sahibi faturayı kendi programında keser. Panel iki işi yapar: fatura bilgilerini kopyalatır, kesilen PDF'i siparişe ekletir. Dosya Fatura PDF modülünde mühürlü durur, müşteri siparişinden indirir; istenirse e-postayla gider.
+- Vergi ve kimlik numarası sayfaya kapalı gelir (`******7890`). Dokununca tek izinli yoldan açılır (`ajax_reveal_identity`): yetki, sayı sınırı ve kayıt orada. Telefon kapatılınca yeniden örtülür.
+- Modül kapalıyken bilgiler yine görünür, PDF satırı modülün sayfasına götürür. Otomatik e-Fatura henüz yoktur (P3-4).
+
 ### Siparişi düzenle (P1-33)
 
 - Siparişin "…" menüsündedir. Kargoya verilene kadar adres, para gelene kadar adet değişir. Kapıda ödemede adet kargoya kadar açıktır.
@@ -129,6 +135,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
 | `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin. Codela Merkez ile ortak |
+| `includes/store-app-bill.php`, `store-app/assets/bill.js` | Fatura bilgileri ve PDF |
 | `includes/store-app-edit.php`, `store-app/assets/edit.js` | Siparişi düzenle |
 | `store-app/assets/machine.js` | Adresler, geçişler, dokunuşlar, görünüm. Codela Merkez ile ortak |
 | `store-app/assets/app.js` | Mağaza panelinin sayfaları ve menüdeki sayılar |
@@ -159,4 +166,4 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 3 | Codela Merkez paneli (P1-16) | codela.dev'de, kapalı gelir; ayrı belge: [merkez.md](merkez.md) |
 | 4 | Üyelik ve deneme mağazası, hosting ve alan adı bağlantısı | Sırada, tek tek |
 
-Henüz olmayanlar: iade kargo kodu, fatura. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.
+Henüz olmayanlar: iade kargo kodu, otomatik e-Fatura. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.
