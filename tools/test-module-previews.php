@@ -53,7 +53,7 @@ $expected = [
     'helpdesk' => 'codela_ticket_type', 'kvkk' => 'PREVIEW-CONTRACT',
     'cart-recovery' => 'pv-message', 'review-request' => 'pv-message',
     'store-appearance' => 'woocommerce-product-gallery__image', 'marketplace-sync' => 'pv-feed', 'webhooks' => 'pv-node--trigger',
-    'marketplaces' => 'pv-node--trigger', 'measurement' => 'pv-node--trigger',
+    'marketplaces' => 'pv-node--trigger', 'measurement' => 'pv-node--trigger', 'product-import' => 'pv-node--trigger',
 ];
 // Every sub-module card must be present and non-empty for every module.
 $registry_all = \Codela\Core\ModuleRegistry::instance()->all();

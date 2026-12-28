@@ -34,6 +34,7 @@ const words = {
 	'delay-monitor': [ 'Kargo gecikmesi', 'Geciken kargoda haber ver', 'clock' ],
 	'stock-alert': [ 'Stok uyarıları', 'Azalınca sana haber ver', 'box' ],
 	'marketplace-sync': [ 'CSV eşitleme', 'Tedarikçiden stok ve fiyat', 'refresh', 'Tedarikçinin dosyasını okur, eşleşen ürünlerin stok ve fiyatını günceller.' ],
+	'product-import': [ 'Ürün getirme', 'Shopier ve Excel’den', 'download', 'Ürünler › Ürünlerini getir sayfasında başlar. Ürünler gelirken kendiliğinden açılır, bitince kapanır.' ],
 	marketplaces: [ 'Pazaryerleri', 'Trendyol ve N11 siparişleri', 'store', 'Pazaryerindeki siparişlerin panele düşer, stok her yerde aynı kalır.' ],
 	measurement: [ 'Reklam ve ölçüm', 'Google, Meta ve TikTok', 'monitor', 'Mağazanı kaç kişinin gezdiğini ve hangi reklamın sattığını görürsün. Ziyaretçi izin vermeden hiçbir şey sayılmaz.' ],
 	notifications: [ 'Müşteri bildirimleri', 'WhatsApp, SMS, e-posta', 'bell', 'Siparişin durumu değişince müşteriye mesaj gider.' ],
@@ -47,7 +48,7 @@ const words = {
 	webhooks: [ 'Otomasyon', 'Sipariş olaylarını başka servise ilet', 'flow', 'Yeni sipariş veya durum değişikliğini bağlı servislere iletir.' ],
 };
 export const say = m => { const w = words[ m.slug ] || []; return { name: w[ 0 ] || m.name, sub: w[ 1 ] || m.about, icon: w[ 2 ] || 'grid', about: w[ 3 ] || m.about }; };
-const groups = [ [ 'Satış', [ 'growth', 'marketplaces', 'measurement', 'cart-recovery', 'review-request' ] ], [ 'Ödeme ve fatura', [ 'bank-transfer', 'taksit', 'checkout', 'finance' ] ], [ 'Kargo ve ürün', [ 'shipping', 'marketplace-sync' ] ], [ 'Müşteri', [ 'helpdesk', 'notifications', 'store-appearance' ] ], [ 'Güven ve yasal', [ 'fraud', 'kvkk' ] ], [ 'Diğer', [ 'webhooks' ] ] ];
+const groups = [ [ 'Satış', [ 'growth', 'marketplaces', 'measurement', 'cart-recovery', 'review-request' ] ], [ 'Ödeme ve fatura', [ 'bank-transfer', 'taksit', 'checkout', 'finance' ] ], [ 'Kargo ve ürün', [ 'shipping', 'marketplace-sync', 'product-import' ] ], [ 'Müşteri', [ 'helpdesk', 'notifications', 'store-appearance' ] ], [ 'Güven ve yasal', [ 'fraud', 'kvkk' ] ], [ 'Diğer', [ 'webhooks' ] ] ];
 
 export const modules = { tab: 'ayarlar', back: 'ayarlar', load, ghost: () => title( 'Modüller' ) + ghosts(),
 	view( { rows } ) {

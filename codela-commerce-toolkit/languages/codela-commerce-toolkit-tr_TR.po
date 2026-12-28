@@ -22628,3 +22628,11 @@ msgstr "Deneme ödemesi (yalnız sen görürsün)"
 #: modules/checkout/card-payment/connection.php
 msgid "Copy this address into PayTR: Ayarlar › Bildirim URL"
 msgstr "Bu adresi PayTR’ye yapıştır: Ayarlar › Bildirim URL"
+
+#: includes/module-i18n.php
+msgid "Product Import"
+msgstr "Ürün getirme"
+
+#: includes/module-i18n.php
+msgid "Bring your products from Shopier or an Excel file, with their photos and options."
+msgstr "Ürünlerini fotoğrafları ve seçenekleriyle Shopier’den ya da Excel dosyasından getir."

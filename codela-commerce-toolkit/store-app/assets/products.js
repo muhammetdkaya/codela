@@ -1,6 +1,7 @@
 /** Ürünler: the list, one product, the page behind each of its rows, and adding a new one. */
 import { boot, post, get, remember, forget, PanelError } from 'codela-panel/api';
 import { linkTo } from 'codela-panel/link';
+import { brought } from 'codela-panel/parts';
 import { pickers, send, types } from 'codela-panel/photo';
 import { esc, icon, money, typed, picture, tap, val, row, info, toggle, choice, group, hint, title, blank, ghosts, main, save, field, unit, area, stepper, share, toast, label } from 'codela-panel/ui';
 
@@ -16,16 +17,19 @@ function stockText( p ) {
 const priceText = p => p.price === null ? 'Fiyat yok' : ( p.upto > p.price ? money( p.price ) + ' – ' + money( p.upto ) : money( p.price ) );
 export const productRow = p => { const [ text, tone ] = stockText( p ); return tap( { to: at( p ), cls: 'item' }, `${ picture( p.image ) }<span class="grow"><b>${ esc( p.name || 'Adsız ürün' ) }</b><small>${ p.sample ? '<span class="tag">Örnek</span>' : '' }${ esc( priceText( p ) ) }</small></span><span class="end"><small class="${ tone }">${ esc( text ) }</small></span>` ); };
 
+/** Under "Ürün ekle" while there is nothing yet: products may already live somewhere else. */
+export const others = () => brought( 'adds' ).map( one => tap( { to: one.to, cls: 'quiet' }, esc( one.long ) ) ).join( '' );
+
 export const products = {
 	tab: 'urunler',
 	load: ( _, filter ) => `products?filter=${ filter }`,
 	ghost: () => title( 'Ürünler' ) + ghosts(),
 	view( data, _, filter ) {
-		const none = filter === 'all' ? blank( 'box', 'Henüz ürünün yok.' ) + ( boot.can.publish ? `<div class="cta">${ tap( { to: 'urunler/yeni', cls: 'primary' }, icon( 'plus', 19 ) + 'Ürün ekle' ) }</div>` : '' ) : blank( 'box', 'Bu filtrede ürün yok.' );
+		const none = filter === 'all' ? blank( 'box', 'Henüz ürünün yok.' ) + ( boot.can.publish ? `<div class="cta">${ tap( { to: 'urunler/yeni', cls: 'primary' }, icon( 'plus', 19 ) + 'Ürün ekle' ) }</div>${ others() }` : '' ) : blank( 'box', 'Bu filtrede ürün yok.' );
 		return title( 'Ürünler', filter === 'all' ? '' : filters.find( f => f[ 0 ] === filter )?.[ 1 ] ) + `<div data-list>${ data.rows.map( productRow ).join( '' ) || none }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
 	},
 	rows: productRow,
-	menu: filter => [ ...( boot.can.publish ? [ { to: 'urunler/yeni', name: 'Ürün ekle', icon: 'plus' }, null ] : [] ), ...( boot.can.reviews ? [ { to: 'urunler/yorumlar', name: 'Yorumlar', icon: 'star' }, null ] : [] ), ...filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ],
+	menu: filter => [ ...( boot.can.publish ? [ { to: 'urunler/yeni', name: 'Ürün ekle', icon: 'plus' }, ...brought( 'adds' ), null ] : [] ), ...( boot.can.reviews ? [ { to: 'urunler/yorumlar', name: 'Yorumlar', icon: 'star' }, null ] : [] ), ...filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ],
 };
 
 function store( data, message = 'Kaydedildi' ) {

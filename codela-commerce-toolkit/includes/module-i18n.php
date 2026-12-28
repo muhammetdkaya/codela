@@ -57,6 +57,11 @@ function codela_get_module_i18n( string $slug ) : array {
 				'name' => __( 'E-Invoice', 'codela-commerce-toolkit' ),
 				'desc' => __( 'Make official invoices from orders through your own KolayBi, Paraşüt or Bizim Hesap account.', 'codela-commerce-toolkit' ),
 			];
+		case 'product-import':
+			return [
+				'name' => __( 'Product Import', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Bring your products from Shopier or an Excel file, with their photos and options.', 'codela-commerce-toolkit' ),
+			];
 		case 'marketplaces':
 			return [
 				'name' => __( 'Marketplaces', 'codela-commerce-toolkit' ),

@@ -4,6 +4,7 @@
  * Merkez writes this copy to <site>/deneme/rules/panel.js (class-trials.php).
  */
 import { boot, post, remember, forget, words } from 'codela-panel/api';
+import { others } from 'codela-panel/products';
 import { row, info, stack, group, hint, title, main, save, ghosts, toast, share, label, picture, tap, val, esc, icon } from 'codela-panel/ui';
 
 /* ------------------------------------------------------------ Deneme */
@@ -121,7 +122,7 @@ function road( needs, done ) {
 	const next = list.find( ( [ key ] ) => ! needs[ key ] )?.[ 0 ];
 	return list.map( ( [ key, head, sub, button, to, name = head, there = to ], n ) => needs[ key ]
 		? tap( { to: there, cls: 'go-step done' }, `<i>${ icon( 'check', 16 ) }</i><span class="grow">${ esc( name ) }</span><small>Tamam</small>` )
-		: key === next ? `<div class="go-step now"><i>${ n + 1 }</i><span class="grow"><b>${ esc( head ) }</b><small>${ esc( sub ) }</small></span>${ tap( { to, cls: 'primary' }, esc( button ) ) }</div>`
+		: key === next ? `<div class="go-step now"><i>${ n + 1 }</i><span class="grow"><b>${ esc( head ) }</b><small>${ esc( sub ) }</small></span>${ tap( { to, cls: 'primary' }, esc( button ) ) }${ to === 'urunler/yeni' ? others() : '' }</div>`
 		: tap( { to, cls: 'go-step' }, `<i>${ n + 1 }</i><span class="grow">${ esc( head ) }</span>${ icon( 'next', 16 ) }` ) ).join( '' ) + ( next ? '' : `<p class="go-end">Hepsi tamam. ${ done ? 'Satışa açman kaldı.' : 'Mağazan kurulunca satışa açarsın.' }</p>` );
 }
 

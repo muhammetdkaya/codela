@@ -4,8 +4,8 @@
  * loaded by WordPress before any plugin. Merkez writes this copy (class-trials.php).
  *
  * Only the owner comes in, and only through their Codela account; someone with the owner's link
- * may look around (visitor.php). Nothing leaves the store but e-mail to the owner. When the trial
- * ends the store can be looked at, not changed.
+ * may look around (visitor.php). Nothing leaves the store but e-mail to the owner and the requests
+ * that bring the owner's own products in. When the trial ends the store can be looked at, not changed.
  */
 
 if ( ! defined( 'CODELA_TRIAL' ) || ! defined( 'ABSPATH' ) ) {
@@ -155,6 +155,26 @@ add_filter( 'rest_pre_dispatch', static function ( $result, $server, $request ) 
 }, 1, 3 );
 
 /* ------------------------------------------------------------ What goes out */
+
+/**
+ * A trial store talks to nobody. The one exception is the owner bringing their own products in (modules/product-import,
+ * which marks its requests): Shopier's product list, and pictures from public addresses only.
+ */
+function codela_trial_out( $done, $asked, $url ) {
+	if ( false !== $done || codela_trial_building() ) {
+		return $done;
+	}
+	$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+	// Its own clock runs through the site's address.
+	if ( '' !== $host && strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) === $host ) {
+		return $done;
+	}
+	$bring = 'bring' === ( $asked['codela'] ?? '' ) && 'GET' === ( $asked['method'] ?? '' );
+	return $bring && ( ! empty( $asked['reject_unsafe_urls'] ) || str_starts_with( $url, 'https://api.shopier.com/v1/products?' ) )
+		? $done
+		: new WP_Error( 'http_request_not_executed', 'Deneme mağazasından dışarı istek çıkmaz.' );
+}
+add_filter( 'pre_http_request', 'codela_trial_out', PHP_INT_MAX, 3 );
 
 /** Only the owner gets letters, so a trial store can never be used to write to strangers. */
 add_filter( 'pre_wp_mail', static function ( $done, $mail ) {

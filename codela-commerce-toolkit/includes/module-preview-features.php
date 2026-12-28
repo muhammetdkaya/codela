@@ -3,7 +3,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 function codela_module_preview_feature_providers( array $providers ): array {
-    foreach ( [ 'store-appearance', 'marketplace-sync', 'webhooks', 'shipping', 'checkout', 'bank-transfer', 'finance', 'fraud', 'taksit', 'helpdesk', 'kvkk', 'cart-recovery', 'review-request', 'marketplaces', 'measurement' ] as $slug ) {
+    foreach ( [ 'store-appearance', 'marketplace-sync', 'webhooks', 'shipping', 'checkout', 'bank-transfer', 'finance', 'fraud', 'taksit', 'helpdesk', 'kvkk', 'cart-recovery', 'review-request', 'marketplaces', 'measurement', 'product-import' ] as $slug ) {
         $providers[ $slug ] = static fn() => codela_module_preview_features( $slug );
     }
     return $providers;
@@ -118,6 +118,7 @@ function codela_module_preview_features( string $slug ): string {
             break;
         case 'marketplaces':
         case 'measurement':
+        case 'product-import':
             $add( $slug, static fn() => \Codela\Includes\StoreAppConnections::picture( $slug ) );
             $head .= $flow_css;
             break;
