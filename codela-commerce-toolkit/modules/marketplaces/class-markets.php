@@ -382,6 +382,7 @@ final class Markets {
 				return;
 			}
 			$order = self::create( $firm, $parcel, $kept['stock'] && $parcel['at'] >= $kept['stock_at'] );
+			do_action( 'codela_shop_did', 'market:' . $firm );
 		}
 		self::move( $firm, $order, $parcel );
 	}

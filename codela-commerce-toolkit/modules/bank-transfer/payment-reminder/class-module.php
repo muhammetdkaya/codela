@@ -788,6 +788,9 @@ class Module extends \Codela\Core\ModuleBase {
         }
 
         $accepted = ! empty( $delivery['accepted'] );
+        if ( $accepted && 'sent' === $event ) {
+            do_action( 'codela_shop_did', 'pay' );
+        }
         codela_log( 'payment-reminder', $event, $order->get_id(), [
             'title'    => sprintf(
                 /* translators: 1: order ID, 2: reminder step number, 3: reminder label. */

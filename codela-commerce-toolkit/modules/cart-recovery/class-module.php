@@ -2403,6 +2403,7 @@ class Module extends \Codela\Core\ModuleBase {
 
         // Schedule the next reminder (cooldown_hours later) if more sends remain.
         $this->schedule_cart_due_event( $id );
+        do_action( 'codela_shop_did', 'cart' );
 
         return true;
         } finally {

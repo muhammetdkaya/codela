@@ -397,6 +397,9 @@ form [data-when]>.group{margin-top:16px}form [data-when]>.bare{margin-top:0}
 .job.notice .new{width:8px;height:8px;border-radius:50%;background:var(--amber)}
 .job.notice .grow{font-weight:500}.job.notice.fresh .grow{font-weight:650}
 .bell>b{position:absolute;top:3px;right:3px;display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:var(--gold);color:#251b10;font-size:10.5px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+div.job.notice{min-height:68px}
+.take-back{flex:none;min-height:44px;margin-right:-8px;padding:0 8px;color:var(--amber);font-size:14px;font-weight:600;white-space:nowrap}
+.group.did{margin-top:16px}
 .bell>b[hidden]{display:none}
 .shopcard{position:relative;display:block;margin-bottom:16px;border-radius:24px;overflow:hidden;background:var(--panel);border:1px solid var(--line);padding:20px;color:var(--ink);text-decoration:none}
 

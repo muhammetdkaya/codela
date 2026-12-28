@@ -26,6 +26,14 @@ export function when( stamp, long = false ) {
 	return format( { day: 'numeric', month: long ? 'long' : 'short', ...( old ? { year: 'numeric' } : {} ) } ).format( date ) + ( long ? ' ' + clock : '' );
 }
 
+/** "13:25" */
+export const clock = stamp => format( { hour: '2-digit', minute: '2-digit' } ).format( new Date( stamp * 1000 ) );
+/** The heading over the lines of a day: "Bugün", "Dün", "24 Aralık". */
+export function dayName( stamp ) {
+	const date = new Date( stamp * 1000 ), key = dayOf( date );
+	return key === dayOf( new Date() ) ? 'Bugün' : key === dayOf( new Date( Date.now() - 864e5 ) ) ? 'Dün' : format( { day: 'numeric', month: 'long' } ).format( date );
+}
+
 export const picture = ( url, size = 22 ) => `<span class="pic">${ url ? `<img src="${ esc( url ) }" alt="" loading="lazy" decoding="async">` : icon( 'image', size ) }</span>`;
 
 /** A button that does something, or a link to a page of the app (`to`) or outside it (`href`). */

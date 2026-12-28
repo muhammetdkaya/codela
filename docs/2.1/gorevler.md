@@ -186,6 +186,16 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-72 Brain'in kendi bitirdiği işler
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-27 · Durum: Tamam
+- İş: Ayarlar › Brain: iki anahtar ve "Bitirdiği işler". Her gece ürün fotoğraflarının eksik açıklaması yazılır, fotoğraflar hafifler; modüllerin kendi yaptığı işler (sepet ve ödeme hatırlatması, stok haberi, yorum isteği, teslim, pazaryeri siparişi) sayılır.
+- Kabul: Fotoğraf işi geri alınır, geri alınan fotoğrafa bir daha dokunulmaz, sahibin yazdığı açıklama değişmez. Para, fiyat, stok, mesaja cevap ve silme burada yapılmaz.
+
+### P1-71 Değişiklik geçmişi
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-9 · Durum: Tamam
+- İş: Ayarlar › Değişiklik geçmişi: panelde kim, neyi, ne zaman değiştirdi. Üründe eski ve yeni fiyat ile stok yazar.
+- Kabul: Gönderilen bilgi, müşteri adı ve anahtar saklanmaz. Değişmeyen kayıt geçmişe girmez. Yalnız mağaza sahibi görür, 90 gün tutulur. Tanınmayan yeni bir kapı testi düşürür.
+
 ### P1-70 Vitrin stili
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-10 · Durum: Tamam
 - İş: Vitrin › Stil ve renk: sade, klasik, modern. Stil temanın ayarıdır (`shop_style`), renkle birlikte kaydedilir.

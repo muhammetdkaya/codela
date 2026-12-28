@@ -88,6 +88,8 @@ final class StoreAppApi {
 		self::route( 'products/(?P<id>\d+)', 'POST', 'product_update', 'edit_products', $id + $fields );
 		self::route( 'categories', 'GET', 'categories', 'edit_products' );
 		self::route( 'photos', 'POST', 'photo', 'upload_files' );
+		StoreAppHistory::register();
+		StoreAppJobs::register();
 		StoreAppSettings::register();
 		StoreAppModules::register();
 		StoreAppMoney::register();
@@ -117,7 +119,7 @@ final class StoreAppApi {
 	public static function route( string $path, string $method, string $handler, string $cap, array $args = [], string $owner = self::class ): void {
 		register_rest_route( self::NS, '/panel/' . $path, [
 			'methods'             => $method,
-			'callback'            => static fn( \WP_REST_Request $request ) => StoreAppTeam::with( static fn() => $owner::$handler( $request ) ),
+			'callback'            => static fn( \WP_REST_Request $request ) => StoreAppTeam::with( static fn() => 'POST' === $method ? StoreAppHistory::follow( $path, $request, static fn() => $owner::$handler( $request ) ) : $owner::$handler( $request ) ),
 			'permission_callback' => static fn( \WP_REST_Request $request ) => StoreAppTeam::may( $path, $method, $cap, $request ),
 			'args'                => $args,
 		] );
@@ -1040,6 +1042,7 @@ final class StoreAppApi {
 			'products'  => self::shelf(),
 			'asks'      => $asks,
 			'jobs'      => $jobs,
+			'did'       => StoreAppTeam::narrow() ? 0 : StoreAppJobs::today(),
 		] + self::counts() );
 	}
 }

@@ -410,6 +410,7 @@ class Module extends \Codela\Core\ModuleBase {
         $order->update_meta_data( self::META_SENT, max( 1, $request_count ) );
         $order->update_meta_data( self::META_LAST_SENT, time() );
         $order->save();
+        do_action( 'codela_shop_did', 'ask' );
     }
 
     private function send_review_request_now( int $order_id ) {
