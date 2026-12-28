@@ -20011,3 +20011,43 @@ msgstr ""
 
 msgid "Your Netgsm account has no approved sender name yet."
 msgstr ""
+
+#: includes/module-i18n.php
+msgid "Card Payment"
+msgstr ""
+
+#: includes/module-i18n.php
+msgid "Take card payments through your own iyzico or PayTR account. The money goes straight to it."
+msgstr ""
+
+#: modules/checkout/card-payment/connection.php
+msgid "Card payment"
+msgstr ""
+
+#: modules/checkout/card-payment/connection.php
+msgid "Security key"
+msgstr ""
+
+#: modules/checkout/card-payment/connection.php
+msgid "Show on the payment page"
+msgstr ""
+
+#: modules/checkout/card-payment/connection.php
+msgid "Store number"
+msgstr ""
+
+#: modules/checkout/card-payment/connection.php
+msgid "Store password"
+msgstr ""
+
+#: modules/checkout/card-payment/connection.php
+msgid "Store secret key"
+msgstr ""
+
+#: modules/checkout/card-payment/connection.php
+msgid "Practice payments (only you see them)"
+msgstr ""
+
+#: modules/checkout/card-payment/connection.php
+msgid "Copy this address into PayTR: Ayarlar › Bildirim URL"
+msgstr ""

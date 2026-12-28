@@ -9,6 +9,7 @@ import { say, turn } from 'codela-panel/modules';
 import { esc, icon, tap, val, row, group, hint, label, title, blank, ghosts } from 'codela-panel/ui';
 
 const groups = {
+	odeme: [ 'Kartla ödeme', 'card', [] ],
 	kargo: [ 'Kargo', 'truck', [ 'Barkod tek dokunuşla çıkar', 'Takip numarası alıcıya kendiliğinden gider' ] ],
 	pazar: [ 'Pazaryeri', 'store', [ 'Siparişler panele düşer', 'Stok her yerde aynı kalır' ] ],
 	fatura: [ 'Fatura', 'receipt', [ 'Fatura tek dokunuşla kesilir', 'PDF’i siparişe eklenir' ] ],

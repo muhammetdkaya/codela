@@ -5,11 +5,15 @@
  *
  * WooCommerce's own records are the only ones: the bank transfer and cash on
  * delivery gateways, the bank accounts and the shipping zone that serves Turkey.
- * Other plugins' payment methods are listed, never changed. A shipping setup the
+ * Card payment is a module's (modules/checkout/card-payment);
+ * other plugins' payment methods are listed, never changed. A shipping setup the
  * app cannot describe in three words is left to WordPress.
  */
 
 namespace Codela\Includes;
+
+use Codela\Modules\CardPayment\Cards;
+use Codela\Modules\CardPayment\Gateway;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -61,7 +65,7 @@ final class StoreAppMoney {
 		$gateways = WC()->payment_gateways()->payment_gateways();
 		$others   = [];
 		foreach ( $gateways as $gateway ) {
-			if ( in_array( $gateway->id, self::OWN, true ) || 'cheque' === $gateway->id && 'yes' !== $gateway->enabled ) {
+			if ( in_array( $gateway->id, self::OWN, true ) || $gateway instanceof Gateway || 'cheque' === $gateway->id && 'yes' !== $gateway->enabled ) {
 				continue;
 			}
 			$others[] = [
@@ -71,7 +75,8 @@ final class StoreAppMoney {
 				'link' => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=' . sanitize_title( $gateway->id ) ),
 			];
 		}
-		$out = [ 'others' => $others, 'accounts' => array_map( static fn( $a ) => [
+		$cards = array_filter( Cards::link(), static fn( $one ) => $one['on'] );
+		$out   = [ 'cards' => array_map( static fn( $firm, $one ) => [ 'firm' => $firm, 'name' => Cards::name( $firm ), 'on' => $one['shown'], 'test' => $one['test'] ], array_keys( $cards ), $cards ), 'others' => $others, 'accounts' => array_map( static fn( $a ) => [
 			'key'  => self::key( $a ),
 			'name' => (string) ( $a['account_name'] ?? '' ),
 			'bank' => (string) ( $a['bank_name'] ?? '' ),

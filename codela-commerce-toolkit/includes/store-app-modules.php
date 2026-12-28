@@ -21,7 +21,7 @@ final class StoreAppModules {
 	private const OWNER = [
 		'growth', 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar',
 		'cart-recovery', 'review-request', 'bank-transfer', 'eft-notify', 'payment-reminder',
-		'checkout', 'checkout-pro', 'address', 'gift-wrap', 'finance', 'invoice-pdf', 'accounting-export', 'quote-pdf',
+		'checkout', 'checkout-pro', 'card-payment', 'address', 'gift-wrap', 'finance', 'invoice-pdf', 'accounting-export', 'quote-pdf',
 		'shipping', 'cargo-tracking', 'cargo-label', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
 		'e-invoice', 'marketplaces', 'measurement',
 	];
@@ -30,7 +30,7 @@ final class StoreAppModules {
 	private const MAILERS = [ 'helpdesk', 'cart-recovery', 'review-request', 'eft-notify', 'payment-reminder', 'delay-monitor', 'stock-alert', 'fraud' ];
 
 	/** How the shop is paid: not for a helper to turn on or off. */
-	private const MONEY = [ 'bank-transfer', 'eft-notify', 'payment-reminder' ];
+	private const MONEY = [ 'bank-transfer', 'eft-notify', 'payment-reminder', 'card-payment' ];
 
 	public static function register(): void {
 		StoreAppApi::route( 'modules/mail', 'POST', 'open_mail', StorePanel::CAP, [], self::class );

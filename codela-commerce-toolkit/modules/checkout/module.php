@@ -2,7 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 /**
  * Checkout & Conversion — Virtual group module.
- * Children: checkout-pro, address, gift-wrap
+ * Children: checkout-pro, card-payment, address, gift-wrap
  */
 return [
     'name'        => 'Smart Checkout',
@@ -11,7 +11,7 @@ return [
     'type'        => 'starter',
     'category'    => 'genel',
     'group'       => true,
-    'children'    => [ 'checkout-pro', 'address', 'gift-wrap' ],
+    'children'    => [ 'checkout-pro', 'card-payment', 'address', 'gift-wrap' ],
     'woocommerce' => true,
     'version'     => '1.0.0',
     'page'        => 'codela-checkout',

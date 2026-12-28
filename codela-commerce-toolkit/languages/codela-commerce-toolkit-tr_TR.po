@@ -22588,3 +22588,43 @@ msgstr "Bu bilgiler nerede?"
 
 msgid "Your Netgsm account has no approved sender name yet."
 msgstr "Netgsm hesabınızda onaylı gönderici adı henüz yok."
+
+#: includes/module-i18n.php
+msgid "Card Payment"
+msgstr "Kartla Ödeme"
+
+#: includes/module-i18n.php
+msgid "Take card payments through your own iyzico or PayTR account. The money goes straight to it."
+msgstr "Kartla ödemeyi kendi iyzico ya da PayTR hesabınla al. Para doğrudan o hesaba geçer."
+
+#: modules/checkout/card-payment/connection.php
+msgid "Card payment"
+msgstr "Kartla ödeme"
+
+#: modules/checkout/card-payment/connection.php
+msgid "Security key"
+msgstr "Güvenlik anahtarı"
+
+#: modules/checkout/card-payment/connection.php
+msgid "Show on the payment page"
+msgstr "Ödeme sayfasında göster"
+
+#: modules/checkout/card-payment/connection.php
+msgid "Store number"
+msgstr "Mağaza no"
+
+#: modules/checkout/card-payment/connection.php
+msgid "Store password"
+msgstr "Mağaza parola"
+
+#: modules/checkout/card-payment/connection.php
+msgid "Store secret key"
+msgstr "Mağaza gizli anahtar"
+
+#: modules/checkout/card-payment/connection.php
+msgid "Practice payments (only you see them)"
+msgstr "Deneme ödemesi (yalnız sen görürsün)"
+
+#: modules/checkout/card-payment/connection.php
+msgid "Copy this address into PayTR: Ayarlar › Bildirim URL"
+msgstr "Bu adresi PayTR’ye yapıştır: Ayarlar › Bildirim URL"

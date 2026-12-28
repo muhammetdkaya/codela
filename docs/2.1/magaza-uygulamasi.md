@@ -14,6 +14,19 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### Kartla ödeme (P1-53)
+
+- Mağaza kendi iyzico ya da PayTR hesabını Bağlantılar'dan bağlar. Para doğrudan o hesaba geçer, Codela arada değildir. Kart numarası mağazaya hiç gelmez: müşteri iyzico'nun kendi sayfasına gider, PayTR'nin formu mağaza sayfasındaki çerçevede açılır.
+- **Firmanın kendi WooCommerce eklentisi neden kullanılmadı:** iyzico'nunki (GitHub'daki 3.5.7, kaynağı okundu) ödenen tutarı siparişle karşılaştırmıyor ve sayfayı kapatan müşterinin kart ödemesini siparişe yazmıyor. İki eklenti de ayarını WordPress'te ister. P1-4'teki "resmî modül" kararının yerine geçer.
+- **Siparişi ödenmiş yapan tek şey firmanın cevabıdır.** Tarayıcının söylediğine bakılmaz: firma sorulur ya da imzalı bildirimi okunur. Ödenen tutar ve para birimi istenenle aynı olmalıdır; değilse sipariş beklemeye alınır, mağaza sahibine e-posta gider.
+- **Ödeyip sayfayı kapatan ödemiştir.** Mağaza 4, 10, 25, 60, 240 dakika ve bir gün sonra kendisi sorar. WooCommerce ödenmeyen siparişi iptal etmeden ve müşteri ikinci kez ödemeye gitmeden önce de sorulur.
+- Aynı ödeme bir kez işlenir (sipariş kilidi). İkinci bir ödeme gelirse siparişe yazılır ve sahibine haber verilir.
+- **Taksit:** sayıyı ve oranı firmanın paneli belirler, mağaza yalnız açar ya da kapatır. Müşterinin fazladan ödediği vade farkı siparişe ayrı satır olarak, malın KDV oranıyla girer.
+- **İade:** panelin İade sayfasındaki "Parayı karta geri gönder" çalışır. PayTR vade farkını kendisi geri verdiği için ona yalnız sipariş tutarı gönderilir. Ödemeyi alan hesap artık bağlı değilse para elle gönderilir.
+- **Deneme:** iyzico'da `sandbox-` ile başlayan anahtarlar, PayTR'de "Deneme ödemesi" anahtarı. Denemedeyken kartla ödemeyi yalnız mağazayı yöneten görür; PayTR hesabı hâlâ deneme modundaysa gerçek müşterinin siparişi hazırlanmaz.
+- PayTR'nin bildirim adresi PayTR paneline elle yazılır; panel bunu "Bir adım kaldı" diye gösterir, ilk bildirim gelince kalkar.
+- Testlerde `tools/fake-iyzico.php` ve `tools/fake-paytr.php`; iyzico imzası firmanın PHP kütüphanesiyle (2.0.64) karşılaştırıldı. Gerçek hesapla denenmedi.
+
 ### Eklenti düzeni (P1-52)
 
 Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir eklenti gibi büyümez. Üç kat vardır.
@@ -285,6 +298,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-carts.php`, `store-app/assets/carts.js` | Sepette kalanlar |
 | `includes/store-app-team.php`, `store-app/assets/team.js` | Ekip ve yetkiler: görevler, kapılar, davet |
 | `includes/store-app-connections.php`, `includes/views/connection.php`, `store-app/assets/parts.js` | Firma bağlayan modüllerin çekirdekle buluştuğu yer: açma, kapama, yükleme, WordPress ekranı, panele gelen sayfalar |
+| `modules/checkout/card-payment/` | Kartla ödeme (iyzico, PayTR): bağlantı, ödeme sayfası, ödemenin siparişe yazılması, karta iade |
 | `modules/shipping/cargo-label/` | Kargo barkodu (Geliver), toplu barkod, iade kargosu |
 | `modules/finance/e-invoice/` | Fatura firmaları, "Faturayı kes", toplu fatura |
 | `modules/marketplaces/` | Pazaryeri siparişleri, stok eşitleme, kargo etiketi |
