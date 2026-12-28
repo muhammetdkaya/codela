@@ -147,7 +147,7 @@ async function show( slide = '', stay = false ) {
 	}
 }
 const keep = () => history.replaceState( { ...history.state, y: held ?? window.scrollY }, '' );
-function open( path, { filter = '', replace = false, slide } = {} ) {
+export function open( path, { filter = '', replace = false, slide } = {} ) {
 	const url = linkTo( path, filter );
 	if ( ! replace && url === location.pathname + location.search ) { setMenu( false ); release( 0 ); window.scrollTo( { top: 0, behavior: 'smooth' } ); return; }
 	keep();

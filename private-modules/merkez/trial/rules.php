@@ -210,6 +210,7 @@ function codela_trial_note(): array {
 		: [ 'text' => 'Deneme süren doldu', 'sub' => 'Ürünlerin duruyor, değişiklik kapalı', 'warn' => true ] + ( codela_trial_plan_shown() ? [ 'to' => 'magaza-ac' ] : [] );
 }
 add_filter( 'codela_store_app_opens', '__return_false' ); // Brain does not open or close a trial store.
+add_filter( 'codela_store_app_phones', '__return_false' ); // Nobody orders from a trial store, so there is no news to send.
 add_filter( 'codela_store_app_boot', static fn( $boot ) => [ 'account' => codela_trial_account(), 'note' => codela_trial_note(), 'links' => false ] + (array) $boot );
 /** The panel's pages that exist only in a trial store: panel.js and panel.css beside this file. */
 add_filter( 'codela_store_app_page', static function ( $page ) {

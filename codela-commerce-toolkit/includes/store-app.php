@@ -35,6 +35,7 @@ final class StoreApp {
 		add_action( 'rest_api_init', [ StoreAppApi::class, 'register' ] );
 		StoreAppCoupons::boot();
 		StoreAppLink::boot();
+		StoreAppPhone::boot();
 		foreach ( [ 'woocommerce_new_order', 'woocommerce_order_status_changed', 'woocommerce_order_refunded', 'woocommerce_delete_order', 'woocommerce_trash_order' ] as $hook ) {
 			add_action( $hook, [ StoreAppApi::class, 'flush_day' ] );
 		}
@@ -80,6 +81,9 @@ final class StoreApp {
 			status_header( 405 );
 			exit;
 		}
+		if ( StoreAppPhone::serve( $path ) ) {
+			exit;
+		}
 		if ( ! is_user_logged_in() ) {
 			wp_safe_redirect( wp_login_url( self::url( $path ) ) );
 			exit;
@@ -99,6 +103,7 @@ final class StoreApp {
 			'modules' => self::modules(),
 			'entry'   => self::asset( 'app.js' ),
 			'label'   => 'Mağaza menüsü',
+			'install' => StoreAppPhone::able(),
 		] + self::menus( $boot['stage'], (bool) $boot['support'] ) ) );
 	}
 
@@ -150,7 +155,7 @@ final class StoreApp {
 
 	/** Print a panel's document and stop. The parts are described in store-app/shell.php. */
 	public static function page( array $codela_app ): void {
-		$codela_app += [ 'styles' => [], 'tabs' => [], 'menu' => [], 'rest' => [] ];
+		$codela_app += [ 'styles' => [], 'tabs' => [], 'menu' => [], 'rest' => [], 'install' => false ];
 		status_header( 200 );
 		header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
 		if ( 'HEAD' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
@@ -182,7 +187,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'notices', 'link', 'brain', 'own' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'notices', 'link', 'brain', 'phone', 'own' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;
@@ -213,6 +218,7 @@ final class StoreApp {
 			'fresh'    => StoreAppNotices::fresh(),
 			'support'  => StoreAppPeople::support_on(),
 			'links'    => true,
+			'phone'    => StoreAppPhone::boot_data(),
 			'stage'    => $stage['stage'],
 			'joined'   => $stage['at'] > time() - 3 * DAY_IN_SECONDS ? array_keys( array_filter( self::JOINS, static fn( $day ) => $day > $stage['from'] && $day <= $stage['stage'] ) ) : [],
 			'can'      => [

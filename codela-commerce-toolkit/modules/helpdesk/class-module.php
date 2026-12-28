@@ -1542,6 +1542,8 @@ class Module extends \Codela\Core\ModuleBase {
             'status'       => $initial_status,
         ] );
 
+        /** The store app tells the owner's phone. */
+        do_action( 'codela_store_app_news', 'message', $tid );
         codela_webhooks_dispatch( 'support.ticket_created', [
             'ticket' => [
                 'id'       => $tid,
@@ -1727,6 +1729,8 @@ class Module extends \Codela\Core\ModuleBase {
             ] );
         }
 
+        /** The store app tells the owner's phone. */
+        do_action( 'codela_store_app_news', 'message', $tid );
         codela_webhooks_dispatch(
             'support.ticket_replied',
             [

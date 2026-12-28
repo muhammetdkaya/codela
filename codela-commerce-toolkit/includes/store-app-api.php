@@ -81,6 +81,7 @@ final class StoreAppApi {
 		StoreAppLink::register();
 		StoreAppBrain::register();
 		StoreAppOptions::register();
+		StoreAppPhone::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */

@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-31 Telefona bildirim
+- Sahip: Claude · Önkoşul: P1-24 · Durum: Tamam
+- Sonuç: Mağaza sahibi sipariş, havale ve mesajı panel kapalıyken de telefonundan öğrenir.
+- Kabul: Bildirim standarda uygun şifrelenir ve müşterinin adını taşımaz. Her sipariş bir kez haber olur, müşterinin sayfası beklemez. Uydurma adres kabul edilmez. Çıkan, şifresi değişen ya da yetkisi alınan kişiye haber gitmez.
+
 ### P1-30 Beden ve renk
 - Sahip: Claude · Önkoşul: P1-9 · Durum: Tamam
 - Sonuç: Mağaza sahibi ürününe beden ve renk ekler, WordPress'e girmez.

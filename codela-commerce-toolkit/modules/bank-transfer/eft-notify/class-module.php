@@ -1364,6 +1364,8 @@ class Module extends \Codela\Core\ModuleBase {
 
         $order->update_meta_data( '_codela_eft_notification_id', $request_id );
         $order->save_meta_data();
+        /** The store app tells the owner's phone. */
+        do_action( 'codela_store_app_news', 'transfer', $order_id );
 
         if ( function_exists( 'codela_log' ) ) {
             codela_log( 'eft-notify', 'eft_submitted', $request_id, [
