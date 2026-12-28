@@ -23,6 +23,14 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Kargo gösterilmez.** Böyle siparişte müşteri kargo adımlarını görmez, panelde sıradaki iş "Tamamla" olur. Yalnız dosya olan sipariş ödenince kendiliğinden tamamlanır.
 - **Google görünümü** Codela SEO'nun alanlarına yazar (`_codela_seo_title`, `_codela_seo_description`). Boş bırakılan yerde ürünün kendi yazısı görünür. Sitede başka bir SEO eklentisi varsa satır panelde çıkmaz.
 
+### Şüpheli sipariş ve cevap önerisi (P1-65)
+
+- **İncelemedeki siparişin tek adımı karardır.** Sipariş koruması siparişi `review` ya da `blocked` diye işaretlediyse `next_step()` "review" döner; kargo, parça ve etiket kapıları kendiliğinden kapanır. "Sorun yok" denince sipariş kaldığı yerden sürer. Modül kapalıysa eski işaretler siparişi tutmaz.
+- **Nedenler kod olarak gelir** (`Fraud\Module::reasons()`), cümlesi panelde kurulur. Yanına iki bilgi eklenir: bu e-postayla ilk siparişi mi, fatura ve teslimat ili farklı mı.
+- **Açık adresi olmayan siparişte "aynı adres" kuralı çalışmaz.** Hizmet ve dosyada adres sorulmaz; aynı adlı iki müşteri aynı adres sayılmamalı.
+- **Cevap önerisi siparişin durumundan yazılır** (`people.js`, `idea()`). Yalnız siparişte cevabı olan sorularda çıkar: kargo, zaman, hasarlı ürün, teşekkür. Genel bir kibarlık cümlesi önerilmez. Satıcı gönderir ya da düzeltir; kendiliğinden giden mesaj yoktur.
+- **İade isteğinde kart kararı sorar:** Onayla, Reddet. Karttaki seçenekler "…" menüsünde yinelenmez.
+
 ### Modül ayarları (P1-61)
 
 - Modülün sayfasında adına ya da "Ayarları" satırına dokununca `ayarlar/moduller/<modül>/ayar` açılır: birkaç alan, tek "Kaydet". Prototipteki yerinde açılan satır yerine sayfa: her ayar için ayrı sayfaya gidip gelmek gerekmez.

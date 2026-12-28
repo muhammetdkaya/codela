@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-65 Şüpheli siparişi inceleme ve cevap önerisi
+
+- Bileşen: eklenti 1.2.67, sürüm yükseltilmedi.
+- Biten: siparişin "Sipariş koruması" sayfası, Panel'de "Şüpheli sipariş" işi, mesaj sayfasında "Brain'in önerisi" ve iade kararı kartı.
+- Doğrulama: `tools/test-store-app-guard-wordpress.php` (14 denetim), bütün panel ve Merkez testleri, 393 ve 320 piksel, açık ve koyu görünüm.
+- Yayın: main'e girince codela.dev'e gider. Müşteri kanalı değişmedi.
+
 ## 28 Aralık 2026 — P1-64 Ürün türü ve Google görünümü
 
 - Bileşen: eklenti 1.2.67, sürüm yükseltilmedi. Temadaki karşılığı codela-storefront PR 380.

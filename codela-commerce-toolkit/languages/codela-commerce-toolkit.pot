@@ -20614,3 +20614,6 @@ msgstr ""
 
 msgid "You can leave it empty"
 msgstr ""
+
+msgid "Order protection: checked and marked as clean."
+msgstr ""

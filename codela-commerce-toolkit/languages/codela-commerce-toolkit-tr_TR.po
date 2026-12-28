@@ -23170,3 +23170,6 @@ msgstr "Fatura adresi"
 
 msgid "You can leave it empty"
 msgstr "Boş bırakabilirsin"
+
+msgid "Order protection: checked and marked as clean."
+msgstr "Sipariş koruması: incelendi, sorun yok."

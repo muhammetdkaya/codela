@@ -482,7 +482,8 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     private function get_address_hash( $first_name, $last_name, $address_1, $postcode ): string {
-        if ( empty( $first_name ) && empty( $address_1 ) ) {
+        // Services and files are sold without a street: two buyers of the same name are not the same address.
+        if ( '' === trim( (string) $address_1 ) ) {
             return '';
         }
 
@@ -859,6 +860,39 @@ class Module extends \Codela\Core\ModuleBase {
         }
 
         return '';
+    }
+
+    /**
+     * Why the store app stops at this order: codes and numbers, said in its own words there.
+     * An order from the time before codes were kept brings its finished sentence.
+     */
+    public static function reasons( \WC_Order $order ): array {
+        $reasons = [];
+        foreach ( (array) $order->get_meta( self::META_RISK_FLAGS ) as $flag ) {
+            if ( is_array( $flag ) && ! empty( $flag['key'] ) ) {
+                $more      = (array) ( $flag['payload'] ?? [] );
+                $reasons[] = [ 'kind' => sanitize_key( $flag['key'] ) ] + array_filter( [
+                    'days'  => absint( $more['days'] ?? 0 ),
+                    'count' => absint( $more['count'] ?? 0 ),
+                    'limit' => (float) ( $more['threshold'] ?? 0 ),
+                    'where' => (string) ( $more['country'] ?? '' ),
+                    'on'    => array_values( array_map( 'sanitize_key', (array) ( $more['matches'] ?? [] ) ) ),
+                ] );
+            } elseif ( is_string( $flag ) && '' !== trim( $flag ) ) {
+                $reasons[] = [ 'kind' => 'text', 'text' => trim( wp_strip_all_tags( $flag ) ) ];
+            }
+        }
+        return $reasons;
+    }
+
+    /** The owner looked and found nothing wrong: the order goes on from where it stood. */
+    public static function clear( \WC_Order $order ): void {
+        $order->update_meta_data( self::META_RISK_STATUS, 'clean' );
+        $order->save_meta_data();
+        $order->add_order_note( __( 'Order protection: checked and marked as clean.', 'codela-commerce-toolkit' ), false, true );
+        if ( function_exists( 'codela_log' ) ) {
+            codela_log( 'fraud', 'clean', $order->get_id(), [ 'status' => 'clean' ] );
+        }
     }
 
     private function format_flags( $flags ): array {

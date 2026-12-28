@@ -198,6 +198,7 @@ final class StoreAppTeam {
 			'canEdit'   => false,
 			'bill'      => 'shut',
 			'told'      => null,
+			'guard'     => null,
 			'payUrl'    => '',
 			'left'      => 'cargo' === $duty ? $order['left'] : [],
 		] + $order;

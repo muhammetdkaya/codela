@@ -123,6 +123,12 @@ final class StoreAppPeople {
 			}
 			$ticket['steps'] = self::steps( $ticket );
 			$ticket['cargo'] = self::return_cargo( $ticket );
+			$order           = $ticket['waiting'] && $ticket['order'] ? wc_get_order( $ticket['order']['id'] ) : null;
+			if ( $order instanceof \WC_Order ) {
+				// Where the order stands, for the answer Brain writes on the page.
+				$cargo            = StoreAppApi::cargo( $order );
+				$ticket['order'] += [ 'state' => StoreAppApi::order_row( $order )['state'], 'physical' => StoreAppApi::has_physical( $order ), 'carrier' => array_column( $cargo['carriers'], 'name', 'id' )[ $cargo['carrier'] ] ?? '', 'tracking' => $cargo['tracking'] ];
+			}
 		}
 		return $ticket;
 	}
