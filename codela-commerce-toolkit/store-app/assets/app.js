@@ -7,7 +7,7 @@ import * as O from 'codela-panel/orders';
 import { refund } from 'codela-panel/refund';
 import { notices } from 'codela-panel/notices';
 import { payLink } from 'codela-panel/link';
-import { search, searchFrom } from 'codela-panel/search';
+import { brain } from 'codela-panel/brain';
 import * as P from 'codela-panel/products';
 import * as S from 'codela-panel/settings';
 import * as V from 'codela-panel/storefront';
@@ -19,7 +19,7 @@ import * as G from 'codela-panel/campaigns';
 import * as own from 'codela-panel/own';
 
 const routes = [
-	[ '', home ], [ 'bildirimler', notices ], [ 'ara', search ], ...( own.routes || [] ),
+	[ '', home ], [ 'bildirimler', notices ], [ 'brain', brain ], ...( own.routes || [] ),
 	[ 'siparisler', O.orders ], [ 'siparisler/link', payLink ], [ 'siparisler/:id', O.order ], [ 'siparisler/:id/durum', O.status ], [ 'siparisler/:id/musteri', O.customer ],
 	[ 'siparisler/:id/teslimat', O.delivery ], [ 'siparisler/:id/odeme', O.payment ], [ 'siparisler/:id/gecmis', O.history ], [ 'siparisler/:id/not', O.note ],
 	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ], [ 'siparisler/:id/iade', refund ],
@@ -42,12 +42,13 @@ counts( boot );
 start( {
 	routes,
 	tabs: [ '', 'siparisler', 'urunler' ],
-	corner: here => here.path === '' ? tap( { to: 'bildirimler', cls: 'sf-ui-icon-button sf-ui-icon-button--soft bell', extra: { 'aria-label': 'Bildirimler' + ( fresh ? `, ${ fresh } yeni` : '' ) } }, icon( 'bell', 22 ) + `<b data-fresh${ fresh ? '' : ' hidden' }>${ fresh || '' }</b>` ) + tap( { href: boot.home, cls: 'sf-ui-icon-button sf-ui-icon-button--soft', extra: { 'aria-label': 'Mağazamı gör' } }, icon( 'store', 22 ) ) : '',
-	/** The lists that grow have a way to look something up. */
-	beside: here => [ 'siparisler', 'urunler', 'musteriler' ].includes( here.path ) ? tap( { to: 'ara', cls: 'sf-ui-icon-button sf-ui-icon-button--soft', extra: { 'aria-label': 'Ara' } }, icon( 'search', 22 ) ) : '',
+	/** Two icons on every main page: Brain, then the page's own filter or the bell. */
+	corner: ( here, _, inner ) => inner ? '' : [
+		tap( { to: 'brain', cls: 'sf-ui-icon-button ask', extra: { 'aria-label': 'Brain ile konuş' } }, icon( 'mic', 22 ) ),
+		! here.page.menu && tap( { to: 'bildirimler', cls: 'sf-ui-icon-button bell', extra: { 'aria-label': 'Bildirimler' + ( fresh ? `, ${ fresh } yeni` : '' ) } }, icon( 'bell', 22 ) + `<b data-fresh${ fresh ? '' : ' hidden' }>${ fresh || '' }</b>` ),
+	],
 	drawn( here, data ) {
-		if ( [ '', 'siparisler', 'urunler', 'musteriler' ].includes( here.path ) ) searchFrom( here.path );
-		for ( const page of [ notices, payLink ] ) if ( here.page !== page ) page.left();
+		for ( const page of [ notices, payLink, brain ] ) if ( here.page !== page ) page.left();
 		if ( here.path !== '' || ! data ) return;
 		counts( data );
 		// The first order came while the app was open.

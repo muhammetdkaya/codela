@@ -79,7 +79,7 @@ final class StoreAppApi {
 		StoreAppRefund::register();
 		StoreAppNotices::register();
 		StoreAppLink::register();
-		StoreAppSearch::register();
+		StoreAppBrain::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */
@@ -402,7 +402,7 @@ final class StoreAppApi {
 
 	/* ----------------------------------------------------------- Products */
 
-	private static function load_product( int $id ) {
+	public static function load_product( int $id ) {
 		$product = wc_get_product( $id );
 		if ( ! $product instanceof \WC_Product || $product->is_type( 'variation' ) || in_array( $product->get_status(), [ 'trash', 'auto-draft' ], true ) ) {
 			return self::fail( 'missing', 404 );
@@ -485,7 +485,7 @@ final class StoreAppApi {
 	}
 
 	/** Published products at or under their own low-stock limit, sold-out ones included. */
-	private static function low_ids(): array {
+	public static function low_ids(): array {
 		global $wpdb;
 		$limit = (int) get_option( 'woocommerce_notify_low_stock_amount', 2 );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WooCommerce's own lookup table; no API lists low stock with per-product limits.

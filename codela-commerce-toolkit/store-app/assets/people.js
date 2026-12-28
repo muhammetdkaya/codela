@@ -14,7 +14,7 @@ const states = { open: 'Cevap bekliyor', 'in-review': 'Cevap bekliyor', answered
 const kind = t => kinds[ t.type ] || kinds.support;
 const about = t => kind( t ) + ( t.order ? ' · #' + t.order.number : '' );
 
-const messageRow = t => tap( { to: 'mesajlar/' + t.id, cls: 'item' + ( t.waiting ? '' : ' read' ) }, `${ face( t.name ) }<span class="grow"><b>${ esc( t.name || 'Müşteri' ) }</b><small>${ esc( about( t ) ) }</small></span><span class="end"><small>${ esc( when( t.at ) ) }${ t.waiting ? '<i class="new"></i><span class="sr">Cevap bekliyor</span>' : '' }</small></span>` );
+export const messageRow = t => tap( { to: 'mesajlar/' + t.id, cls: 'item' + ( t.waiting ? '' : ' read' ) }, `${ face( t.name ) }<span class="grow"><b>${ esc( t.name || 'Müşteri' ) }</b><small>${ esc( about( t ) ) }</small></span><span class="end"><small>${ esc( when( t.at ) ) }${ t.waiting ? '<i class="new"></i><span class="sr">Cevap bekliyor</span>' : '' }</small></span>` );
 export const messages = { root: true, tab: 'mesajlar',
 	load: ( _, filter ) => `messages?filter=${ filter }`,
 	ghost: () => title( 'Mesajlar' ) + ghosts( 5 ),

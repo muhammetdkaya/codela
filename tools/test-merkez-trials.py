@@ -288,9 +288,11 @@ for name, answer in {
     'kayıt': call(f'products/{product}', change),
     '_method': call(f'products/{product}?_method=POST&price=1'),
     'başlık': call(f'products/{product}', change, method='GET', headers={'X-HTTP-Method-Override': 'POST'}),
+    'Brain yaptı': call('brain/do', {'do': 'price', 'id': product, 'set': {'price': '1', 'sale': ''}, 'seen': {'price': '100', 'sale': ''}}),
     'sepet': call(f'{STORE}/?wc-ajax=add_to_cart&product_id={product}'),
 }.items():
     expect(answer[0] == 403 and 'trial_over' in answer[1], 'dolunca yazıldı: ' + name, answer)
+expect(json.loads(call('brain', {'q': 'bugün ne kadar sattım'})[1])['kind'] == 'sales' and json.loads(call('brain', {'q': 'mağazayı aç'})[1])['kind'] == 'closed', 'dolunca Brain cevap vermiyor ya da mağazayı açıyor')
 expect(wp(f'return (float) $wpdb->get_var("SELECT meta_value FROM {table}postmeta WHERE post_id={product} AND meta_key=\'_regular_price\'");') == 100, 'dolunca fiyat değişti')
 open(record, 'w').write(text)
 

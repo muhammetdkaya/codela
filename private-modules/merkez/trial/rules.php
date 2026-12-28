@@ -131,8 +131,8 @@ add_filter( 'rest_pre_dispatch', static function ( $result, $server, $request ) 
 	if ( ! preg_match( '#^/(codela/|wc/store(/|$))#', $request->get_route() ) ) {
 		return new WP_Error( 'rest_forbidden', 'Bu adres kapalı.', [ 'status' => 403 ] );
 	}
-	// How the shop will be opened may still be chosen when the trial is over: that is what comes next.
-	if ( codela_trial_over() && '/codela/v1/panel/plan' !== $request->get_route() && ! in_array( $request->get_method(), [ 'GET', 'HEAD', 'OPTIONS' ], true ) ) {
+	// How the shop will be opened may still be chosen when the trial is over: that is what comes next. Asking Brain changes nothing.
+	if ( codela_trial_over() && ! in_array( $request->get_route(), [ '/codela/v1/panel/plan', '/codela/v1/panel/brain' ], true ) && ! in_array( $request->get_method(), [ 'GET', 'HEAD', 'OPTIONS' ], true ) ) {
 		return new WP_Error( 'panel_trial_over', 'Deneme süren doldu. Ürünlerin duruyor; değişiklik için mağazanı aç.', [ 'status' => 403 ] );
 	}
 	return $result;
@@ -193,6 +193,7 @@ function codela_trial_note(): array {
 		? [ 'text' => 1 === $left ? 'Denemenin son günü' : 'Deneme · ' . $left . ' gün kaldı', 'sub' => codela_trial_seen(), 'to' => 'deneme' ]
 		: [ 'text' => 'Deneme süren doldu', 'sub' => 'Ürünlerin duruyor, değişiklik kapalı', 'warn' => true ] + ( codela_trial_plan_shown() ? [ 'to' => 'magaza-ac' ] : [] );
 }
+add_filter( 'codela_store_app_opens', '__return_false' ); // Brain does not open or close a trial store.
 add_filter( 'codela_store_app_boot', static fn( $boot ) => [ 'account' => codela_trial_account(), 'note' => codela_trial_note(), 'links' => false ] + (array) $boot );
 /** The panel's pages that exist only in a trial store: panel.js and panel.css beside this file. */
 add_filter( 'codela_store_app_page', static function ( $page ) {

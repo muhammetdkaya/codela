@@ -65,7 +65,7 @@ export const home = { root: true, load: 'home', act: into, submit: openStore, gh
 	},
 };
 /** From the first page the owner goes straight into the store's own panel. */
-export const corner = d => d.shop?.address && d.shop.stage === 'open' ? tap( { href: `https://${ d.shop.address }/panel/`, cls: 'sf-ui-icon-button sf-ui-icon-button--soft', extra: { 'aria-label': 'Mağaza paneline git' } }, icon( 'store', 22 ) ) : '';
+export const corner = d => d.shop?.address && d.shop.stage === 'open' ? tap( { href: `https://${ d.shop.address }/panel/`, cls: 'sf-ui-icon-button', extra: { 'aria-label': 'Mağaza paneline git' } }, icon( 'store', 22 ) ) : '';
 
 const base = { tab: '', load: p => path( p.id ), ghost: () => ghosts( 4 ) };
 export const shop = { ...base, back: '', view: overview, ready: look, act: into,

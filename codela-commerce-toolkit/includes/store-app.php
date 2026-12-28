@@ -127,6 +127,8 @@ final class StoreApp {
 		header( 'X-Robots-Tag: noindex, nofollow, noarchive', true );
 		header( 'X-Frame-Options: SAMEORIGIN', true );
 		header( 'Referrer-Policy: same-origin', true );
+		// Brain listens only on this page, and only after the owner allows the microphone.
+		header( 'Permissions-Policy: microphone=(self)', true );
 	}
 
 	/** Assets carry the file time, so a deployed change is never served from an old cache. */
@@ -138,7 +140,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'notices', 'link', 'search', 'own' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'settings', 'storefront', 'modules', 'money', 'people', 'chart', 'reports', 'campaigns', 'refund', 'notices', 'link', 'brain', 'own' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		return $map;

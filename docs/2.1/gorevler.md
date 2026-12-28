@@ -178,9 +178,13 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Linkten gelen sepet seçilenle aynıdır, ikinci açılışta katlanmaz. Taslak, tükenen ve seçeneği belirsiz ürün satılmaz. Bozuk link sepete dokunmaz. Kapalı mağazada çalışmaz.
 
 ### P1-26 Arama
+- Sahip: Claude · Önkoşul: P1-9 · Durum: Kaldırıldı, yerine P1-27
+- Sebep: Panelde arama olmayacağı 22 Aralık'ta kararlaştırılmıştı; arama sayfası bu karara aykırıydı.
+
+### P1-27 Panelde Brain'le konuşma
 - Sahip: Claude · Önkoşul: P1-9 · Durum: Tamam
-- Sonuç: Sipariş, müşteri ve ürün tek kutudan bulunur.
-- Kabul: Numara, ad, e-posta, telefon ve stok koduyla bulunur; sonuca girip dönünce arama yerinde durur. Yetkisi olmayan göremez.
+- Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
+- Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
 ### P1-18 Kayıtlı adresi olmayan üyenin kasası
 - Sahip: Claude · Önkoşul: yok · Durum: Tamam

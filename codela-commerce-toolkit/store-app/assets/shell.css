@@ -72,7 +72,8 @@
 }
 .sf-shell .sf-header>*{pointer-events:auto}
 .sf-shell .sf-header::before{content:'';position:absolute;inset:0 0 -14px;z-index:-1;pointer-events:none;background:linear-gradient(var(--base) 58%,transparent)}
-.sf-shell .sf-actions{display:flex;align-items:center;gap:8px}
+.sf-shell .sf-actions{display:flex;align-items:center}
+.sf-shell .sf-actions.sf-ui-surface{box-shadow:var(--sf-ui-glass-control-shadow)}
 .sf-shell .sf-menu-mark{display:block;position:relative;width:20px;height:20px;flex:none}
 .sf-shell .sf-menu-mark>span{position:absolute;top:9px;left:0;width:20px;height:2px;border-radius:2px;background:currentColor;transition:transform 280ms cubic-bezier(.22,.8,.25,1)}
 .sf-shell .sf-menu-mark>span:first-child{transform:translateY(-4px)}

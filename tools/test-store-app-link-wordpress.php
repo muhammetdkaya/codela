@@ -61,10 +61,9 @@ $call = static function ( array $query ) {
 wp_set_current_user( 0 );
 $expect( 401 === $call( [] )[0], 'Liste ziyaretçiye açık.' );
 wp_set_current_user( $owner->ID );
-$rows = array_column( $call( [ 'search' => 'Link' ] )[1]['rows'], null, 'id' );
+$rows = array_column( $call( [] )[1]['rows'], null, 'id' );
 $expect( isset( $rows[ $cup->get_id() ], $rows[ $shirt->get_id() ] ) && ! isset( $rows[ $gone->get_id() ] ) && ! isset( $rows[ $draft->get_id() ] ), 'Satılamayan ürün listede.', array_keys( $rows ) );
 $expect( 'Link & kupa' === $rows[ $cup->get_id() ]['name'] && 5 === $rows[ $cup->get_id() ]['most'] && [ $sizes['S'] ] === array_column( $rows[ $shirt->get_id() ]['options'], 'id' ) && 'S' === $rows[ $shirt->get_id() ]['options'][0]['name'], 'Ürün ya da seçenek yanlış.', $rows );
-$expect( [] === $call( [ 'search' => 'bulunmayan-' . wp_rand() ] )[1]['rows'], 'Arama her şeyi buluyor.' );
 
 // The customer's phone.
 $jar   = [];

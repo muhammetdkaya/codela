@@ -38,11 +38,11 @@ export const reports = {
 const inner = ( name, list ) => ( { back: 'raporlar', tab: 'raporlar', load, ghost: () => title( name ) + ghosts( 5 ),
 	view: ( d, _, filter ) => title( name, pick( filter )[ 2 ] ) + ( list( d ) || blank( 'monitor', 'Bu dönemde satış yok.' ) ) } );
 
-const product = p => {
+export const soldRow = p => {
 	const inside = `${ picture( p.image ) }<span class="grow"><b>${ esc( p.name ) }</b><small>${ number( p.count ) } adet</small></span><span class="end">${ money( p.total ) }</span>`;
 	return p.id ? tap( { to: 'urunler/' + p.id, cls: 'item' }, inside ) : `<div class="item">${ inside }</div>`;
 };
-export const best = inner( 'En çok satanlar', d => d.products.map( product ).join( '' ) );
+export const best = inner( 'En çok satanlar', d => d.products.map( soldRow ).join( '' ) );
 
 export const origin = inner( 'Satış nereden geldi', d => {
 	const all = d.sources.reduce( ( sum, s ) => sum + s.total, 0 ) || 1;
