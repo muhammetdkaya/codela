@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-50 Toplu kargo barkodu
+
+- Yapılan: Siparişler menüsünde "Toplu barkod" ve "Barkodları yazdır".
+- Bulunan ve düzeltilen: ağır bir siparişin desisi, ağırlığı yazılmamış sonraki siparişlere geçiyordu.
+- Denendi: `tools/test-store-app-geliver-wordpress.php`; tarayıcıda Geliver taklidiyle 320, 393 ve 1280 piksel, biten bakiye, etiket kâğıdı ve A4 dosyası.
+- Denenmedi: gerçek Geliver hesabı ve gerçek yazıcı.
+
 ## 28 Aralık 2026 — P1-49 Toplu fatura
 
 - Yapılan: Siparişler menüsünde "Toplu fatura".

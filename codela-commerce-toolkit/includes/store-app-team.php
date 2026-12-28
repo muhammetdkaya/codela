@@ -45,6 +45,8 @@ final class StoreAppTeam {
 			'GET orders/' . self::ID  => true,
 			'POST orders/' . self::ID => [ 'do', [ 'ship', 'finish', 'note', 'unnote' ] ],
 			// Making labels is this person's work, though each one is paid from the shop's balance at Geliver.
+			'GET labels'                                => true,
+			'GET orders/' . self::ID . '/label/file'    => true,
 			'GET orders/' . self::ID . '/label'         => true,
 			'POST orders/' . self::ID . '/label'        => true,
 			'POST orders/' . self::ID . '/label/buy'    => true,

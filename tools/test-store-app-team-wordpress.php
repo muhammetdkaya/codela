@@ -73,7 +73,7 @@ $expect( [ 409, 'panel_changed' ] === [ ( $again = $call( 'POST', "team/{$people
 
 $id    = '(?P<id>\d+)';
 $open  = [
-	'cargo'    => [ 'GET counts', 'GET orders', "GET orders/$id", "GET orders/$id/label", "POST orders/$id/label", "POST orders/$id/label/buy", "POST orders/$id/label/cancel", "POST orders/$id/market/pick" ],
+	'cargo'    => [ 'GET counts', 'GET orders', 'GET labels', "GET orders/$id", "GET orders/$id/label/file", "GET orders/$id/label", "POST orders/$id/label", "POST orders/$id/label/buy", "POST orders/$id/label/cancel", "POST orders/$id/market/pick" ],
 	'products' => [ 'GET products', 'POST products', "GET products/$id", "POST products/$id", "POST products/$id/options", 'GET categories', 'POST photos' ],
 	'support'  => [ 'GET counts', 'GET orders', "GET orders/$id", 'GET messages', "GET messages/$id", "POST messages/$id/cargo", 'GET customers', "GET customers/$id", 'GET reviews', "GET reviews/$id", "POST reviews/$id" ],
 ];
