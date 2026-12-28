@@ -90,6 +90,7 @@ final class StoreAppApi {
 		StoreAppPhone::register();
 		StoreAppTeam::register();
 		StoreAppGeliver::register();
+		StoreAppBiller::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. A helper's duty has its own list of doors (StoreAppTeam). */
@@ -175,7 +176,7 @@ final class StoreAppApi {
 		};
 	}
 
-	private static function has_physical( \WC_Order $order ): bool {
+	public static function has_physical( \WC_Order $order ): bool {
 		foreach ( $order->get_items() as $item ) {
 			$product = $item instanceof \WC_Order_Item_Product ? $item->get_product() : null;
 			if ( ! $product || $product->needs_shipping() ) {

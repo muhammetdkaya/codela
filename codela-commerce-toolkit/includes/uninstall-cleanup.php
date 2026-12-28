@@ -451,6 +451,8 @@ if ( ! function_exists( 'codela_cleanup_current_site_data' ) ) {
             'codela_delay_monitor_cron',
             'codela_review_request_cron',
             'codela_geliver_sweep',
+            'codela_biller_go',
+            'codela_biller_day',
             'codela_kvkk_legacy_import_batch',
             'codela_private_pdf_cleanup_temporary_files',
         ];

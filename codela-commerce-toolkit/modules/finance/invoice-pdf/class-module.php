@@ -991,6 +991,16 @@ class Module extends \Codela\Core\ModuleBase {
             : new \WP_Error( 'invoice_pdf_forbidden', '' );
     }
 
+    /**
+     * The PDF that the shop's invoice firm has made (StoreAppBiller). Often it comes when nobody is signed in,
+     * so the right to it was checked when the invoice was asked for; there is no door from outside to here.
+     *
+     * @return array|\WP_Error
+     */
+    public function app_receive( $order, string $bytes, string $name ) {
+        return $this->store_and_commit_bytes( $order, $bytes, $name, 'invoice_firm', 0, __( 'Invoice PDF came from the invoice firm.', 'codela-commerce-toolkit' ) );
+    }
+
     /** @return array|\WP_Error */
     public function app_remove( $order ) {
         return $this->user_can_manage_order( $order ) ? $this->delete_invoice_for_order( $order ) : new \WP_Error( 'invoice_pdf_forbidden', '' );

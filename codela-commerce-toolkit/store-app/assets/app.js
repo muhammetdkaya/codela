@@ -15,6 +15,7 @@ import * as B from 'codela-panel/carts';
 import * as Y from 'codela-panel/soon';
 import * as T from 'codela-panel/team';
 import * as L from 'codela-panel/geliver';
+import * as F from 'codela-panel/biller';
 import { brain } from 'codela-panel/brain';
 import { phone, keepUp, leave } from 'codela-panel/phone';
 import * as P from 'codela-panel/products';
@@ -31,7 +32,7 @@ const routes = [
 	[ '', home ], [ 'bildirimler', notices ], [ 'brain', brain ], ...( own.routes || [] ),
 	[ 'siparisler', O.orders ], [ 'siparisler/link', payLink ], [ 'siparisler/sepetler', B.carts ], [ 'siparisler/sepet/:id', B.cart ], [ 'siparisler/yeni', newOrder ], [ 'siparisler/yeni/musteri', newBuyer ], [ 'siparisler/:id', O.order ], [ 'siparisler/:id/durum', O.status ], [ 'siparisler/:id/musteri', O.customer ],
 	[ 'siparisler/:id/teslimat', O.delivery ], [ 'siparisler/:id/odeme', O.payment ], [ 'siparisler/:id/gecmis', O.history ], [ 'siparisler/:id/not', O.note ],
-	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ], [ 'siparisler/:id/iade', refund ], [ 'siparisler/:id/duzenle', edit ], [ 'siparisler/:id/fatura', bill ],
+	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ], [ 'siparisler/:id/iade', refund ], [ 'siparisler/:id/duzenle', edit ], [ 'siparisler/:id/fatura', bill ], [ 'siparisler/:id/fatura/kes', F.cut ],
 	[ 'urunler', P.products ], [ 'urunler/yeni', P.newProduct ], [ 'urunler/yorumlar', W.reviews ], [ 'urunler/yorum/:id', W.review ], [ 'urunler/:id/yorumlar', W.productReviews ], [ 'urunler/:id', P.product ], [ 'urunler/:id/fiyat', P.price ], [ 'urunler/:id/stok', P.stock ], [ 'urunler/:id/secenek', P.options ],
 	[ 'urunler/:id/bilgi', P.about ], [ 'urunler/:id/kategori', P.category ], [ 'urunler/:id/kod', P.code ], [ 'urunler/:id/agirlik', P.weight ], [ 'urunler/:id/foto', P.photos ],
 	[ 'raporlar', R.reports ], [ 'raporlar/urunler', R.best ], [ 'raporlar/kaynak', R.origin ],
@@ -42,7 +43,7 @@ const routes = [
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
 	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], [ 'ayarlar/teknik', S.technical ],
 	[ 'ayarlar/odeme', C.payment ], [ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/satici', S.seller ],
-	[ 'ayarlar/baglantilar', Y.links ], [ 'ayarlar/baglantilar/geliver', L.geliver ], ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ), [ 'siparisler/:id/barkod', L.barcode ], [ 'siparisler/:id/barkod/iptal', L.voided ],
+	[ 'ayarlar/baglantilar', Y.links ], [ 'ayarlar/baglantilar/geliver', L.geliver ], [ 'ayarlar/baglantilar/kolaybi', F.kolaybi ], [ 'ayarlar/baglantilar/bizimhesap', F.bizimhesap ], [ 'ayarlar/baglantilar/parasut', F.parasut ], ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ), [ 'siparisler/:id/barkod', L.barcode ], [ 'siparisler/:id/barkod/iptal', L.voided ],
 	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
 	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),
 	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ],

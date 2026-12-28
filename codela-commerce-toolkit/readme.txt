@@ -283,6 +283,14 @@ Only when the optional store app is on and the store owner connects their own Ge
 * Terms: https://geliver.io/useragreement
 * Privacy: https://geliver.io/clarificationtext
 
+= KolayBi, Bizim Hesap and Paraşüt — invoices =
+
+Only when the optional store app is on and the store owner connects their own account at one of these firms, and only when a person then asks for an order's invoice, the site calls that firm: KolayBi (ofis-api.kolaybi.com), Bizim Hesap (bizimhesap.com) or Paraşüt (id.parasut.com and api.parasut.com). It sends what an invoice has to say: the buyer's name or company, address, email, phone and tax or identity number, the goods with their quantities, prices and VAT, the order number and date, how and when it was paid, the site address and the cargo firm. The site then asks for the invoice's number and PDF and keeps the PDF with the order. Handing over an identity number is written to the store's identity access log. Keys are kept encrypted; Paraşüt's password is typed only on Paraşüt's own page, and its access pass is renewed about once a week while connected. Nothing is sent before an account is connected or after it is disconnected.
+
+* KolayBi: [service](https://www.kolaybi.com/), [privacy](https://www.kolaybi.com/gizlilik-politikasi), [personal data](https://www.kolaybi.com/kisisel-verilerin-korunmasi). Its terms are the ones accepted when the account is opened.
+* Bizim Hesap: [service](https://bizimhesap.com/), [terms and privacy](https://bizimhesap.com/gizlilik-kosullari), [personal data](https://bizimhesap.com/kvkk-aydinlatma-metni).
+* Paraşüt: [service](https://www.parasut.com/), [terms](https://www.parasut.com/kullanici-sozlesmesi), [privacy](https://www.parasut.com/kisisel-verilerin-korunmasi-ve-islenmesine-iliskin-aydinlatma-metni).
+
 = Browser push services — order news on the store owner's phone =
 
 Only when the optional store app is on and a signed-in store manager turns on notifications for their own phone or computer, the site sends a short encrypted notice to the push service of that person's own browser: Apple (web.push.apple.com), Google (fcm.googleapis.com), Mozilla (updates.push.services.mozilla.com) or Microsoft (notify.windows.com). It is sent when an order, a bank transfer notice or a support message arrives. The notice holds the order total, the first product's name and the order number, never the customer's name, and is encrypted for that device, so the push service cannot read it. The service learns the device address it issued itself, the site address and the time. Nothing is sent about visitors or customers. Turning the switch off, signing out or changing the password ends it.

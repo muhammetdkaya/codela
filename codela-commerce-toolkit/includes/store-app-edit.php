@@ -38,11 +38,11 @@ final class StoreAppEdit {
 	}
 
 	private static function counts_open( \WC_Order $order ): bool {
-		return ! $order->get_refunds() && ! StoreAppGeliver::of( $order ) && ( ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) || 'cod' === $order->get_payment_method() && 'processing' === $order->get_status() );
+		return ! $order->get_refunds() && ! StoreAppGeliver::of( $order ) && ! StoreAppBiller::holds( $order ) && ( ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true ) || 'cod' === $order->get_payment_method() && 'processing' === $order->get_status() );
 	}
 
 	private static function kinds_open( \WC_Order $order ): bool {
-		return self::waiting( $order ) && ! $order->get_refunds();
+		return self::waiting( $order ) && ! $order->get_refunds() && ! StoreAppBiller::holds( $order );
 	}
 
 	private static function address_open( \WC_Order $order ): bool {

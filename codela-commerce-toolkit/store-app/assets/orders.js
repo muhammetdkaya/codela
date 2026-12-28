@@ -34,6 +34,8 @@ const stepTo = o => at( o ) + '/' + ( o.next === 'ship' && ( boot.geliver || o.p
 const stepName = o => o.next === 'confirm' ? ( o.state === 'wire' ? 'Havaleyi kontrol et' : 'Ödemeyi kontrol et' ) : o.next === 'ship' ? 'Kargoya ver' : o.state === 'ready' ? 'Tamamlandı olarak işaretle' : 'Teslim edildi olarak işaretle';
 const paidText = o => o.refunded >= o.total && o.total ? 'İade edildi' : o.refunded ? 'Kısmi iade' : o.paidAt ? 'Ödendi' : [ 'cancelled', 'failed' ].includes( o.state ) ? 'Alınmadı' : 'Bekleniyor';
 
+const bills = { here: 'Eklendi', none: 'Ekle', free: 'Kes', making: 'Hazırlanıyor', made: 'Kesildi', sent: 'Gönderildi', failed: 'Kesilemedi', unsure: 'Kontrol et' };
+
 /** Behind the “…” of an order and of its delivery page. */
 const tools = ( _, o ) => o.canEdit ? [ { to: at( o ) + '/duzenle', name: 'Siparişi düzenle', icon: 'edit' } ] : [];
 
@@ -49,7 +51,7 @@ export const order = { ...base, back: 'siparisler', menu: tools,
 				o.physical && o.address.length && row( { to: at( o ) + '/teslimat' }, 'truck', 'Teslimat', val( o.city ) ),
 				o.parcel && row( { to: at( o ) + '/barkod' }, 'barcode', o.parcel.firm, val( parcel( o.parcel ), [ 'FAILURE', 'RETURNED' ].includes( o.parcel.state ) ? 'red' : '' ) ),
 				row( { to: at( o ) + '/odeme' }, 'card', 'Ödeme', val( paidText( o ), unpaid ? 'warn' : '' ) ),
-				o.bill !== 'shut' && ( o.bill === 'here' || ! [ 'cancelled', 'failed' ].includes( o.state ) ) && row( { to: at( o ) + '/fatura' }, 'receipt', 'Fatura', val( { here: 'Eklendi', none: 'Ekle' }[ o.bill ] || '' ) ),
+				o.bill !== 'shut' && ( ! [ 'none', 'off', 'free' ].includes( o.bill ) || ! [ 'cancelled', 'failed' ].includes( o.state ) ) && row( { to: at( o ) + '/fatura' }, 'receipt', 'Fatura', val( bills[ o.bill ] || '', [ 'failed', 'unsure' ].includes( o.bill ) ? 'warn' : '' ) ),
 			] ) + group( [
 				row( { to: at( o ) + '/not' }, 'edit', 'Mağaza notu', val( o.notes.length ? ( o.notes.length > 1 ? o.notes.length + ' not' : 'Var' ) : 'Ekle' ) ),
 				row( { to: at( o ) + '/gecmis' }, 'clock', 'Geçmiş' ),

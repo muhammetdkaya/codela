@@ -2,7 +2,8 @@
 /**
  * Fatura in the store app: what the bill is made out with, and the PDF that goes with the order.
  *
- * The owner makes the bill out in a program of their own. The file is kept by the Fatura PDF module,
+ * With an invoice firm connected the bill is made from here (StoreAppBiller), else in a program of the owner's
+ * own. The file is kept by the Fatura PDF module,
  * sealed and outside the public folders; this page only hands it over.
  */
 
@@ -27,8 +28,14 @@ final class StoreAppBill {
 		return codela_is_module_active( 'invoice-pdf' ) && class_exists( $class ) ? new $class( null ) : null;
 	}
 
-	/** For the order page: "off" when no file can be added, else whether there is one. */
+	/** For the order page: what the invoice firm is doing with it, else whether there is a file. */
 	public static function state( \WC_Order $order ): string {
+		$file = self::file_state( $order );
+		return 'here' === $file ? $file : ( StoreAppBiller::state( $order ) ?: $file );
+	}
+
+	/** "off" when no file can be added, else whether there is one. */
+	public static function file_state( \WC_Order $order ): string {
 		$files = self::files();
 		return ! $files ? 'off' : ( $files->app_invoice( $order ) ? 'here' : 'none' );
 	}
@@ -72,7 +79,14 @@ final class StoreAppBill {
 			'file'   => self::file( $files, $order ),
 			'mail'   => is_email( $order->get_billing_email() ) && StoreAppModules::mail_works(),
 			'reveal' => admin_url( 'admin-ajax.php', 'relative' ),
+			'join'   => StoreAppBiller::offered(),
+			'biller' => StoreAppBiller::of( $order, 'here' === self::file_state( $order ) ),
 		];
+	}
+
+	/** The page as it stands now. */
+	public static function show( int $id ): array {
+		return self::page( wc_get_order( $id ) );
 	}
 
 	public static function one( \WP_REST_Request $request ) {
