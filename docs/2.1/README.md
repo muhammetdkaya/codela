@@ -1,6 +1,6 @@
 # Codela 2.1 çalışma planı
 
-Güncelleme: 17 Aralık 2026. Bu dosya 2.1 çalışmasının depodaki tek giriş noktasıdır. Görevler [gorevler.md](gorevler.md), birlikte çalışma düzeni [calisma-modeli.md](calisma-modeli.md) dosyasındadır.
+Güncelleme: 17 Aralık 2026. Bu dosya 2.1 çalışmasının depodaki tek giriş noktasıdır. Görevler [gorevler.md](gorevler.md), birlikte çalışma düzeni [calisma-modeli.md](calisma-modeli.md) dosyasındadır. İşi devralan ajan önce [devir.md](devir.md) dosyasını okur.
 
 ## Hedef
 
@@ -28,7 +28,7 @@ Bunlar her görevin kabul ölçütüne dahildir.
 - Fiyat, stok ve toplamların tek kaynağı WooCommerce'tir.
 - Kurulum her adımı kalıcı kaydeder; yarıda kalırsa kaldığı yerden devam eder, tekrar çalışınca kopya üretmez.
 - Alan adı, yedek ve yönetici erişimi satıcıda kalır; Codela'dan ayrılmak satışı durdurmaz.
-- Ödeme için resmî sağlayıcı modülleri kullanılır; ödeme anahtarları yalnız mağaza ayarında durur.
+- Kartla ödeme Codela'nın kendi modülüyle, mağazanın kendi iyzico ya da PayTR hesabına bağlanır (P1-53, resmî modül kararının yerine geçti); ödeme anahtarları yalnız mağaza ayarında durur.
 - "Yapıldı", "test edildi", "codela.dev'e dağıtıldı" ve "yayımlandı" ayrı durumlardır.
 
 ## Ticari kararlar
