@@ -96,6 +96,7 @@ final class StoreAppApi {
 		StoreAppCarts::register();
 		StoreAppNew::register();
 		StoreAppReviews::register();
+		StoreAppGoods::register();
 		StoreAppNotices::register();
 		StoreAppLink::register();
 		StoreAppBrain::register();
@@ -634,6 +635,7 @@ final class StoreAppApi {
 			'shipped'     => ! $product->is_virtual(),
 			'reviews'     => StoreAppReviews::of( $product->get_id() ),
 			'waiting'     => Waiting::count( $product ),
+		] + StoreAppGoods::of( $product ) + [
 			'view'        => (string) $product->get_permalink(),
 			'edit'        => StoreAppTeam::duty() ? '' : html_entity_decode( (string) get_edit_post_link( $product->get_id(), 'raw' ) ),
 		];
@@ -754,6 +756,9 @@ final class StoreAppApi {
 			}
 			if ( '' === (string) ( $variable ? $product->get_price() : $product->get_regular_price( 'edit' ) ) ) {
 				return self::fail( 'noprice', 409 );
+			}
+			if ( $product->is_downloadable() && ! $variable && ! $product->get_downloads() ) {
+				return self::fail( 'nofile', 409 );
 			}
 		}
 		if ( $sent( 'visible' ) ) {

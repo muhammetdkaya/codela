@@ -14,6 +14,15 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### Ürün türü ve Google görünümü (P1-64)
+
+- **Türler WooCommerce'in kendi türleridir.** Hizmet `virtual`, dosya `virtual` + `downloadable` üründür. Ayrı bir kayıt tutulmaz; WordPress'te değişen panelde de değişir. Seçenekli üründe tür her seçeneğe yazılır, sonradan eklenen seçenek ürünün türünü alır.
+- **Dosyasız dosya satılmaz.** Ürün, ilk dosya yüklenince dosya olur. Satıştaki ürünün son dosyası kaldırılamaz. Bedenli ürün dosya olamaz.
+- **Dosyalar kapalı klasörde durur:** `woocommerce_uploads/codela/`. Adına tahmin edilemeyen bir ek konur, müşteri dosyayı eksiz adıyla indirir. Kabul edilen türler `StoreAppGoods::TYPES` listesidir; betik, HTML ve SVG yoktur. Kaldırılan dosya üründen çıkar, diskte kalır: önce alan yine indirebilir.
+- **Ödeme sayfası kısalır.** Sepette kargoyla giden bir şey yoksa mahalle, daire ve posta kodu sorulmaz, sokak isteğe bağlı "Fatura adresi" olur, kapıda ödeme çıkmaz. Fatura ve kart firmaları için il ve ilçe kalır. Temanın ödeme adımları da buna göre azalır.
+- **Kargo gösterilmez.** Böyle siparişte müşteri kargo adımlarını görmez, panelde sıradaki iş "Tamamla" olur. Yalnız dosya olan sipariş ödenince kendiliğinden tamamlanır.
+- **Google görünümü** Codela SEO'nun alanlarına yazar (`_codela_seo_title`, `_codela_seo_description`). Boş bırakılan yerde ürünün kendi yazısı görünür. Sitede başka bir SEO eklentisi varsa satır panelde çıkmaz.
+
 ### Modül ayarları (P1-61)
 
 - Modülün sayfasında adına ya da "Ayarları" satırına dokununca `ayarlar/moduller/<modül>/ayar` açılır: birkaç alan, tek "Kaydet". Prototipteki yerinde açılan satır yerine sayfa: her ayar için ayrı sayfaya gidip gelmek gerekmez.
@@ -345,6 +354,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-options.php` | Beden ve renk: seçenekleri kurma, değiştirme, kaldırma |
 | `includes/store-app-brain.php` | Brain: cümleyi anlama, cevap, onaylanan değişiklik |
 | `includes/store-app-account.php`, `store-app/account.php` | Mağazayı Codela hesabına ekleme onayı ve codela.dev'in sorusuna cevap ([merkez.md](merkez.md)) |
+| `includes/store-app-goods.php`, `store-app/assets/goods.js` | Ürün türü, indirilecek dosyalar, Google görünümü, kargosuz sepetin ödeme sayfası |
 | `includes/store-app-tune.php`, `store-app/assets/tune.js` | Modül ayarları: kapısı, sayfaları |
 | `modules/kvkk/class-etbis.php` | ETBİS linki: okuma, hatırlatma, mağazanın altındaki bağlantı |
 | `modules/shipping/cargo-tracking/class-parcels.php` | Parçalı kargo: paketler, kalan ürünler, müşteriye e-posta |

@@ -186,6 +186,12 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-64 Ürün türü ve Google görünümü
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-9 · Durum: Tamam
+- İş: Panelde ürünün türü seçilir: ürün, hizmet ya da ders, dosya. Ürünün Google'da görünen başlığı, açıklaması ve adresi panelden yazılır.
+- Kabul: Hizmet ve dosyada kargo ve uzun adres sorulmaz, kapıda ödeme çıkmaz, müşteriye kargo adımları gösterilmez. Dosyanın linki ödemesi geçen müşteriye gider; dosya klasörü dışarıya kapalıdır.
+- Kalan: dijital ürün ve hizmette cayma hakkı istisnasının sözleşmelere yazılması bir hukukçuya sorulur.
+
 ### P1-63 Nasıl başlamak istersin?
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-19, P1-54 · Durum: Tamam
 - İş: Deneme mağazası hazırlanırken üye nasıl başlayacağını seçer: ilk ürünü ekle, ürünlerini getir, önce bak. Panel o sayfada açılır.

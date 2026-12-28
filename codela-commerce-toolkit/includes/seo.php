@@ -43,7 +43,13 @@ function effective_title( int $id, string $fallback = '' ): string {
     [ $name ] = defaults( key_for( $id ) );
     return $name ? $name . ' – ' . get_bloginfo( 'name' ) : $fallback;
 }
+/** What the shop owner wrote about a product (store app › Google görünümü); it is shown whether or not Codela SEO is on. */
+function product_meta( string $key ): string {
+    return ! conflict() && is_singular( 'product' ) && ! is_preview() ? (string) get_post_meta( get_queried_object_id(), '_codela_seo_' . $key, true ) : '';
+}
 function title( string $value ): string {
+    $own = product_meta( 'title' );
+    if ( '' !== $own ) { return $own; }
     if ( ! enabled() || ! is_singular() || is_preview() || is_feed() ) { return $value; }
     $id = get_queried_object_id();
     return effective_title( $id, $value );
@@ -168,6 +174,8 @@ function schema( int $id, string $url, string $desc ): array {
     return $graph;
 }
 function head(): void {
+    $own = product_meta( 'description' );
+    if ( '' !== $own ) { echo '<meta name="description" content="' . esc_attr( $own ) . '">' . "\n"; }
     if ( ! enabled() || ! is_singular() || hidden_document() || is_feed() || ! get_option( 'blog_public' ) ) { return; }
     $id = get_queried_object_id();
     // WooCommerce retains product schema, canonical and commerce-specific metadata.

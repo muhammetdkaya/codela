@@ -121,6 +121,10 @@ final class StoreAppOptions {
 		if ( null === $now ) {
 			return StoreAppApi::fail( 'type', 409 );
 		}
+		// The buyer of a file gets that file; sizes would leave it without one.
+		if ( $product->is_downloadable() && ( $sizes || $colors ) ) {
+			return StoreAppApi::fail( 'fileoptions', 409 );
+		}
 		$stock = array_map( static fn( $value ) => trim( (string) $value ), array_filter( (array) $request['stock'], 'is_scalar' ) );
 		if ( preg_grep( '/^\d{0,8}$/', $stock, PREG_GREP_INVERT ) ) {
 			return StoreAppApi::fail( 'stock' );
@@ -204,6 +208,7 @@ final class StoreAppOptions {
 				} else {
 					$one->set_parent_id( $id );
 					$one->set_status( 'publish' );
+					$one->set_virtual( $product->is_virtual() );
 					$one->set_regular_price( $price[0] );
 					$one->set_sale_price( $price[1] );
 					$one->set_date_on_sale_from( $price[2] );

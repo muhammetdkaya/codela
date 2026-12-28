@@ -621,7 +621,7 @@ class Module extends \Codela\Core\ModuleBase {
 
         // Cancelled/refunded orders render no tracking card at all, so the
         // header must keep its status chip rather than a dead button.
-        if ( -1 === self::tracking_step_index( (string) $order->get_status() ) || \Codela\Modules\StorePickup\Pickup::is( $order ) ) {
+        if ( -1 === self::tracking_step_index( (string) $order->get_status() ) || self::no_parcel( $order ) ) {
             return $markup;
         }
 
@@ -635,9 +635,13 @@ class Module extends \Codela\Core\ModuleBase {
         return self::track_button_markup( $track_url, 'cdl-pb-track-warning-' . absint( $order_id ) );
     }
 
+    /** Nothing is sent when the customer collects the order, or bought only services and files. */
+    private static function no_parcel( \WC_Order $order ): bool {
+        return \Codela\Modules\StorePickup\Pickup::is( $order ) || ! \Codela\Includes\StoreAppApi::has_physical( $order );
+    }
+
     public function render_my_account_tracking( $order ) {
-        // Nothing is sent when the customer collects the order.
-        if ( \Codela\Modules\StorePickup\Pickup::is( $order ) ) return;
+        if ( self::no_parcel( $order ) ) return;
         $order_id = $order->get_id();
         $status   = $order->get_status();
         $is_failed = 'failed' === $status;
