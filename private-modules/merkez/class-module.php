@@ -1,134 +1,69 @@
 <?php
 /**
- * Codela Merkez: the customer's Codela account on codela.dev, at /merkez/.
+ * Codela Merkez was a module until P1-62; it is a plugin now (codela-merkez/).
  *
- * It runs on the store app's page and machine (store-app/), with pages of its own.
- * Only codela.dev has this module; it never enters a package. What it shows is
- * written by the Codela team by hand until a hosting company is connected.
- * Design: docs/2.1/merkez.md.
+ * On codela.dev the plugin's code travels inside Codela's own release
+ * (companions/codela-merkez/), because the deployment can write nowhere else.
+ * WordPress sees it through one small file in plugins/codela-merkez/, which this
+ * module writes and turns on once; then it turns itself off. Until that works,
+ * the module keeps Merkez running. It can be deleted once codela.dev has moved.
  */
 
 namespace Codela\Modules\Merkez;
 
-use Codela\Includes\StoreApp;
+use Codela\Core\ModuleRegistry;
 
 defined( 'ABSPATH' ) || exit;
 
-require_once __DIR__ . '/class-shops.php';
-require_once __DIR__ . '/class-talks.php';
-require_once __DIR__ . '/class-trials.php';
-require_once __DIR__ . '/class-photos.php';
-require_once __DIR__ . '/class-care.php';
-require_once __DIR__ . '/class-links.php';
-require_once __DIR__ . '/class-terms.php';
-require_once __DIR__ . '/class-api.php';
-
 final class Module extends \Codela\Core\ModuleBase {
 
-	public const SLUG = 'merkez';
-	private const NEXT = 'codela_merkez_next';
+	private const PLUGIN = 'codela-merkez/codela-merkez.php';
+	private const PART   = 'companions/codela-merkez/codela-merkez.php';
+	private const WAIT   = 'codela_merkez_move';
 
 	protected $slug = 'merkez';
 
 	public function init() {
-		add_action( 'init', [ Shops::class, 'register' ] );
-		add_action( 'init', [ Talks::class, 'register' ] );
-		Trials::register();
-		Care::register();
-		add_action( 'rest_api_init', [ Api::class, 'register' ] );
-		add_action( 'parse_request', [ self::class, 'dispatch' ], 1 );
-		add_action( 'template_redirect', [ self::class, 'come_back' ], 1 );
-	}
-
-	public static function url( string $path = '' ): string {
-		return home_url( '/' . self::SLUG . '/' . ( '' === $path ? '' : trim( $path, '/' ) . '/' ) );
-	}
-
-	/** The Codela team looks after every store; everyone else sees only their own. */
-	public static function team(): bool {
-		return current_user_can( 'manage_options' );
-	}
-
-	public static function dispatch(): void {
-		$path = StoreApp::requested_path( self::url() );
-		if ( null === $path || get_page_by_path( self::SLUG, OBJECT, [ 'page', 'post' ] ) ) {
+		$code = CODELA_PLUGIN_DIR . self::PART;
+		if ( ! is_file( $code ) ) {
 			return;
 		}
-		StoreApp::mark_private();
-		if ( ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', [ 'GET', 'HEAD' ], true ) ) {
-			status_header( 405 );
-			exit;
-		}
-		if ( ! is_user_logged_in() ) {
-			// The site's own sign-in always ends on My Account; this remembers where the person was going.
-			self::remember( $path );
-			wp_safe_redirect( wp_login_url( self::url( $path ) ) );
-			exit;
-		}
-		if ( '/verilerim' === rtrim( '/' . ltrim( $path, '/' ), '/' ) ) {
-			Care::send_file();
-			exit;
-		}
-		if ( Photos::send( $path ) ) {
-			exit;
-		}
-		$user = wp_get_current_user();
-		$team = self::team();
-		StoreApp::page( [
-			'boot'    => [
-				'root'     => esc_url_raw( rest_url( Api::NS . '/merkez/' ) ),
-				'nonce'    => wp_create_nonce( 'wp_rest' ),
-				'base'     => (string) wp_parse_url( self::url(), PHP_URL_PATH ),
-				'store'    => 'Codela Merkez',
-				'user'     => $team ? 'Codela ekibi' : $user->display_name,
-				'name'     => $user->display_name,
-				'email'    => $user->user_email,
-				'home'     => esc_url_raw( home_url( '/' ) ),
-				'team'     => $team,
-				'letters'  => ! Care::quiet( $user->ID ),
-				'trials'   => wp_parse_url( site_url(), PHP_URL_HOST ) . '/' . Trials::DIR . '/',
-				'kinds'    => Trials::kinds(),
-				'terms'    => Terms::links(),
-				'currency' => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES ),
-				'decimals' => wc_get_price_decimals(),
-				'comma'    => wc_get_price_decimal_separator(),
-				'timezone' => wp_timezone_string(),
-				'logout'   => html_entity_decode( wp_logout_url( home_url( '/' ) ) ),
-			],
-			'modules' => array_intersect_key( StoreApp::modules(), array_flip( [ 'codela-panel/api', 'codela-panel/icons', 'codela-panel/ui', 'codela-panel/dock', 'codela-panel/machine', 'codela-panel/photo' ] ) )
-				+ [ 'codela-merkez/shops' => self::asset( 'shops.js' ), 'codela-merkez/trials' => self::asset( 'trials.js' ), 'codela-merkez/link' => self::asset( 'link.js' ), 'codela-merkez/open' => self::asset( 'open.js' ), 'codela-merkez/support' => self::asset( 'support.js' ), 'codela-merkez/care' => self::asset( 'care.js' ) ],
-			'entry'   => self::asset( 'app.js' ),
-			'styles'  => [ self::asset( 'merkez.css' ), self::asset( 'open.css' ) ],
-			'label'   => 'Codela Merkez menüsü',
-			'menu'    => [
-				''        => $team ? [ 'Mağazalar', 'store' ] : [ 'Genel bakış', 'home' ],
-				'destek'  => [ 'Destek', 'question', false, 'talks' ],
-				'ayarlar' => [ 'Ayarlar', 'settings' ],
-			],
-		] );
+		$moved = defined( 'Codela\Merkez\FILE' );
+		require_once $code;
+		add_action( 'wp_loaded', static function () use ( $moved, $code ): void {
+			if ( $moved ) {
+				ModuleRegistry::instance()->deactivate( 'merkez' );
+			} elseif ( ! get_transient( self::WAIT ) ) {
+				set_transient( self::WAIT, 1, 10 * MINUTE_IN_SECONDS );
+				self::move( $code );
+			}
+		} );
 	}
 
-	private static function asset( string $file ): string {
-		$full = __DIR__ . '/assets/' . $file;
-		return add_query_arg( 'v', CODELA_VERSION . '-' . ( is_file( $full ) ? (string) filemtime( $full ) : '0' ), trailingslashit( (string) ( \Codela\Core\ModuleRegistry::instance()->get( self::SLUG )['base_url'] ?? '' ) ) . 'assets/' . $file );
+	/** The header WordPress lists, and one line to the code beside Codela's own. */
+	public static function entry( string $code ): string {
+		preg_match( '~/\*\*.*?\*/~s', (string) file_get_contents( $code ), $header ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A file of this release.
+		return "<?php\n" . ( $header[0] ?? '' ) . "\n\ndefined( 'ABSPATH' ) || exit;\n\n// codela.dev: the code comes with Codela's own release, so both are always of one build.\nif ( defined( 'CODELA_PLUGIN_DIR' ) && is_file( CODELA_PLUGIN_DIR . '" . self::PART . "' ) ) {\n\trequire_once CODELA_PLUGIN_DIR . '" . self::PART . "';\n}\n";
 	}
 
-	/* ------------------------------------------------------------ Coming back after the sign-in */
-
-	private static function remember( ?string $path ): void {
-		if ( ! headers_sent() ) {
-			setcookie( self::NEXT, null === $path ? '' : '/' . $path, [ 'expires' => null === $path ? 1 : time() + 15 * MINUTE_IN_SECONDS, 'path' => COOKIEPATH ?: '/', 'domain' => COOKIE_DOMAIN ?: '', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ] );
+	private static function move( string $code ): void {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$file = WP_PLUGIN_DIR . '/' . self::PLUGIN;
+		// phpcs:disable WordPress.WP.AlternativeFunctions -- One small file, written aside and renamed; it runs without anybody at the screen.
+		if ( ! is_file( $file ) ) {
+			$draft = $file . '.' . wp_generate_password( 8, false ) . '.tmp';
+			if ( ! wp_mkdir_p( dirname( $file ) ) || ! file_put_contents( $draft, self::entry( $code ), LOCK_EX ) || ! rename( $draft, $file ) ) {
+				codela_log( 'merkez', 'move_failed', null, [ 'what' => 'Codela Merkez eklenti klasörüne yazılamadı, modül olarak çalışıyor' ] );
+				return;
+			}
 		}
-	}
-
-	public static function come_back(): void {
-		if ( ! isset( $_COOKIE[ self::NEXT ] ) || ! is_user_logged_in() || ! function_exists( 'is_account_page' ) || ! is_account_page() ) {
+		// phpcs:enable
+		wp_cache_delete( 'plugins', 'plugins' );
+		$done = activate_plugin( self::PLUGIN );
+		if ( is_wp_error( $done ) ) {
+			codela_log( 'merkez', 'move_failed', null, [ 'what' => 'Codela Merkez eklentisi açılamadı, modül olarak çalışıyor', 'error' => $done->get_error_message() ] );
 			return;
 		}
-		$path = sanitize_text_field( wp_unslash( $_COOKIE[ self::NEXT ] ) );
-		self::remember( null );
-		// Only a page of Merkez itself: the cookie names a path, never another address.
-		wp_safe_redirect( self::url( preg_match( '#^/[a-z0-9/-]*$#', $path ) ? $path : '' ) );
-		exit;
+		ModuleRegistry::instance()->deactivate( 'merkez' );
 	}
 }

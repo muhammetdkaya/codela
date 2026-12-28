@@ -186,6 +186,12 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-62 Codela Merkez ayrı eklenti
+- Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-16 · Durum: Tamam
+- İş: Merkez, Codela'nın modülü olmaktan çıkar, `codela-merkez/` eklentisi olur.
+- Kabul: Codela'nın modül listesinde Merkez yoktur. codela.dev'de geçiş kendiliğinden olur, Merkez bir an kapanmaz, kayıt değişmez.
+- Kalan: codela.dev taşındıktan sonra `private-modules/merkez/` silinir.
+
 ### P1-61 Modül ayarları panelde
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-52 · Durum: Tamam
 - İş: Modülün günlük ayarları prototipteki gibi panelde açılır. WordPress'te tam liste kalır, modül adları iki yerde aynıdır.

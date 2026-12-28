@@ -7,11 +7,11 @@
  */
 use Codela\Includes\StoreApp;
 use Codela\Includes\StoreAppAccount;
-use Codela\Modules\Merkez\Care;
-use Codela\Modules\Merkez\Links;
-use Codela\Modules\Merkez\Shops;
-use Codela\Modules\Merkez\Terms;
-use Codela\Modules\Merkez\Trials;
+use Codela\Merkez\Care;
+use Codela\Merkez\Links;
+use Codela\Merkez\Shops;
+use Codela\Merkez\Terms;
+use Codela\Merkez\Trials;
 
 if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
 $checks = 0;

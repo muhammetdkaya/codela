@@ -2,7 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 return [
 	'name'        => 'Codela Merkez',
-	'desc'        => 'Müşterilerin mağazalarını, hosting ve alan adı bilgilerini ve destek yazışmalarını tek yerde gösterir.',
+	'desc'        => 'Artık ayrı bir eklenti: ilk açılışta kendini Eklentiler’e taşır, sonra kapanır.',
 	'icon'        => 'grid',
 	'type'        => 'starter',
 	'class'       => 'Codela\\Modules\\Merkez\\Module',

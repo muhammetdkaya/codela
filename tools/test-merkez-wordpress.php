@@ -5,11 +5,10 @@
  * wp eval-file tools/test-merkez-wordpress.php <yönetici kullanıcı adı>
  * Modül özel modül klasöründen okunuyorsa `codela_module_roots` süzgeci gerekir. Yalnız deneme sitesinde çalıştırın.
  */
-use Codela\Core\ModuleRegistry;
-use Codela\Modules\Merkez\Care;
-use Codela\Modules\Merkez\Module;
-use Codela\Modules\Merkez\Photos;
-use Codela\Modules\Merkez\Talks;
+use Codela\Merkez\Care;
+use Codela\Merkez\Plugin;
+use Codela\Merkez\Photos;
+use Codela\Merkez\Talks;
 
 if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
 
@@ -18,8 +17,8 @@ $expect = static function ( bool $ok, string $text ): void {
 };
 $admin = get_user_by( 'login', $args[0] ?? '' );
 $expect( $admin && user_can( $admin, 'manage_options' ), 'Yönetici hesabı bulunamadı.' );
-$expect( null !== ModuleRegistry::instance()->get( 'merkez' ), 'Modül tanınmıyor.' );
-$expect( class_exists( Module::class ), 'Modül kapalı; önce açın.' );
+$expect( class_exists( Plugin::class ), 'Codela Merkez eklentisi kapalı; önce açın.' );
+$expect( str_contains( Plugin::url( 'destek' ), '/merkez/destek/' ) && ! is_subclass_of( Plugin::class, 'Codela\Core\ModuleBase' ), 'Merkez hâlâ Codela’nın modülü.' );
 $mails = [];
 add_filter( 'pre_wp_mail', static function ( $done, $mail ) use ( &$mails ) { $mails[] = $mail; return true; }, 10, 2 );
 $call = static function ( string $method, string $path, array $body = [] ): array {

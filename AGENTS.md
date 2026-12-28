@@ -11,7 +11,8 @@ Bu dosya bu depoda çalışan tüm ajanlar (Codex, Claude ve diğerleri) içindi
 ## Depo haritası
 
 - `codela-commerce-toolkit/` — herkese açık eklenti kaynağı. WordPress.org ve GitHub paketleri yalnız buradan üretilir.
-- `private-modules/` — yalnız codela.dev'e dağıtılan sahip modülleri (`customer-acquisition`, `merkez`). Paketlere girmez; ayrıntı: [docs/private-module-distribution.md](docs/private-module-distribution.md).
+- `codela-merkez/` — codela.dev'in kendi eklentisi: Codela Merkez ve deneme mağazaları. Müşteri paketlerine girmez; ayrıntı: [docs/2.1/merkez.md](docs/2.1/merkez.md).
+- `private-modules/` — yalnız codela.dev'e dağıtılan sahip modülleri (`customer-acquisition`; `merkez` yalnız taşıyıcı). Paketlere girmez; ayrıntı: [docs/private-module-distribution.md](docs/private-module-distribution.md).
 - `codela-commerce-toolkit/includes/theme-support.php` — tema köprüsü.
 - `codela-commerce-toolkit/theme-package/codela-storefront/` — dondurulmuş 0.1.1 ilk kurulum yedeği; yeni tema değişikliklerini buraya yazma.
 - `tools/`, `tests/`, `scripts/` — test, paket ve dağıtım araçları. `.github/workflows/` — CI, dağıtım ve yayın.

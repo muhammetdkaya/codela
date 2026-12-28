@@ -8,7 +8,7 @@
  * includes/store-app-account.php in the plugin.
  */
 
-namespace Codela\Modules\Merkez;
+namespace Codela\Merkez;
 
 use Codela\Includes\StoreAppApi;
 
@@ -26,7 +26,7 @@ final class Links {
 
 	/** The same people who may open a trial store; the team decides who they are. */
 	public static function may(): bool {
-		return Module::team() || is_user_logged_in() && Trials::for_members();
+		return Plugin::team() || is_user_logged_in() && Trials::for_members();
 	}
 
 	private static function kept(): array {

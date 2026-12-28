@@ -25,7 +25,7 @@ on:
       - 'tools/test-merkez*'
       - 'tools/fixtures/deneme-router.php'
       - 'tools/fixtures/ornek-gorseller.php'
-      - 'private-modules/merkez/**'
+      - 'codela-merkez/**'
       - '.github/workflows/store-setup.yml'
   push:
     branches: [main]
@@ -46,7 +46,7 @@ on:
       - 'tools/test-merkez*'
       - 'tools/fixtures/deneme-router.php'
       - 'tools/fixtures/ornek-gorseller.php'
-      - 'private-modules/merkez/**'
+      - 'codela-merkez/**'
       - '.github/workflows/store-setup.yml'
   schedule:
     # Weekly: the stable Storefront feed and the latest WordPress/WooCommerce move on their own.
@@ -88,7 +88,7 @@ jobs:
       SITE_URL: http://127.0.0.1:8896
       REPORT: qa/kurulum
       TOOLKIT_ZIP: /tmp/codela-commerce-toolkit.zip
-      CODELA_TEST_PICTURES: ${{ github.workspace }}/private-modules/merkez/trial/pictures
+      CODELA_TEST_PICTURES: ${{ github.workspace }}/codela-merkez/trial/pictures
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -243,10 +243,9 @@ jobs:
           wp eval-file tools/test-store-app-brain-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-brain.log"
           wp eval-file tools/test-store-app-options-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-secenek.log"
           wp eval-file tools/test-store-app-phone-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-telefon.log"
-          # Codela Merkez lives outside the package; the test site reads it from this checkout and forgets it afterwards.
-          mkdir -p "$SITE/wp-content/mu-plugins"
-          echo "<?php add_filter( 'codela_module_roots', static function ( \$roots ) { \$roots[] = [ 'dir' => '$GITHUB_WORKSPACE/private-modules/', 'url' => '$SITE_URL/private-modules/' ]; return \$roots; } );" > "$SITE/wp-content/mu-plugins/ci-merkez.php"
-          wp eval "exit( \Codela\Core\ModuleRegistry::instance()->activate( 'merkez' ) ? 0 : 1 );" --path="$SITE"
+          # Codela Merkez is codela.dev's own plugin; the test site has it from this checkout and forgets it afterwards.
+          cp -R codela-merkez "$SITE/wp-content/plugins/codela-merkez"
+          wp plugin activate codela-merkez --path="$SITE"
           wp eval-file tools/test-merkez-outside-wordpress.php --path="$SITE" 2>&1 | tee "$REPORT/6-disari.log"
           wp eval-file tools/test-merkez-wordpress.php ci-admin --path="$SITE" 2>&1 | tee "$REPORT/6-merkez.log"
           wp eval-file tools/test-merkez-link-wordpress.php ci-admin --path="$SITE" 2>&1 | tee "$REPORT/6-site-ekleme.log"
@@ -254,8 +253,8 @@ jobs:
           pkill -f '127.0.0.1:8896' || true; sleep 1
           php -S 127.0.0.1:8896 -t "$SITE" "$GITHUB_WORKSPACE/tools/fixtures/deneme-router.php" >> "$RUNNER_TEMP/kurulum-server.log" 2>&1 & sleep 2
           SITE="$SITE" SITE_URL="$SITE_URL" ADMIN=ci-admin python3 tools/test-merkez-trials.py 2>&1 | tee "$REPORT/6-deneme.log"
-          wp eval "\Codela\Core\ModuleRegistry::instance()->deactivate( 'merkez' );" --path="$SITE"
-          rm "$SITE/wp-content/mu-plugins/ci-merkez.php"
+          wp plugin deactivate codela-merkez --path="$SITE"
+          rm -r "$SITE/wp-content/plugins/codela-merkez"
           prep=$(wp eval-file tools/test-store-panel-wordpress.php prepare --path="$SITE" 2>/dev/null | tail -n 1)
           order_url=$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])["order"])' "$prep")
           # Exercise "Launch store" where this WooCommerce has the coming soon feature.

@@ -1,7 +1,7 @@
 <?php
 /** Support talks between a customer and the Codela team. Each message is one row of its own, so two that arrive together both stay. */
 
-namespace Codela\Modules\Merkez;
+namespace Codela\Merkez;
 
 use Codela\Includes\StoreAppApi;
 
@@ -27,7 +27,7 @@ final class Talks {
 	}
 
 	private static function side(): string {
-		return Module::team() ? 'team' : 'owner';
+		return Plugin::team() ? 'team' : 'owner';
 	}
 
 	/** The author is the customer, whoever opened it. */
@@ -36,7 +36,7 @@ final class Talks {
 		if ( ! $talk || self::TYPE !== $talk->post_type || 'publish' !== $talk->post_status ) {
 			return null;
 		}
-		return Module::team() || get_current_user_id() && (int) $talk->post_author === get_current_user_id() ? $talk : null;
+		return Plugin::team() || get_current_user_id() && (int) $talk->post_author === get_current_user_id() ? $talk : null;
 	}
 
 	private static function messages( int $id ): array {
@@ -66,9 +66,9 @@ final class Talks {
 			'at'     => $last['at'],
 			'closed' => $closed,
 			// The team waits for nobody: a talk is theirs to answer until they do. A customer sees what they have not read.
-			'fresh'  => $other && ! $closed && ( Module::team() || count( $list ) > (int) get_post_meta( $talk->ID, self::SEEN . 'owner', true ) ),
+			'fresh'  => $other && ! $closed && ( Plugin::team() || count( $list ) > (int) get_post_meta( $talk->ID, self::SEEN . 'owner', true ) ),
 			'shop'   => $shop && Shops::TYPE === $shop->post_type ? [ 'id' => $shop->ID, 'name' => StoreAppApi::text( $shop->post_title ) ] : null,
-			'name'   => Module::team() && $owner ? $owner->display_name : '',
+			'name'   => Plugin::team() && $owner ? $owner->display_name : '',
 		];
 	}
 
@@ -78,7 +78,7 @@ final class Talks {
 			return [];
 		}
 		$query = [ 'post_type' => self::TYPE, 'post_status' => 'publish', 'numberposts' => 200, 'orderby' => 'modified', 'order' => 'DESC', 'meta_query' => [] ]; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-		if ( ! Module::team() ) {
+		if ( ! Plugin::team() ) {
 			$query['author'] = get_current_user_id();
 		}
 		if ( isset( $want['shop'] ) ) {
@@ -158,7 +158,7 @@ final class Talks {
 		if ( ! is_email( $to ) ) {
 			return;
 		}
-		$link = Module::url( 'destek/' . $talk->ID );
+		$link = Plugin::url( 'destek/' . $talk->ID );
 		'team' === $side
 			? wp_mail( $to, 'Codela sana cevap yazdı', "Merhaba,\n\nDestek konuşmana yeni bir cevap geldi. Okumak ve yazmak için:\n" . $link . "\n\nCodela" )
 			: wp_mail( $to, 'Yeni destek mesajı', ( $owner ? $owner->display_name : 'Bir müşteri' ) . " yazdı. Cevaplamak için:\n" . $link );

@@ -25,7 +25,7 @@ final class Shopier {
 			'redirection'         => 0,
 			'limit_response_size' => 8 * MB_IN_BYTES,
 			'user-agent'          => 'Codela/' . CODELA_VERSION,
-			'codela'              => 'bring', // A trial store lets only these out (private-modules/merkez/trial/rules.php).
+			'codela'              => 'bring', // A trial store lets only these out (codela-merkez/trial/rules.php).
 			'headers'             => [ 'Authorization' => 'Bearer ' . $key, 'Accept' => 'application/json' ],
 		] );
 		$status = wp_remote_retrieve_response_code( $answer );

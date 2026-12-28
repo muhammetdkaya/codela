@@ -1,7 +1,7 @@
 <?php
 /** Data for Codela Merkez. Every route needs a member; the team's own ask for the site administrator. */
 
-namespace Codela\Modules\Merkez;
+namespace Codela\Merkez;
 
 use Codela\Includes\StoreAppApi;
 
@@ -60,7 +60,7 @@ final class Api {
 		register_rest_route( self::NS, '/merkez/' . $path, [
 			'methods'             => $method,
 			'callback'            => [ self::class, $handler ],
-			'permission_callback' => static fn() => is_user_logged_in() && ( ! $team || Module::team() ),
+			'permission_callback' => static fn() => is_user_logged_in() && ( ! $team || Plugin::team() ),
 			'args'                => $args,
 		] );
 	}
@@ -72,7 +72,7 @@ final class Api {
 	/** The team's list, or the customer's one store with everything on its first page. */
 	public static function home(): array {
 		$shops = Shops::all();
-		$team  = Module::team();
+		$team  = Plugin::team();
 		return [
 			'talks' => Talks::fresh(),
 			'fresh' => Care::fresh(),
@@ -225,13 +225,13 @@ final class Api {
 	/** A customer writes about their own store; the team writes to a store's owner. */
 	public static function talk_open( \WP_REST_Request $request ) {
 		$shop     = (int) $request['shop'] ? Shops::get( (int) $request['shop'] ) : null;
-		$customer = Module::team() ? ( $shop ? Shops::owner( $shop->ID ) : 0 ) : get_current_user_id();
+		$customer = Plugin::team() ? ( $shop ? Shops::owner( $shop->ID ) : 0 ) : get_current_user_id();
 		if ( (int) $request['shop'] && ! $shop || ! $customer ) {
 			return self::missing();
 		}
 		// One person cannot fill the team's list: a new talk waits a little after the last one.
 		$wait = 'codela_merkez_talk_' . get_current_user_id();
-		if ( ! Module::team() && get_transient( $wait ) ) {
+		if ( ! Plugin::team() && get_transient( $wait ) ) {
 			return StoreAppApi::fail( 'slow', 429 );
 		}
 		$talk = Talks::open( $shop, $customer, (string) $request['topic'], (string) $request['text'] );
