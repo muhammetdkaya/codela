@@ -219,6 +219,7 @@ jobs:
           wp eval-file tools/test-store-app-refund-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-iade.log"
           wp eval-file tools/test-store-app-edit-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-duzenle.log"
           wp eval-file tools/test-store-app-bill-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-fatura.log"
+          wp eval-file tools/test-store-app-asks-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-karar.log"
           wp eval-file tools/test-store-app-link-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-link.log"
           wp eval-file tools/test-store-app-brain-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-brain.log"
           wp eval-file tools/test-store-app-options-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-secenek.log"

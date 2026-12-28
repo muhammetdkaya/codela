@@ -1,8 +1,8 @@
 /** Panel: today's sales, drawn order by order, and what is waiting for the owner. */
-import { boot } from 'codela-panel/api';
+import { boot, get, post, forget } from 'codela-panel/api';
 import * as own from 'codela-panel/own';
 import { welcome } from 'codela-panel/phone';
-import { esc, icon, money, tap, title, blank, cover, ghosts } from 'codela-panel/ui';
+import { esc, icon, money, tap, title, blank, cover, ghosts, toast } from 'codela-panel/ui';
 import { sum, change, hours, readable } from 'codela-panel/chart';
 
 function job( item ) {
@@ -15,6 +15,26 @@ function job( item ) {
 	if ( ! text ) return '';
 	const [ name, tone, head, sub, label, to ] = text, [ path, filter ] = to.split( '?' );
 	return tap( filter ? { act: `open:${ path }:${ filter }`, cls: 'job ' + tone } : { to: path, cls: 'job ' + tone }, `<i>${ icon( name, 22 ) }</i><span class="grow">${ esc( head ) }<small>${ esc( sub ) }</small></span><span>${ label }</span>` );
+}
+
+/** What only the owner can decide, with the answer on the card. */
+function ask( a, i ) {
+	const [ name, head, sub, yes, to ] = {
+		return: [ 'undo', a.name + ' iade istiyor', `${ a.goods }, ${ money( a.total ) }`, 'Onayla', 'mesajlar/' + a.id ],
+		exchange: [ 'refresh', a.name + ' değişim istiyor', `${ a.goods }, ${ money( a.total ) }`, 'Onayla', 'mesajlar/' + a.id ],
+		transfer: [ 'bank', a.name + ' parayı gönderdi', `#${ a.number } · ${ money( a.total ) } hesabına geçti mi?`, 'Evet, geçti', `siparisler/${ a.id }/odeme` ],
+	}[ a.kind ];
+	return `<section class="group decide"><div>${ icon( name, 21 ) }<span><b>${ esc( head ) }</b><small>${ esc( sub ) }</small></span></div><footer>${ tap( { act: 'yes:' + i, cls: 'primary' }, yes ) }${ tap( { to, cls: 'outline' }, 'İncele' ) }</footer></section>`;
+}
+async function agree( a ) {
+	if ( a.kind === 'transfer' ) await post( 'orders/' + a.id, { do: 'confirm', from: a.from } );
+	else await post( 'messages/' + a.id, { to: 'approved', from: a.from, count: a.count } );
+	for ( const key of [ 'orders', 'messages', 'home', 'notices', 'reports' ] ) forget( key );
+	toast( a.kind === 'transfer' ? 'Ödeme onaylandı, sipariş hazırlanacak' : 'Onayladın' );
+	// An approved return goes on in its conversation: the cargo code, then the money.
+	if ( a.kind !== 'transfer' ) return 'open:mesajlar/' + a.id;
+	await get( 'home' );
+	return 'stay';
 }
 
 /** Before the first order the page asks for one thing: whatever still keeps the shop from selling. */
@@ -40,9 +60,10 @@ export const home = {
 		const top = ( first || ( boot.note ? note( boot.note ) : '' ) ) + ( data.orders
 			? tap( { act: 'open:raporlar:gun', cls: 'sales', extra: { 'aria-label': `Bugün ${ data.count } sipariş, ${ money( total ) }. Raporları aç` } }, `<small data-sub>Bugün · ${ data.count } sipariş${ icon( 'next', 14 ) }</small><strong data-total>${ money( total ) }</strong><span data-delta>${ change( total, before ) }</span>` ) + hours( data )
 			: first ? '' : firstDay( data.products, data.cover ) ) + ( own.last?.( data ) || '' );
-		if ( ! data.orders && ! jobs.length ) return top + welcome();
-		return top + `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) ) + welcome();
+		const asks = ( data.asks || [] ).map( ask ).join( '' );
+		if ( ! data.orders && ! jobs.length && ! asks ) return top + welcome();
+		return top + ( asks && '<h2>Karar senin</h2>' + asks ) + ( jobs.length || ! asks ? `<h2>Brain önerileri</h2>` + ( jobs.slice( 0, 4 ).join( '' ) || blank( 'check', 'Bekleyen iş yok.' ) ) : '' ) + welcome();
 	},
-	act: ( data, name ) => own.act?.( data, name ),
+	act: ( data, name, value ) => name === 'yes' ? agree( data.asks[ value ] ) : own.act?.( data, name ),
 	ready( screen, data ) { readable( screen ); return own.ready?.( screen, data ); },
 };

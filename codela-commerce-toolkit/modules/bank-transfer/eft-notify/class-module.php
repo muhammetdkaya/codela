@@ -84,6 +84,21 @@ class Module extends \Codela\Core\ModuleBase {
         return array_map( static fn( $row ) => [ 'order' => (int) $row->order_id, 'at' => ( new \DateTimeImmutable( $row->created_at, wp_timezone() ) )->getTimestamp() ], (array) $rows );
     }
 
+    /** Store app: what the buyer wrote about the transfer for this order, the latest one. */
+    public static function app_of( int $order_id ): ?array {
+        $rows = ( new self( null ) )->get_eft_notification_rows_for_order( $order_id );
+        if ( ! $rows ) {
+            return null;
+        }
+        $row = $rows[0];
+        return [
+            'at'      => ( new \DateTimeImmutable( (string) $row['created_at'], wp_timezone() ) )->getTimestamp(),
+            'bank'    => (string) $row['bank'],
+            'amount'  => (string) $row['amount'],
+            'receipt' => ! empty( $row['receipt_id'] ) && current_user_can( 'manage_woocommerce' ) ? add_query_arg( [ 'action' => 'codela_eft_receipt', 'request_id' => (int) $row['id'], '_wpnonce' => wp_create_nonce( 'codela_eft_receipt' ) ], admin_url( 'admin-post.php' ) ) : '',
+        ];
+    }
+
     private function has_eft_table( bool $refresh = false ): bool {
         static $has_table = null;
         if ( null !== $has_table && ! $refresh ) {

@@ -60,6 +60,21 @@ final class StoreAppNotices {
 		return $rows;
 	}
 
+	/** Orders whose buyer says the money is on its way, while the shop has not seen it yet; the oldest first. */
+	public static function sent( int $most ): array {
+		$found = [];
+		foreach ( array_reverse( self::transfers( time() - 14 * DAY_IN_SECONDS ) ) as $row ) {
+			$order = isset( $found[ $row['id'] ] ) ? null : wc_get_order( $row['id'] );
+			if ( $order && 'on-hold' === $order->get_status() && 'wire' === StoreAppApi::order_row( $order )['state'] ) {
+				$found[ $row['id'] ] = [ 'kind' => 'transfer', 'id' => $row['id'], 'number' => $row['number'], 'name' => StoreAppApi::text( $row['name'] ), 'total' => $row['total'], 'from' => 'on-hold' ];
+			}
+			if ( count( $found ) === $most ) {
+				break;
+			}
+		}
+		return array_values( $found );
+	}
+
 	private static function messages( int $since ): array {
 		return array_map(
 			static fn( $ticket ) => [ 'kind' => in_array( $ticket['type'], [ 'return', 'exchange', 'cancellation' ], true ) ? $ticket['type'] : 'message', 'at' => $ticket['at'], 'id' => $ticket['id'], 'number' => $ticket['order']['number'] ?? '', 'name' => StoreAppApi::text( $ticket['name'] ) ],

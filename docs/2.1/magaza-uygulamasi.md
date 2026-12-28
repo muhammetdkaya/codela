@@ -30,6 +30,13 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Aynı sipariş için iki iade aynı anda başlamaz (veritabanı kilidi); eski ekrandan gelen istek reddedilir.
 - Onaylanan iade isteğinin konuşmasında "Parayı iade et" görünür. **İade kargo kodu (P1-35):** onaylanan istekte mağaza sahibi kargo firmasının verdiği kodu yazar, kod müşteriye konuşmada mesaj olarak gider. Son yazılan kod bir sonraki istekte hazır gelir. Kod üretmek kargo firmasına bağlantı ister (P3-4). Onaylı istekte yazışmak onayı geri almaz.
 
+### Karar senin (P1-36)
+
+- Panel'in ilk sayfasında yalnız sahibinin cevaplayacağı işler kendi kartında durur, cevabı kartın üstündedir: iade ve değişim isteği (Onayla), "parayı gönderdim" diyen havale müşterisi (Evet, geçti). En çok iki kart, en eskisi önde. Karttaki iş aşağıdaki listede bir daha sayılmaz.
+- Kart, ekranda görülen hale cevap verir: müşteri o arada yazdıysa ya da sipariş değiştiyse işlem yapılmaz. Onaylanan iade konuşmasında sürer (kargo kodu, para).
+- Havale müşterisinin yazdığı banka, tutar ve dekont siparişin Ödeme sayfasındadır.
+- Brain'in kendiliğinden indirim önermesi (taslakta vardı) yapılmadı: hangi ürüne ne kadar, satış verisi birikmeden doğru söylenemez.
+
 ### Fatura (P1-34)
 
 - Mağaza sahibi faturayı kendi programında keser. Panel iki işi yapar: fatura bilgilerini kopyalatır, kesilen PDF'i siparişe ekletir. Dosya Fatura PDF modülünde mühürlü durur, müşteri siparişinden indirir; istenirse e-postayla gider.

@@ -186,6 +186,11 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-36 Karar senin kartları
+- Sahip: Claude · Önkoşul: P1-24, P1-27 · Durum: Tamam
+- Sonuç: İade isteği ve havale bildirimi ilk sayfadan tek dokunuşla cevaplanır; dekont siparişte görünür.
+- Kabul: Kart eski bilgiyle işlem yapmaz, aynı iş iki yerde sayılmaz.
+
 ### P1-35 İade kargo kodu
 - Sahip: Claude · Önkoşul: P1-24 · Durum: Tamam
 - Sonuç: Onaylanan iade isteğinde kargo kodu iki dokunuşla müşteriye gider.
