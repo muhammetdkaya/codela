@@ -322,7 +322,7 @@ delete_option( 'codela_panel_stage' );
 $expect( StoreApp::stage()['stage'] > 1 && StoreApp::stage() === get_option( 'codela_panel_stage' ), 'Siparişi olan mağaza hazırlanıyor sayıldı.' );
 foreach ( [ 1 => 'vitrin', 2 => 'siparisler', 3 => 'siparisler' ] as $step => $middle ) {
 	$parts = $inside( 'menus', $step, true );
-	$expect( [ '', $middle, 'urunler' ] === array_keys( $parts['tabs'] ) && 8 === count( $parts['tabs'] + $parts['menu'] + $parts['rest'] ), 'Menüde sayfa kayboldu: ' . $step . ' ' . wp_json_encode( array_map( 'array_keys', $parts ) ) );
+	$expect( [ '', $middle, 'urunler' ] === array_keys( $parts['tabs'] ) && 9 === count( $parts['tabs'] + $parts['menu'] + $parts['rest'] ), 'Menüde sayfa kayboldu: ' . $step . ' ' . wp_json_encode( array_map( 'array_keys', $parts ) ) );
 }
 null === $stage ? delete_option( 'codela_panel_stage' ) : update_option( 'codela_panel_stage', $stage, false );
 

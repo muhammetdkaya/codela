@@ -189,7 +189,7 @@ Güncelleme: 19 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 ### P1-29 Mağazayla büyüyen menü
 - Sahip: Claude · Önkoşul: P1-9 · Durum: Tamam
 - Sonuç: Yeni mağaza sahibi yalnız işine yarayan sayfaları görür; Vitrin alt menünün ortasındadır.
-- Kabul: Her aşamada sekiz sayfanın hepsine ulaşılır. Menü küçülmez. Satışı olan mağaza tam menüyle başlar.
+- Kabul: Her aşamada dokuz sayfanın hepsine ulaşılır. Menü küçülmez. Satışı olan mağaza tam menüyle başlar.
 
 ### P1-28 Codela Merkez'de kalan ekranlar
 - Sahip: Claude · Önkoşul: P1-16 · Durum: Tamam
