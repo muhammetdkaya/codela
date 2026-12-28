@@ -33,6 +33,8 @@ export const words = {
 	fee: 'Tutarı 79,90 gibi yaz.',
 	custom: 'Kargo ayarın özel kurulmuş, WordPress’te düzenlenir.',
 	section: 'Kaydedilemedi. Yazıyı kısaltıp yeniden dene.',
+	options: 'En fazla 8 beden ve 8 renk yazabilirsin.',
+	optionname: 'Beden ya da renk adı 30 harfi geçmesin.',
 	couponcode: 'Kodu harf ve rakamla yaz, en az 3 karakter. Örneğin BAHAR20.',
 	taken: 'Bu kod başka bir kuponda var.',
 	percent: 'Yüzdeyi 1 ile 100 arasında yaz.',

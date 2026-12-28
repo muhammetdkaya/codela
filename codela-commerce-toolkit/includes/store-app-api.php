@@ -80,6 +80,7 @@ final class StoreAppApi {
 		StoreAppNotices::register();
 		StoreAppLink::register();
 		StoreAppBrain::register();
+		StoreAppOptions::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. */
@@ -505,7 +506,7 @@ final class StoreAppApi {
 		return is_wp_error( $product ) ? $product : self::product_detail( $product );
 	}
 
-	private static function product_detail( \WC_Product $product ): array {
+	public static function product_detail( \WC_Product $product ): array {
 		$photos = [];
 		foreach ( array_filter( array_merge( [ (int) $product->get_image_id() ], array_map( 'intval', $product->get_gallery_image_ids() ) ) ) as $id ) {
 			$url = wp_get_attachment_image_url( $id, 'woocommerce_thumbnail' );
@@ -544,6 +545,7 @@ final class StoreAppApi {
 			'saleInput'   => $product->get_sale_price( 'edit' ),
 			'photos'      => $photos,
 			'variants'    => $variants,
+			'options'     => StoreAppOptions::of( $product ),
 			'categories'  => array_map( static fn( $term ) => [ 'id' => $term->term_id, 'name' => self::text( $term->name ) ], $terms ),
 			'sku'         => $product->get_sku( 'edit' ),
 			'barcode'     => method_exists( $product, 'get_global_unique_id' ) ? $product->get_global_unique_id( 'edit' ) : '',
@@ -573,7 +575,7 @@ final class StoreAppApi {
 		return [ $regular, $sale ];
 	}
 
-	private static function set_stock( \WC_Product $product, string $value ) {
+	public static function set_stock( \WC_Product $product, string $value ) {
 		$value = trim( $value );
 		if ( '' === $value ) {
 			$product->set_manage_stock( false );

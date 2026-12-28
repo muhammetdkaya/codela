@@ -169,6 +169,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-refund.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-notices.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-link.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-brain.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-options.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app.php';
 \Codela\Includes\StoreApp::boot();
 // Store setup recipe (`wp codela kurulum`): WP-CLI only, never on a shopper request.
