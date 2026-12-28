@@ -2,6 +2,7 @@
 import { boot, post, remember, forget } from 'codela-panel/api';
 import { parcel } from 'codela-panel/geliver';
 import * as market from 'codela-panel/market';
+import { brought } from 'codela-panel/parts';
 import { esc, icon, money, when, picture, tap, val, row, info, stack, group, hint, title, blank, ghosts, main, save, area, field, choice, share, toast } from 'codela-panel/ui';
 
 const names = { review: 'İncelemede', ready: 'Hazırlanacak', wire: 'Havale bekliyor', wait: 'Ödeme bekliyor', ship: 'Kargoda', done: 'Teslim edildi', refunded: 'İade edildi', cancelled: 'İptal edildi', failed: 'Ödeme olmadı' };
@@ -25,7 +26,10 @@ export const orders = {
 		return title( 'Siparişler', filter === 'all' ? '' : filters.find( f => f[ 0 ] === filter )?.[ 1 ] ) + `<div data-list>${ data.rows.map( orderRow ).join( '' ) || none }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
 	},
 	rows: orderRow,
-	menu: filter => [ ...( boot.links || boot.geliver ? [ ...( boot.links ? [ { to: 'siparisler/yeni', name: 'Yeni sipariş', icon: 'plus' }, { to: 'siparisler/link', name: 'Ödeme linki', icon: 'link' }, boot.carts && { to: 'siparisler/sepetler', name: 'Sepette kalanlar', icon: 'cart' }, boot.biller && { to: 'siparisler/faturalar', name: 'Toplu fatura', icon: 'receipt' } ] : [] ), boot.geliver && { to: 'siparisler/barkodlar', name: 'Toplu barkod', icon: 'barcode' }, null ].filter( x => x !== false ) : [] ), ...filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ],
+	menu( filter ) {
+		const tools = [ ...( boot.links ? [ { to: 'siparisler/yeni', name: 'Yeni sipariş', icon: 'plus' }, { to: 'siparisler/link', name: 'Ödeme linki', icon: 'link' }, boot.carts && { to: 'siparisler/sepetler', name: 'Sepette kalanlar', icon: 'cart' } ] : [] ), ...brought( 'tools' ) ].filter( Boolean );
+		return [ ...( tools.length ? [ ...tools, null ] : [] ), ...filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ];
+	},
 };
 
 const base = { tab: 'siparisler', load: p => path( p.id ), ghost: () => ghosts( 5 ) };

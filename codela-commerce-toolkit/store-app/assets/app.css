@@ -239,6 +239,7 @@ button.row:active,a.row:active{background:var(--alt)}
 .mod:not(.on) b{color:var(--sub)}
 .mod .val{flex:none;font-size:14px}.mod>.icon:last-child{color:var(--muted)}
 @media(hover:hover){.mod:hover{background:var(--alt)}}
+a.duo{color:inherit;text-decoration:none;padding-right:16px}a.duo>.kid{flex:1 1 auto;min-width:0}a.duo>.val{flex:none;margin-right:6px}
 .duo>.kid{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
 .kid>span:last-child{flex:1;min-width:0}.kid b,.kid small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kids .duo+.duo::before{left:51px}

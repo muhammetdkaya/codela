@@ -14,12 +14,6 @@ import { newOrder, newBuyer } from 'codela-panel/new';
 import * as B from 'codela-panel/carts';
 import * as Y from 'codela-panel/soon';
 import * as T from 'codela-panel/team';
-import * as L from 'codela-panel/geliver';
-import * as H from 'codela-panel/labels';
-import * as F from 'codela-panel/biller';
-import * as Z from 'codela-panel/market';
-import * as U from 'codela-panel/visit';
-import { routes as sms } from 'codela-panel/sms';
 import { brain } from 'codela-panel/brain';
 import { phone, keepUp, leave } from 'codela-panel/phone';
 import * as P from 'codela-panel/products';
@@ -31,12 +25,15 @@ import * as K from 'codela-panel/people';
 import * as R from 'codela-panel/reports';
 import * as G from 'codela-panel/campaigns';
 import * as own from 'codela-panel/own';
+import { parts, brought } from 'codela-panel/parts';
+
+parts.push( ...await Promise.all( boot.parts.map( name => import( 'codela-panel/' + name ) ) ) );
 
 const routes = [
 	[ '', home ], [ 'bildirimler', notices ], [ 'brain', brain ], ...( own.routes || [] ),
-	[ 'siparisler', O.orders ], [ 'siparisler/link', payLink ], [ 'siparisler/sepetler', B.carts ], [ 'siparisler/sepet/:id', B.cart ], [ 'siparisler/faturalar', F.bills ], [ 'siparisler/barkodlar', H.labels ], [ 'siparisler/barkodlar/yazdir', H.print ], [ 'siparisler/yeni', newOrder ], [ 'siparisler/yeni/musteri', newBuyer ], [ 'siparisler/:id', O.order ], [ 'siparisler/:id/durum', O.status ], [ 'siparisler/:id/musteri', O.customer ],
+	[ 'siparisler', O.orders ], [ 'siparisler/link', payLink ], [ 'siparisler/sepetler', B.carts ], [ 'siparisler/sepet/:id', B.cart ], [ 'siparisler/yeni', newOrder ], [ 'siparisler/yeni/musteri', newBuyer ], [ 'siparisler/:id', O.order ], [ 'siparisler/:id/durum', O.status ], [ 'siparisler/:id/musteri', O.customer ],
 	[ 'siparisler/:id/teslimat', O.delivery ], [ 'siparisler/:id/odeme', O.payment ], [ 'siparisler/:id/gecmis', O.history ], [ 'siparisler/:id/not', O.note ],
-	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ], [ 'siparisler/:id/iade', refund ], [ 'siparisler/:id/duzenle', edit ], [ 'siparisler/:id/fatura', bill ], [ 'siparisler/:id/fatura/kes', F.cut ],
+	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ], [ 'siparisler/:id/iade', refund ], [ 'siparisler/:id/duzenle', edit ], [ 'siparisler/:id/fatura', bill ],
 	[ 'urunler', P.products ], [ 'urunler/yeni', P.newProduct ], [ 'urunler/yorumlar', W.reviews ], [ 'urunler/yorum/:id', W.review ], [ 'urunler/:id/yorumlar', W.productReviews ], [ 'urunler/:id', P.product ], [ 'urunler/:id/fiyat', P.price ], [ 'urunler/:id/stok', P.stock ], [ 'urunler/:id/secenek', P.options ],
 	[ 'urunler/:id/bilgi', P.about ], [ 'urunler/:id/kategori', P.category ], [ 'urunler/:id/kod', P.code ], [ 'urunler/:id/agirlik', P.weight ], [ 'urunler/:id/foto', P.photos ],
 	[ 'raporlar', R.reports ], [ 'raporlar/urunler', R.best ], [ 'raporlar/kaynak', R.origin ],
@@ -47,17 +44,18 @@ const routes = [
 	[ 'ayarlar', S.settings ], [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
 	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], [ 'ayarlar/teknik', S.technical ],
 	[ 'ayarlar/odeme', C.payment ], [ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/satici', S.seller ],
-	[ 'mesajlar/:id/iade-kargosu', L.homeward ], [ 'mesajlar/:id/iade-kargosu/iptal', L.unsent ], [ 'ayarlar/baglantilar', Y.links ], [ 'ayarlar/baglantilar/geliver', L.geliver ], [ 'ayarlar/baglantilar/kolaybi', F.kolaybi ], [ 'ayarlar/baglantilar/bizimhesap', F.bizimhesap ], [ 'ayarlar/baglantilar/parasut', F.parasut ], ...Z.routes, [ 'ayarlar/baglantilar/google', U.google ], [ 'ayarlar/baglantilar/meta', U.meta ], [ 'ayarlar/baglantilar/tiktok', U.tiktok ], [ 'ayarlar/baglantilar/merchant', U.merchant ], ...sms, ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ), [ 'siparisler/:id/barkod', L.barcode ], [ 'siparisler/:id/barkod/iptal', L.voided ], [ 'siparisler/:id/pazar', Z.parcel ], [ 'siparisler/:id/etiket', Z.label ],
+	[ 'ayarlar/baglantilar', Y.links ], ...brought( 'routes' ), ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ),
 	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
 	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),
 	[ 'ayarlar/moduller', M.modules ], [ 'ayarlar/moduller/:slug', M.module ],
 ];
 
-/** A helper has the pages of the duty; the server refuses the rest whatever this list says. */
+/** A helper has the pages of the duty, the modules' own among them; the server refuses the rest whatever this list says. */
 const seen = '(\\/:id(\\/(durum|musteri|teslimat|odeme|gecmis|not';
-const own_pages = { cargo: `siparisler(\\/barkodlar(\\/yazdir)?)?|siparisler${ seen }|kargo|barkod(\\/iptal)?|teslim|pazar|etiket))?)?`, products: 'urunler(\\/(yeni|:id(\\/(?!yorumlar).*)?))?', support: `mesajlar.*|musteriler.*|urunler\\/yorum.*|siparisler${ seen }))?)?` }[ boot.duty ];
+const own_pages = { cargo: `siparisler${ seen }|kargo|teslim))?)?`, products: 'urunler(\\/(yeni|:id(\\/(?!yorumlar).*)?))?', support: `mesajlar.*|musteriler.*|urunler\\/yorum.*|siparisler${ seen }))?)?` }[ boot.duty ];
 const narrow = own_pages && new RegExp( `^(${ own_pages }|hesabim)$` ), shut = /^(ayarlar\/(baglantilar|odeme|satici|bildirimler|telefon|ekip)|hesabim)/;
-const open_to = narrow ? routes.filter( ( [ path ] ) => narrow.test( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => ! shut.test( path ) ) : routes;
+const theirs = parts.flatMap( part => part.duty?.[ boot.duty ] || [] );
+const open_to = narrow ? routes.filter( ( [ path ] ) => narrow.test( path ) || theirs.includes( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => ! shut.test( path ) ) : routes;
 
 const counts = day => { badge( day.ready, 'ready' ); badge( day.waiting, 'waiting' ); fresh = day.fresh; badge( fresh, 'fresh' ); };
 let fresh = 0;

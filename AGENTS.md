@@ -16,6 +16,7 @@ Bu dosya bu depoda çalışan tüm ajanlar (Codex, Claude ve diğerleri) içindi
 - `codela-commerce-toolkit/theme-package/codela-storefront/` — dondurulmuş 0.1.1 ilk kurulum yedeği; yeni tema değişikliklerini buraya yazma.
 - `tools/`, `tests/`, `scripts/` — test, paket ve dağıtım araçları. `.github/workflows/` — CI, dağıtım ve yayın.
 - `codela-commerce-toolkit/store-app/` ve `includes/store-app*.php` — mağaza sahibinin `/panel/` uygulaması; ayrıntı: [docs/2.1/magaza-uygulamasi.md](docs/2.1/magaza-uygulamasi.md).
+- `codela-commerce-toolkit/modules/` — açılıp kapanan modüller. Dış firmaya bağlanan her şey (kargo, fatura, pazaryeri, reklam, SMS, ödeme) kendi modülünde durur, panelin çekirdeğine yazılmaz; düzen: [docs/2.1/magaza-uygulamasi.md](docs/2.1/magaza-uygulamasi.md) "Eklenti düzeni".
 - `scripts/codela-kur.sh` ve `codela-commerce-toolkit/includes/store-setup.php` — mağaza kurulum tarifi (`wp codela kurulum`); ayrıntı: [docs/kurulum-tarifi.md](docs/kurulum-tarifi.md).
 - `.releases/` — yayın talepleri (aşağıya bak). `docs/` — teknik belgeler.
 

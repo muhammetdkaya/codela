@@ -9,6 +9,9 @@
 
 namespace Codela\Includes;
 
+use Codela\Modules\CargoLabel\Geliver;
+use Codela\Modules\Marketplaces\Markets;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -29,7 +32,9 @@ final class StoreAppApi {
 	];
 
 	public static function register(): void {
-		if ( ! StoreApp::enabled() ) {
+		// Somebody asks another door of the site, a basket for instance: the panel's own are not built for that.
+		$asked = (string) ( $GLOBALS['wp']->query_vars['rest_route'] ?? '' );
+		if ( ! StoreApp::enabled() || '' !== $asked && ! str_contains( $asked, '/panel' ) ) {
 			return;
 		}
 		$id      = [ 'id' => [ 'type' => 'integer', 'minimum' => 1, 'required' => true ] ];
@@ -89,11 +94,7 @@ final class StoreAppApi {
 		StoreAppOptions::register();
 		StoreAppPhone::register();
 		StoreAppTeam::register();
-		StoreAppGeliver::register();
-		StoreAppBiller::register();
-		StoreAppMarket::register();
-		StoreAppVisit::register();
-		StoreAppSms::register();
+		StoreAppConnections::register();
 	}
 
 	/** Every route asks for the store capability first, then for the one its records need. A helper's duty has its own list of doors (StoreAppTeam). */
@@ -162,7 +163,7 @@ final class StoreAppApi {
 		}
 		foreach ( self::ORDER_FILTERS as $key => $statuses ) {
 			if ( in_array( $status, $statuses, true ) ) {
-				return [ 'closed' === $key ? $status : $key, StoreAppMarket::packing( $order ) ? 'Hazırlanıyor' : '' ];
+				return [ 'closed' === $key ? $status : $key, Markets::packing( $order ) ? 'Hazırlanıyor' : '' ];
 			}
 		}
 		return [ 'other', wc_get_order_status_name( $status ) ];
@@ -170,7 +171,7 @@ final class StoreAppApi {
 
 	/** The one step the order waits for, worked out here so the button and the check always agree. A marketplace's order moves by itself. */
 	public static function next_step( \WC_Order $order ): string {
-		if ( StoreAppMarket::is( $order ) ) {
+		if ( Markets::is( $order ) ) {
 			return '';
 		}
 		[ $state ] = self::state( $order );
@@ -194,7 +195,7 @@ final class StoreAppApi {
 
 	/** Only an order nobody has paid for may be cancelled here, also one that was turned away at the door; paid money goes back through İade (StoreAppRefund). */
 	private static function can_cancel( \WC_Order $order ): bool {
-		return ! StoreAppMarket::is( $order ) && ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true )
+		return ! Markets::is( $order ) && ! $order->get_date_paid() && in_array( $order->get_status(), [ 'pending', 'on-hold' ], true )
 			|| 'cod' === $order->get_payment_method() && ( 'processing' === $order->get_status() || ! $order->get_date_paid() && in_array( $order->get_status(), self::ORDER_FILTERS['ship'], true ) );
 	}
 
@@ -224,7 +225,7 @@ final class StoreAppApi {
 			'total'  => (float) $order->get_total(),
 			'state'  => $state,
 			'label'  => $own,
-			'via'    => StoreAppMarket::label( $order ),
+			'via'    => Markets::label( $order ),
 			'image'  => $first instanceof \WC_Order_Item_Product ? self::image( $first->get_product() ) : '',
 			'goods'  => $first ? self::text( $first->get_name() ) . ( count( $items ) > 1 ? ' +' . ( count( $items ) - 1 ) : '' ) : '',
 		];
@@ -336,8 +337,8 @@ final class StoreAppApi {
 			'paidAt'    => $paid ? $paid->getTimestamp() : 0,
 			'told'      => self::told( $order ),
 			'cargo'     => self::cargo( $order ),
-			'parcel'    => StoreAppGeliver::of( $order ),
-			'market'    => StoreAppMarket::of( $order ),
+			'parcel'    => Geliver::of( $order ),
+			'market'    => Markets::of( $order ),
 			'notes'     => $notes,
 			'history'   => $history,
 			'edit'      => html_entity_decode( $order->get_edit_order_url() ),

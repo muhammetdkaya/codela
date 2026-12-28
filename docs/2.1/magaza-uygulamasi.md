@@ -14,6 +14,21 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
+### Eklenti düzeni (P1-52)
+
+Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir eklenti gibi büyümez. Üç kat vardır.
+
+1. **Çekirdek** kapanmaz: sipariş, ürün, müşteri, iade, ödeme, rapor, ekip, Brain (`includes/store-app*.php`, `store-app/`).
+2. **Modüller** açılır, kapanır: kargo barkodu, e-Fatura, pazaryerleri, reklam ve ölçüm, SMS, mesajlar, sepet… Her modül kendi klasöründedir.
+3. **Firmalar** modülün parçasıdır: Geliver, Paraşüt, Trendyol, Netgsm… Firma eklemek modülün `firms/` klasörüne bir dosya eklemektir.
+
+- **Firma bağlayan modülün klasörü:** `connection.php` (ne olduğu: sınıfı, açtığı modüller, panel parçaları, görevlerin kapıları, WordPress ekranındaki alanlar, Modüller önizlemesindeki resim), kendi sınıfı, `firms/`, `panel/`, `views/settings.php`. Yeni modülün klasörü `StoreAppConnections::HOMES` listesine yazılır; çekirdekte başka yere dokunulmaz.
+- **Anahtar aranmaz.** Firma bağlanınca modül, gerekiyorsa üst modülüyle birlikte açılır; son firma ayrılınca kapanır. Modüller sayfasından elle kapatılırsa bağlantı silinmez, Bağlantılar'ın en üstünde "Kapalı" başlığıyla durur, "Aç" geri getirir.
+- **Kapalı modül çalışmaz ve mağaza sayfalarında yüklenmez.** Panelin kapıları da yalnız panele gelen soruda kurulur.
+- **Siparişe yazılan doğru kalır.** Çekirdek modülün sınıfına modül kapalıyken de sorabilir (`Markets::is`, `Geliver::of`, `Invoices::holds`): pazaryeri siparişi kapalı modülde de iade edilemez, müşterisine yazılmaz. N11'e verilmiş fatura linki de açık kalır.
+- **Tek kayıt, iki ekran.** Bağlama, ayrılma ve ayarlar panelde ve Codela › Ayarlar'da aynı metotlardan geçer. Panel kapalıyken de bağlantılar çalışır. Yalnız Paraşüt panelden bağlanır, çünkü onaydan sonra panele döner. Barkod almak ve fatura kesmek panelin işidir.
+- **Panelin JavaScript'i:** modülün parçası `routes`, `joins`, `tools` ve `duty` verir (`parts.js`). Sipariş, fatura ve mesaj sayfalarındaki satırlar modülün parçasını adıyla çağırır.
+
 ### Para ile ilgili kurallar (P1-11)
 
 - Havale ve kapıda ödeme buradan açılır. Başka eklentilerin ödeme yöntemleri listelenir, değiştirilmez; kendi ayar sayfaları açılır.
@@ -77,7 +92,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Paraşüt: mağaza sahibi DevHub'da kendi uygulamasını açar, onayı Paraşüt'ün sayfasında verir; şifre buraya gelmez. Geçiş beş dakikalıktır, yenisi eskisini bitirir; tek sırayla yenilenir, hiç kullanılmazsa haftada bir yenilenir (`codela_biller_day`).
 - KolayBi'nin deneme hesabını yalnız yönetici açar; deneme faturası silinip gerçeği kesilebilir.
 - İptal ve iade faturası firmanın kendi programındadır; iade edilen siparişin Fatura sayfası bunu söyler. Firmada fatura ödenmemiş görünür, tahsilat orada işlenir.
-- Kod: `StoreAppBiller` ortak yürüyüş, `includes/billers/` firmaların kendi dili. Yeni firma bir sınıf (`step`, `pdf`) ve bir bağlantı sayfasıdır. Testlerde firmalar `tools/fake-invoice-firms.php` ile taklit edilir.
+- Kod: `Invoices` ortak yürüyüş, `firms/` firmaların kendi dili. Yeni firma bir sınıf (`step`, `pdf`) ve bir bağlantı sayfasıdır. Testlerde firmalar `tools/fake-invoice-firms.php` ile taklit edilir.
 - **Toplu fatura** (Siparişler menüsü, P1-49): firma bağlandığından beri faturası kesilmemiş siparişler, en eskiden başlayarak en çok 30 tane. Bağlanmadan öncekiler gelmez, çünkü faturası başka yerde kesilmiş olabilir. KDV ya da kargo firması bilinmiyorsa bir kez sorulur. Faturalar siparişin kendi kapısından (`orders/ID/bill/make`) sırayla kesilir; bilgisi eksik olanlar "Tek tek bak" altında durur.
 - Sonra: kendiliğinden kesme, iptal, tahsilat.
 
@@ -92,12 +107,12 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - Alıcının e-postası saklanmaz: mağazadan ona mesaj gitmez, Müşteriler'de görünmez. Kimlik ya da vergi numarası da saklanmaz; fatura kesilirken Trendyol'dan sorulur, alınamazsa fatura kesilmez.
 - Fatura Trendyol satışı olarak kesilir (site, ödeme ve kargo firması oradan). PDF gelince ya da elle eklenince Trendyol'a yüklenir (`codela_market_bill`); deneme faturası gitmez.
 - Kargo sorumlusu "Hazırlamaya başla" der ve etiketi basar; bağlantıyı yalnız mağaza sahibi görür. Deneme mağazasında bağlantı kapalıdır (`codela_store_app_links`).
-- Kod: `StoreAppMarket` ortak yürüyüş, `includes/markets/` pazaryerinin kendi dili. Yeni pazaryeri bir sınıf ve `market.js` içinde bir satırdır. Testlerde Trendyol `tools/fake-trendyol.php` ile taklit edilir.
+- Kod: `Markets` ortak yürüyüş, `firms/` pazaryerinin kendi dili. Yeni pazaryeri bir sınıf ve `market.js` içinde bir satırdır. Testlerde Trendyol `tools/fake-trendyol.php` ile taklit edilir.
 - Sonra: ürünü buradan Trendyol'a açmak, sorular, iade talepleri, fiyat.
 
 ### N11 (P1-45)
 
-- Trendyol ile aynı yürüyüş (`StoreAppMarket`); farkları `includes/markets/n11.php` içindedir.
+- Trendyol ile aynı yürüyüş (`Markets`); farkları `modules/marketplaces/firms/n11.php` içindedir.
 - N11 haber vermez, siparişler yalnız sorulur. Art arda gelen soruda adresi kapattığı için iki soru arasında bir saniye beklenir.
 - Ürünü N11'e satıcının kendi stok kodu tanıtır; eşleşmede önce o, sonra barkod bakılır. N11 deposundan giden ürün ve sipariş buraya gelmez.
 - Fatura tutarı N11'in "satıcının keseceği" tutarıdır: N11'in kendi indirimi satıcıdan düşmez.
@@ -114,7 +129,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Gece:** 22.00–09.00 arası gelen haber sabah 09.00–09.10 arasında gider. "Gece gitmesin" kapatılabilir.
 - Eklentinin öteki SMS'leri de (sepet hatırlatma, destek) Netgsm bağlıyken buradan gider. Satış amaçlı olanlar İYS kontrolüyle (`iysfilter` 11) gider.
 - `â`, `₺`, `’` gibi işaretler sadeleşir; yoksa bütün mesaj iki kattan pahalıya gelir.
-- Kod: `StoreAppSms`; çıkış noktası `Sms\Module::send_api_message`. Netgsm bağlı değilse Twilio eskisi gibi çalışır. Testlerde `tools/fake-netgsm.php`.
+- Kod: `Netgsm` (`modules/notifications/sms/`); çıkış noktası `Sms\Module::send_api_message`. Netgsm bağlı değilse Twilio eskisi gibi çalışır. Testlerde `tools/fake-netgsm.php`.
 
 ### Reklam ve ölçüm (P1-47)
 
@@ -126,7 +141,7 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Sayılmayanlar:** mağaza sahibi ve ekip, hesap sayfaları, deneme mağazaları. Sahip soruyu "Çerez sorusunu gör" ile (`?cerez=goster`) görür, cevabı saklanmaz.
 - **Google reklamım var:** açılırsa Google Ads için ayrı izin sorulur; izin gelmeden Google'a reklam izni "yok" olarak bildirilir.
 - **Google Merchant:** `codela/v1/urunler/<24 harf>.xml`. Ürünün numarası reklam ölçümünde söylenen numarayla aynıdır; beden ve renk ayrı satır, ana ürün grup numarası olur. Liste kapanınca adres bir daha açılmaz.
-- Kart: `assets/js/codela-visit.js`. Alt menünün, ürün panelinin ve ödeme çubuğunun üstünde durur, koyu mağazada koyudur.
+- Kart: `modules/measurement/assets/codela-visit.js`. Alt menünün, ürün panelinin ve ödeme çubuğunun üstünde durur, koyu mağazada koyudur.
 
 ### Bağlantılar: önce görsel (P1-40)
 
@@ -269,11 +284,12 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 | `includes/store-app-new.php`, `store-app/assets/new.js` | Yeni sipariş |
 | `includes/store-app-carts.php`, `store-app/assets/carts.js` | Sepette kalanlar |
 | `includes/store-app-team.php`, `store-app/assets/team.js` | Ekip ve yetkiler: görevler, kapılar, davet |
-| `store-app/assets/labels.js`, `store-app/assets/pdf-lib-1.17.1.js` | Toplu barkod ve barkodları tek dosyada yazdırma |
-| `includes/store-app-geliver.php`, `store-app/assets/geliver.js` | Geliver: bağlantı, fiyatlar, barkod, kargonun durumu |
-| `includes/store-app-market.php`, `includes/markets/`, `store-app/assets/market.js` | Pazaryeri bağlantısı, stok eşitleme, siparişin pazaryeri sayfası ve kargo etiketi |
-| `includes/store-app-visit.php`, `assets/js/codela-visit.js`, `store-app/assets/visit.js` | Reklam ve ölçüm, çerez izni, Google Merchant ürün listesi |
-| `includes/store-app-sms.php`, `store-app/assets/sms.js` | Netgsm bağlantısı, müşteriye giden SMS haberleri |
+| `includes/store-app-connections.php`, `includes/views/connection.php`, `store-app/assets/parts.js` | Firma bağlayan modüllerin çekirdekle buluştuğu yer: açma, kapama, yükleme, WordPress ekranı, panele gelen sayfalar |
+| `modules/shipping/cargo-label/` | Kargo barkodu (Geliver), toplu barkod, iade kargosu |
+| `modules/finance/e-invoice/` | Fatura firmaları, "Faturayı kes", toplu fatura |
+| `modules/marketplaces/` | Pazaryeri siparişleri, stok eşitleme, kargo etiketi |
+| `modules/measurement/` | Reklam ve ölçüm, çerez izni, Google Merchant ürün listesi |
+| `modules/notifications/sms/` | SMS modülü; `class-netgsm.php` ve `panel/sms.js` Netgsm bağlantısı ve müşteriye giden haberler |
 | `store-app/assets/soon.js` | Bağlantılar listesi ve henüz çalışmayanların sayfaları |
 | `includes/store-app-bill.php`, `store-app/assets/bill.js` | Fatura bilgileri ve PDF |
 | `includes/store-app-edit.php`, `store-app/assets/edit.js` | Siparişi düzenle |

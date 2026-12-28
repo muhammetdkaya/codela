@@ -7,7 +7,7 @@
  * does with this page is tried by hand (docs/2.1/magaza-uygulamasi.md, "Reklam ve ölçüm").
  */
 use Codela\Includes\StoreApp;
-use Codela\Includes\StoreAppVisit;
+use Codela\Modules\Measurement\Visits;
 use Codela\Includes\StorePanel;
 
 if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
@@ -34,7 +34,7 @@ $page = static function ( array $asked, array $get = [], array $vars = [] ) {
 	$_GET = $get;
 	wp_dequeue_script( 'codela-visit' );
 	wp_deregister_script( 'codela-visit' );
-	StoreAppVisit::page();
+	Visits::page();
 	$lines = wp_script_is( 'codela-visit', 'enqueued' ) ? (array) wp_scripts()->get_data( 'codela-visit', 'before' ) : [];
 	$_GET  = [];
 	foreach ( $lines as $line ) { if ( is_string( $line ) && str_starts_with( $line, 'window.codelaVisit=' ) ) { return json_decode( substr( rtrim( $line, ';' ), 19 ), true ) + [ 'raw' => $line ]; } }
@@ -65,7 +65,7 @@ $made = [ $bag, $bare, $free, $gone, $quiet, $demo, $shirt ];
 
 /* Nothing is connected: the shop's pages know nothing of it. */
 $footer = '<footer class="sf-footer"><div class="sf-footer-inner"><nav class="sf-footer-links"><a href="#">Gizlilik</a></nav></div></footer>';
-$expect( null === $page( $home ) && StoreAppVisit::footer( $footer ) === $footer, 'Bağlantı yokken sayfaya bir şey eklendi.' );
+$expect( null === $page( $home ) && Visits::footer( $footer ) === $footer, 'Bağlantı yokken sayfaya bir şey eklendi.' );
 wp_set_current_user( $owner->ID );
 $link = static fn() => $call( 'GET', 'panel/links' )[1]['visit'];
 $expect( [ true, '', '', '', null ] === [ $link()['can'], $link()['google'], $link()['meta'], $link()['tiktok'], $link()['goods'] ], 'Boş mağazada bağlantı görünüyor.', $link() );
@@ -74,6 +74,7 @@ $expect( [ true, '', '', '', null ] === [ $link()['can'], $link()['google'], $li
 foreach ( [ [ 'google', 'UA-12345-1' ], [ 'google', 'G-' ], [ 'meta', '12345' ], [ 'meta', 'reklam' ], [ 'tiktok', '12345678901234567890' ], [ 'tiktok', 'ABCDEFGHIJKLMNOPQRST' ], [ 'google', '' ] ] as [ $firm, $wrong ] ) { $expect( in_array( $call( 'POST', "panel/links/visit/$firm", [ 'id' => $wrong ] )[0], [ 400, 422 ], true ), "$firm yanlış numarayı aldı.", $wrong ); }
 $expect( 400 === $call( 'POST', 'panel/links/visit/yandex', [ 'id' => 'G-AB12CD34EF' ] )[0], 'Bilinmeyen firma bağlandı.' );
 $expect( 'G-AB12CD34EF' === $call( 'POST', 'panel/links/visit/google', [ 'id' => "<script>gtag('config', 'g-ab12cd34ef');</script>" ] )[1]['visit']['google'], 'Yapıştırılan koddan numara alınmadı.' );
+$GLOBALS['wp_rest_server'] = null; // The next request: the module is on from its start.
 $one = $page( $home );
 $expect( null === $one, 'Mağaza sahibi sayılıyor.' );
 $one = $as( 0, static fn() => $page( $home ) );
@@ -97,7 +98,7 @@ $expect( ! empty( $see( $shirt->get_id() )['items'][0]['many'] ) && null === $se
 $add = static function ( WC_Product $product, string $answer, int $who = 0 ) use ( $as ): array {
 	$_COOKIE['codela_cerez'] = $answer;
 	unset( $_COOKIE['codela_eklenen'] );
-	$as( $who, static fn() => StoreAppVisit::added( 'x', $product->get_parent_id() ?: $product->get_id(), 2, $product->get_parent_id() ? $product->get_id() : 0 ) );
+	$as( $who, static fn() => Visits::added( 'x', $product->get_parent_id() ?: $product->get_id(), 2, $product->get_parent_id() ? $product->get_id() : 0 ) );
 	$text = (string) ( $_COOKIE['codela_eklenen'] ?? '' );
 	unset( $_COOKIE['codela_eklenen'], $_COOKIE['codela_cerez'] );
 	return (array) json_decode( (string) base64_decode( strtr( $text, '-_', '+/' ) ), true );
@@ -137,17 +138,17 @@ ob_start();
 $as( 0, static fn() => $thanks( $orders[0] ) );
 $GLOBALS['wp']->query_vars = [ 'order-received' => $orders[0]->get_id() ];
 $_GET = [];
-StoreAppVisit::back();
+Visits::back();
 $back = ob_get_clean();
 $expect( str_contains( $back, 'sessionStorage' ) && ! str_contains( $back, $orders[0]->get_order_key() ), 'Yenilenen sayfa siparişi geri getiremez.', $back );
 
 /* Changing one's mind. */
-$expect( 1 === substr_count( StoreAppVisit::footer( $footer ), 'data-codela-cerez' ) && 1 === substr_count( StoreAppVisit::footer( '<footer><div><div>x</div></div></footer>' ), 'data-codela-cerez' ), 'Alt bölümde çerez tercihleri yok.' );
+$expect( 1 === substr_count( Visits::footer( $footer ), 'data-codela-cerez' ) && 1 === substr_count( Visits::footer( '<footer><div><div>x</div></div></footer>' ), 'data-codela-cerez' ), 'Alt bölümde çerez tercihleri yok.' );
 $rules = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $tag, 'post_content' => 'Kurallar' ] );
 update_option( 'wp_page_for_privacy_policy', $rules );
 $as( 0, static fn() => $page( [ 'page_id' => $rules ] ) );
 $GLOBALS['wp_query']->in_the_loop = true;
-$text = StoreAppVisit::policy( 'Kurallar' );
+$text = Visits::policy( 'Kurallar' );
 $expect( str_starts_with( $text, 'Kurallar' ) && 4 === substr_count( $text, '<li>' ) && str_contains( $text, 'data-codela-cerez' ), 'Gizlilik sayfası firmaları söylemiyor.', $text );
 
 /* The goods for Google. */
@@ -190,7 +191,11 @@ remove_filter( 'codela_store_app_links', $no );
 
 $settings = get_option( 'codela_settings' );
 update_option( 'codela_settings', [ StoreApp::SETTING => 0 ] + $settings );
-$expect( null === $as( 0, static fn() => $page( $home ) ), 'Panel kapatılınca ölçüm sürüyor.' );
+$expect( null !== $as( 0, static fn() => $page( $home ) ), 'Panel kapanınca modül de durdu.' );
+update_option( 'codela_settings', $settings );
+Codela\Core\ModuleRegistry::instance()->deactivate( 'measurement' );
+$expect( null === $as( 0, static fn() => $page( $home ) ), 'Modül kapatılınca ölçüm sürüyor.' );
+Codela\Core\ModuleRegistry::instance()->activate( 'measurement' );
 update_option( 'codela_settings', $settings );
 
 /* Leaving. */

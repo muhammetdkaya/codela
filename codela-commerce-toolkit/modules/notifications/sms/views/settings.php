@@ -40,6 +40,8 @@ $test_nonce = wp_create_nonce( 'codela_sms_test' );
 ?>
 
 
+<?php \Codela\Includes\StoreAppConnections::screen( 'sms' ); ?>
+
 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cdl-flex-col cdl-settings-form">
     <input type="hidden" name="action" value="codela_save_module_settings">
     <input type="hidden" name="codela_module_slug" value="sms">

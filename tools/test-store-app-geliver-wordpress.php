@@ -7,7 +7,7 @@
  */
 use Codela\Includes\StoreApp;
 use Codela\Includes\StoreAppApi;
-use Codela\Includes\StoreAppGeliver;
+use Codela\Modules\CargoLabel\Geliver;
 use Codela\Includes\StoreAppTeam;
 use Codela\Includes\StorePanel;
 
@@ -101,15 +101,16 @@ $state = static fn( WC_Order $order ): string => wc_get_order( $order->get_id() 
 
 wp_set_current_user( $owner->ID );
 $order = $sell();
-$expect( ! StoreAppGeliver::on() && false === StoreApp::boot_data()['geliver'] && ! $call( 'GET', 'links' )[1]['geliver']['on'] && ! $g->log, 'Bağlanmadan Geliver’e gidildi.' );
+$expect( ! Geliver::on() && false === StoreApp::boot_data()['geliver'] && ! $call( 'GET', 'links' )[1]['geliver']['on'] && ! $g->log, 'Bağlanmadan Geliver’e gidildi.' );
 $expect( [ 409, 'panel_link_key' ] === [ ( $no = $call( 'POST', $to( $order ), [ 'desi' => 1 ] ) )[0], $no[1]['code'] ] && ! $call( 'GET', $to( $order ) )[1]['on'], 'Bağlı değilken fiyat istendi.', $no );
-foreach ( [ 'kisa', "bos luk\nlu anahtar", 'yanlis-anahtar-12345' ] as $bad ) { $expect( in_array( $call( 'POST', 'links/geliver', [ 'key' => $bad ] )[1]['code'], [ 'panel_link_key' ], true ) && ! StoreAppGeliver::on(), 'Yanlış anahtar kabul edildi.', $bad ); }
+foreach ( [ 'kisa', "bos luk\nlu anahtar", 'yanlis-anahtar-12345' ] as $bad ) { $expect( in_array( $call( 'POST', 'links/geliver', [ 'key' => $bad ] )[1]['code'], [ 'panel_link_key' ], true ) && ! Geliver::on(), 'Yanlış anahtar kabul edildi.', $bad ); }
 $g->down = true;
-$expect( 'panel_link_down' === $call( 'POST', 'links/geliver', [ 'key' => $key ] )[1]['code'] && ! StoreAppGeliver::on(), 'Geliver kapalıyken bağlandı.' );
+$expect( 'panel_link_down' === $call( 'POST', 'links/geliver', [ 'key' => $key ] )[1]['code'] && ! Geliver::on(), 'Geliver kapalıyken bağlandı.' );
 $g->down = false;
 $https   = static fn( $url ) => str_replace( 'http://', 'https://', $url );
 add_filter( 'rest_url', $https );
 $link    = $call( 'POST', 'links/geliver', [ 'key' => " $key\n" ] );
+$GLOBALS['wp_rest_server'] = null; // The next request: the module is on from its start.
 remove_filter( 'rest_url', $https );
 $hook    = end( $g->log ) && $asked( 'POST', '/webhook' ) ? array_values( array_filter( $g->log, static fn( $l ) => '/webhook' === $l[1] ) )[0][2] : [];
 $expect( 'TRACK_UPDATED' === ( $hook['type'] ?? '' ) && str_ends_with( strtok( $hook['url'], '&' ), '/geliver' ), 'Geliver’e haber adresi verilmedi.', $hook );
@@ -144,7 +145,7 @@ $pick = $offer['offers'][1];
 $buy  = static fn( WC_Order $which, array $what ) => $call( 'POST', $to( $which, '/buy' ), [ 'offer' => $what['id'], 'price' => $what['price'] ] );
 $expect( 'panel_changed' === $buy( $order, [ 'price' => $pick['price'] - 1 ] + $pick )[1]['code'] && 'panel_changed' === $buy( $order, [ 'id' => wp_generate_uuid4() ] + $pick )[1]['code'] && 0 === $g->charged, 'Görülmeyen fiyatla alındı.' );
 $g->balance = 10.0;
-$expect( 'panel_label_balance' === $buy( $order, $pick )[1]['code'] && ! StoreAppGeliver::of( wc_get_order( $order->get_id() ) ), 'Bakiye yetmezken barkod çıktı.' );
+$expect( 'panel_label_balance' === $buy( $order, $pick )[1]['code'] && ! Geliver::of( wc_get_order( $order->get_id() ) ), 'Bakiye yetmezken barkod çıktı.' );
 $g->balance = 500.0;
 // The money has moved, the answer is lost: asking again finds the label and pays nothing more.
 $g->lose = true;
@@ -245,10 +246,10 @@ $data = wc_get_order( $later->get_id() );
 $old  = [ 'seen' => time() - 4000 ] + $data->get_meta( '_codela_geliver' );
 $data->update_meta_data( '_codela_geliver', $old );
 $data->save();
-StoreAppGeliver::sweep();
+Geliver::sweep();
 $expect( 'shipped' === $state( $later ), 'Saatlik kontrol siparişi ilerletmedi.', $state( $later ) );
 $looks = $asked( 'GET', '/shipments/' . $number( $later ) );
-StoreAppGeliver::sweep();
+Geliver::sweep();
 $expect( $looks === $asked( 'GET', '/shipments/' . $number( $later ) ), 'Aynı saatte iki kez soruldu.' );
 wp_set_current_user( $owner->ID );
 
@@ -340,7 +341,7 @@ $expect( 200 === $notice( $ship ) && 'TRANSIT' === $call( 'GET', $home( $asks ) 
 $expect( 'panel_changed' === $call( 'POST', $home( $asks, '/cancel' ) )[1]['code'], 'Yoldaki iade iptal edildi.' );
 $g->ships[ $ship ]['trackingStatus']['trackingStatusCode'] = 'DELIVERED';
 update_post_meta( $asks, '_codela_geliver', [ 'seen' => time() - 7200 ] + get_post_meta( $asks, '_codela_geliver', true ) );
-StoreAppGeliver::sweep();
+Geliver::sweep();
 $heard = array_filter( $call( 'GET', 'orders/' . $sold->get_id() )[1]['history'], static fn( $h ) => str_contains( $h['text'], 'İade paketi mağazaya ulaştı' ) );
 $expect( 'DELIVERED' === $call( 'GET', 'messages/' . $asks )[1]['cargo']['parcel']['state'] && 1 === count( $heard ) && ! metadata_exists( 'post', $asks, '_codela_geliver_open' ), 'Ulaşan iade görülmedi.', $heard );
 
@@ -368,7 +369,7 @@ $expect( 401 === $call( 'GET', 'links' )[0] && 401 === $call( 'POST', $to( $none
 
 wp_set_current_user( $owner->ID );
 add_filter( 'codela_store_app_links', '__return_false' );
-$expect( ! StoreAppGeliver::on() && 403 === $call( 'POST', 'links/geliver', [ 'key' => $key ] )[0] && ! $call( 'GET', 'links' )[1]['geliver']['can'], 'Deneme mağazası bağlandı.' );
+$expect( ! Geliver::on() && 403 === $call( 'POST', 'links/geliver', [ 'key' => $key ] )[0] && ! $call( 'GET', 'links' )[1]['geliver']['can'], 'Deneme mağazası bağlandı.' );
 remove_filter( 'codela_store_app_links', '__return_false' );
 $off = $call( 'POST', 'links/geliver/remove' );
 $expect( 1 === $asked( 'DELETE', '/webhook/10a26f76-e668-494b-bafa-372e5bf65128' ) && 200 === $off[0] && ! $off[1]['geliver']['on'] && '' === get_option( 'codela_geliver' )['key'] && ! wp_next_scheduled( 'codela_geliver_sweep' ) && null !== $call( 'GET', 'orders/' . $order->get_id() )[1]['parcel'], 'Bağlantı kesilmedi ya da eski barkod kayboldu.', $off );

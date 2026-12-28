@@ -230,6 +230,7 @@ jobs:
           wp eval-file tools/test-store-app-n11-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-n11.log"
           wp eval-file tools/test-store-app-visit-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-olcum.log"
           wp eval-file tools/test-store-app-sms-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-sms.log"
+          wp eval-file tools/test-store-app-connections-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-baglanti.log"
           wp eval-file tools/test-store-app-link-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-link.log"
           wp eval-file tools/test-store-app-brain-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-brain.log"
           wp eval-file tools/test-store-app-options-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-secenek.log"

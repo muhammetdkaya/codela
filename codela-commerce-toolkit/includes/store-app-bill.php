@@ -2,12 +2,15 @@
 /**
  * Fatura in the store app: what the bill is made out with, and the PDF that goes with the order.
  *
- * With an invoice firm connected the bill is made from here (StoreAppBiller), else in a program of the owner's
+ * With an invoice firm connected the bill is made from here (Invoices), else in a program of the owner's
  * own. The file is kept by the Fatura PDF module,
  * sealed and outside the public folders; this page only hands it over.
  */
 
 namespace Codela\Includes;
+
+use Codela\Modules\EInvoice\Invoices;
+use Codela\Modules\Marketplaces\Markets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -31,7 +34,7 @@ final class StoreAppBill {
 	/** For the order page: what the invoice firm is doing with it, else whether there is a file. */
 	public static function state( \WC_Order $order ): string {
 		$file = self::file_state( $order );
-		return 'here' === $file ? $file : ( StoreAppBiller::state( $order ) ?: $file );
+		return 'here' === $file ? $file : ( Invoices::state( $order ) ?: $file );
 	}
 
 	/** "off" when no file can be added, else whether there is one. */
@@ -43,7 +46,7 @@ final class StoreAppBill {
 	/** The buyer's side of the bill. */
 	private static function to( \WC_Order $order ): array {
 		$class  = '\\Codela\\Modules\\CheckoutPro\\Module';
-		$extra  = StoreAppMarket::tax( $order ) ?? ( codela_is_module_active( 'checkout-pro' ) && class_exists( $class ) ? ( new $class( null ) )->app_bill( $order ) : [ 'company' => '', 'office' => '', 'field' => '', 'masked' => '', 'key' => '' ] );
+		$extra  = Markets::tax( $order ) ?? ( codela_is_module_active( 'checkout-pro' ) && class_exists( $class ) ? ( new $class( null ) )->app_bill( $order ) : [ 'company' => '', 'office' => '', 'field' => '', 'masked' => '', 'key' => '' ] );
 		// The whole number and the file are handed out by wp-admin's own doors, which know only the owner.
 		if ( StoreAppTeam::duty() ) {
 			$extra['key'] = '';
@@ -79,9 +82,9 @@ final class StoreAppBill {
 			'file'   => self::file( $files, $order ),
 			'mail'   => is_email( $order->get_billing_email() ) && StoreAppModules::mail_works(),
 			'reveal' => admin_url( 'admin-ajax.php', 'relative' ),
-			'join'   => StoreAppBiller::offered(),
-			'biller' => StoreAppBiller::of( $order, 'here' === self::file_state( $order ) ),
-			'market' => StoreAppMarket::bill_of( $order ),
+			'join'   => Invoices::offered(),
+			'biller' => Invoices::of( $order, 'here' === self::file_state( $order ) ),
+			'market' => Markets::bill_of( $order ),
 		];
 	}
 
@@ -120,7 +123,7 @@ final class StoreAppBill {
 		$path = empty( $file['error'] ) && is_string( $file['tmp_name'] ?? null ) ? $file['tmp_name'] : '';
 		return self::change( $request, static function ( $files, $order ) use ( $path, $file ) {
 			$kept = $files->app_store( $order, $path, sanitize_file_name( (string) ( $file['name'] ?? '' ) ) );
-			is_wp_error( $kept ) || StoreAppMarket::billed( $order->get_id() );
+			is_wp_error( $kept ) || Markets::billed( $order->get_id() );
 			return $kept;
 		} );
 	}

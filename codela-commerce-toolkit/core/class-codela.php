@@ -125,6 +125,9 @@ class Codela {
 
     private function load_modules() {
         ModuleRegistry::instance()->migrate_group_selections();
+        if ( class_exists( 'WooCommerce' ) ) {
+            \Codela\Includes\StoreAppConnections::migrate();
+        }
         $registry = ModuleRegistry::instance()->all();
 
         foreach ( $registry as $slug => $config ) {

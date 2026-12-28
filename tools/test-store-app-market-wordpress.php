@@ -7,7 +7,7 @@
  */
 use Codela\Includes\StoreApp;
 use Codela\Includes\StoreAppApi;
-use Codela\Includes\StoreAppMarket;
+use Codela\Modules\Marketplaces\Markets;
 use Codela\Includes\StorePanel;
 
 if ( ! defined( 'ABSPATH' ) ) { exit( 1 ); }
@@ -117,6 +117,7 @@ remove_filter( 'codela_store_app_links', $shut, PHP_INT_MAX );
 $early = $t->sell( [ [ "$tag-CANTA", 2, 150.5 ] ], [ 'at' => time() - DAY_IN_SECONDS ] );
 $gone  = $t->sell( [ [ "$tag-CANTA", 1, 150 ] ], [ 'at' => time() - 3 * DAY_IN_SECONDS, 'status' => 'Shipped', 'shipmentPackageStatus' => 'Shipped' ] );
 $link  = $join( [ 'key' => ' ' . Codela_Fake_Trendyol::KEY . "\n" ] );
+$GLOBALS['wp_rest_server'] = null; // The next request: the module is on from its start.
 $expect( 200 === $link[0] && $link[1]['markets']['trendyol']['on'] && $link[1]['markets']['trendyol']['job'] && ! $link[1]['markets']['trendyol']['stock'], 'Bağlanmadı.', $link );
 $raw = wp_json_encode( [ $kept_of(), $link, $call( 'GET', 'links' ), StoreApp::boot_data() ] );
 $expect( ! str_contains( $raw, Codela_Fake_Trendyol::KEY ) && ! str_contains( $raw, Codela_Fake_Trendyol::SECRET ) && ! str_contains( $raw, end( $t->hooks )['apiKey'] ), 'Anahtar açıkta duruyor ya da panele dönüyor.' );
@@ -330,7 +331,7 @@ $expect( 'wait' === $done[1]['market']['state'] && wp_next_scheduled( 'codela_ma
 wp_set_current_user( 0 );
 $t->down = true;
 do_action( 'codela_market_bill', $sale->get_id() );
-$expect( ! $t->bills && StoreAppMarket::bill_of( wc_get_order( $sale->get_id() ) )['state'] === 'wait' && wp_next_scheduled( 'codela_market_bill', [ $sale->get_id() ] ), 'Trendyol kapalıyken fatura unutuldu.' );
+$expect( ! $t->bills && Markets::bill_of( wc_get_order( $sale->get_id() ) )['state'] === 'wait' && wp_next_scheduled( 'codela_market_bill', [ $sale->get_id() ] ), 'Trendyol kapalıyken fatura unutuldu.' );
 $t->down = false;
 do_action( 'codela_market_bill', $sale->get_id() );
 wp_set_current_user( $owner->ID );
@@ -368,7 +369,7 @@ $expect( [ 'Örnek Ticaret A.Ş.', 'Kadıköy', 'business_id', '' ] === [ $page[
 foreach ( [ [ $firm, '1234567890', true ], [ $known, '10000000146', false ] ] as [ $parcel, $number, $company ] ) {
 	$sale = $of( $parcel );
 	$bill = 'orders/' . $sale->get_id() . '/bill';
-	$ref  = new ReflectionProperty( StoreAppMarket::class, 'numbers' );
+	$ref  = new ReflectionProperty( Markets::class, 'numbers' );
 	$ref->setAccessible( true );
 	$ref->setValue( null, [] );
 	$t->down = true;

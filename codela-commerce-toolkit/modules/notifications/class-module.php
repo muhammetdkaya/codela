@@ -595,9 +595,9 @@ class Module extends \Codela\Core\ModuleBase {
         $recipient_label = self::resolve_recipient_label_for_log( $recipient_type, $source, $to, $order_id, (string) ( $args['recipient_name'] ?? '' ) );
 
         // Somebody who bought in a marketplace hears from the marketplace; the shop may not write to them.
-        if ( $order_id > 0 && 'customer' === $recipient_type && class_exists( '\\Codela\\Includes\\StoreAppMarket' ) ) {
+        if ( $order_id > 0 && 'customer' === $recipient_type ) {
             $order = wc_get_order( $order_id );
-            if ( $order instanceof \WC_Order && \Codela\Includes\StoreAppMarket::is( $order ) ) {
+            if ( $order instanceof \WC_Order && \Codela\Modules\Marketplaces\Markets::is( $order ) ) {
                 return 'skipped_market';
             }
         }

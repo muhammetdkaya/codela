@@ -1,15 +1,12 @@
 /**
- * Bağlantılar. Geliver (geliver.js), three invoice firms (biller.js), Trendyol and N11 (market.js), Google, Meta and TikTok (visit.js) and Netgsm (sms.js) work; the others are drawn before they do (Muhammet, 28 December 2026:
- * first the screens, then what is behind them). Only a trial store and an administrator see those
+ * Bağlantılar. The firms that work come from their modules (parts.js); the others are drawn before they do (Muhammet,
+ * 28 December 2026: first the screens, then what is behind them). Only a trial store and an administrator see those
  * (`boot.preview`); nothing on them takes a key, and each says that it is on its way.
  */
-import { boot } from 'codela-panel/api';
-import { linked } from 'codela-panel/geliver';
-import { firms as billers } from 'codela-panel/biller';
-import { rows as markets } from 'codela-panel/market';
-import { rows as visits } from 'codela-panel/visit';
-import { line as sms } from 'codela-panel/sms';
-import { esc, icon, val, row, group, hint, label, title, blank, ghosts } from 'codela-panel/ui';
+import { boot, get } from 'codela-panel/api';
+import { parts } from 'codela-panel/parts';
+import { say, turn } from 'codela-panel/modules';
+import { esc, icon, tap, val, row, group, hint, label, title, blank, ghosts } from 'codela-panel/ui';
 
 const groups = {
 	kargo: [ 'Kargo', 'truck', [ 'Barkod tek dokunuşla çıkar', 'Takip numarası alıcıya kendiliğinden gider' ] ],
@@ -25,19 +22,18 @@ const firms = {
 };
 const later = text => `<div class="cta fixed"><button type="button" class="primary" disabled>${ esc( text ) }</button></div>`;
 
+/** A firm is connected here, but its module was switched off under Modüller. */
+const paused = slug => { const m = say( { slug } ); return tap( { act: 'wake:' + slug, cls: 'row' }, icon( m.icon, 21 ) + `<span class="grow">${ esc( m.name ) }</span>` + val( 'Aç', 'warn' ) ); };
 export const links = { tab: 'ayarlar', back: 'ayarlar',
 	load: 'links', ghost: () => title( 'Bağlantılar' ) + ghosts( 3 ),
-	view: data => title( 'Bağlantılar', 'Çalıştığın firmaları buradan bağlarsın.' ) + Object.entries( groups ).map( ( [ key, [ name, glyph ] ] ) => {
+	view: data => title( 'Bağlantılar', 'Çalıştığın firmaları buradan bağlarsın.' ) + ( data.paused.length ? label( 'Kapalı' ) + group( data.paused.map( paused ) ) : '' ) + Object.entries( groups ).map( ( [ key, [ name, glyph ] ] ) => {
 		const list = group( [
-			key === 'kargo' && row( { to: 'ayarlar/baglantilar/geliver' }, glyph, 'Geliver', linked( data ) ? val( data.geliver.broken ? 'Kontrol et' : 'Bağlı', data.geliver.broken ? 'warn' : '' ) : '' ),
-			...( key === 'fatura' ? Object.entries( billers ).map( ( [ id, f ] ) => row( { to: 'ayarlar/baglantilar/' + id }, glyph, f.name, data.biller.firm === id ? val( data.biller.broken ? 'Kontrol et' : 'Bağlı', data.biller.broken ? 'warn' : '' ) : '' ) ) : [] ),
-			...( key === 'pazar' ? markets( data ) : [] ),
-			...( key === 'reklam' ? visits( data ) : [] ),
-			key === 'mesaj' && sms( data ),
+			...parts.flatMap( part => part.joins?.[ key ]?.( data ) || [] ),
 			...( boot.preview ? Object.entries( firms ).filter( ( [ , f ] ) => f[ 1 ] === key ).map( ( [ id, f ] ) => row( { to: 'ayarlar/baglantilar/' + id }, glyph, f[ 0 ], val( 'Yakında' ) ) ) : [] ),
 		] );
 		return list && label( name ) + list;
 	} ).join( '' ),
+	act: ( _, name, slug ) => name === 'wake' ? turn( slug, true, say( { slug } ).name ).then( () => get( 'links' ) ).then( () => 'stay' ) : null,
 };
 export const link = { tab: 'ayarlar', back: 'ayarlar/baglantilar',
 	view( _, { slug } ) {

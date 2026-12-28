@@ -37,21 +37,13 @@ final class StoreAppTeam {
 	private const ORDERS   = [ 'edit_shop_orders', 'edit_others_shop_orders', 'edit_private_shop_orders', 'edit_published_shop_orders', 'read_private_shop_orders', 'edit_others_posts' ];
 	private const PRODUCTS = [ 'edit_products', 'edit_others_products', 'edit_private_products', 'edit_published_products', 'publish_products', 'read_private_products', 'upload_files', 'manage_product_terms', 'edit_product_terms', 'assign_product_terms' ];
 
-	/** "GET path" => true, or the parameter that decides and the values it may have. */
+	/** "GET path" => true, or the parameter that decides and the values it may have. Modules bring their own (StoreAppConnections::doors). */
 	private const DOORS = [
 		'cargo'    => [
 			'GET counts'             => true,
 			'GET orders'             => true,
 			'GET orders/' . self::ID  => true,
 			'POST orders/' . self::ID => [ 'do', [ 'ship', 'finish', 'note', 'unnote' ] ],
-			// Making labels is this person's work, though each one is paid from the shop's balance at Geliver.
-			'GET labels'                                => true,
-			'GET orders/' . self::ID . '/label/file'    => true,
-			'GET orders/' . self::ID . '/label'         => true,
-			'POST orders/' . self::ID . '/label'        => true,
-			'POST orders/' . self::ID . '/label/buy'    => true,
-			'POST orders/' . self::ID . '/label/cancel' => true,
-			'POST orders/' . self::ID . '/market/pick'  => true,
 		],
 		'products' => [
 			'GET products'                          => true,
@@ -68,11 +60,6 @@ final class StoreAppTeam {
 			'GET messages/' . self::ID             => true,
 			'POST messages/' . self::ID            => [ 'to', [ '', 'resolved', 'reopen' ] ],
 			'POST messages/' . self::ID . '/cargo' => true,
-			// Only for a return the owner or the manager has approved.
-			'GET messages/(?P<ticket>\d+)/cargo/label'         => true,
-			'POST messages/(?P<ticket>\d+)/cargo/label'        => true,
-			'POST messages/(?P<ticket>\d+)/cargo/label/buy'    => true,
-			'POST messages/(?P<ticket>\d+)/cargo/label/cancel' => true,
 			'GET customers'                       => true,
 			'GET customers/' . self::ID            => true,
 			'GET reviews'                         => true,
@@ -167,7 +154,7 @@ final class StoreAppTeam {
 		if ( 'manager' === $duty ) {
 			return ! preg_match( self::OWNERS_ONLY, $path );
 		}
-		$rule = self::DOORS[ $duty ][ $method . ' ' . $path ] ?? false;
+		$rule = ( self::DOORS[ $duty ] + StoreAppConnections::doors( $duty ) )[ $method . ' ' . $path ] ?? false;
 		return is_array( $rule ) ? in_array( (string) $request->get_param( $rule[0] ), $rule[1], true ) : $rule;
 	}
 

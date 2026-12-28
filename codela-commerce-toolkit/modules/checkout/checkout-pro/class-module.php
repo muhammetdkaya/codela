@@ -5803,7 +5803,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     /**
-     * The whole number for the invoice that the shop's own invoice firm makes (StoreAppBiller), or '' when there is
+     * The whole number for the invoice that the shop's own invoice firm makes (Invoices), or '' when there is
      * none or it is not a real one. It never reaches the panel. `$firm` says that it is about to leave the site:
      * that is recorded like every look, and without the record nothing is handed over.
      */

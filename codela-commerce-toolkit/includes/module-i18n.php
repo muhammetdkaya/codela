@@ -42,6 +42,26 @@ function codela_get_module_i18n( string $slug ) : array {
 				'name' => __( 'Cart Recovery', 'codela-commerce-toolkit' ),
 				'desc' => __( 'Capture abandoned carts and send automated recovery emails.', 'codela-commerce-toolkit' ),
 			];
+		case 'cargo-label':
+			return [
+				'name' => __( 'Cargo Labels', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Compare cargo prices, make labels and follow parcels through your own Geliver account.', 'codela-commerce-toolkit' ),
+			];
+		case 'e-invoice':
+			return [
+				'name' => __( 'E-Invoice', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Make official invoices from orders through your own KolayBi, Paraşüt or Bizim Hesap account.', 'codela-commerce-toolkit' ),
+			];
+		case 'marketplaces':
+			return [
+				'name' => __( 'Marketplaces', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Bring Trendyol and N11 orders into the store and keep stock the same everywhere.', 'codela-commerce-toolkit' ),
+			];
+		case 'measurement':
+			return [
+				'name' => __( 'Ads & Analytics', 'codela-commerce-toolkit' ),
+				'desc' => __( 'Google Analytics, Meta, TikTok and a Google Merchant product list, only with the visitor\'s consent.', 'codela-commerce-toolkit' ),
+			];
 		case 'cargo-tracking':
 			return [
 				'name' => __( 'Cargo Tracking', 'codela-commerce-toolkit' ),
