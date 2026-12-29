@@ -26,5 +26,24 @@ $expect( [ 'ŞİŞLİ', 'MERKEZ', 'MERKEZ', 'ALANKÖY' ] === ( $seen = $run( tru
 $_POST = [ 'codela_address_shipping_city' => '' ];
 $data  = $module->canonicalize_checkout_posted_address( [ 'billing_city' => 'BAYINDIR', 'ship_to_different_address' => false ] );
 $expect( ! array_key_exists( 'shipping_address_1', $data ) && '' === ( $data['shipping_city'] ?? '' ), 'Kargosuz siparişe teslimat ilçesi yazıldı.', $data );
+// P1-80: read the order again, as the PDF or a different WooCommerce screen would do.
+require_once CODELA_PLUGIN_DIR . 'modules/checkout/checkout-pro/class-module.php';
+// No identifiers are requested or stored in this fixture.
+$company_only = static fn() => codela_b64_serialize( [ 'billing_show_business_id' => 0, 'billing_required_business_id' => 0, 'billing_show_personal_id' => 0 ] );
+add_filter( 'pre_option_codela_checkout_pro_settings', $company_only );
+$checkout = new Codela\Modules\CheckoutPro\Module( function_exists( 'codela_suite' ) ? codela_suite() : null );
+foreach ( [ [ 'company', '', 'Örnek Kuruluş' ], [ 'company', 'Kayıtlı', 'Kayıtlı' ], [ 'individual', '', '' ] ] as [ $kind, $was, $wanted ] ) {
+	$order = wc_create_order();
+	$order->set_billing_country( 'TR' );
+	$order->set_billing_company( $was );
+	$order->save();
+	$_POST = [ 'codela_customer_type' => $kind, 'codela_company_name' => 'Örnek Kuruluş' ];
+	$checkout->save_checkout_fields_to_order( $order->get_id(), [] );
+	$saved = wc_get_order( $order->get_id() );
+	$expect( $wanted === $saved->get_billing_company(), 'Fatura unvanı kayboldu veya var olan unvanın üzerine yazıldı.' );
+	$expect( ( 'company' === $kind ? 'Örnek Kuruluş' : '' ) === $saved->get_meta( '_codela_company_name' ), 'Codela unvanı beklenmedik şekilde değişti.' );
+	$saved->delete( true );
+}
+remove_filter( 'pre_option_codela_checkout_pro_settings', $company_only );
 $_POST = $keep;
 WP_CLI::success( "Teslimat adresi kabulü geçti: $checked denetim." );

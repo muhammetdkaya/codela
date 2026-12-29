@@ -3695,9 +3695,6 @@ class Module extends \Codela\Core\ModuleBase {
             $vkn = $this->invoice_field_visible( $s, 'business_id', $schema ) ? $vkn : '';
             $tax_office = $this->invoice_field_visible( $s, 'tax_office', $schema ) ? $tax_office : '';
             $company = $this->invoice_field_visible( $s, 'company_name', $schema ) ? $company : '';
-            if ( '' === $order->get_billing_company() && '' !== $company ) {
-                $order->set_billing_company( $company );
-            }
         } else {
             $tckn = $this->invoice_field_visible( $s, 'personal_id', $schema ) ? $tckn : '';
             $vkn = '';
@@ -3708,6 +3705,12 @@ class Module extends \Codela\Core\ModuleBase {
         // P2.1: route through the single write chokepoint (encrypted snapshot when
         // enabled, legacy plaintext otherwise).
         $this->persist_order_invoice_identity( $order, $type, $tckn, $vkn, $tax_office, $company, true );
+        // The classic checkout has already saved the order. save_meta_data() cannot persist a billing property.
+        // Wait for the identity write (including the legal hold check) and preserve an existing billing company.
+        if ( 'company' === $type && '' !== $company && '' === $order->get_billing_company( 'edit' ) ) {
+            $order->set_billing_company( $company );
+            $order->save();
+        }
     }
 
     public function save_checkout_fields_to_user( $customer_id, $posted = [] ) {

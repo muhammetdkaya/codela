@@ -4,6 +4,8 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+- **Klasik kasada fatura unvanı (P1-80).** Kimlik kaydı başarılı olursa boş WooCommerce fatura unvanı şirket adıyla tamamlanır. Kayıtlı unvan değiştirilmez. Kod `modules/checkout/checkout-pro/class-module.php`, kabul testi `tools/test-checkout-delivery-wordpress.php`.
+
 - **Satıcı bilgilerine eski bağlantı (P1-79).** İlgili modül kapalıyken satıcı formu menüde görünmez. Eski bağlantıyla gelen kişi Ayarlar'a dönebilir. Kod `store-app/assets/settings.js`. Yerel kabul `python3 tools/yerel/test-satici.py kapali` ve modül açıldıktan sonra `python3 tools/yerel/test-satici.py acik`.
 
 1. **Tasarımın ölçüsü 2.1 panel prototipidir (0.1.73).** Header ve alt menü Storefront temasınınkidir: aynı cam yüzey, ölçü, hareket ve sınıf adları. Temadaki bir görünüm değişikliği `store-app/assets/shell.css` ve `dock.js` dosyalarına da işlenir.
