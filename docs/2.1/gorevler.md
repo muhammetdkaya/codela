@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-85 Sepette bir ürün eksik
+- Sahip: Codex · Önkoşul: P1-67 · Durum: Tamam
+- İş: Etkin adet kampanyasında yalnızca bir uygun ürün eksikken sepetin içinde bir kez hatırlat.
+- Kabul: Kategori ve indirimli ürün koşulları korunur. İndirim kazanılmışsa, birden çok ürün eksikse, kural bittiyse veya kupon birleşmiyorsa satır yok. Adet değişince satır yenilenir. Tutar değişmez.
+
 ### P1-84 Satış grafiği ve klavye odağı
 - Sahip: Codex · Önkoşul: P1-73 · Durum: Tamam
 - İş: Özet grafiğinin küçük telefonda ekranı genişletmesini engelle ve klavyeyle odaklandığında sınırını göster.

@@ -23260,3 +23260,7 @@ msgstr "Kodsuz kampanyalar"
 
 msgid "The rules are written in the store panel, under Campaigns. While this module is off none of them applies."
 msgstr "Kurallar mağaza panelinde, Kampanyalar sayfasında yazılır. Bu modül kapalıyken hiçbiri uygulanmaz."
+
+#: modules/growth/basket-rules/class-rules.php
+msgid "Add 1 more item"
+msgstr "1 ürün daha ekle"
