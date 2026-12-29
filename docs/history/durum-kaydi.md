@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-80 Kurumsal siparişin fatura unvanı
+
+- Codela'da saklanan şirket adı WooCommerce'in fatura unvanında boş kalıyordu. Yeni kontrol önceki kodla durdu, düzeltmeden sonra teslimat ve unvan için dokuz kontrol geçti. Bireysel sipariş ve önceden dolu unvan denendi.
+- Yerel klasik kasada yapay şirket siparişiyle iki kayıt aynı unvanı verdi. Kimlik kaydı için test mağazasının kurtarma denemesi ve yazma hazırlığı kontrol edildi. 320, 393 ve 1280 pikselde iki görünüm denendi.
+- Sürüm numaraları değişmedi. Gerçek veri, para ve müşteri yayını yok. Dağıtım birleşmeden sonra doğrulanacak.
+
 ## 28 Aralık 2026 — P1-79 Eski bağlantıdan satıcı bilgilerine dönüş
 
 - Modül kapalıyken eski bağlantı teknik hata veriyordu. Eski kodda tarayıcı kabulü durdu. Düzeltmeden sonra kapalıyken Ayarlar'a dönüş, açıkken satıcı formu denendi.
