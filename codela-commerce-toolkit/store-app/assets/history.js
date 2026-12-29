@@ -21,6 +21,7 @@ function goods( i ) {
 /** Word => [ icon, sentence, what it is about ]. A word without a line of its own is not shown. */
 const number = i => i.name ? '#' + i.name : '', name = i => i.name || '';
 const lines = {
+	setting: [ 'sliders', i => i.changes?.[ 0 ]?.group || 'Ayar değişti' ],
 	'order.new': [ 'bag', 'Sipariş eklendi', number ], 'order.edit': [ 'bag', i => i.total ? `Sipariş düzenlendi, ${ money( i.total[ 0 ] ) } → ${ money( i.total[ 1 ] ) }` : 'Sipariş düzenlendi', number ],
 	'order.confirm': [ 'bank', 'Ödeme onaylandı', number ], 'order.review': [ 'shield', 'Şüpheli sipariş onaylandı', number ], 'order.ship': [ 'truck', 'Kargoya verildi', number ], 'order.part': [ 'truck', 'Bir kısmı kargoya verildi', number ],
 	'order.call': [ 'bell', 'Müşteriye “siparişin hazır” haberi gitti', number ], 'order.finish': [ 'check', 'Sipariş tamamlandı', number ], 'order.cancel': [ 'x', 'Sipariş iptal edildi', number ],
@@ -61,14 +62,15 @@ function changed( r ) {
 	const known = lines[ r.what ];
 	if ( ! known ) return '';
 	const [ glyph, text, about ] = known;
-	return under( r.at, line( glyph, typeof text === 'function' ? text( r.info ) : text, [ about?.( r.info ), many && ( r.who || 'Eski ekip üyesi' ) ].filter( Boolean ).join( ' · ' ), time( r.at ), r.to ) );
+	const summary = ( r.info.changes || [] ).map( c => c.label + ' · ' + ( c.status || c.before + ' → ' + c.after ) ).join( ', ' );
+	return under( r.at, line( glyph, typeof text === 'function' ? text( r.info ) : text, [ about?.( r.info ), summary, many && ( r.who || 'Eski ekip üyesi' ) ].filter( Boolean ).join( ' · ' ), time( r.at ), r.to ) );
 }
 export const history = { tab: 'ayarlar', back: 'ayarlar', load: () => 'history?all=1', ghost: () => title( 'Değişiklik geçmişi' ) + ghosts( 6 ), rows: changed,
 	view( data ) {
 		last = '';
 		// With one person in the shop the name would only be repeated.
 		many = data.team;
-		return title( 'Değişiklik geçmişi' ) + ( data.rows.length ? `<div data-list>${ data.rows.map( changed ).join( '' ) }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' ) + hint( 'Panelde yapılan değişiklikler 90 gün burada durur.' )
+		return title( 'Değişiklik geçmişi' ) + ( data.rows.length ? `<div data-list class="change-list">${ data.rows.map( changed ).join( '' ) }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' ) + hint( 'Panelde yapılan değişiklikler 90 gün burada durur.' )
 			: blank( 'clock', 'Panelde bir şey değişince burada görünür.' ) );
 	},
 };

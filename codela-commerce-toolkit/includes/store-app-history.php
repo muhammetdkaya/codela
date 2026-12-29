@@ -271,9 +271,11 @@ final class StoreAppHistory {
 		foreach ( $marks as $hook ) {
 			add_action( $hook, $mark );
 		}
+		$previous = StoreAppChanges::begin();
 		try {
 			$answer = $run();
 		} finally {
+			$changes = StoreAppChanges::finish( $previous );
 			foreach ( $marks as $hook ) {
 				remove_action( $hook, $mark );
 			}
@@ -281,8 +283,8 @@ final class StoreAppHistory {
 			self::$wrote = $was || $wrote;
 		}
 		if ( ! is_wp_error( $answer ) && ! ( $answer instanceof \WP_REST_Response && $answer->is_error() ) && ( 'options' !== $kind || $wrote ) ) {
-			self::quietly( static function () use ( $word, $kind, $end, $firm, $request, $id, $before, $answer ): void {
-				self::note( $word, $kind, $end, $firm, $request, $id, (array) $before, $answer );
+			self::quietly( static function () use ( $word, $kind, $end, $firm, $request, $id, $before, $answer, $changes ): void {
+				self::note( $word, $kind, $end, $firm, $request, $id, (array) $before, $answer, $changes );
 			} );
 		}
 		return $answer;
@@ -296,8 +298,8 @@ final class StoreAppHistory {
 		}
 	}
 
-	private static function note( string $word, string $kind, string $end, string $firm, \WP_REST_Request $request, int $id, array $before, $answer ): void {
-		$info = [];
+	private static function note( string $word, string $kind, string $end, string $firm, \WP_REST_Request $request, int $id, array $before, $answer, array $changes ): void {
+		$info = $changes ? [ 'changes' => $changes ] : [];
 		if ( '' !== $end ) {
 			$value = $request[ $end ];
 			$word  = sprintf( $word, is_bool( $value ) ? ( $value ? 'on' : 'off' ) : ( '' === (string) $value ? 'reply' : sanitize_key( $value ) ) );

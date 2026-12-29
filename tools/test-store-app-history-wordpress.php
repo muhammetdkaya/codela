@@ -5,6 +5,7 @@
  */
 use Codela\Includes\StoreApp;
 use Codela\Includes\StoreAppHistory;
+use Codela\Includes\StoreAppChanges;
 use Codela\Includes\StoreAppJobs;
 use Codela\Includes\StoreAppTeam;
 use Codela\Includes\StorePanel;
@@ -85,6 +86,82 @@ $mark();
 $expect( 200 === $call( 'POST', 'settings/store', $store )[0] && ! $new(), 'Değişmeyen ayar geçmişe girdi.', $new() );
 $call( 'POST', 'settings/store', [ 'address' => 'Deneme Cad. 2' ] + $store );
 $expect( [ 'set.store' ] === array_column( $new(), 'what' ), 'Ayar yazılmadı.', $new() );
+// P1-8: the panel keeps one entry, with a masked before/after, even when WordPress changes an option underneath it.
+$changes = $new()[0]['info']['changes'] ?? [];
+$expect( ! empty( $changes ) && ! str_contains( wp_json_encode( $changes ), 'Deneme Cad.' ), 'Paneldeki ayar farkı eksik ya da adres açık yazıldı.' );
+$mark();
+$admin = get_users( [ 'role' => 'administrator', 'number' => 1 ] )[0];
+$screen_before = $GLOBALS['current_screen'] ?? null;
+require_once ABSPATH . 'wp-admin/includes/screen.php';
+require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
+set_current_screen( 'dashboard' );
+wp_set_current_user( $admin->ID );
+$secret = 'test-' . wp_generate_uuid4();
+$private = 'hidden-' . wp_generate_uuid4();
+$fixture = 'codela_history_example_settings';
+$settings_before = get_option( 'codela_theme_settings', null );
+$original = get_option( $fixture, null );
+$values = array_fill_keys( [ 'api_key', 'access_token', 'password', 'encryption_key', 'webhook_secret', 'unknown' ], $secret );
+$values += array_fill_keys( [ 'admin_phone', 'seller_email', 'seller_address', 'seller_tax_number' ], $private );
+$values['privatecustomername'] = $private;
+$values['templates'] = [ 'inner' => $secret ];
+$values['enabled'] = 0;
+$was = get_option( 'codela_settings', [] );
+try {
+	update_option( $fixture, codela_b64_serialize( $values ) );
+	$values['enabled'] = 1;
+	update_option( $fixture, codela_b64_serialize( $values ) );
+	update_option( $fixture, codela_b64_serialize( $values ) );
+	$theme = (array) $settings_before;
+	$theme['menu_design'] = 'standard' === ( $theme['menu_design'] ?? '' ) ? 'editorial' : 'standard';
+	update_option( 'codela_theme_settings', $theme );
+	update_option( 'codela_settings', [ 'accent_color' => '#123fed' ] + (array) $was );
+	$rows = $new();
+	$expect( 4 === count( $rows ) && [ 'setting' ] === array_values( array_unique( array_column( $rows, 'what' ) ) ) && $rows[0]['who'] === $admin->display_name, 'Yönetim ekranındaki ayarlar doğru sayıda veya doğru kişiyle kaydedilmedi.' );
+	$diff = $rows[2]['info']['changes'][0] ?? [];
+	$expect( 'Kapalı' === ( $diff['before'] ?? null ) && 'Açık' === ( $diff['after'] ?? null ), 'Açık veya kapalı değeri eksik.' );
+	$expect( '#123fed' === ( $rows[0]['info']['changes'][0]['after'] ?? '' ) && ! empty( $rows[1]['info']['changes'] ), 'Genel veya tema ayarı eski ve yeni değerleriyle okunmadı.' );
+	$plain = wp_json_encode( $rows[3]['info']['changes'], JSON_UNESCAPED_UNICODE );
+	$expect( str_contains( $plain, 'Değişti' ) && str_contains( $plain, '•••' ), 'Gizli alan ve kişisel bilgi ayrılmadı.' );
+	$db = implode( '', $wpdb->get_col( "SELECT info FROM $table" ) ); // phpcs:ignore WordPress.DB
+	foreach ( [ $plain, $db, wp_json_encode( $rows ) ] as $text ) {
+		$expect( ! str_contains( $text, $secret ) && ! str_contains( $text, $private ), 'Hassas bir değer kayda girdi.' );
+	}
+	ob_start();
+	StoreAppChanges::page();
+	$page = ob_get_clean();
+	$expect( str_contains( $page, '#123fed' ) && ! str_contains( $page, $secret ) && ! str_contains( $page, $private ), 'Yönetim ekranında güvenli fark gösterilemedi.' );
+	$mark();
+	$failed = false;
+	$fail = static function ( $sql ) use ( $table, &$failed ) {
+		if ( str_starts_with( $sql, "INSERT INTO `$table`" ) ) {
+			$failed = true;
+			throw new RuntimeException( 'Deneme' );
+		}
+		return $sql;
+	};
+	add_filter( 'query', $fail );
+	try {
+		$saved = update_option( $fixture, [ 'enabled' => 1 ] );
+	} finally {
+		remove_filter( 'query', $fail );
+	}
+	$expect( $failed && $saved && 1 === ( get_option( $fixture )['enabled'] ?? 0 ) && ! $new(), 'Geçmiş tablosuna yazılamayınca ayar da durdu.' );
+	$expect( ! str_contains( strtolower( $db ), 'privatecustomername' ), 'Değişken bir alan adı geçmişe girdi.' );
+	wp_set_current_user( $owner->ID );
+	ob_start();
+	StoreAppChanges::page();
+	$expect( '' === ob_get_clean(), 'Yönetim izni olmayan bir hesap yönetici ekranını açabildi.' );
+	update_option( $fixture, [ 'enabled' => 0 ] );
+	$expect( ! $new(), 'Yönetim izni olmayan bir hesap yönetici işlemi yazabildi.' );
+} finally {
+	$GLOBALS['current_screen'] = $screen_before;
+	wp_set_current_user( $owner->ID );
+	null === $original ? delete_option( $fixture ) : update_option( $fixture, $original );
+	null === $settings_before ? delete_option( 'codela_theme_settings' ) : update_option( 'codela_theme_settings', $settings_before );
+	update_option( 'codela_settings', $was );
+}
+
 $mark();
 $coupon = $call( 'POST', 'coupons', [ 'code' => 'GECMIS5', 'kind' => 'percent', 'value' => '5' ] )[1]['id'];
 $call( 'POST', "coupons/$coupon", [ 'kind' => 'percent', 'value' => '10' ] );

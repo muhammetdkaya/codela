@@ -70,6 +70,10 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ### Değişiklik geçmişi ve Brain'in işleri (P1-71, P1-72)
 
+- **Ayarlar (P1-8).** WP yönetiminde Araçlar › Codela ayar geçmişi için `manage_options` gerekir. Panelde Ayarlar › Değişiklik geçmişi aynı tablodan okur. Yönetici bir genel, tema veya modül ayarını kaydettiğinde saat, kişi ve değişen alanlar gösterilir. Paneldeki işlem kendi satırında kalır. Aynı değeri tekrar kaydetmek yeni fark oluşturmaz.
+- `includes/store-app-changes.php` yalnız tanıdığı renk, durum, süre ve tasarım seçeneklerinin eski ve yeni değerini saklar. İletişim ve satıcı bilgileri maskelenir. Gizli bilgi, serbest metin, şablon ve tanınmayan değerlerde yalnız değiştiği belirtilir. Yeni ayar eklendiğinde güvenli görünen adı ve izin verilen değerleri ayrı tanımlayın. Kaydın yazılamaması ayarı engellemez.
+- Kayıtlar son 90 gün için okunur. Mevcut tablo her 50 yazmada eski kayıtları temizler ve son 5.000 işlemi tutar. Az kullanılan mağazada fiziksel silme bu temizliğe kadar gecikebilir. Kişisel veri araçları aynı tabloyu kapsar. Kabul testi `tools/test-store-app-history-wordpress.php`.
+
 - **Hesap bağlantısı (P1-77).** WordPress kişisel veri araçları panel kapalıyken de çalışır. Dışa aktarmada hesap sahibinin yaptığı ve ekibin o hesap hakkında yaptığı işlem ile zamanı çıkar. Sipariş, ürün ve başka hesap ayrıntıları çıkmaz. Silme isteği işleme alındığında yalnız ilgili kullanıcı numaraları ayrılır. İşlem adı ve zamanı kalır, Brain sayacına eklenmez. Kod `includes/store-app-history.php`, `includes/store-app-jobs.php`, `includes/store-app.php` ve kabul testi `tools/test-store-app-history-wordpress.php`.
 
 - Panelin bir şey değiştiren bütün istekleri `StoreAppApi::route` içinden geçer; `StoreAppHistory::follow` işi yapar, iş olduysa tabloya kısa bir kod yazar. Kodun cümlesi `history.js` içindedir.

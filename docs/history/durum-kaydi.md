@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-8 Ayar geçmişi
+
+- WordPress yönetimindeki ayar kaydı ve paneldeki değişiklikler aynı geçmişte görünür. Güvenli değerler ayrı ayrı gösterilir. Diğer değerler ve değişken alan adları korunur.
+- Yerel WordPress'te 51 kontrol geçti. Teklif süresi yönetimden değiştirilip iki ekrandan okundu. Yönetim izni, aynı ayarı kaydetme, kayıt yazma hatası, saklanan ve ekrana gelen değerler sınandı. Her iki geçmiş 320, 393 ve 1280 pikselde açık ve koyu sistem ayarı ile açıldı.
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Gerçek müşteri bilgisi kullanılmadı. Müşteri yayını yok. Dağıtım birleşmeden sonra doğrulanacak.
+
 ## 29 Aralık 2026 — P1-7 Ortak bilgiler
 
 - Bildirim telefonu, satıcı bilgileri ve mağaza WhatsApp numarası kendi kaynaklarına bağlandı. Önceki kodda iki bildirim numarası ayrıldı. Yerel WordPress'te taşıma, tekrar, çakışma ve yönetici seçimi denendi.
