@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-83 Bağlı pazaryerinden ürün getirme
+- Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-63 · Durum: Tamam
+- İş: Mağaza sahibi Trendyol veya N11 listesini mevcut bağlantı üzerinden görür, onayladığı ürünleri mevcut aktarıcı ile getirir.
+- Kabul: Önizleme ürün oluşturmaz. Müşteri, ziyaretçi ve yardımcı katalog okuyamaz. İkinci denemede aynı ürün gelmez. Dış mağazaya yazılmaz.
+
 ### P1-82 Panelde müşteri mesajları
 - Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-8 · Durum: Tamam
 - İş: Mağaza sahibi açık modüllerin mesajlarını bir listeden, gönderim yoluna göre düzenler. WordPress'teki mevcut ayarları kullanır.
@@ -283,7 +288,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-19, P1-54 · Durum: Tamam
 - İş: Deneme mağazası hazırlanırken üye nasıl başlayacağını seçer: ilk ürünü ekle, ürünlerini getir, önce bak. Panel o sayfada açılır.
 - Kabul: Soru kurulumu bekletmez, mağaza arkada hazırlanır. Bir dakikadan uzun düşünen de girer. Cevap verilmeden çıkılırsa mağaza yine durur.
-- Kalan: Instagram ve pazaryerinden ürün getirme.
+- Kalan: Instagram bağlantısı. Trendyol ve N11 aktarımı P1-83'te.
 
 ### P1-62 Codela Merkez ayrı eklenti
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-16 · Durum: Tamam

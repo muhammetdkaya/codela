@@ -16,10 +16,13 @@ $expect  = static function ( $condition, string $message, $seen = null ) use ( &
 $owner   = get_user_by( 'login', (string) ( $args[0] ?? '' ) );
 $expect( $owner instanceof WP_User && StorePanel::is_owner( $owner ), 'Mağaza sahibi hesabı bulunamadı.' );
 
-$names = [ 'codela_settings', 'codela_active_modules' ];
+$names = [ 'codela_settings', 'codela_active_modules', 'codela_market_trendyol', 'codela_market_n11', 'woocommerce_currency' ];
 $kept  = array_combine( $names, array_map( static fn( $name ) => get_option( $name, null ), $names ) );
 update_option( 'codela_settings', [ StoreApp::SETTING => 1 ] + (array) $kept['codela_settings'] );
 delete_option( 'codela_bring' );
+delete_option( 'codela_market_n11' );
+delete_option( 'codela_market_trendyol' );
+update_option( 'woocommerce_currency', 'TRY' );
 Codela\Core\ModuleRegistry::instance()->flush();
 $shop = new Codela_Fake_Shopier();
 add_filter( 'pre_http_request', [ $shop, 'answer' ], PHP_INT_MAX, 3 );
@@ -142,6 +145,46 @@ $expect( 0 === $job['made'] && 57 === $job['had'], 'Shopier ikinci kez aynı ür
 $shop->products[] = Codela_Fake_Shopier::product( $base + 99, [ 'title' => "$mark Yeni Kolye" ] );
 $said = $look()[1]; $call( 'POST', 'bring/go', [ 'job' => $said['job']['id'] ] ); $shop->mood = '401'; $job = $run();
 $expect( 'done' === $job['state'] && 'key' === $job['why'] && ! Bring::linked(), 'Geçersiz kalan anahtar işi bitirmedi.', $job );
+
+/* P1-83. Connected stores only. A preview reads a catalog and never writes stock, prices or products. */
+$preview = static fn( string $firm, int $page = 0 ) => $call( 'POST', 'bring/market', [ 'firm' => $firm, 'page' => $page ] );
+wp_set_current_user( 0 );
+$expect( 401 === $preview( 'trendyol' )[0], 'Ziyaretçiye pazaryeri açıldı.' );
+wp_set_current_user( $owner->ID );
+$expect( 404 === $preview( 'trendyol' )[0], 'Bağlı olmayan pazaryeri açıldı.' );
+$sent = [];
+$ask = wp_rand( 10, 90 );
+$fake = static function ( $prior, $args, $url ) use ( &$sent, $mark, $ask ) {
+	$host = wp_parse_url( $url, PHP_URL_HOST );
+	if ( ! in_array( $host, [ 'apigw.trendyol.com', 'api.n11.com' ], true ) ) { return $prior; }
+	$sent[] = $args['method'];
+	$variant = static fn( $n ) => [ 'barcode' => $mark . $n, 'stockCode' => $mark . '-' . $n, 'stock' => [ 'quantity' => $n ], 'price' => [ 'salePrice' => $ask, 'listPrice' => $ask + 1 ], 'attributes' => [ [ 'attributeName' => 'Beden', 'attributeValue' => 'No' . $n ] ] ];
+	$one = [ 'title' => "$mark Üst", 'contentId' => $mark, 'variants' => [ $variant( 1 ), $variant( 2 ), [ 'archived' => true ] + $variant( 3 ) ] ];
+	$two = [ 'title' => "$mark Alt", 'n11ProductId' => $mark, 'stockCode' => "$mark-4", 'quantity' => 3, 'currencyType' => 'TL', 'salePrice' => $ask, 'status' => 'Active' ];
+	$rows = 'api.n11.com' === $host ? [ $two, [ 'sender' => 'N11' ] + $two, [ 'status' => 'Suspended' ] + $two ] : [ $one ];
+	return [ 'response' => [ 'code' => 200 ], 'body' => wp_json_encode( [ 'content' => $rows, 'totalPages' => 2 ] ), 'headers' => [] ];
+};
+add_filter( 'pre_http_request', $fake, PHP_INT_MAX, 3 );
+$identity = wp_generate_uuid4();
+foreach ( [ 'trendyol', 'n11' ] as $firm ) {
+	update_option( 'codela_market_' . $firm, [ 'seller' => $mark, 'secret' => codela_encrypt_secret( wp_json_encode( [ 'key' => $identity, 'secret' => wp_generate_uuid4() ] ) ) ] );
+}
+Codela\Core\ModuleRegistry::instance()->activate( 'marketplaces' );
+$initial = $mine();
+[ $status, $ty ] = $preview( 'trendyol' );
+$expect( 200 === $status && 1 === count( $ty['items'] ) && 2 === count( $ty['items'][0]['options'] ) && $ty['more'], 'Trendyol ürün ve beden ayrımı hatalı.' );
+$pick = $ty['items'][0]['options'][1];
+$expect( 'No2' === $pick['size'] && '2' === $pick['stock'] && (float) $pick['sale'] === (float) $ask && '' === $pick['code'], 'Beden, stok, satış fiyatı veya barkod yanlış.' );
+[ $status, $nn ] = $preview( 'n11', 1 );
+$expect( 200 === $status && 1 === count( $nn['items'] ) && ! $nn['more'] && "$mark-4" === $nn['items'][0]['options'][0]['sku'], 'N11 satıcı ürünü ya da son sayfa hatalı.' );
+$expect( $initial === $mine() && ! str_contains( wp_json_encode( [ $nn, $ty ] ), $identity ) && [ 'GET', 'GET' ] === $sent, 'Önizleme bir şey yazdı veya bağlantı bilgisi taşıdı.' );
+$expect( 400 === $preview( 'other' )[0] && 400 === $preview( 'n11', -1 )[0], 'Tanınmayan firma veya sayfa açıldı.' );
+$file( [ ...$ty['items'], ...$nn['items'] ], false );
+$got = $run();
+$expect( 2 === $got['made'] && 2 === $got['draft'] && 2 === count( $named( "$mark Üst" )->get_children() ), 'Önizlemedeki ürünler taslak olarak gelmedi.' );
+$file( $nn['items'], false );
+$expect( 1 === $run()['had'] && [ 'GET', 'GET' ] === $sent, 'Yeniden aktarım ürünü tekrarladı veya dışarı yazdı.' );
+remove_filter( 'pre_http_request', $fake, PHP_INT_MAX );
 
 /* Clean up. */
 global $wpdb;

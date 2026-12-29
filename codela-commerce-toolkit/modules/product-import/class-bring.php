@@ -15,6 +15,9 @@ namespace Codela\Modules\ProductImport;
 use Codela\Includes\StoreAppApi;
 use Codela\Includes\StoreAppConnections;
 use Codela\Includes\StoreAppOptions;
+use Codela\Includes\StorePanel;
+use Codela\Includes\StoreAppTeam;
+use Codela\Modules\Marketplaces\Markets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -51,6 +54,10 @@ final class Bring {
 		$route( '', 'GET', 'status' );
 		$route( '/file', 'POST', 'file', $live + [ 'name' => [ 'type' => 'string', 'default' => '', 'maxLength' => 200 ], 'count' => [ 'type' => 'integer', 'required' => true, 'minimum' => 1, 'maximum' => self::MOST ] ] );
 		$route( '/items', 'POST', 'items', $job + [ 'items' => [ 'type' => 'array', 'required' => true, 'maxItems' => self::TOGETHER, 'items' => [ 'type' => 'object' ] ] ] );
+		$route( '/market', 'POST', 'market', [
+			'firm' => [ 'type' => 'string', 'required' => true, 'enum' => array_keys( Markets::FIRMS ) ],
+			'page' => [ 'type' => 'integer', 'default' => 0, 'minimum' => 0, 'maximum' => 19 ],
+		] );
 		$route( '/shopier', 'POST', 'shopier', [ 'key' => [ 'type' => 'string', 'required' => true, 'maxLength' => 4000 ] ] );
 		$route( '/go', 'POST', 'go', $job + $live );
 		$route( '/step', 'POST', 'step', $job );
@@ -94,7 +101,8 @@ final class Bring {
 	}
 
 	public static function status(): array {
-		return [ 'job' => self::shown( self::job() ) ];
+		$catalogs = self::catalogs();
+		return [ 'job' => self::shown( self::job() ) ] + ( $catalogs ? [ 'markets' => $catalogs ] : [] );
 	}
 
 	/** One at a time; whoever comes second only looks. */
@@ -162,6 +170,99 @@ final class Bring {
 			return self::keep( [ 'piles' => $job['piles'] + 1 ] );
 		}
 		return $job;
+	}
+
+	/** A signed-in owner reads only the connected seller's catalog. No job or product exists until confirmation. */
+	private static function catalogs(): array {
+		if ( StoreAppTeam::duty() || ! current_user_can( StorePanel::CAP ) || ! current_user_can( 'publish_products' ) || 'TRY' !== get_woocommerce_currency() ) {
+			return [];
+		}
+		return Markets::catalogs();
+	}
+
+	public static function market( \WP_REST_Request $request ) {
+		$firm = $request['firm'];
+		if ( ! isset( self::catalogs()[ $firm ] ) ) {
+			return StoreAppApi::fail( 'missing', 404 );
+		}
+		$number = (int) $request['page'];
+		$page = ( Markets::FIRMS[ $firm ][0] )::catalog( $number );
+		if ( is_wp_error( $page ) ) {
+			return $page;
+		}
+		if ( ! is_array( $page['content'] ?? null ) ) {
+			return StoreAppApi::fail( 'market_down', 502 );
+		}
+		$items = [];
+		foreach ( array_filter( $page['content'], 'is_array' ) as $raw ) {
+			$one = self::product( $raw, $firm );
+			if ( $one ) {
+				$items[] = $one;
+			}
+		}
+		return [ 'items' => $items, 'skipped' => count( $page['content'] ) - count( $items ), 'more' => ! empty( $page['content'] ) && $number + 1 < (int) ( $page['totalPages'] ?? 0 ) ];
+	}
+
+	/** Trendyol groups variants by content. N11 lists one seller stock code per row. */
+	private static function product( array $raw, string $firm ): ?array {
+		$ty = 'trendyol' === $firm;
+		if ( ! $ty && ( 'N11' === ( $raw['sender'] ?? '' ) || 'active' !== strtolower( (string) ( $raw['status'] ?? '' ) ) ) ) {
+			return null;
+		}
+		$ref = $ty ? ( $raw['contentId'] ?? '' ) : ( $raw['stockCode'] ?? '' );
+		if ( ! is_scalar( $ref ) || '' === trim( (string) $ref ) ) {
+			return null;
+		}
+		$photos = $ty ? array_column( (array) ( $raw['images'] ?? [] ), 'url' ) : (array) ( $raw['imageUrls'] ?? [] );
+		$photos = array_filter( $photos, static fn( $url ) => is_string( $url ) && str_starts_with( $url, 'https://' ) );
+		$options = [];
+		$used = [];
+		$skus = [];
+		foreach ( array_filter( $ty ? (array) ( $raw['variants'] ?? [] ) : [ $raw ], 'is_array' ) as $v ) {
+			$barcode = trim( (string) ( $v['barcode'] ?? '' ) );
+			$sku = trim( (string) ( $v['stockCode'] ?? '' ) );
+			if ( ! empty( $v['archived'] ) || ( $ty && '' === $barcode ) || ( ! $ty && '' === $sku ) ) {
+				continue;
+			}
+			$price = $ty ? (array) ( $v['price'] ?? [] ) : $v;
+			$unit = strtoupper( (string) ( $price['currencyType'] ?? $raw['currencyType'] ?? 'TRY' ) );
+			$sale = in_array( $unit, [ 'TL', 'TRY' ], true ) ? self::price( $price['salePrice'] ?? '' ) : '';
+			$list = self::price( $price['listPrice'] ?? '' );
+			$stock = $ty ? ( $v['stock']['quantity'] ?? null ) : ( $v['quantity'] ?? null );
+			$size = '';
+			$color = '';
+			$attrs = array_merge( (array) ( $raw['attributes'] ?? [] ), (array) ( $v['attributes'] ?? [] ) );
+			foreach ( array_filter( $attrs, 'is_array' ) as $attribute ) {
+				$name = mb_strtolower( trim( (string) ( $attribute['attributeName'] ?? '' ) ) );
+				$value = sanitize_text_field( $attribute['attributeValue'] ?? '' );
+				if ( in_array( $name, [ 'beden', 'numara', 'size' ], true ) ) {
+					$size = $value;
+				} elseif ( in_array( $name, [ 'renk', 'color' ], true ) ) {
+					$color = $value;
+				}
+			}
+			$combination = mb_strtolower( $size . '|' . $color );
+			// Never silently drop two indistinguishable variants or assign the same SKU twice.
+			if ( isset( $used[ $combination ] ) || count( $options ) >= self::OPTIONS ) {
+				return null;
+			}
+			$used[ $combination ] = true;
+			$sku = '' !== $sku && ! isset( $skus[ $sku ] ) ? $sku : $barcode;
+			if ( isset( $skus[ $sku ] ) ) {
+				return null;
+			}
+			$skus[ $sku ] = true;
+			$options[] = [
+				'sku' => $sku, 'code' => ctype_digit( $barcode ) ? $barcode : '', 'size' => $size, 'color' => $color,
+				'stock' => is_numeric( $stock ) ? (string) max( 0, (int) $stock ) : '0',
+				'price' => '' !== $sale && (float) $list > (float) $sale ? $list : $sale, 'sale' => $sale,
+			];
+		}
+		$item = self::clean( [
+			'ref' => $firm . '-' . $ref, 'name' => $raw['title'] ?? '', 'about' => $raw['description'] ?? '',
+			'sorts' => $ty ? [ $raw['category']['name'] ?? '' ] : [], 'photos' => $photos, 'options' => $options,
+		] );
+		return $item && count( $item['options'] ) === count( $options ) ? $item : null;
 	}
 
 	/* ------------------------------------------------------------ Shopier */

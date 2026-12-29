@@ -193,6 +193,11 @@ final class Trendyol {
 
 	/* ------------------------------------------------------------ Goods */
 
+	/** Read a page for the import preview, independently of stock matching. */
+	public static function catalog( int $page ) {
+		return self::call( 'GET', '/product/sellers/{seller}/products/approved?' . http_build_query( [ 'page' => $page, 'size' => 100 ] ) );
+	}
+
 	/** @return array{list:array,next:string}|\WP_Error `next` is a page number, or Trendyol's own mark once there are more than ten thousand. */
 	public static function goods( string $next ) {
 		[ $number, $mark ] = explode( '|', $next . '|' );

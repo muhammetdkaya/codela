@@ -125,7 +125,7 @@ final class StoreAppHistory {
 	public const QUIET = [
 		'brain', 'brain/do', 'notices', 'photos', 'phones', 'phones/test', 'phones/(?P<id>[a-f0-9]{16})/remove', 'settings/notices',
 		'orders/(?P<id>\d+)/label', 'messages/(?P<ticket>\d+)/cargo/label', 'orders/(?P<id>\d+)/bill/next',
-		'bring/file', 'bring/items', 'bring/shopier', 'bring/step', 'bring/stop',
+		'bring/market', 'bring/file', 'bring/items', 'bring/shopier', 'bring/step', 'bring/stop',
 		'links/geliver/test', 'links/sms/try', 'links/parasut', 'links/market/(?P<firm>[a-z0-9]+)/work', 'links/market/(?P<firm>[a-z0-9]+)/match',
 	];
 
