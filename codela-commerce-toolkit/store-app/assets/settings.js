@@ -28,7 +28,7 @@ export const settings = { root: true, load, ghost: () => title( 'Ayarlar' ) + gh
 			s.seller && row( { to: 'ayarlar/satici' }, 'receipt', 'Satıcı bilgileri', s.seller.legal_name && s.seller.address ? '' : val( 'Eksik', 'warn' ) ),
 		] ) +
 		group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bağlantılar' ), row( { to: 'ayarlar/moduller' }, 'grid', 'Modüller' ) ] ) +
-		group( [ row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bana gelen bildirimler' ), row( { to: 'ayarlar/brain' }, 'spark', 'Brain' ), row( { to: 'ayarlar/profil' }, 'sun', 'Profil ve görünüm' ) ] ) +
+		group( [ s.templates && row( { to: 'ayarlar/sablonlar' }, 'message', 'Mesaj şablonları' ), row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bana gelen bildirimler' ), row( { to: 'ayarlar/brain' }, 'spark', 'Brain' ), row( { to: 'ayarlar/profil' }, 'sun', 'Profil ve görünüm' ) ] ) +
 		group( [ boot.team && row( { to: 'ayarlar/ekip' }, 'people', 'Ekip ve yetkiler' ), boot.team && row( { to: 'ayarlar/gecmis' }, 'clock', 'Değişiklik geçmişi' ), s.user.admin && row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ) ] ),
 };
 const child = page => ( { tab: 'ayarlar', back: 'ayarlar', load, ghost: () => ghosts( 4 ), ...page } );

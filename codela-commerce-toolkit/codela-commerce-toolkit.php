@@ -171,6 +171,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-jobs.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-settings.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-modules.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-tune.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-templates.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-goods.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-figures.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-rules.php';

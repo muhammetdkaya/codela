@@ -69,6 +69,13 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Silinen** 30 gün WordPress çöp kutusunda durur.
 - **Stil temanın, renk eklentinindir;** sayfa ikisini birlikte kaydeder (`storefront/look`). Stili bilmeyen eski temada yalnız renk görünür.
 
+### Müşteri mesajları (P1-82)
+
+- Ayarlar › Mesaj şablonları mağaza sahibinindir. Siparişin altı durumu, ödeme, sepet, yorum, kargo takibi ve gecikme bir aradadır. Yalnız açık modüller görünür. İlgili modül ayarı da aynı düzenleyiciyi açar.
+- Gönderim yolu değişince yazı korunur. Kaydet yalnız değişen kanalları mevcut modüle yazar. Sipariş durumlarının SMS ve WhatsApp metinleri ortak bildirim ayarlarından okunur. Aynı yoldan iki kargo mesajı açıksa uyarı görünür. Sipariş durumunun açılması diğer kapalı durumları açmaz.
+- Tasarlanmış e-postanın yalnız konusu ve gönderim seçimi değişir. Serbest metin geçmişe girmez. Bağlantı ve yönetici mesajları bu sayfaya gelmez. Gerçek bildirimler kendi modüllerinin mevcut izin, zaman ve gönderim kurallarına bağlıdır.
+- Kod `includes/store-app-templates.php` ve `store-app/assets/tune.js`. Yetki ve kayıt testleri `tools/test-store-app-team-wordpress.php` ve `tools/test-store-app-tune-wordpress.php`.
+
 ### Değişiklik geçmişi ve Brain'in işleri (P1-71, P1-72)
 
 - **Ayarlar (P1-8).** WP yönetiminde Araçlar › Codela ayar geçmişi için `manage_options` gerekir. Panelde Ayarlar › Değişiklik geçmişi aynı tablodan okur. Yönetici bir genel, tema veya modül ayarını kaydettiğinde saat, kişi ve değişen alanlar gösterilir. Paneldeki işlem kendi satırında kalır. Aynı değeri tekrar kaydetmek yeni fark oluşturmaz.

@@ -41,6 +41,7 @@ const lines = {
 	'content.new': [ 'doc', 'Yeni sayfa ya da yazı eklendi', name ], 'content.edit': [ 'doc', 'Sayfa değişti', name ], 'content.remove': [ 'doc', 'Sayfa silindi', name ],
 	'look.logo': [ 'image', 'Logo değişti' ], 'look.accent': [ 'template', 'Vitrinin rengi değişti' ], 'look.look': [ 'template', 'Vitrinin görünümü değişti' ], 'look.section': [ 'template', 'Vitrinde bir bölüm değişti', name ], 'look.order': [ 'template', 'Vitrinde bölümlerin sırası değişti', name ],
 	'shop.on': [ 'store', 'Mağaza satışa açıldı' ], 'shop.off': [ 'store', 'Mağaza “Çok yakında”ya alındı' ],
+	'set.templates': [ 'message', 'Mesaj şablonu değişti' ],
 	'set.store': [ 'store', 'Mağaza bilgileri değişti' ], 'set.contact': [ 'call', 'İletişim bilgileri değişti' ], 'set.seller': [ 'receipt', 'Satıcı bilgileri değişti' ], 'set.etbis': [ 'shield', 'ETBİS kaydı değişti' ],
 	'set.account': [ 'bank', 'Banka hesabı değişti' ], 'set.shipping': [ 'truck', 'Kargo ücreti değişti' ], 'set.pickup': [ 'store', 'Mağazadan teslim ayarı değişti' ], 'set.mail': [ 'mail', 'E-postalar açıldı' ],
 	'set.costs': [ 'bank', 'Giderler değişti' ], 'set.goods': [ 'bank', 'Ürün maliyetleri değişti' ], 'set.brain': [ 'spark', 'Brain ayarı değişti' ], 'brain.undo': [ 'undo', 'Brain’in işi geri alındı' ],
