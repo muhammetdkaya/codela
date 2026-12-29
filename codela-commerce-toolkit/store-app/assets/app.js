@@ -21,7 +21,7 @@ import * as D from 'codela-panel/goods';
 import * as S from 'codela-panel/settings';
 import * as V from 'codela-panel/storefront';
 import * as Topics from 'codela-panel/topics';
-import { templates, template } from 'codela-panel/tune';
+import { automations } from 'codela-panel/automations';
 import * as C from 'codela-panel/money';
 import * as K from 'codela-panel/people';
 import * as R from 'codela-panel/reports';
@@ -55,7 +55,7 @@ const routes = [
 	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
 	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),
 	[ 'ayarlar/brain', Past.ways ], [ 'ayarlar/brain/isler', Past.done ], ...( boot.team ? [ [ 'ayarlar/gecmis', Past.history ] ] : [] ),
-	...( boot.team ? [ [ 'ayarlar/sablonlar', templates ], [ 'ayarlar/sablonlar/:slug', template ] ] : [] ),
+	...( boot.team ? automations : [] ),
 ];
 
 /** A helper has the pages of the duty, the modules' own among them; the server refuses the rest whatever this list says. */

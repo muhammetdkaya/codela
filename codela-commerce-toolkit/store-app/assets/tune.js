@@ -107,7 +107,7 @@ const pages = {
 		view: ( v, d ) => group( [ pick( 'delay_days', 'Tamamlanınca', v.delay_days, [ 3, 5, 7, 10, 14, 21, 30 ], n => n + ' gün sonra' ), pick( 'max_requests', 'En çok', v.max_requests, [ 1, 2, 3 ], n => n + ' istek' ), pick( 'request_interval_days', 'İki istek arası', v.request_interval_days, [ 3, 5, 7, 10, 14 ], n => n + ' gün' ) ] ) + ( boot.duty ? ways( v, d.ways ) + letters( v, d.ways, reviewTags, 'review_url' ) : messageLink( 'review' ) ),
 	},
 	'eft-notify': {
-		view: v => group( [ sw( 'allow_upload', 'Dekont yükleyebilsin', v.allow_upload ), sw( 'allow_resubmit', 'Yeniden bildirebilsin', v.allow_resubmit, 'Yanlış yazdıysa düzeltir' ), sw( 'notify_admin_email', 'Bana e-posta gelsin', v.notify_admin_email ) ], 'plain' ),
+		view: v => group( [ sw( 'allow_upload', 'Dekont yükleyebilsin', v.allow_upload ), sw( 'allow_resubmit', 'Yeniden bildirebilsin', v.allow_resubmit, 'Yanlış yazdıysa düzeltir' ), boot.duty ? sw( 'notify_admin_email', 'Bana e-posta gelsin', v.notify_admin_email ) : row( { to: 'ayarlar/otomasyon/havale' }, 'bell', 'Havale bildirilince' ) ], 'plain' ),
 	},
 	'payment-reminder': {
 		view: ( v, d ) => group( [ 0, 1, 2 ].map( i => { const at = v.reminders[ i ]?.hours || 0; return select( 'at' + i, i + 1 + '. hatırlatma', at, [ ...( i ? [ [ 0, 'Yok' ] ] : [] ), ...[ ...new Set( [ 2, 6, 12, 24, 48, 72, 120, 168, ...( at ? [ at ] : [] ) ] ) ].sort( ( a, b ) => a - b ).map( h => [ h, span( h * 60 ) + ' sonra' ] ) ] ); } ) ) + ( boot.duty ? ways( v, d.ways ) + letters( v, d.ways, payTags, 'payment_url' ) : messageLink( 'reminder' ) ),
@@ -169,6 +169,7 @@ export const tune = {
 			remember( address( slug ), fresh );
 			forget( 'modules' );
 			remember( 'modules/' + slug, { ...data, ...fresh } );
+			forget( 'settings/automations' );
 			toast( 'Kaydedildi' );
 			return 'back';
 		} );
@@ -204,24 +205,8 @@ const events = {
 	delay: [ 'Kargo gecikmesi', 'clock', lateTags ],
 };
 const orderTags = [ 'customer_name', 'order_id', 'order_total', 'order_items', 'site_name' ];
-const sets = { 'Sipariş durumu': Object.keys( events ).slice( 0, 6 ), Hatırlatma: [ 'reminder', 'cart', 'review' ], Kargo: [ 'cargo', 'delay' ] };
 const empty = () => blank( 'message', 'Açık bir müşteri mesajı yok. Ayarlar’da Özellikler’den ekleyebilirsin.' );
 const shared = { tab: 'ayarlar', back: 'ayarlar', load: () => texts, ghost: () => ghosts( 5 ) };
-export const templates = { ...shared,
-	view( { items } ) {
-		const page = title( 'Mesaj şablonları', 'Müşteriye giden mesajlar' );
-		if ( ! Object.keys( items ).length ) return page + empty();
-		const state = item => {
-			const active = Object.keys( item ).filter( key => item[ key ].on && ! item[ key ].muted );
-			return active.length > 1 ? active.length + ' kanal' : channel[ active[ 0 ] ] || 'Kapalı';
-		};
-		const both = Object.keys( items.cargo || {} ).some( key => items.cargo[ key ].on && items.shipped?.[ key ]?.on );
-		return page + Object.entries( sets ).map( ( [ name, ids ] ) => {
-			const rows = ids.filter( id => items[ id ] ).map( id => row( { to: list + '/' + id }, events[ id ][ 1 ], events[ id ][ 0 ], val( state( items[ id ] ) ) ) );
-			return rows.length ? label( name ) + group( rows, 'texts' ) : '';
-		} ).join( '' ) + ( both ? hint( 'Kargoya verildi ve kargo takip mesajları birlikte açık. Müşteriye iki mesaj gidebilir.' ) : '' );
-	},
-};
 function chooseChannel( form, key ) {
 	form.querySelectorAll( '[data-way]' ).forEach( button => button.setAttribute( 'aria-pressed', String( button.dataset.way === key ) ) );
 	form.querySelectorAll( '[data-part]' ).forEach( part => { part.hidden = part.dataset.part !== key; } );
@@ -265,7 +250,7 @@ export const template = { ...shared, back: list,
 		return post( texts, { item: slug, channels } ).then( fresh => {
 			remember( texts, fresh );
 			forget( 'history' ); forget( 'modules' );
-			remember( 'modules/' + slug, { ...data, ...fresh } );
+			forget( 'settings/automations' );
 			toast( 'Şablon kaydedildi' );
 			return 'back';
 		} );

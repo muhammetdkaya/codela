@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-88 Otomasyonlar
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Panel ve kanvasın aynı kayda yazması, yetki sınırı, bilinmeyen düğüm, yinelenen adım ve kapalı akış denendi. Gönderimler yerel dağıtıcı sınırında sayıldı. Gerçek ileti ve fiziksel cihaz yok. Yerel 320, 393 ve 1280 pikselde açık ve koyu karşılaştırıldı. Hedefi olmayan durum ve servis adımı pasif. Sırada P1-89 var.
+- P1-86 ana dal 70213bc, Actions 52573304198 dağıtımında 1.310 dosya doğrulandı. /hesabim/ HTTP 200 ve canlı topics.js özeti ana dalla eşleşti.
+
 ## 29 Aralık 2026 — P1-87 Sol menü
 
 - Eklenti 1.2.67 ve tema 0.1.467 aynı kaldı. Sol menü, yetkiye göre sayaçlar ve üç sipariş süzgeci eklendi. HPOS ile tek havalede iki siparişin dönmesi düzeltildi.

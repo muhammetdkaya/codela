@@ -14,7 +14,8 @@ const anlat = {
 	'whatsapp-button': [ '', 'Müşterin tek dokunuşla sana yazar.' ], 'quote-pdf': [ 'Teklif isteme', 'Müşterine teklif kâğıdı hazırlarsın.' ], 'stock-alert': [ 'Stok azalınca haber ver', 'Azalan ya da biten ürün için sana haber gelir.' ], 'marketplace-sync': [ 'Tedarikçi dosyası', 'Stok ve fiyat bir dosyadan kendiliğinden yenilenir.' ],
 	helpdesk: [ 'Mesajlar', 'Müşterin siteden sana yazar, iade ister.' ], 'cart-recovery': [ 'Sepeti hatırlat', 'Sepetini yarım bırakana mesaj gider.' ], 'review-request': [ '', 'Siparişten sonra müşterinden yorum ister.' ], 'basket-rules': [ '', '3 al 2 öde gibi indirimler, kod istemez.' ], profit: [ '', 'Giderler düşünce ne kaldığını gösterir.' ],
 };
-const nameOf = slug => anlat[ slug ]?.[ 0 ] || say( { slug } ).name;
+const flows = { 'cart-recovery': 'sepet', 'review-request': 'yorum', 'payment-reminder': 'odeme', 'delay-monitor': 'gecikme' };
+export const nameOf = slug => anlat[ slug ]?.[ 0 ] || say( { slug } ).name;
 const yazi = [ 'E-posta metni', 'WhatsApp metni', 'SMS metni', 'Ürün sayfasında yazan', 'Müşterinin gördüğü yazı', 'Sana gelen mesaj', 'Onay yazısı' ];
 const seyrek = [ 'Simgeler', 'Sipariş veremesin', 'Hiç incelenmesin', 'Teklif kâğıdında' ];
 function topla( html ) {
@@ -83,7 +84,7 @@ const line = ( data, slug ) => {
 	const m = find( data, slug );
 	if ( ! m ) return '';
 	if ( Object.hasOwn( tek, slug ) ) return toggle( 'turn:' + slug, tek[ slug ][ 1 ] || say( m ).icon, tek[ slug ][ 0 ] || nameOf( slug ), m.on );
-	const to = slug === 'store-pickup' ? 'ayarlar/kargo/teslim' : 'ayarlar/a/' + slug;
+	const to = ! boot.duty && flows[ slug ] ? 'ayarlar/otomasyon/' + flows[ slug ] : slug === 'store-pickup' ? 'ayarlar/kargo/teslim' : 'ayarlar/a/' + slug;
 	return row( { to }, say( m ).icon, nameOf( slug ), val( slug === 'whatsapp' && ! m.on ? 'Bağla' : status( m.on ) ) );
 };
 const topic = { ...child, load: source,
@@ -94,9 +95,9 @@ const preview = m => ornek[ m.slug ] && m.values ? '<div class="group onizle" ar
 const feature = { ...child, back: ( { slug } ) => parent( slug ), load: ( { slug } ) => 'modules/' + slug,
 	view( m, p ) {
 		const { slug } = m, link = yeri[ slug ];
-		const body = m.tune ? topla( tune.view( m, p ) ) : link ? group( [ row( { to: link[ 0 ] }, link[ 1 ], link[ 2 ] ) ] ) : '';
+		const body = ! boot.duty && slug === 'helpdesk' ? group( [ row( { to: 'ayarlar/otomasyon/mesaj' }, 'inbox', 'Müşteri sana yazınca' ), row( { to: 'ayarlar/otomasyon/cevap' }, 'message', 'Sen cevap yazınca' ) ] ) : m.tune ? topla( tune.view( m, p ) ) : link ? group( [ row( { to: link[ 0 ] }, link[ 1 ], link[ 2 ] ) ] ) : '';
 		return title( nameOf( slug ), anlat[ slug ]?.[ 1 ] || say( m ).sub ) + preview( m ) +
-			group( [ toggle( 'power', say( m ).icon, status( m.on ), m.on ) ] ) + ( m.on ? body : '' );
+			( flows[ slug ] && ! boot.duty ? '' : group( [ toggle( 'power', say( m ).icon, status( m.on ), m.on ) ] ) ) + ( m.on ? body : '' );
 	},
 	async act( m, name, value, screen, params ) {
 		if ( name !== 'power' ) return tune.act( m, name, value, screen, params );
@@ -190,6 +191,7 @@ const list = ( key, back, name, sub ) => ( { ...child, back, load: 'links', view
 const old = { growth: 'ozellik/urun', finance: 'ozellik/siparis', shipping: 'ozellik/kargo', checkout: 'ozellik/odeme', 'bank-transfer': 'ozellik/odeme', notifications: 'ozellik/mesaj',
 	'store-pickup': 'kargo/teslim', 'e-invoice': 'fatura/program', 'card-payment': 'odeme/kart', 'cargo-label': 'teslimat/firma', webhooks: 'otomasyon', sms: 'baglantilar/netgsm', marketplaces: 'ozellik/pazar', measurement: 'ozellik/pazar' };
 const redirect = { view: () => ghosts( 3 ), ready: ( _, d, { slug } ) => {
+	if ( ! boot.duty && flows[ slug ] ) return 'replace:ayarlar/otomasyon/' + flows[ slug ];
 	if ( slug === 'store-appearance' ) return 'replace:vitrin';
 	if ( slug === 'product-import' ) return 'replace:urunler';
 	if ( Object.hasOwn( old, slug ) ) return 'replace:ayarlar/' + old[ slug ];
@@ -203,5 +205,4 @@ export const routes = [
 	[ 'ayarlar/fatura/program', list( 'fatura', 'ayarlar/ozellik/siparis', 'Fatura programı', 'Faturan siparişten tek dokunuşla kesilir.' ) ],
 	[ 'ayarlar/moduller', redirect ], [ 'ayarlar/moduller/:slug', redirect ], [ 'ayarlar/moduller/:slug/ayar', redirect ],
 	[ 'ayarlar/sablon', { ...child, load: 'settings', view: s => title( 'Şablon', 'Mağazanın ana sayfası ve kategorileri buna göre kurulur.' ) + cover( { ...s.cover, title: presets[ s.preset ] } ) } ],
-	[ 'ayarlar/otomasyon', { ...child, back: 'ayarlar/ozellik/mesaj', view: () => title( 'Otomasyonlar' ) + group( [ row( { to: 'ayarlar/sablonlar' }, 'message', 'Mesaj şablonları' ) ] ) } ],
 ];
