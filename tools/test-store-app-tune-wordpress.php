@@ -4,6 +4,7 @@
  *   wp eval-file tools/test-store-app-tune-wordpress.php <owner-login>
  */
 use Codela\Includes\StoreApp;
+use Codela\Includes\SharedFields;
 use Codela\Includes\StoreAppTune;
 use Codela\Includes\StorePanel;
 
@@ -16,6 +17,7 @@ $registry = \Codela\Core\ModuleRegistry::instance();
 $slugs    = [ 'delivery-eta', 'free-shipping-bar', 'trust-badges', 'urgency-badge', 'live-visitor', 'whatsapp-button', 'cart-recovery', 'review-request', 'eft-notify', 'payment-reminder', 'checkout-pro', 'gift-wrap', 'invoice-pdf', 'quote-pdf', 'cargo-tracking', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud' ];
 $names    = [ 'codela_settings', 'codela_active_modules', 'codela_disabled_modules', 'codela_cargo_settings', 'codela_public_contact', 'codela_identity_review_required' ];
 foreach ( $slugs as $slug ) { $names[] = 'codela_' . str_replace( '-', '_', $slug ) . '_settings'; }
+$names = array_unique( array_merge( $names, [ 'codela_sms_settings', 'codela_whatsapp_settings', 'codela_kvkk_settings', 'codela_quote_pdf_settings', 'codela_shared_fields' ] ) );
 $kept = array_combine( $names, array_map( static fn( $name ) => get_option( $name, null ), $names ) );
 register_shutdown_function( static function () use ( &$kept ): void { foreach ( $kept as $name => $value ) { null === $value ? delete_option( $name ) : update_option( $name, $value ); } } );
 update_option( 'codela_settings', [ StoreApp::SETTING => 1 ] + (array) $kept['codela_settings'] );
@@ -95,4 +97,58 @@ $expect( '905321112233' === $call( 'GET', '/whatsapp-button/settings' )[1]['valu
 /* Those that need keys, rates or legal texts are not opened here. */
 $registry->activate( 'kvkk' );
 $expect( 404 === $call( 'GET', '/kvkk/settings' )[0] && 404 === $save( 'kvkk', [ 'x' => 1 ] )[0], 'Yasal metinler mağaza sahibine açıldı.' );
+// P1-7: each pair has one owner. Seed the legacy options as they were before an upgrade.
+require_once CODELA_PLUGIN_DIR . 'modules/notifications/sms/class-module.php';
+require_once CODELA_PLUGIN_DIR . 'modules/notifications/whatsapp/class-module.php';
+require_once CODELA_PLUGIN_DIR . 'modules/kvkk/class-module.php';
+require_once CODELA_PLUGIN_DIR . 'modules/finance/quote-pdf/class-module.php';
+require_once CODELA_PLUGIN_DIR . 'modules/growth/whatsapp-button/class-module.php';
+$notify = new Codela\Modules\Sms\Module( null );
+$wa     = new Codela\Modules\Whatsapp\Module( null );
+$pdf    = new Codela\Modules\QuotePdf\Module( null );
+$chat   = new Codela\Modules\WhatsappButton\Module( null );
+$terms  = new Codela\Modules\Kvkk\Module( null );
+$seed   = static function ( $slug, $values ) { update_option( "codela_{$slug}_settings", codela_b64_serialize( $values ) ); };
+$num    = '1' . str_repeat( '0', 10 );
+$seed( 'sms', [ 'admin_phone' => 'hat-a', 'quiet_hours_start' => 18 ] );
+$seed( 'whatsapp', [] );
+$seed( 'kvkk', [ 'seller_tax_office' => 'Örnek birim' ] );
+$seed( 'quote_pdf', [ 'company_name' => 'Örnek kuruluş', 'company_address' => 'Yapay adres', 'company_tax' => str_repeat( '0', 10 ), 'valid_days' => 12 ] );
+$seed( 'whatsapp_button', [ 'phone' => $num ] );
+update_option( 'codela_public_contact', [ 'district' => 'Deneme' ] );
+delete_option( 'codela_shared_fields' );
+if ( class_exists( SharedFields::class ) ) { SharedFields::migrate(); }
+$expect( 'hat-a' === $wa->get_settings()['admin_phone'] && 'hat-a' === $notify->get_settings()['admin_phone'], 'SMS ve WhatsApp telefonları ayrıldı.' );
+$expect( '+' . $num === codela_public_contact()['whatsapp'] && $num === $chat->get_settings()['phone'] && 'Deneme' === codela_public_contact()['district'], 'Mağazanın iletişim bilgisi kayboldu.' );
+$read = static fn( $key ) => codela_b64_unserialize( get_option( "codela_{$key}_settings" ) );
+$expect( 'Örnek kuruluş' === $terms->seller_details()['legal_name'] && 'Yapay adres' === $terms->seller_details()['address'] && str_repeat( '0', 10 ) === $terms->seller_details()['tax_number'] && 'Örnek birim' === $terms->seller_details()['tax_office'], 'Teklif bilgileri satıcıya taşınmadı.' );
+$before = $read( 'kvkk' );
+SharedFields::migrate();
+$expect( $read( 'kvkk' ) === $before && ! isset( $read( 'quote_pdf' )['company_name'] ) && 12 === $read( 'quote_pdf' )['valid_days'] && ! isset( $read( 'sms' )['admin_phone'] ) && ! isset( $read( 'whatsapp_button' )['phone'] ), 'Taşımada ikinci kopya kaldı veya başka ayar değişti.' );
+$terms->save_seller_details( [ 'legal_name' => 'Yeni kuruluş' ] );
+$expect( 'Yeni kuruluş' === $pdf->get_settings()['company_name'], 'Teklif eski unvanı okudu.' );
+$seed( 'whatsapp', [ 'admin_phone' => 'hat-b' ] );
+$expect( 'hat-b' === $notify->get_settings()['admin_phone'], 'SMS yeni numarayı görmedi.' );
+$seed( 'sms', [ 'admin_phone' => 'hat-c' ] );
+delete_option( 'codela_shared_fields' );
+SharedFields::migrate();
+SharedFields::migrate();
+$expect( 'hat-c' === $notify->get_settings()['admin_phone'] && 'hat-b' === $wa->get_settings()['admin_phone'], 'Çelişen telefonlardan biri sessizce seçildi.' );
+$expect( ! SharedFields::resolve( 'notify', 'sms' ), 'Mağaza kullanıcısı yöneticiye ait seçimi yaptı.' );
+$admin = get_users( [ 'role' => 'administrator', 'number' => 1 ] )[0];
+wp_set_current_user( $admin->ID );
+$expect( SharedFields::resolve( 'notify', 'sms' ) && 'hat-c' === $wa->get_settings()['admin_phone'] && ! SharedFields::resolve( 'notify', 'sms' ), 'Seçim uygulanmadı ya da tekrarlandı.' );
+$local = SharedFields::take( 'quote_pdf', [ 'company_name' => 'Üçüncü kuruluş', 'valid_days' => 20 ], true );
+$expect( [ 'valid_days' => 20 ] === $local && 'Üçüncü kuruluş' === $terms->seller_details()['legal_name'] && 'Yapay adres' === $terms->seller_details()['address'], 'Teklifteki değişiklik sözleşmeye geçmedi.' );
+SharedFields::take( 'sms', [ 'admin_phone' => '' ], true );
+$expect( '' === $notify->get_settings()['admin_phone'] && '' === $wa->get_settings()['admin_phone'], 'Boşaltılan telefon geri geldi.' );
+SharedFields::take( 'whatsapp_button', [ 'phone' => $num . '2' ], true );
+$expect( '+' . $num . '2' === codela_public_contact()['whatsapp'], 'Düğmedeki numara mağazaya geçmedi.' );
+$seed( 'quote_pdf', [ 'company_tax' => 'Serbest açıklama' ] );
+delete_option( 'codela_shared_fields' );
+SharedFields::migrate();
+$expect( ! SharedFields::resolve( 'tax', 'quote_pdf' ) && 'Serbest açıklama' === $pdf->get_settings()['company_tax'] && str_repeat( '0', 10 ) === $terms->seller_details()['tax_number'], 'Açıklama vergi numarasına dönüştürüldü.' );
+$expect( SharedFields::resolve( 'tax', 'kvkk' ) && $pdf->get_settings()['company_tax'] === $terms->seller_details()['tax_number'], 'Satıcı bilgileri seçimi yansımadı.' );
+wp_set_current_user( $owner->ID );
+
 WP_CLI::success( "Modül ayarları kabulü geçti ($checked kontrol)." );

@@ -320,7 +320,7 @@ class Module extends \Codela\Core\ModuleBase {
         if ( ! empty( $s['notify_admin_sms'] ) && class_exists( '\Codela\Modules\Notifications\Module' ) ) {
             $sms_settings = function_exists( 'codela_b64_unserialize' ) ? codela_b64_unserialize( get_option( 'codela_sms_settings', null ) ) : [];
             $sms_settings = is_array( $sms_settings ) ? $sms_settings : [];
-            $admin_sms = $sms_settings['admin_phone'] ?? '';
+            $admin_sms = \Codela\Includes\SharedFields::read( 'sms', (array) $sms_settings )['admin_phone'] ?? '';
             if ( $admin_sms ) {
                 $msg = sprintf( "Shipment delay alert! Order: #%s, Customer: %s, Delay: %s days", $order->get_order_number(), $tokens['{customer_name}'], $tokens['{delay_days}'] );
                 $result = \Codela\Modules\Notifications\Module::notify( [

@@ -151,6 +151,8 @@ require_once CODELA_PLUGIN_DIR . 'includes/page-sections.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-agency-demo.php';
 require_once CODELA_PLUGIN_DIR . 'includes/agency-about-migration.php';
 require_once CODELA_PLUGIN_DIR . 'includes/public-contact.php';
+require_once CODELA_PLUGIN_DIR . 'includes/shared-fields.php';
+\Codela\Includes\SharedFields::boot();
 require_once CODELA_PLUGIN_DIR . 'includes/seo.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-activation.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-preview.php';

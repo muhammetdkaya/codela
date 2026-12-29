@@ -34,6 +34,14 @@ class Module extends \Codela\Core\ModuleBase {
         ];
     }
 
+    public function get_settings(): array {
+        return \Codela\Includes\SharedFields::read( 'whatsapp_button', parent::get_settings() );
+    }
+
+    protected function keep( array $s ): void {
+        parent::keep( \Codela\Includes\SharedFields::take( 'whatsapp_button', $s ) );
+    }
+
     protected function panel_keys(): array {
         return [ 'show_product', 'show_floating', 'label', 'msg_product' ];
     }
@@ -63,7 +71,7 @@ class Module extends \Codela\Core\ModuleBase {
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
-        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
+        $this->keep( \Codela\Includes\SharedFields::take( 'whatsapp_button', $this->clean( wp_unslash( $_POST ) ), true ) );
         $this->redirect_back( 'codela-whatsapp-button' );
     }
 

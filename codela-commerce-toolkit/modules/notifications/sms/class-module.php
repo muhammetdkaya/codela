@@ -71,7 +71,7 @@ class Module extends \Codela\Core\ModuleBase {
             $this->save_settings( $raw );
         }
 
-        $settings = codela_sanitize_settings( array_merge( $this->defaults(), $raw ) );
+        $settings = codela_sanitize_settings( array_merge( $this->defaults(), \Codela\Includes\SharedFields::read( 'sms', $raw ) ) );
         foreach ( [ 'twilio_sid', 'twilio_token' ] as $key ) {
             if ( function_exists( 'codela_decrypt_secret' ) ) {
                 $settings[ $key ] = codela_decrypt_secret( (string) ( $settings[ $key ] ?? '' ) );
@@ -132,7 +132,7 @@ class Module extends \Codela\Core\ModuleBase {
             }
         }
 
-        $this->save_settings( [
+        $this->save_settings( \Codela\Includes\SharedFields::take( 'sms', [
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Secret normalized/validated in prepare_secret_for_save().
             'twilio_sid'          => $this->prepare_secret_for_save( 'twilio_sid', wp_unslash( (string) ( $_POST['twilio_sid'] ?? '' ) ), $raw ),
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Secret normalized/validated in prepare_secret_for_save().
@@ -145,7 +145,7 @@ class Module extends \Codela\Core\ModuleBase {
             'notify_customer'     => array_key_exists( 'notify_customer', $_POST ) ? ( ! empty( $_POST['notify_customer'] ) ? 1 : 0 ) : (int) ( $raw['notify_customer'] ?? 0 ),
             'enabled_events'      => array_values( array_unique( $events ) ),
             'templates'           => $templates,
-        ] );
+        ], true ) );
 
         $this->redirect_back( 'codela-sms', [ 'updated' => '1' ] );
     }

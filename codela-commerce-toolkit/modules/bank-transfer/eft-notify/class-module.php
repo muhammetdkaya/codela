@@ -1464,7 +1464,7 @@ class Module extends \Codela\Core\ModuleBase {
         // Notify the admin by SMS.
         if ( ! empty( $s['notify_admin_sms'] ) && class_exists( '\Codela\Modules\Notifications\Module' ) ) {
             $sms_settings = codela_b64_unserialize( get_option( 'codela_sms_settings', null ) );
-            $admin_sms = $sms_settings['admin_phone'] ?? '';
+            $admin_sms = \Codela\Includes\SharedFields::read( 'sms', (array) $sms_settings )['admin_phone'] ?? '';
             if ( $admin_sms ) {
                 $msg = $this->replace_template_tokens( (string) ( $s['admin_sms_msg'] ?? '' ), $tokens );
                 \Codela\Modules\Notifications\Module::notify([

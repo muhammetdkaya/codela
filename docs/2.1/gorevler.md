@@ -1,6 +1,6 @@
 # Codela 2.1 görevleri
 
-Güncelleme: 28 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş akışı ve roller [calisma-modeli.md](calisma-modeli.md) dosyasındadır.
+Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş akışı ve roller [calisma-modeli.md](calisma-modeli.md) dosyasındadır.
 
 **Durumlar:** `Bekliyor` (önkoşulları tamamlanınca başlatılabilir) · `Engelli` (nedeni yazılır) · `Ertelendi` (aşama kapısından önce başlatılmaz) · `Tamam` (PR birleşti). `Sürüyor` ve `İncelemede` durumları listeye yazılmaz; açık PR'dan okunur.
 
@@ -84,7 +84,7 @@ Güncelleme: 28 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Çıktı: [18 Aralık kapıda ödeme provası](https://github.com/muhammetdkaya/codela/actions/runs/50208205166) iki temiz mağazada geçti. Her mağazada tek sipariş, tek stok düşümü ve tek tamamlanma kaydı doğrulandı. Teslim tekrarında ödeme zamanı değişmedi. P1-4 ve gerçek POS tahsilatı bu provaya dahil değil.
 
 ### P1-7 Mükerrer ayarları tek kaynağa indirme
-- Sahip: Claude · İnceleyen: Codex (kişisel veri: birleşmeden önce) · Önkoşul: P0-2 · Durum: Bekliyor
+- Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P0-2 · Durum: Tamam
 - Not: Muhammet'in 19 Aralık 2026 kararı. Mağaza uygulamasının (front Codela) ayar haritasından çıktı; P1 kapısına dahil değil.
 - İş: Eklentide iki yerde tutulan üç bilgi tek kaynağa indirilir:
   1. Mağaza sahibinin bildirim telefonu: Bildirim Merkezi WhatsApp ve SMS `admin_phone`.

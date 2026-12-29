@@ -1117,7 +1117,7 @@ class Module extends \Codela\Core\ModuleBase {
             : [];
         $sms_settings = is_array( $sms_settings ) ? $sms_settings : [];
 
-        $admin_sms = (string) preg_replace( '/[^0-9+]/', '', (string) ( $sms_settings['admin_phone'] ?? '' ) );
+        $admin_sms = (string) preg_replace( '/[^0-9+]/', '', (string) ( \Codela\Includes\SharedFields::read( 'sms', (array) $sms_settings )['admin_phone'] ?? '' ) );
         if ( '' !== $admin_sms ) {
             return $admin_sms;
         }
