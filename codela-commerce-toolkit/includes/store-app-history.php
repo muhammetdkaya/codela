@@ -6,7 +6,7 @@
  * worth telling. What was sent is never kept: only a short word for the change, the order's number or the product's
  * name, and for a product's price and stock the old and the new value. No customer is named here.
  *
- * The same small table holds what the shop did by itself (`who` = 0); StoreAppJobs writes and reads that part.
+ * The same small table holds what the shop did by itself (no account and a known job code); StoreAppJobs writes and reads that part.
  */
 
 namespace Codela\Includes;
@@ -143,6 +143,63 @@ final class StoreAppHistory {
 
 	/* ------------------------------------------------------------ Its table */
 
+	/** The WordPress tools must also work after the panel is switched off. */
+	public static function boot(): void {
+		add_filter( 'wp_privacy_personal_data_exporters', static fn( $list ) => (array) $list + [
+			'codela-panel-log' => [ 'exporter_friendly_name' => __( 'Store activity', 'codela-commerce-toolkit' ), 'callback' => [ self::class, 'export' ] ],
+		] );
+		add_filter( 'wp_privacy_personal_data_erasers', static fn( $list ) => (array) $list + [
+			'codela-panel-log' => [ 'eraser_friendly_name' => __( 'Store activity', 'codela-commerce-toolkit' ), 'callback' => [ self::class, 'erase' ] ],
+		] );
+	}
+
+	private static function account( string $email ): int {
+		if ( '1' !== (string) get_option( self::SCHEMA ) || ! is_email( $email ) ) {
+			return 0;
+		}
+		return (int) ( get_user_by( 'email', $email )->ID ?? 0 );
+	}
+
+	/** No order, product, other person's identity or settings in the export. */
+	public static function export( string $email, int $page = 1 ): array {
+		$id   = self::account( $email );
+		$rows = $id ? self::rows(
+			"who = %d OR (thing = %d AND what LIKE 'team.%%')", [ $id, $id ],
+			'id, at, who, what', 'ORDER BY id ASC LIMIT 51 OFFSET ' . ( max( 0, $page - 1 ) * 50 )
+		) : [];
+		$data = [];
+		foreach ( array_slice( $rows, 0, 50 ) as $row ) {
+			$data[] = [
+				'group_id'    => 'codela-panel-log',
+				'group_label' => __( 'Store activity', 'codela-commerce-toolkit' ),
+				'item_id'     => 'codela-panel-log-' . $row->id,
+				'data'        => [
+					[ 'name' => __( 'Date', 'codela-commerce-toolkit' ), 'value' => wp_date( 'Y-m-d H:i:s T', (int) $row->at ) ],
+					[ 'name' => (int) $row->who === $id ? __( 'Your action', 'codela-commerce-toolkit' ) : __( 'Team action on your account', 'codela-commerce-toolkit' ), 'value' => (string) $row->what ],
+				],
+			];
+		}
+		return [ 'data' => $data, 'done' => count( $rows ) <= 50 ];
+	}
+
+	/** Unlink just this account in one statement. A product/order can have the same number as a user. */
+	public static function erase( string $email, int $page = 1 ): array {
+		global $wpdb;
+		$id = self::account( $email );
+		$n  = $id ? $wpdb->query( $wpdb->prepare(
+			'UPDATE ' . self::table() . " SET who = IF(who = %d, 0, who),
+				thing = IF(thing = %d AND what LIKE 'team.%%', 0, thing)
+				WHERE who = %d OR (thing = %d AND what LIKE 'team.%%')",
+			$id, $id, $id, $id
+		) ) : 0;
+		return [
+			'items_removed'  => $n > 0,
+			'items_retained' => false === $n,
+			'messages'       => false === $n ? [ __( 'Could not unlink the account from store activity.', 'codela-commerce-toolkit' ) ] : [],
+			'done'           => true,
+		];
+	}
+
 	private static function table(): string {
 		return $GLOBALS['wpdb']->prefix . 'codela_panel_log';
 	}
@@ -169,7 +226,7 @@ final class StoreAppHistory {
 		return $made;
 	}
 
-	/** `$who` 0: the shop itself. */
+	/** New rows with no actor belong to the shop. The privacy eraser may later unlink a person's account. */
 	public static function write( int $who, string $what, int $thing = 0, array $info = [] ): void {
 		if ( ! self::there() ) {
 			return;
@@ -325,7 +382,7 @@ final class StoreAppHistory {
 	/* ------------------------------------------------------------ The page */
 
 	public static function lines( \WP_REST_Request $request ): array {
-		$rows = self::rows( 'who > 0 AND at > %d', [ time() - self::DAYS * DAY_IN_SECONDS ], '*', 'ORDER BY id DESC LIMIT ' . ( self::PAGE + 1 ) . ' OFFSET ' . ( (int) $request['page'] - 1 ) * self::PAGE );
+		$rows = self::rows( 'NOT ' . StoreAppJobs::automatic() . ' AND at > %d', [ time() - self::DAYS * DAY_IN_SECONDS ], '*', 'ORDER BY id DESC LIMIT ' . ( self::PAGE + 1 ) . ' OFFSET ' . ( (int) $request['page'] - 1 ) * self::PAGE );
 		return [
 			'rows' => array_map( static function ( $row ): array {
 				$user = get_userdata( (int) $row->who );

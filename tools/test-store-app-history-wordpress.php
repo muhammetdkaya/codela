@@ -103,6 +103,7 @@ sort( $rows );
 $expect( [ 'shop.off', 'shop.on' ] === $rows, 'Mağazanın açılıp kapanması yazılmadı.', $rows );
 
 /* ------------------------------------------------ Only the owner reads it */
+StoreAppTeam::keep_role( true );
 $helper = wp_insert_user( [ 'user_login' => 'gecmis-yonetici', 'user_pass' => wp_generate_password(), 'user_email' => 'gecmis-yonetici@example.com', 'role' => StoreAppTeam::ROLE ] );
 update_user_option( $helper, 'codela_duty', 'manager' );
 wp_set_current_user( $helper );
@@ -112,6 +113,25 @@ $mark();
 $call( 'POST', "products/{$product['id']}", [ 'price' => '990' ] );
 wp_set_current_user( $owner->ID );
 $expect( 'gecmis-yonetici' === ( $new()[0]['who'] ?? '' ) && true === $call( 'GET', 'history' )[1]['team'], 'Yardımcının değişikliği adıyla görünmedi.', $new() );
+
+/* ------------------------------------------------ P1-77: the WordPress personal data tools */
+$writers = apply_filters( 'wp_privacy_personal_data_exporters', [] );
+$erasers = apply_filters( 'wp_privacy_personal_data_erasers', [] );
+$export  = $writers['codela-panel-log']['callback'] ?? null;
+$erase   = $erasers['codela-panel-log']['callback'] ?? null;
+$expect( is_callable( $export ) && is_callable( $erase ), 'Kişisel veri araçları panel geçmişini kapsamıyor.' );
+$address = get_userdata( $helper )->user_email;
+$prior   = StoreAppJobs::done();
+StoreAppHistory::write( $owner->ID, 'team.edit', $helper );
+StoreAppHistory::write( $owner->ID, 'product', $helper ); // Same numeric ID, another kind.
+$ids = array_column( $new(), 'id' );
+$expect( ! $export( 'nobody@example.invalid' )['data'] && ! $erase( 'nobody@example.invalid' )['items_removed'], 'Bilinmeyen hesap için kayıt bulundu.' );
+$items = $export( $address );
+$expect( $items['done'] && 2 === count( $items['data'] ) && ! str_contains( wp_json_encode( $items, JSON_UNESCAPED_UNICODE ), 'gömlek' ) && ! str_contains( wp_json_encode( $items ), 'price' ) && ! str_contains( wp_json_encode( $items ), $owner->display_name ), 'Dışa aktarma başka kişiyi veya ürün bilgisini içerdi.' );
+$result = $erase( $address );
+$expect( $result['done'] && $result['items_removed'] && ! $result['items_retained'] && ! $erase( $address )['items_removed'] && ! $export( $address )['data'], 'Hesap bağı kaldı ya da silme tekrarda değişti.' );
+$after = $new();
+$expect( $ids === array_column( $after, 'id' ) && '' === $after[2]['who'] && 'product' === $after[2]['what'] && ! isset( $after[1]['info']['name'] ) && $owner->display_name === $after[1]['who'] && (int) StoreAppHistory::rows( 'id = %d', [ $ids[0] ] )[0]->thing === $helper && $prior === StoreAppJobs::done(), 'Anonimleştirme başka kaydı etkiledi veya Brain işi sayıldı.' );
 
 /* ------------------------------------------------ What the shop does by itself */
 $own   = static fn(): array => array_column( $call( 'GET', 'brain/done' )[1]['rows'], 'count', 'what' );
@@ -196,6 +216,17 @@ delete_post_meta( $main, '_codela_brain_left' );
 StoreAppJobs::night();
 $expect( '' === $alt( $main ), 'Kapalıyken fotoğrafa dokundu.' );
 $expect( false === $call( 'POST', 'brain/ways', [ 'reply' => false ] )[1]['reply'] && false === $call( 'GET', 'brain/ways' )[1]['auto'], 'Öteki anahtar da değişti.' );
+
+// The panel can be disabled before a request reaches WordPress.
+for ( $n = 0; $n < 51; $n++ ) {
+	StoreAppHistory::write( $helper, 'product', $product['id'] );
+}
+update_option( 'codela_settings', [ StoreApp::SETTING => 0 ] + (array) $kept['codela_settings'] );
+$early = $export( $address, 1 );
+$late  = $export( $address, 2 );
+$all   = array_merge( $early['data'], $late['data'] );
+$expect( ! $early['done'] && $late['done'] && 50 === count( $early['data'] ) && 51 === count( array_unique( array_column( $all, 'item_id' ) ) ), 'Dışa aktarma sayfalarında bir değişiklik kayboldu ya da tekrarlandı.' );
+$expect( $erase( $address )['items_removed'] && ! $export( $address )['data'], 'Panel kapalıyken hesap bağlantısı kaldı.' );
 
 /* ------------------------------------------------ As it was */
 foreach ( [ $main, $other, $told ] as $id ) {

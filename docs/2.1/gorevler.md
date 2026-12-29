@@ -186,6 +186,11 @@ Güncelleme: 28 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-77 Panel geçmişindeki hesap bağları
+- Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-75 · Durum: Tamam
+- İş: WordPress kişisel veri araçları, işlem yapan ve ekip işleminin konusu olan hesabı da kapsasın.
+- Kabul: Yalnız ilgili kişinin işlem ve zamanları çıkar, anonimleştirme diğer kişiyi ve Brain kayıtlarını değiştirmez. Tekrarı zararsızdır.
+
 ### P1-75 Panelden siparişte kuruş kontrolü
 - Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-74 · Durum: Tamam
 - İş: Yeni siparişte satıcının gördüğü toplam ile güncel tutarı mağazanın ondalık hassasiyetinde karşılaştır.
