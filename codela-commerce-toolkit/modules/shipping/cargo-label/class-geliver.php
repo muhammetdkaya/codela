@@ -21,6 +21,7 @@ use Codela\Includes\StoreAppConnections;
 use Codela\Includes\StoreAppPeople;
 use Codela\Includes\StorePanel;
 use Codela\Modules\CargoTracking\Parcels;
+use Codela\Modules\Profit\Ledger;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -247,6 +248,10 @@ final class Geliver {
 			update_post_meta( $ticket, self::NUMBER, (string) ( $data['id'] ?? '' ) );
 			$open ? update_post_meta( $ticket, self::OPEN, '1' ) : delete_post_meta( $ticket, self::OPEN );
 			return;
+		}
+		// Only the outgoing label. The order can lose that label or the carrier can cancel it.
+		if ( empty( $data['label'] ) || in_array( $data['label']['state'], [ 'CANCELED', 'CANCELLED' ], true ) ) {
+			$order->delete_meta_data( Ledger::DELIVERY );
 		}
 		$order->update_meta_data( self::META, $data );
 		$order->update_meta_data( self::NUMBER, (string) ( $data['id'] ?? '' ) );
@@ -615,7 +620,7 @@ final class Geliver {
 			if ( ! empty( $old['id'] ) && empty( $old['label'] ) ) {
 				self::call( 'DELETE', '/shipments/' . rawurlencode( $old['id'] ) );
 			}
-			self::store( $order, [ 'id' => $id, 'desi' => $desi, 'mark' => self::mark( $order, $address, $desi, $ticket ) ], $ticket );
+			self::store( $order, [ 'id' => $id, 'desi' => $desi, 'test' => (bool) $kept['test'], 'mark' => self::mark( $order, $address, $desi, $ticket ) ], $ticket );
 			if ( ! self::measured( $order ) ) {
 				self::keep( [ 'desi' => $desi ] );
 			}
@@ -676,6 +681,25 @@ final class Geliver {
 		$code  = strtoupper( (string) ( $shipment['providerCode'] ?? '' ) ) ?: ( $offer['code'] ?? '' );
 		$price = $offer['price'] ?? round( (float) ( $shipment['totalAmount'] ?? 0 ), 2 );
 		$label = self::read( $shipment, [ 'code' => $code, 'price' => $price, 'at' => time(), 'barcode' => '', 'tracking' => '', 'url' => '', 'state' => 'PRE_TRANSIT', 'sub' => '', 'test' => ! empty( $shipment['test'] ) ] );
+		// A quote is not a cost. Identify the accepted offer even after a lost response.
+		if ( ! $ticket ) {
+			$order->delete_meta_data( Ledger::DELIVERY );
+			$accepted = (string) ( $shipment['acceptedOfferID'] ?? '' );
+			$chosen = $offer && $offer['id'] === $accepted ? $offer : null;
+			foreach ( self::offers( $shipment, false ) as $candidate ) {
+				if ( $candidate['id'] === $accepted ) {
+					$chosen = $candidate;
+					break;
+				}
+			}
+			$unit = strtoupper( (string) ( $shipment['totalAmountCurrency'] ?? 'TRY' ) );
+			if ( $chosen && empty( $chosen['own'] ) && empty( $data['test'] ) && ! $label['test']
+				&& (string) ( $shipment['id'] ?? '' ) === (string) ( $data['id'] ?? '' )
+				&& 'TRY' === $order->get_currency() && in_array( $unit, [ 'TL', 'TRY' ], true )
+				&& is_finite( $chosen['price'] ) && $chosen['price'] >= 0 ) {
+				$order->update_meta_data( Ledger::DELIVERY, (int) round( $chosen['price'] * 100 ) );
+			}
+		}
 		unset( $data['tried'] );
 		self::store( $order, [ 'label' => $label, 'seen' => time() ] + $data, $ticket );
 		$order->add_order_note( sprintf( '%4$s çıkarıldı: %1$s, %2$s. Barkod: %3$s', self::firm( $code ), StoreAppApi::text( wp_strip_all_tags( wc_price( $price ) ) ), $label['barcode'], $ticket ? 'İade barkodu' : 'Kargo barkodu' ), 0, true );

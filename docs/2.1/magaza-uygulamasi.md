@@ -49,6 +49,7 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Kim nerede sayılır:** girme ve ürüne bakma tarayıcıdan bildirilir (`count.js`, önbellekli sayfada da çalışır), sepet, ödeme ve sipariş sunucuda sayılır.
 - **Huni öğüdü** yüz ziyaretten önce çıkmaz; tek ve en zayıf adım için söylenir.
 - **Kârlılık** satışın iadeler düşülmüş toplamından ürün maliyetini, kargoyu, kart ve pazaryeri kesintisini ve reklamı düşer. Maliyet WooCommerce'in kendi maliyet alanındadır (`_cogs_total_value`), bugünkü maliyetle hesaplanır. Vergi, kira ve maaş dahil değildir; sayfa bunu yazar.
+- **Kargo (P1-81).** Yeni giden Geliver barkodunda aynı gönderi ve kabul edilen teklif eşleşirse tutar kuruşla siparişte saklanır. Sıfır da bir tutardır. Deneme, iptal, özel taşıyıcı anlaşması ve doğrulanamayan teklif bu alana yazılmaz. İade talebinin barkodu çıkış ücretini değiştirmez. Eldeki eski kayıtlar ve ücretin bilinmediği kargolu siparişlerde satıcı ortalaması kullanılır. Rapor kullanılan gönderi sayılarını gösterir. Ücret barkod anındaki bedeldir. Sonraki desi farkı ve iade kargosu ayrıca hesaplanmaz. Pazaryeri tutarı tahminidir.
 - **Maliyeti yalnız satıcı görür.** Ürünler görevindeki yardımcıya gönderilmez.
 - **Excel dosyası telefonda yazılır** (`xlsx.js`); sunucu yalnız satırları verir. Yazı hiçbir zaman formül olmaz. Telefonda paylaşım penceresi açılır, bilgisayarda iner.
 
