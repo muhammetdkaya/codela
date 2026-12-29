@@ -81,6 +81,12 @@ $expect( [ $paid->get_id() ] === $ids( $ask( '#' . $paid->get_order_number() )['
 $expect( in_array( $paid->get_id(), $ids( $ask( $paid->get_billing_email() )['orders'] ?? [] ), true ), 'E-postayla bulunmadı.' );
 $expect( 'people' === $ask( '+90 532 1112233' )['kind'], 'Telefonla bulunmadı.' );
 $expect( [ $cup->get_id() ] === $ids( $ask( 'zmr-1' )['products'] ?? [] ), 'Stok koduyla bulunmadı.' );
+// P1-78: an exact product title also includes a model number.
+$first_model  = $make( 'Safir Keten 7181', '100' );
+$second_model = $make( 'Safir Keten 7182', '100' );
+$expect( [ $first_model->get_id() ] === $ids( $ask( 'Safir Keten 7181' )['products'] ?? [] ), 'Tam adla aramada model numarası kayboldu.' );
+$first_model->delete( true );
+$second_model->delete( true );
 $expect( 'none' === $ask( 'bulunmaz' . wp_rand() )['kind'] && 'empty' === $ask( '  ' )['kind'], 'Olmayan söze cevap verdi.' );
 foreach ( [ 'Bugün ne kadar sattım?' => 'sales', 'bu ayki ciro' => 'sales', 'dün ne kadar sattım' => 'yesterday', 'Hangi ürünlerin stoğu azaldı?' => 'low', 'kargo bekleyenler' => 'ready', 'bekleyen havaleler' => 'unpaid', 'iade isteyen var mı' => 'refunds', 'mesajlar' => 'talks', 'son siparişler' => 'latest', 'en çok satan ürün' => 'best', 'kargo ücretim' => 'pages', 'mağazamı göster' => 'visit' ] as $q => $kind ) {
 	$expect( $kind === $ask( $q )['kind'], 'Yanlış anladı: ' . $q, $ask( $q )['kind'] );
@@ -155,6 +161,7 @@ remove_filter( 'codela_store_app_opens', '__return_false' );
 // Someone who sees orders but not products finds no product here and changes none.
 $less = static function ( $caps ) { unset( $caps['edit_products'], $caps['edit_others_products'], $caps['publish_shop_coupons'] ); return $caps; };
 add_filter( 'user_has_cap', $less, PHP_INT_MAX );
+$expect( empty( $ask( $cup->get_name() )['products'] ), 'Tam adla ürün yetkisi aşılmamalı.' );
 $expect( ! in_array( $ask( 'zümrüdüanka' )['kind'], [ 'products', 'price' ], true ), 'Ürün yetkisi olmayana ürün gösterdi.' );
 $expect( 200 !== $do( [ 'do' => 'price', 'id' => $cup->get_id(), 'set' => [ 'price' => '1', 'sale' => '' ], 'seen' => [ 'price' => '100', 'sale' => '' ] ] )[0] && [ 100.0, 0.0 ] === $price( $cup ), 'Ürün yetkisi olmadan fiyat değişti.' );
 $expect( 200 !== $do( $coupon['plan'] )[0], 'Kupon yetkisi olmadan kupon açıldı.' );

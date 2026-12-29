@@ -342,6 +342,8 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 
 ### Brain'le konuşma (P1-27)
 
+- **Ürün adıyla arama (P1-78).** Tam başlıkta ürün adının sayıları da aranır. Ürün düzenleme yetkisi varsa bütün katalogda eşleşen adlar bulunur. Eşleşmeyen sözcükler için yakın aramanın mevcut son 3.000 ürün sınırı korunur. Kod `includes/store-app-brain.php`, kabul testi `tools/test-store-app-brain-wordpress.php`.
+
 - Panelde arama kutusu yoktur (Muhammet, 22 Aralık 2026). Her ana sayfanın sağ üstünde iki simge durur: mikrofon ve sayfanın kendi işi (filtre ya da bildirimler). Mikrofon Brain'i açar ve dinlemeye başlar; klavye simgesiyle yazılır.
 - Brain sorulanı bulur: satış, sipariş, müşteri, ürün, stok, bekleyen işler, ayar sayfası. Ad, telefon, e-posta, sipariş numarası ve stok koduyla da bulur.
 - Fiyat, stok, indirim, görünürlük, kupon ve mağazayı açıp kapatmayı yapar. Önce eskisini ve yenisini gösterir, ancak "Onayla"dan sonra yazar, sonra "Geri al" durur. Onaya kadar kayıt değiştiyse yazmaz.
