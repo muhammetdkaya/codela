@@ -6,6 +6,11 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+### Teklif isteyenler ve Gönderilenler (P1-89)
+
+- `StoreAppOutbox` iki listeyi mevcut teklif ve bildirim kayıtlarından getirir. Destek ve kargo görevlisine bu kayıtların tamamını açmaz. Teklif e-postası mevcut dosyaya bağlantı içerir. Fiyat ve ret kararı yeni durumuna bağlıdır.
+- Önceki maskeli kayıtlar korunur. Taşıyıcıya ulaşıp başarısız olan yeni gönderimlerin alıcı bilgisi bir gün şifreli tutulur. Yalnız çözümlenmemiş son başarısızlık yeniden denenebilir. Sunucu asıl kanalı, siparişi ve izin denetimini kullanır. Sağlayıcı yanıtı panele aynen çıkmaz.
+
 ### Otomasyonlar (P1-88)
 
 - `includes/store-app-automations.php` mevcut `codela_canvas_state` kaydını ve gönderim sahibinin kendi ayarlarını kullanır. İkinci bir gönderim mekanizması yok. Yeni mesaj yazılmadan ve kanal seçilmeden gitmez. Özel gönderimlerin yeniden başlaması ihtimali varsa kapalı kanvas kendiliğinden açılmaz.

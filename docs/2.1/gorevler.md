@@ -207,7 +207,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Şablon değişince kendi ürünleri, siparişleri, yazdığı sayfalar ve değiştirdiği yazılar durur; önceki şablona dönülür. Ajans yalnız codela.dev'de görünür. Merkez deneme mağazasını aynı dosyalardan kurar.
 
 ### P1-89 Teklif isteyenler ve Gönderilenler
-- Sahip: Codex · Önkoşul: P1-87 · Durum: Bekliyor
+- Sahip: Codex · Önkoşul: P1-87 · Durum: Tamam
 - İş: İki yeni liste: teklif isteyen müşteriye fiyat verme, giden ve gitmeyen mesajlar.
 - Kabul: Teklif yalnız bir kez gider. Gitmeyen mesaj yeniden gönderilir, giden bir daha gitmez. Destek ve kargo görevlisi yalnız yetkisi olanı görür.
 

@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-89 Teklif isteyenler ve Gönderilenler
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Yerel iki mağazada fiyat ve başarısız mesaj ikinci kez gönderilmedi. Ekip testinde 175 kapı, 1.266 kontrol geçti. 320, 393 ve 1280 pikselde açık ve koyu tema, teklif reddi ve gönderim filtreleri denendi. Gerçek e-posta ve SMS gönderilmedi. Sırada P1-90 var.
+
 ## 29 Aralık 2026 — P1-88 Otomasyonlar
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

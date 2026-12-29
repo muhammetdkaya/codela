@@ -21,6 +21,7 @@ import * as D from 'codela-panel/goods';
 import * as S from 'codela-panel/settings';
 import * as V from 'codela-panel/storefront';
 import * as Topics from 'codela-panel/topics';
+import { outbox } from 'codela-panel/outbox';
 import { automations } from 'codela-panel/automations';
 import * as C from 'codela-panel/money';
 import * as K from 'codela-panel/people';
@@ -37,6 +38,7 @@ import { parts, brought } from 'codela-panel/parts';
 parts.push( ...await Promise.all( boot.parts.map( name => import( 'codela-panel/' + name ) ) ) );
 
 const routes = [
+	...( boot.team ? outbox : [] ),
 	[ '', home ], [ 'bildirimler', notices ], [ 'brain', brain ], ...( own.routes || [] ),
 	[ 'siparisler', O.orders ], [ 'siparisler/link', payLink ], [ 'siparisler/sepetler', B.carts ], [ 'siparisler/sepet/:id', B.cart ], [ 'siparisler/yeni', newOrder ], [ 'siparisler/yeni/musteri', newBuyer ], [ 'siparisler/:id', O.order ], [ 'siparisler/:id/durum', O.status ], [ 'siparisler/:id/musteri', O.customer ],
 	[ 'siparisler/:id/teslimat', O.delivery ], [ 'siparisler/:id/odeme', O.payment ], [ 'siparisler/:id/gecmis', O.history ], [ 'siparisler/:id/not', O.note ],
@@ -70,12 +72,14 @@ const urgent = [
 	[ 'wire', 'siparisler', 'bank', 'Havale onayı' ],
 	[ 'review', 'siparisler', 'shield', 'İncelenecekler' ],
 	[ 'late', 'siparisler', 'truck', 'Geciken kargolar' ],
+	[ 'quote', 'siparisler/teklifler', 'doc', 'Teklif isteyenler' ],
 ];
 const later = [
 	[ 'wait', 'siparisler', '', 'Ödeme bekleyen' ],
 	[ 'open', 'siparisler/sepetler', '', 'Sepette kalanlar' ],
 	[ 'low', 'urunler', '', 'Stoğu azalanlar' ],
 	[ 'hold', 'urunler/yorumlar', '', 'Yeni yorumlar' ],
+	[ 'kalan', 'mesajlar/giden', '', 'Gitmeyen mesajlar' ],
 ];
 let expanded, spot, fresh = 0, revision = 0;
 function showWork() {

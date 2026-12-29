@@ -93,6 +93,7 @@ final class StoreAppApi {
 		StoreAppSettings::register();
 		StoreAppModules::register();
 		StoreAppAutomations::register();
+		StoreAppOutbox::register( $listing, $id );
 		StoreAppMoney::register();
 		StoreAppPeople::register();
 		StoreAppReports::register();
@@ -1004,6 +1005,7 @@ final class StoreAppApi {
 
 	/** The presence of a key permits the filter even when its list is empty. */
 	private const QUEUES = [
+		'quote' => 'quote-pdf', 'kalan' => 'notifications',
 		'wire' => 'eft-notify', 'review' => 'fraud', 'late' => 'delay-monitor',
 		'wait' => 'payment-reminder', 'open' => 'cart-recovery', 'low' => 'stock-alert', 'hold' => 'review-request',
 	];
@@ -1014,6 +1016,7 @@ final class StoreAppApi {
 			return false;
 		}
 		return codela_is_module_active( self::QUEUES[ $filter ] ) && ! StoreAppTune::paused( self::QUEUES[ $filter ] ) && match ( $filter ) {
+			'quote', 'kalan' => ! StoreAppTeam::duty() && StoreAppOutbox::on( self::QUEUES[ $filter ] ),
 			'hold' => StoreAppReviews::on(),
 			'low'  => current_user_can( 'edit_products' ),
 			default => current_user_can( 'edit_shop_orders' ),
@@ -1035,6 +1038,8 @@ final class StoreAppApi {
 				$counts[ $filter ] = match ( $filter ) {
 					'wait' => array_sum( array_map( 'wc_orders_count', self::ORDER_FILTERS['wait'] ) ),
 					'open' => StoreAppCarts::waiting(),
+					'quote' => StoreAppOutbox::waiting(),
+					'kalan' => StoreAppOutbox::failed(),
 					'low'  => count( self::low_ids() ),
 					'hold' => StoreAppReviews::waiting(),
 					default => count( self::order_ids( $filter ) ),

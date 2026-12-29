@@ -217,6 +217,7 @@ jobs:
           wp eval-file tools/test-store-panel-wordpress.php roles magaza --path="$SITE" 2>&1 | tee "$REPORT/6-magazam.log"
           wp eval-file tools/test-store-app-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-uygulama.log"
           wp eval-file tools/test-store-app-automation-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-otomasyon.log"
+          wp eval-file tools/test-store-app-outbox-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-giden.log"
           wp eval-file tools/test-store-app-topics-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-konular.log"
           wp eval-file tools/test-store-app-refund-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-iade.log"
           wp eval-file tools/test-store-app-edit-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-duzenle.log"

@@ -1,5 +1,5 @@
 /** Mesajlar and Müşteriler: who writes, who buys, and how to reach them. */
-import { post, remember, forget } from 'codela-panel/api';
+import { boot, post, remember, forget } from 'codela-panel/api';
 import { esc, icon, money, when, tap, val, row, info, stack, group, hint, label, title, blank, ghosts, toast, field, select, save } from 'codela-panel/ui';
 import { orderRow, digits } from 'codela-panel/orders';
 import { muteRow, openMail } from 'codela-panel/modules';
@@ -26,7 +26,7 @@ export const messages = { root: true, tab: 'mesajlar',
 	rows: messageRow,
 	/** Turning the e-mails on refreshes this very list. */
 	act: ( data, name ) => name === 'mail' ? openMail().then( next => { data.mute = false; remember( messages.load( null, new URLSearchParams( location.search ).get( 'durum' ) || 'all' ), data ); return next; } ) : null,
-	menu: filter => [ [ 'all', 'Açık olanlar' ], [ 'closed', 'Kapananlar' ] ].map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ),
+	menu: filter => [ [ 'all', 'Açık olanlar' ], [ 'closed', 'Kapananlar' ] ].map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ).concat( 'kalan' in boot.queues ? [ null, { to: 'mesajlar/giden', name: 'Gönderilenler', icon: 'send' } ] : [] ),
 };
 
 const steps = { approved: [ 'check', 'Onayla' ], rejected: [ 'x', 'Reddet' ], resolved: [ 'check', 'Çözüldü' ], reopen: [ 'undo', 'Yeniden aç' ] };
