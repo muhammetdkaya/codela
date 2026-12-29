@@ -38,6 +38,14 @@ final class Rules {
 		add_filter( 'woocommerce_cart_totals_coupon_label', [ self::class, 'label' ], 10, 2 );
 		add_filter( 'woocommerce_cart_totals_coupon_html', [ self::class, 'plain' ], 10, 2 );
 		add_action( 'woocommerce_single_product_summary', [ self::class, 'on_product' ], 12 );
+		add_action( 'woocommerce_before_cart_totals', [ self::class, 'on_cart' ] );
+		// The block preloads cart data during page rendering, before the first REST request.
+		if ( did_action( 'init' ) ) {
+			self::store_api();
+		} else {
+			add_action( 'init', [ self::class, 'store_api' ], 30 );
+		}
+		add_filter( 'render_block_woocommerce/cart', [ self::class, 'cart_block' ] );
 	}
 
 	/* ------------------------------------------------------------ The list */
@@ -91,8 +99,8 @@ final class Rules {
 		return ! ( $rule['category'] && ! in_array( $rule['category'], wc_get_product_cat_ids( $id ), true ) ) && ! ( empty( $rule['sale'] ) && $product->is_on_sale() );
 	}
 
-	/** What one rule gives this basket, as the coupon that gives it; null when it is not earned. */
-	public static function gives( array $rule, array $lines ): ?array {
+	/** Shared by the discount and the cart reminder. */
+	private static function eligible( array $rule, array $lines ): array {
 		$prices = [];
 		$all    = 0.0;
 		foreach ( $lines as $line ) {
@@ -108,6 +116,12 @@ final class Rules {
 				$prices = [ ...$prices, ...array_fill( 0, min( $count, 500 ), $price ) ];
 			}
 		}
+		return [ $prices, $all ];
+	}
+
+	/** What one rule gives this basket, as the coupon that gives it; null when it is not earned. */
+	public static function gives( array $rule, array $lines ): ?array {
+		[ $prices, $all ] = self::eligible( $rule, $lines );
 		if ( ! $prices ) {
 			return null;
 		}
@@ -190,6 +204,59 @@ final class Rules {
 	}
 
 	/* ------------------------------------------------------------ On the product */
+
+	/** Only the first threshold, and never alongside an earned rule or an exclusive coupon. */
+	private static function reminder(): string {
+		$cart = WC()->cart;
+		if ( ! $cart || $cart->is_empty() || self::best() ) {
+			return '';
+		}
+		foreach ( $cart->get_coupons() as $coupon ) {
+			if ( $coupon->get_individual_use() ) {
+				return '';
+			}
+		}
+		foreach ( self::all() as $rule ) {
+			if ( 'items' !== $rule['kind'] || 'on' !== self::state( $rule ) ) {
+				continue;
+			}
+			[ $prices ] = self::eligible( $rule, $cart->get_cart_contents() );
+			if ( count( $prices ) + 1 === (int) $rule['every'] ) {
+				return self::name( $rule );
+			}
+		}
+		return '';
+	}
+
+	public static function on_cart(): void {
+		$name = self::reminder();
+		if ( '' !== $name ) {
+			echo self::line( $name, __( 'Add 1 more item', 'codela-commerce-toolkit' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in line().
+		}
+	}
+
+	/** The block reuses WooCommerce's own cart updates without a second request. */
+	public static function store_api(): void {
+		if ( function_exists( 'woocommerce_store_api_register_endpoint_data' ) ) {
+			woocommerce_store_api_register_endpoint_data( [
+				'endpoint'        => 'cart',
+				'namespace'       => 'codela-basket-rules',
+				'data_callback'   => static function (): array {
+					$name = self::reminder();
+					return [ 'name' => $name, 'message' => '' !== $name ? __( 'Add 1 more item', 'codela-commerce-toolkit' ) : '' ];
+				},
+				'schema_callback' => static fn() => array_fill_keys( [ 'name', 'message' ], [ 'type' => 'string', 'readonly' => true ] ),
+				'schema_type'     => ARRAY_A,
+			] );
+		}
+	}
+
+	public static function cart_block( string $content ): string {
+		if ( self::all() && ! is_admin() ) {
+			wp_enqueue_script( 'codela-basket-rule-cart', plugins_url( 'cart.js', __FILE__ ), [ 'wp-plugins', 'wp-element', 'wp-data', 'wc-blocks-checkout' ], (string) filemtime( __DIR__ . '/cart.js' ), true );
+		}
+		return $content;
+	}
 
 	public static function on_product(): void {
 		global $product;

@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-85 Sepette bir ürün eksik
+
+- Sepet kuralının uygun ürünleriyle bir eksik kontrolü eklendi. İndirim kazanılınca, süre bitince ve uyumsuz kupon kullanıldığında satır yok. Önceki sürümde duran kontrol dahil 48 yerel denetim geçti. Varsayılan temada blok sepetin ilk açılışında eksik olan satır, WooCommerce sepet verisi hazırlanmadan önce kaydedilerek düzeltildi. Adet artınca kaybolduğu, azalınca geri geldiği görüldü.
+- Storefront ile yerelde blok ve klasik sepet sayfalarında adet 1 → 2 → 3 → 2 → 1 değiştirildi. İki üründe hatırlatma, üç üründe indirim göründü. 320, 393 ve 1280 pikselde açık ve koyu görünümler kontrol edildi.
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Gerçek işlem ve müşteri yayını yok. Dağıtım birleşme sonrasında doğrulanacak.
+
 ## 29 Aralık 2026 — P1-84 Satış grafiği
 
 - Küçük ekrandaki yatay taşma, görünmeyen klavye odağı ve grafikten çıkınca eski değerin okunması düzeltildi. Önceki kodda başarısız olan yerel tarayıcı deneyi 320, 360, 361, 393 ve 1280 pikselde geçti. Özet ve raporlar açık ve koyu görünümde ayrıca denendi.
