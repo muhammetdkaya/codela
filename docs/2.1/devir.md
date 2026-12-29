@@ -7,6 +7,7 @@
 - Bildirim telefonu, satıcı bilgileri ve mağaza iletişiminde ortak kaynaklar kullanılıyor. Panel ile yönetimdeki ayar değişiklikleri aynı geçmişe yazılıyor. Mesaj şablonları panelde. Yeni Geliver gönderilerinde doğrulanmış teklif varsa o bedel kullanılıyor. Bağlı Trendyol ve N11 hesaplarından ürünler önce taslağa alınabiliyor.
 - P1-85 ile mevcut kampanyanın içinde yalnız bir uygun ürün eksikken hatırlatma gösterilir. Hatırlatma tutarı değiştirmez.
 - Pazaryeri kesintilerini kesinleştirmek için finans erişimi ve Instagram bağlantısının hangi uygulamadan kurulacağı kararı bekleniyor. Ek erişim açılmadı. Pazaryeri gideri hâlâ tahmini. N11'de stok kodları ayrı işleniyor.
+- **Sırada: Ayarlar ve sol menü.** Muhammet'in onayladığı düzen [ayarlar-ve-menu.md](ayarlar-ve-menu.md) dosyasında, işler P1-86'dan P1-93'e sırayla.
 - Firma hesaplarıyla doğrulama, cihazda erişilebilirlik ve kullanıcı kararları açık. Müşteri yayını, gerçek para, hosting ve alan adı işleri için önceki sınırlar geçerli.
 
 ## 28 Aralık 2026 · Devir anındaki durum

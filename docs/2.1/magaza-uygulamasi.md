@@ -2,6 +2,8 @@
 
 Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini WordPress yönetimine girmeden, sitenin kendi adresinde (`/panel/`) yönettiği ekranlar. Bu not [Mağazam paneli tasarım notunun](magazam-paneli.md) "ayrı bir ön yüz uygulaması kurulmaz" ve "listeler yeniden yazılmaz" kararlarının yerini alır (Muhammet, 18–20 ve 27 Aralık 2026). Rol, yetki ve wp-admin ekranlarıyla ilgili bölümleri geçerlidir.
 
+> Sol menünün ve Ayarlar'ın onaylı yeni düzeni [ayarlar-ve-menu.md](ayarlar-ve-menu.md) dosyasındadır (P1-86 – P1-93). O görevler bitene kadar aşağıdaki bölümler bugünkü ekranı anlatır.
+
 ## Kararlar
 
 - **Klasik kasada fatura unvanı (P1-80).** Kimlik kaydı başarılı olursa boş WooCommerce fatura unvanı şirket adıyla tamamlanır. Kayıtlı unvan değiştirilmez. Kod `modules/checkout/checkout-pro/class-module.php`, kabul testi `tools/test-checkout-delivery-wordpress.php`.
