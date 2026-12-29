@@ -190,7 +190,7 @@ final class StoreAppApi {
 	/** Orders that wait for the owner's yes, by status. */
 	private static function doubtful( array $statuses ): array {
 		return codela_is_module_active( 'fraud' ) ? array_map( 'intval', wc_get_orders( [
-			'type' => 'shop_order', 'status' => $statuses, 'limit' => 50, 'return' => 'ids', 'orderby' => 'date', 'order' => 'ASC',
+			'type' => 'shop_order', 'status' => $statuses, 'limit' => -1, 'return' => 'ids', 'orderby' => 'date', 'order' => 'ASC',
 			'meta_key' => '_codela_fraud_status', 'meta_value' => self::DOUBTS, 'meta_compare' => 'IN', // phpcs:ignore WordPress.DB.SlowDBQuery -- A short list of open orders.
 		] ) ) : [];
 	}
@@ -289,7 +289,7 @@ final class StoreAppApi {
 		return array_values( array_diff( self::live_statuses(), self::ORDER_FILTERS['wait'] ) );
 	}
 
-	public static function orders( \WP_REST_Request $request ): array {
+	public static function orders( \WP_REST_Request $request ) {
 		$filter = (string) $request['filter'];
 		$query  = [
 			'type'     => 'shop_order',
@@ -300,6 +300,19 @@ final class StoreAppApi {
 			'order'    => 'DESC',
 			'paginate' => true,
 		];
+		if ( in_array( $filter, [ 'wire', 'review', 'late' ], true ) ) {
+			if ( ! self::available( $filter ) ) {
+				return new \WP_Error( 'closed', 'Bu listeyi açamazsın.', [ 'status' => 403 ] );
+			}
+			// HPOS does not consistently honour 'include'. Page the same IDs as the badge.
+			$ids    = self::order_ids( $filter );
+			$offset = ( $query['page'] - 1 ) * self::PER_PAGE;
+			$orders = array_filter( array_map( 'wc_get_order', array_slice( $ids, $offset, self::PER_PAGE ) ) );
+			return [
+				'rows' => array_values( array_map( [ self::class, 'order_row' ], $orders ) ),
+				'more' => count( $ids ) > $offset + self::PER_PAGE,
+			];
+		}
 		$found = wc_get_orders( $query );
 		return [
 			'rows' => array_map( [ self::class, 'order_row' ], $found->orders ),
@@ -613,6 +626,7 @@ final class StoreAppApi {
 			"SELECT DISTINCT IF( p.post_type = 'product_variation', p.post_parent, p.ID )
 			FROM {$wpdb->wc_product_meta_lookup} l
 			INNER JOIN {$wpdb->posts} p ON p.ID = l.product_id AND p.post_status = 'publish'
+			INNER JOIN {$wpdb->posts} product ON product.ID = IF( p.post_type = 'product_variation', p.post_parent, p.ID ) AND product.post_status = 'publish' AND product.post_type = 'product'
 			LEFT JOIN {$wpdb->postmeta} m ON m.post_id = l.product_id AND m.meta_key = '_low_stock_amount' AND m.meta_value <> ''
 			WHERE l.stock_quantity IS NOT NULL AND l.stock_quantity <= COALESCE( CAST( m.meta_value AS SIGNED ), %d )
 			LIMIT 500",
@@ -987,10 +1001,54 @@ final class StoreAppApi {
 		return $samples && $samples === $count( [] ) ? [ 'cover' => StoreAppSettings::cover() ] : [];
 	}
 
+	/** The presence of a key permits the filter even when its list is empty. */
+	private const QUEUES = [
+		'wire' => 'eft-notify', 'review' => 'fraud', 'late' => 'delay-monitor',
+		'wait' => 'payment-reminder', 'open' => 'cart-recovery', 'low' => 'stock-alert', 'hold' => 'review-request',
+	];
+
+	private static function available( string $filter ): bool {
+		$duty = StoreAppTeam::narrow();
+		if ( $duty && ! ( 'late' === $filter && 'cargo' === $duty ) ) {
+			return false;
+		}
+		return codela_is_module_active( self::QUEUES[ $filter ] ) && ! StoreAppTune::paused( self::QUEUES[ $filter ] ) && match ( $filter ) {
+			'hold' => StoreAppReviews::on(),
+			'low'  => current_user_can( 'edit_products' ),
+			default => current_user_can( 'edit_shop_orders' ),
+		};
+	}
+
+	private static function order_ids( string $filter ): array {
+		return match ( $filter ) {
+			'wire'   => array_column( StoreAppNotices::sent( PHP_INT_MAX ), 'id' ),
+			'review' => self::doubtful( [ 'pending', 'on-hold', 'processing' ] ),
+			'late'   => class_exists( \Codela\Modules\DelayMonitor\Module::class ) ? ( new \Codela\Modules\DelayMonitor\Module( null ) )->late_ids() : [],
+		};
+	}
+
+	private static function queues(): array {
+		$counts = [];
+		foreach ( array_keys( self::QUEUES ) as $filter ) {
+			if ( self::available( $filter ) ) {
+				$counts[ $filter ] = match ( $filter ) {
+					'wait' => array_sum( array_map( 'wc_orders_count', self::ORDER_FILTERS['wait'] ) ),
+					'open' => StoreAppCarts::waiting(),
+					'low'  => count( self::low_ids() ),
+					'hold' => StoreAppReviews::waiting(),
+					default => count( self::order_ids( $filter ) ),
+				};
+			}
+		}
+		return $counts;
+	}
+
 	/** The numbers beside the menu, asked again after every change. A helper sees those of the duty. */
 	public static function counts(): array {
 		$narrow = StoreAppTeam::narrow();
 		return [
+			'queues'  => self::queues(),
+			'missingCount' => count( StoreAppSettings::missing() ),
 			'ready'   => 'products' === $narrow ? 0 : (int) wc_orders_count( 'processing' ),
 			'waiting' => in_array( $narrow, [ '', 'support' ], true ) ? StoreAppPeople::waiting() : 0,
 			'fresh'   => $narrow ? 0 : StoreAppNotices::fresh(),

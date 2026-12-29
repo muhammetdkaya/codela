@@ -48,19 +48,18 @@ function drawHeader() {
 	const start = inner
 		? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="back" aria-label="Geri">${ icon( 'back', 24 ) }</button>`
 		// Somebody with two pages has them both at the bottom: there is no side menu to open.
-		: ! drawer.querySelector( ':scope>.menu-line,:scope>.menu-rest' ) ? '<span></span>' : `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft sf-menu-trigger" data-act="menu" aria-label="Menü" aria-expanded="false" aria-controls="drawer"><span class="sf-menu-mark"><span></span><span></span></span></button>`;
+		: ! drawer.querySelector( ':scope>.menu-line' ) ? '<span></span>' : `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft sf-menu-trigger" data-act="menu" aria-label="Menü" aria-expanded="false" aria-controls="drawer"><span class="sf-menu-mark"><span></span><span></span></span></button>`;
 	// One glass ground for everything on the right. A page with its own “…” or filter keeps it last.
 	const end = [ hooks.corner?.( here, data, inner ), menu && `<button type="button" class="sf-ui-icon-button" data-act="tools" aria-label="İşlemler ve filtre" aria-haspopup="menu">${ icon( inner ? 'more' : 'tools', 22 ) }</button>` ].flat().filter( Boolean );
 	header.innerHTML = `<span>${ start }</span>${ end.length ? `<span class="sf-actions sf-ui-surface">${ end.join( '' ) }</span>` : '' }`;
 }
 function drawMenu() {
 	drawer.querySelectorAll( '[data-to]' ).forEach( el => {
-		const on = el.dataset.to === ( tabs.includes( here.path ) ? here.path : here.page.tab ?? here.path );
+		const target = tabs.includes( here.path ) ? here.path : here.page.tab ?? here.path;
+		const on = el.dataset.to === ( target === 'vitrin' && ! tabs.includes( target ) ? 'ayarlar' : target );
 		el.classList.toggle( 'chosen', on );
 		on ? el.setAttribute( 'aria-current', 'page' ) : el.removeAttribute( 'aria-current' );
 	} );
-	const rest = drawer.querySelector( 'details' );
-	if ( rest?.querySelector( '.chosen' ) ) rest.open = true;
 }
 // Where the page was read when the menu opened. The page slides back first and scrolls again after.
 let held = null, releasing = 0;

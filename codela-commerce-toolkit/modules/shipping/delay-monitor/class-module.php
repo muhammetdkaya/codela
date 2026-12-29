@@ -180,6 +180,27 @@ class Module extends \Codela\Core\ModuleBase {
 
     // Cron scan and dispatch.
 
+    /** Read-only. The list includes shipments already notified but still overdue. */
+    public function late_ids(): array {
+        $since = time() - max( 1, (int) ( $this->get_settings()['delay_days'] ?? 7 ) ) * DAY_IN_SECONDS;
+        $late  = [];
+        $page  = 1;
+        do {
+            $orders = wc_get_orders( [
+                'type' => 'shop_order', 'status' => [ 'processing', 'shipped', 'kargoda', 'on-hold' ],
+                'limit' => 100, 'page' => $page++, 'orderby' => 'ID', 'order' => 'ASC',
+                'meta_key' => self::CARGO_META_DATE, 'meta_compare' => 'EXISTS',
+            ] );
+            foreach ( $orders as $order ) {
+                $at = $this->parse_cargo_date( $this->get_order_meta( $order, self::CARGO_META_DATE ) );
+                if ( $at > 0 && $at <= $since ) {
+                    $late[] = $order->get_id();
+                }
+            }
+        } while ( count( $orders ) === 100 );
+        return $late;
+    }
+
     public function run_scan() {
         if ( ! class_exists( 'WooCommerce' ) ) return;
         $s = $this->get_settings();

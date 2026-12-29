@@ -7,8 +7,8 @@ const path = id => 'reviews/' + id;
 const line = named => r => tap( { to: 'urunler/yorum/' + r.id, cls: 'item' + ( r.waiting ? '' : ' read' ) }, `${ named ? picture( r.product?.image ) : '' }<span class="grow"><b>${ esc( r.name || 'Bir müşteri' ) }</b><small>${ stars( r.stars ) }${ named && r.product ? ' ' + esc( r.product.name ) : '' }</small></span><span class="end"><small>${ esc( when( r.at ) ) }${ r.waiting ? '<i class="new"></i><span class="sr">Onay bekliyor</span>' : '' }</small></span>` );
 const list = ( data, text ) => `<div data-list>${ data.rows.map( line( ! data.rows.every( r => r.product?.id === data.rows[ 0 ].product?.id ) ) ).join( '' ) || blank( 'star', text ) }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
 
-export const reviews = { tab: 'urunler', back: 'urunler', load: ( _, filter ) => `reviews?filter=${ filter }`, ghost: () => title( 'Yorumlar' ) + ghosts( 5 ), rows: line( true ),
-	view: ( data, _, filter ) => title( 'Yorumlar', filter === 'hold' ? 'Onay bekleyen' : '' ) + list( data, filter === 'hold' ? 'Onay bekleyen yorum yok.' : 'Müşterilerin yorum yazınca burada görünür.' ),
+export const reviews = { root: true, tab: 'urunler', back: 'urunler', load: ( _, filter ) => `reviews?filter=${ filter }`, ghost: () => title( 'Yorumlar' ) + ghosts( 5 ), rows: line( true ),
+	view: ( data, _, filter ) => ( filter === 'hold' ? title( 'Yeni yorumlar', 'Ürünler' ) : title( 'Yorumlar' ) ) + list( data, filter === 'hold' ? 'Onay bekleyen yorum yok.' : 'Müşterilerin yorum yazınca burada görünür.' ),
 	menu: filter => [ [ 'all', 'Hepsi' ], [ 'hold', 'Onay bekleyen' ] ].map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ),
 };
 export const productReviews = { tab: 'urunler', back: p => 'urunler/' + p.id, load: p => `reviews?product=${ p.id }`, ghost: () => title( 'Yorumlar' ) + ghosts( 4 ), rows: line( false ),

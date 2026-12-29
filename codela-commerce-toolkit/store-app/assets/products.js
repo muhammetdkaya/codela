@@ -5,7 +5,7 @@ import { brought } from 'codela-panel/parts';
 import { pickers, send, types } from 'codela-panel/photo';
 import { esc, icon, money, typed, picture, tap, val, row, info, toggle, choice, group, hint, title, blank, ghosts, main, save, field, unit, area, stepper, share, toast, label } from 'codela-panel/ui';
 
-export const filters = [ [ 'all', 'Hepsi' ], [ 'low', 'Stoğu azalan' ], [ 'out', 'Tükenen' ], [ 'draft', 'Taslak' ] ];
+export const filters = [ [ 'all', 'Hepsi' ], [ 'low', 'Stoğu azalanlar' ], [ 'out', 'Tükenen' ], [ 'draft', 'Taslak' ] ];
 const path = id => 'products/' + id;
 export const at = p => `urunler/${ p.id }`;
 
@@ -26,7 +26,7 @@ export const products = {
 	ghost: () => title( 'Ürünler' ) + ghosts(),
 	view( data, _, filter ) {
 		const none = filter === 'all' ? blank( 'box', 'Henüz ürünün yok.' ) + ( boot.can.publish ? `<div class="cta">${ tap( { to: 'urunler/yeni', cls: 'primary' }, icon( 'plus', 19 ) + 'Ürün ekle' ) }</div>${ others() }` : '' ) : blank( 'box', 'Bu filtrede ürün yok.' );
-		return title( 'Ürünler', filter === 'all' ? '' : filters.find( f => f[ 0 ] === filter )?.[ 1 ] ) + `<div data-list>${ data.rows.map( productRow ).join( '' ) || none }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
+		return ( filter === 'low' ? title( 'Stoğu azalanlar', 'Ürünler' ) : title( 'Ürünler', filter === 'all' ? '' : filters.find( f => f[ 0 ] === filter )?.[ 1 ] ) ) + `<div data-list>${ data.rows.map( productRow ).join( '' ) || none }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
 	},
 	rows: productRow,
 	menu: filter => [ ...( boot.can.publish ? [ { to: 'urunler/yeni', name: 'Ürün ekle', icon: 'plus' }, ...brought( 'adds' ), null ] : [] ), ...( boot.can.reviews ? [ { to: 'urunler/yorumlar', name: 'Yorumlar', icon: 'star' }, null ] : [] ), ...filters.map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ],

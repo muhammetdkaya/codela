@@ -6,6 +6,12 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+### Sol menü (P1-87)
+
+- `includes/store-app.php` ve `store-app/shell.php` ilk sipariş öncesinde Siparişler'i solda gösterir. Vitrin'e Ayarlar'dan ulaşılır. Kampanyalar, Raporlar ve Müşteriler baştan görünür.
+- `includes/store-app-api.php` içindeki `counts` kayıtları göreve ve açık özelliklere göre sayar. Havale, inceleme ve gecikme listeleri aynı kimlikleri sayfalara böler. Gecikme taraması mesaj göndermez. Menüdeki sepet sayısı yalnız hâlâ açık olanları kapsar.
+- `store-app/assets/app.js` boş işleri gizler. Teklif ve gönderim kayıtları P1-89'da bağlanır. Kabul senaryoları `tools/test-store-app-{asks,carts,team}-wordpress.php` ve `tools/test-store-app-wordpress.php` içindedir.
+
 ### Ayarlar ve özellikler (P1-86)
 
 - `store-app/assets/topics.js` mağaza kutusunu, eksikleri, genel ayarları ve altı başlığı çizer. Eski adresler aynı özelliğe yönlenir. Kayıtlar mevcut ödeme, kargo, bağlantı ve özellik sayfalarına aittir. `StoreAppSettings::missing()` yalnız eksik kodlarını verir.

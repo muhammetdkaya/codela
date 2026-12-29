@@ -12,12 +12,14 @@ $expect  = static function ( $condition, string $message, $seen = null ) use ( &
 $owner   = get_user_by( 'login', (string) ( $args[0] ?? '' ) );
 $expect( $owner instanceof WP_User && StorePanel::is_owner( $owner ), 'Mağaza sahibi hesabı bulunamadı.' );
 
-$names = [ 'codela_settings', 'codela_active_modules' ];
+$names = [ 'codela_settings', 'codela_active_modules', 'codela_payment_reminder_settings' ];
 $kept  = array_combine( $names, array_map( static fn( $name ) => get_option( $name, null ), $names ) );
 update_option( 'codela_settings', [ StoreApp::SETTING => 1 ] + (array) $kept['codela_settings'] );
-update_option( 'codela_active_modules', array_values( array_unique( array_merge( (array) $kept['codela_active_modules'], [ 'helpdesk', 'bank-transfer', 'eft-notify' ] ) ) ) );
+update_option( 'codela_active_modules', array_values( array_unique( array_merge( (array) $kept['codela_active_modules'], [ 'helpdesk', 'bank-transfer', 'eft-notify', 'fraud', 'shipping', 'delay-monitor', 'payment-reminder' ] ) ) ) );
 Codela\Core\ModuleRegistry::instance()->flush();
+update_option( 'codela_payment_reminder_settings', [ 'enabled' => 1 ] + (array) $kept['codela_payment_reminder_settings'] );
 require_once CODELA_PLUGIN_DIR . 'modules/helpdesk/class-module.php';
+require_once CODELA_PLUGIN_DIR . 'modules/shipping/delay-monitor/class-module.php';
 require_once CODELA_PLUGIN_DIR . 'modules/bank-transfer/eft-notify/class-module.php';
 if ( ! post_type_exists( 'codela_ticket' ) ) { register_post_type( 'codela_ticket' ); }
 ( new Codela\Modules\EftNotify\Module( null ) )->maybe_install_table();
@@ -68,6 +70,26 @@ $say( $wire );
 $say( $wire );
 $now = $home();
 $expect( 1 === count( $now['asks'] ) && [ 'transfer', $wire, 250.0, 'on-hold' ] === [ $now['asks'][0]['kind'], $now['asks'][0]['id'], $now['asks'][0]['total'], $now['asks'][0]['from'] ] && $job( $before, 'wait' ) + 1 === $job( $now, 'wait' ), 'Havale bildirimi karar olmadı ya da iki kez sayıldı.', [ $now['asks'], $now['jobs'] ] );
+// P1-87. The badges and their filters use the same orders. A bank choice alone is not a notification.
+$filtered = static fn( $key ) => $call( 'GET', 'orders', [ 'filter' => $key ] )[1]['rows'];
+$check_list = static function ( $key, $id ) use ( $call, $expect, $filtered ) {
+	$rows = $filtered( $key );
+	$counts = $call( 'GET', 'counts' )[1]['queues'];
+	$expect( count( $rows ) === ( $counts[ $key ] ?? -1 ) && in_array( $id, array_column( $rows, 'id' ), true ), "Menü ve liste uyuşmuyor: $key", $counts );
+};
+$check_list( 'wire', $wire );
+$check_list( 'wait', $late );
+$expect( [ $wire ] === array_column( $filtered( 'wire' ), 'id' ), 'Bildirimsiz havale ya da yinelenen satır.', [] );
+$parcel = wc_get_order( $late );
+$parcel->update_meta_data( '_codela_cargo_date', gmdate( 'Y-m-d H:i:s', time() - 90 * DAY_IN_SECONDS ) );
+$parcel->update_meta_data( '_codela_fraud_status', 'review' );
+$parcel->save_meta_data();
+$check_list( 'review', $late );
+$check_list( 'late', $late );
+$parcel->delete_meta_data( '_codela_cargo_date' );
+$parcel->delete_meta_data( '_codela_fraud_status' );
+$parcel->save_meta_data();
+$expect( ! in_array( $late, array_column( $filtered( 'late' ), 'id' ), true ), 'Gecikme kalkınca sipariş listede kaldı.', [] );
 $told = $call( 'GET', "orders/$wire" )[1]['told'];
 $expect( 'Deneme Bankası' === $told['bank'] && abs( $told['at'] - time() ) < 120 && '' === $told['receipt'] && null === $call( 'GET', "orders/$late" )[1]['told'], 'Ödeme sayfasında havale bildirimi yanlış.', $told );
 

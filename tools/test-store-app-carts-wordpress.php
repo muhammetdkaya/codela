@@ -59,6 +59,10 @@ $closed = $add( 'Kapalı', 3 * HOUR_IN_SECONDS, [ 'status' => 'closed' ] );
 
 codela_consent_center_record( [ 'email' => 'sepet-0@example.com' ], 'email', 'cart_recovery', 'granted', 'test' );
 $rows = $call( 'GET', 'carts' )[1]['rows'];
+$pending = new WP_REST_Request( 'GET', '/codela/v1/panel/carts' );
+$pending->set_param( 'filter', 'open' );
+$open = rest_do_request( $pending )->get_data()['rows'];
+$expect( [ $left, $older ] === array_values( array_intersect( array_column( $open, 'id' ), $ids ) ) && count( $open ) === $call( 'GET', 'counts' )[1]['queues']['open'], 'Sepet sayısına siparişe dönenler karıştı.', $open );
 $mine = array_values( array_intersect( array_column( $rows, 'id' ), $ids ) );
 $expect( [ $left, $older, $won ] === $mine && StoreApp::boot_data()['carts'], 'Liste yanlış: alışverişi süren ya da kapanan sepet görünüyor olabilir.', $mine );
 $cart = $call( 'GET', "carts/$left" )[1];
