@@ -56,7 +56,7 @@ $can_update = $newer && ! $requirements;
         $scope = 'theme-general' === $theme_page ? 'general' : 'appearance';
         $appearance_fields = [];
         foreach ( codela_theme_settings_sections() as $section ) {
-            foreach ( $section['fields'] as $field ) { if ( codela_theme_field_scope( $field['id'] ) === $scope ) { $appearance_fields[] = $field; } }
+            foreach ( $section['fields'] as $field ) { if ( 'site_experience' !== $field['id'] && codela_theme_field_scope( $field['id'] ) === $scope ) { $appearance_fields[] = $field; } }
         }
         $order = [ 'site_font', 'footer_text', 'mobile_dock_enabled', 'product_gallery_thumbnails', 'account_downloads_enabled', 'mobile_footer_hidden' ];
         usort( $appearance_fields, static function( $a, $b ) use ( $order ) {

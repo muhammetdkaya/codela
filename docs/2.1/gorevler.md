@@ -202,7 +202,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Anahtarı kapalı kişi teknik kapıların hiçbirini çağıramaz. Şifreleme ve anahtarların kendisi yalnız yöneticinindir. Yedek anahtar doğrulanmadan şifreleme açılmaz.
 
 ### P1-90 Şablon seçimi
-- Sahip: Codex · Önkoşul: P1-86 · Durum: Bekliyor
+- Sahip: Codex · Önkoşul: P1-86 · Durum: Tamam
 - İş: Ayarlar › Şablon: dört şablon, önizleme, isteğe bağlı örnek ürünler. Üç şablon Merkez'den eklentiye taşınır, site tipi seçimi kalkar.
 - Kabul: Şablon değişince kendi ürünleri, siparişleri, yazdığı sayfalar ve değiştirdiği yazılar durur; önceki şablona dönülür. Ajans yalnız codela.dev'de görünür. Merkez deneme mağazasını aynı dosyalardan kurar.
 

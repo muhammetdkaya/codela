@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-90 Şablon seçimi
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Dört şablonun seçimi, örnek ürün isteği, sayfa, başlık ve siparişlerin korunması yerel mağazada sınandı. Merkez 551 kontrolü geçti. Üç ekran genişliğinde açık ve koyu tema denendi. Canlı sitede şablon değiştirilmedi. Sırada P1-91 var.
+
 ## 29 Aralık 2026 — P1-89 Teklif isteyenler ve Gönderilenler
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
