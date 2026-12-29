@@ -9,18 +9,7 @@ function kept( key, data, message = 'Kaydedildi', next = 'back' ) {
 	return next;
 }
 
-const last = iban => '•••• ' + iban.replace( /\s/g, '' ).slice( -4 );
 export const payment = child( { load: () => 'payment',
-	view: p => title( 'Ödeme yöntemleri' ) + group( [
-		p.wire !== null && toggle( 'turn:wire', 'bank', 'Havale / EFT', p.wire ),
-		p.door !== null && toggle( 'turn:door', 'truck', 'Kapıda ödeme', p.door ),
-		...p.cards.map( c => row( { to: 'ayarlar/baglantilar/' + c.firm }, 'card', p.cards.length > 1 ? 'Kartla ödeme, ' + c.name : 'Kartla ödeme', val( ! c.on ? 'Kapalı' : c.test ? 'Deneme' : c.name ) ) ),
-		! p.cards.length && ! p.others.some( x => x.on ) && row( { to: 'ayarlar/baglantilar' }, 'card', 'Kartla ödeme', val( 'Bağla' ) ),
-		...p.others.map( x => row( { href: x.link }, 'card', x.name, val( x.on ? 'Açık' : 'Kapalı' ) ) ),
-	] ) + hint( 'Müşterin ödeme sayfasında açık olanlardan seçer.' ) + ( p.wire === null ? '' : label( 'Havale hesapların' ) + group( [
-		...p.accounts.map( ( a, n ) => row( { to: 'ayarlar/odeme/hesap/' + n }, 'bank', a.bank || a.name, val( last( a.iban ) ) ) ),
-		row( { to: 'ayarlar/odeme/hesap' }, 'plus', 'Hesap ekle' ),
-	] ) ),
 	act( p, name, method ) {
 		if ( name !== 'turn' ) return null;
 		// Bank transfer without an account would leave the customer with nowhere to pay.
@@ -30,7 +19,7 @@ export const payment = child( { load: () => 'payment',
 	},
 } );
 
-export const account = child( { back: 'ayarlar/odeme', load: () => 'payment',
+export const account = child( { back: 'ayarlar/odeme/havale', load: () => 'payment',
 	view( p, { n } ) {
 		const a = n === undefined ? { name: '', bank: '', iban: '' } : p.accounts[ +n ];
 		if ( ! a ) return title( 'Hesap bulunamadı' );
@@ -42,15 +31,13 @@ export const account = child( { back: 'ayarlar/odeme', load: () => 'payment',
 } );
 
 const modes = [ [ 'threshold', 'Belirli tutardan sonra ücretsiz' ], [ 'fixed', 'Her siparişte aynı ücret' ], [ 'free', 'Hep ücretsiz' ] ];
-/** The customer collects the order: on its own page, whatever the fee is. */
-const pickupRow = s => group( [ row( { to: 'ayarlar/kargo/teslim' }, 'store', 'Mağazadan teslim', val( s.pickup.on ? 'Açık' : 'Kapalı' ) ) ] );
-export const shipping = child( { load: () => 'shipping',
-	view: s => s.mode === 'custom' ? title( 'Kargo ücreti' ) + group( [ row( { href: s.link }, 'truck', 'WordPress’te düzenle' ) ] ) + hint( 'Kargon bölgeye, ürüne veya firmaya göre özel kurulmuş. Bozulmasın diye buradan değişmez.' ) + pickupRow( s )
+export const shipping = child( { back: 'ayarlar/teslimat', load: () => 'shipping',
+	view: s => s.mode === 'custom' ? title( 'Kargo ücreti' ) + group( [ row( { href: s.link }, 'truck', 'WordPress’te düzenle' ) ] ) + hint( 'Kargon bölgeye, ürüne veya firmaya göre özel kurulmuş. Bozulmasın diye buradan değişmez.' )
 		: title( 'Kargo ücreti', 'Müşterin sepette bunu görür.' ) + `<form data-form="shipping"><div role="radiogroup" aria-label="Kargo ücreti">${ group( modes.map( ( [ key, name ] ) => option( 'mode', key, name, key === ( s.mode === 'none' ? 'threshold' : s.mode ) ) ), 'plain' ) }</div>
-			${ group( [ unit( 'fee', 'Kargo ücreti', typed( s.fee ), boot.currency, { placeholder: '79,90' } ), unit( 'limit', 'Ücretsiz sınırı', typed( s.limit ), boot.currency, { placeholder: '1.500' } ) ], 'money' ) }${ save() }</form>` + pickupRow( s ),
+			${ group( [ unit( 'fee', 'Kargo ücreti', typed( s.fee ), boot.currency, { placeholder: '79,90' } ), unit( 'limit', 'Ücretsiz sınırı', typed( s.limit ), boot.currency, { placeholder: '1.500' } ) ], 'money' ) }${ save() }</form>`,
 	submit: ( _, data ) => post( 'shipping', data ).then( answer => kept( 'shipping', answer ) ),
 } );
-export const pickup = child( { back: 'ayarlar/kargo', load: () => 'shipping',
+export const pickup = child( { back: 'ayarlar/ozellik/kargo', load: () => 'shipping',
 	view: ( { pickup: p } ) => title( 'Mağazadan teslim', 'Müşterin ödeme sayfasında bunu seçer, siparişini senden alır.' ) + `<form>${ group( [ area( 'address', 'Nereden alacak?', p.address, { required: true, maxlength: 300, rows: 3 } ), field( 'hours', 'Ne zaman?', p.hours, { maxlength: 120, placeholder: 'Hafta içi 10.00–18.00' } ) ] ) }${ hint( 'Sipariş hazır olunca müşteriye bu adresle haber verirsin.' ) }${ save( p.on ? 'Kaydet' : 'Mağazadan teslimi aç' ) }</form>`
 		+ ( p.on ? '<button type="button" class="quiet danger" data-act="off">Mağazadan teslimi kapat</button>' : '' ),
 	submit: ( { pickup: p }, data ) => turnPickup( { on: true, ...data }, p.on ? 'Kaydedildi' : 'Mağazadan teslim açıldı' ),

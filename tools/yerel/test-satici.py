@@ -29,6 +29,6 @@ with sync_playwright() as p:
         page.get_by_text('Bu ayar şu anda kapalı.').wait_for()
         page.get_by_role('link', name='Ayarlara dön').click()
         page.get_by_role('heading', name='Ayarlar', exact=True).wait_for()
-        assert not page.get_by_role('link', name='Satıcı bilgileri').count()
+        page.locator('#screen a[data-to="ayarlar/satici"] .warn').wait_for()
     browser.close()
 print('Satıcı sayfası geçti.', sys.argv[1])

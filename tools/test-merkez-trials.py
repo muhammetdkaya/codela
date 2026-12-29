@@ -179,7 +179,19 @@ boot, call = rest(STORE, owner)
 expect(boot['store'] == 'Işık Butik' and boot['note']['text'] == 'Deneme · 14 gün kaldı', 'panel mağazayı tanımıyor', boot)
 expect(boot['stage'] == 1 and re.findall(r'data-dock-view="([^"]*)"', owner.go(STORE + '/panel/')[1]) == ['', 'vitrin', 'urunler'], 'deneme mağazasının alt menüsünde Vitrin yok', boot['stage'])
 status, text = call('modules')
-expect(status == 200 and 'merkez' not in text.lower() and 'customer-acquisition' not in text, 'Codela modülleri göründü', text[:300])
+expect(status == 200, 'özellikler açılmadı', status)
+# "Bildirim Merkezi" gibi çevrilen adlar bir yetki göstergesi değildir.
+# Kimlikleri, alt satırları, bağlantıları ve doğrudan okuma/yazma yetkisini ayrı dene.
+features = json.loads(text)
+rows_in_panel = features['rows'] + [kid for row in features['rows'] for kid in row['kids']]
+expect(any(row['slug'] == 'helpdesk' for row in rows_in_panel), 'özellik listesi boş')
+for row in rows_in_panel:
+    row.pop('name', None)
+    row.pop('about', None)
+for slug in ('merkez', 'customer-acquisition'):
+    expect(slug not in json.dumps(features).lower(), 'özel özellik veya bağlantısı göründü', slug)
+    for body in (None, {'on': True}):
+        expect(call('modules/' + slug, body)[0] in (403, 404), 'özel özellik açıldı', slug)
 for path in ('wp/v2/users', 'wp/v2/settings', 'wc/v3/settings', 'codela/v1/merkez/home'):
     expect(call(f'{STORE}/wp-json/{path}')[0] in (403, 404), 'kapalı adres açıldı: ' + path)
 expect((owner.go(STORE + '/wp-admin/')[2].get('Location') or '').startswith(STORE + '/panel/'), 'WordPress yönetimi göründü')

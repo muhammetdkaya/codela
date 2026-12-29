@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-86 Ayarlar
+
+- Eklenti 1.2.67 ve tema 0.1.467 sürümleri değişmedi. Mağaza kutusu, satış eksikleri, genel ayarlar, altı özellik başlığı ve eski bağlantılardan geçiş eklendi. Kayıt düzeni ve WordPress ekranları korundu.
+- Yerel WordPress 7.1.3 ve WooCommerce 11.2.1 üzerinde mağaza, özellikler, ekip, ayarlar, bağlantı ve geçmiş testleri geçti. 320, 393 ve 1280 pikselde açık ve koyu ekranlar incelendi. Fiziksel cihaz ve gerçek firma işlemleri denenmedi. Dağıtım doğrulaması birleşme sonrasında yapılacak. Müşteri yayını yok. Sırada P1-87.
+
 ## 29 Aralık 2026 — Ayarlar ve sol menünün yeni düzeni yazıldı
 
 - Yalnız belge. Eklenti 1.2.67 ve tema 0.1.467 aynı kaldı. Muhammet'in taslak üzerinde onayladığı Ayarlar ve sol menü düzeni [ayarlar-ve-menu.md](../2.1/ayarlar-ve-menu.md) dosyasına, işler P1-86 – P1-93 olarak görev listesine yazıldı.

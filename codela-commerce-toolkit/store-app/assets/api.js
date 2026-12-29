@@ -32,7 +32,7 @@ export const words = {
 	email: 'E-posta adresini kontrol et.',
 	phone: 'Telefonu 0532 000 00 00 gibi yaz.',
 	color: 'Renk kaydedilemedi.',
-	parent: 'Önce üstteki modülü aç.',
+	parent: 'Bu özelliği Ayarlar’dan açabilirsin.',
 	secure: 'Vergi numarası sorulamıyor: güvenlik anahtarı kurulmamış. Site yöneticine söyle.',
 	iban: 'IBAN’ı kontrol et: TR ile başlar, 26 karakterdir.',
 	account: 'Hesap sahibini ve bankayı yaz.',
@@ -150,11 +150,17 @@ async function send( path, options = {} ) {
 
 const seen = new Map();
 /** The last answer for an address, so going back is instant while a fresh one loads. */
-export const recall = path => seen.get( path );
+/** A screen can combine existing answers without copying them into another cache. */
+export const recall = path => {
+	if ( ! Array.isArray( path ) ) return seen.get( path );
+	return path.every( key => seen.has( key ) ) ? Object.fromEntries( path.map( key => [ key, seen.get( key ) ] ) ) : undefined;
+};
 export const remember = ( path, data ) => { seen.set( path, data ); return data; };
 export const forget = start => { for ( const key of seen.keys() ) if ( key.startsWith( start ) ) seen.delete( key ); };
 
-export const get = async path => remember( path, await send( path ) );
+export const get = async path => Array.isArray( path )
+	? Object.fromEntries( await Promise.all( path.map( async key => [ key, await get( key ) ] ) ) )
+	: remember( path, await send( path ) );
 export const post = ( path, body ) => send( path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( body ) } );
 export function upload( path, name, blob, filename ) {
 	const form = new FormData();

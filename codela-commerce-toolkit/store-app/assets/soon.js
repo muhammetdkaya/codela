@@ -26,8 +26,8 @@ const later = text => `<div class="cta fixed"><button type="button" class="prima
 /** A firm is connected here, but its module was switched off under Modüller. */
 const paused = slug => { const m = say( { slug } ); return tap( { act: 'wake:' + slug, cls: 'row' }, icon( m.icon, 21 ) + `<span class="grow">${ esc( m.name ) }</span>` + val( 'Aç', 'warn' ) ); };
 export const links = { tab: 'ayarlar', back: 'ayarlar',
-	load: 'links', ghost: () => title( 'Bağlantılar' ) + ghosts( 3 ),
-	view: data => title( 'Bağlantılar', 'Çalıştığın firmaları buradan bağlarsın.' ) + ( data.paused.length ? label( 'Kapalı' ) + group( data.paused.map( paused ) ) : '' ) + Object.entries( groups ).map( ( [ key, [ name, glyph ] ] ) => {
+	load: 'links', ghost: () => title( 'Bütün bağlantılar' ) + ghosts( 3 ),
+	view: data => title( 'Bütün bağlantılar', 'Çalıştığın firmaları buradan bağlarsın.' ) + ( data.paused.length ? label( 'Kapalı' ) + group( data.paused.map( paused ) ) : '' ) + Object.entries( groups ).map( ( [ key, [ name, glyph ] ] ) => {
 		const list = group( [
 			...parts.flatMap( part => part.joins?.[ key ]?.( data ) || [] ),
 			...( boot.preview ? Object.entries( firms ).filter( ( [ , f ] ) => f[ 1 ] === key ).map( ( [ id, f ] ) => row( { to: 'ayarlar/baglantilar/' + id }, glyph, f[ 0 ], val( 'Yakında' ) ) ) : [] ),

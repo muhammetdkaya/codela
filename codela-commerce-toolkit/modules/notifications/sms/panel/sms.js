@@ -23,9 +23,9 @@ const cutOff = '<button type="button" class="quiet danger" data-act="remove">Ba�
 
 export const netgsm = { ...base, back: 'ayarlar/baglantilar',
 	view( s ) {
-		if ( ! s.on ) return title( 'Netgsm', 'Sipariş haberleri müşteriye SMS ile de gider.' ) + form( s );
-		if ( s.broken ) return title( 'Netgsm' ) + alarm( 'Netgsm şifreni artık kabul etmiyor. Yenisini yazıp yeniden bağla.' ) + form( s ) + cutOff;
-		return title( 'Netgsm', 'Bağlı' ) + ( s.why ? alarm( 'Son mesaj gitmedi: ' + s.why ) : '' )
+		if ( ! s.on ) return title( 'SMS', 'Sipariş haberleri müşteriye SMS ile de gider.' ) + form( s );
+		if ( s.broken ) return title( 'SMS' ) + alarm( 'Netgsm şifreni artık kabul etmiyor. Yenisini yazıp yeniden bağla.' ) + form( s ) + cutOff;
+		return title( 'SMS', 'Bağlı' ) + ( s.why ? alarm( 'Son mesaj gitmedi: ' + s.why ) : '' )
 			+ group( [
 				s.left && info( 'sms', 'Kalan', s.left ),
 				s.headers.length > 1 ? row( { to: here + '/ad' }, 'tag', 'Gönderici adı', val( s.header ) ) : info( 'tag', 'Gönderici adı', s.header ),

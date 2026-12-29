@@ -52,7 +52,7 @@ const choice = ( id, pic, name, sub, end ) => tap( { act: 'pick:' + id, cls: 'it
 const pages = {
 	'urunler/yeni': [ 'plus', 'Ürün ekle' ], 'kampanyalar/yeni': [ 'plus', 'Yeni kupon' ], 'siparisler/link': [ 'link', 'Ödeme linki' ], 'ayarlar/kargo': [ 'truck', 'Kargo ücreti' ],
 	'ayarlar/odeme': [ 'card', 'Ödeme yöntemleri' ], 'ayarlar/satici': [ 'receipt', 'Satıcı bilgileri' ], 'ayarlar/magaza': [ 'store', 'Mağaza bilgileri' ], 'ayarlar/iletisim': [ 'phone', 'İletişim bilgileri' ],
-	'ayarlar/profil': [ 'sun', 'Profil ve görünüm' ], 'ayarlar/moduller': [ 'grid', 'Modüller' ], raporlar: [ 'monitor', 'Raporlar' ], kampanyalar: [ 'tag', 'Kampanyalar' ], musteriler: [ 'people', 'Müşteriler' ], 'vitrin/logo': [ 'image', 'Logo' ],
+	'ayarlar/profil': [ 'sun', 'Profil ve görünüm' ], 'ayarlar/moduller': [ 'grid', 'Özellikler' ], raporlar: [ 'monitor', 'Raporlar' ], kampanyalar: [ 'tag', 'Kampanyalar' ], musteriler: [ 'people', 'Müşteriler' ], 'vitrin/logo': [ 'image', 'Logo' ],
 	vitrin: [ 'brush', 'Vitrin' ], bildirimler: [ 'bell', 'Bildirimler' ], ayarlar: [ 'sliders', 'Ayarlar' ],
 };
 const many = ( n, some, none ) => n ? `${ n } ${ some }` : none;
@@ -75,7 +75,7 @@ const answers = {
 	refunds: d => say( many( d.tickets.length, 'iade isteği var', 'Bekleyen iade isteği yok' ) ) + rows( d.tickets, messageRow ) + ( d.orders.length ? label( 'İade edilenler' ) + rows( d.orders, orderRow ) : '' ),
 	ready: d => say( many( d.count, 'sipariş hazırlanacak', 'Hazırlanacak sipariş yok' ) ) + rows( d.orders, orderRow ),
 	unpaid: d => say( many( d.count, 'sipariş ödeme bekliyor', 'Ödeme bekleyen sipariş yok' ) ) + rows( d.orders, orderRow ),
-	talks: d => say( ! d.on ? 'Mesajlar kapalı' : many( d.count, 'müşteri cevap bekliyor', 'Cevap bekleyen mesaj yok' ) ) + ( d.on ? rows( d.tickets, messageRow ) : step( 'ayarlar/moduller', 'grid', 'Modülleri aç' ) ),
+	talks: d => say( ! d.on ? 'Mesajlar kapalı' : many( d.count, 'müşteri cevap bekliyor', 'Cevap bekleyen mesaj yok' ) ) + ( d.on ? rows( d.tickets, messageRow ) : step( 'ayarlar/a/helpdesk', 'grid', 'Mesajları aç' ) ),
 	visit: () => say( boot.store ) + `<div class="bl-ok one">${ tap( { href: boot.home, cls: 'primary' }, icon( 'eye', 19 ) + 'Mağazamı gör' ) }</div>`,
 	latest: d => say( d.orders.length ? 'Son siparişler' : 'Henüz sipariş yok' ) + rows( d.orders, orderRow ),
 

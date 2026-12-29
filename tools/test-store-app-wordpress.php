@@ -244,21 +244,16 @@ wp_delete_post( $ticket, true );
 wp_delete_user( $buyer );
 update_option( 'codela_active_modules', $chosen );
 
-// Modüller: the owner switches what works at once; keys, rates and legal texts stay with the administrator.
+// Feature switches belong to the owner. The workflow graph stays behind its own permission.
 $seen = array_column( $call( 'GET', 'modules' )[1]['rows'], 'slug' );
-$expect( in_array( 'growth', $seen, true ) && ! array_intersect( [ 'kvkk', 'webhooks', 'notifications', 'taksit' ], $seen ), 'Sahibe yanlış modüller açık.' );
-$expect( 404 === $call( 'POST', 'modules/kvkk', [ 'on' => false ] )[0] && 404 === $call( 'POST', 'modules/webhooks', [ 'on' => true ] )[0], 'Sahip yönetici modülünü değiştirdi.' );
+$expect( ! array_diff( [ 'growth', 'kvkk', 'taksit' ], $seen ) && ! in_array( 'webhooks', $seen, true ), 'Sahibe yanlış özellikler açık.' );
+$expect( 404 === $call( 'POST', 'modules/webhooks', [ 'on' => true ] )[0], 'Sahip kanvası doğrudan açtı.' );
 $chosen = get_option( 'codela_active_modules', [] );
-$admins = get_users( [ 'role' => 'administrator', 'number' => 1 ] );
-if ( $admins ) {
-	wp_set_current_user( $admins[0]->ID );
-	update_option( 'codela_active_modules', array_values( array_diff( (array) $chosen, [ 'growth', 'trust-badges' ] ) ) );
-	$expect( 409 === $call( 'POST', 'modules/trust-badges', [ 'on' => true ] )[0], 'Üst modül kapalıyken alt modül açıldı.' );
-	$expect( 404 === $call( 'POST', 'modules/olmayan', [ 'on' => true ] )[0], 'Olmayan modül açıldı.' );
-	$expect( 200 === $call( 'POST', 'modules/growth', [ 'on' => true ] )[0] && codela_is_module_active( 'growth' ) && ! codela_is_module_active( 'trust-badges' ), 'Modül açılmadı.' );
-	$expect( 200 === $call( 'POST', 'modules/growth', [ 'on' => false ] )[0] && ! codela_is_module_active( 'growth' ), 'Modül kapanmadı.' );
-	wp_set_current_user( $owner->ID );
-}
+update_option( 'codela_active_modules', [] );
+$expect( 200 === $call( 'POST', 'modules/trust-badges', [ 'on' => true ] )[0] && codela_is_module_active( 'trust-badges' ) && codela_is_module_active( 'growth' ) && ! codela_is_module_active( 'live-visitor' ), 'Özellik bağlı olduğu grupla açılmadı.' );
+$expect( 404 === $call( 'POST', 'modules/olmayan', [ 'on' => true ] )[0], 'Olmayan özellik açıldı.' );
+$expect( 404 === $call( 'POST', 'modules/growth', [ 'on' => false ] )[0] && codela_is_module_active( 'trust-badges' ), 'Panelden bütün grup kapatıldı.' );
+$expect( 200 === $call( 'POST', 'modules/trust-badges', [ 'on' => false ] )[0] && ! codela_is_module_active( 'trust-badges' ) && codela_is_module_active( 'growth' ), 'Tek özellik kapanmadı.' );
 update_option( 'codela_active_modules', $chosen );
 
 // Payment and delivery: WooCommerce's own records, and nothing half saved.

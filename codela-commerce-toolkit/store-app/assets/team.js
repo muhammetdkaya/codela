@@ -1,6 +1,6 @@
 /** Ekip ve yetkiler: who helps, with which duty. What a duty may do is decided by the server (StoreAppTeam). */
 import { boot, post, remember, forget } from 'codela-panel/api';
-import { esc, icon, tap, val, group, option, hint, label, title, blank, ghosts, field, save, toast } from 'codela-panel/ui';
+import { esc, icon, tap, val, row, group, option, hint, label, title, blank, ghosts, field, save, toast } from 'codela-panel/ui';
 import { looks, chooseLook } from 'codela-panel/machine';
 
 const duties = [
@@ -22,7 +22,7 @@ const kept = ( data, message, then = 'back' ) => { forget( 'team' ); remember( '
 
 const base = { tab: 'ayarlar', load: () => 'team', ghost: () => title( 'Ekip ve yetkiler' ) + ghosts( 3 ) };
 export const team = { ...base, back: 'ayarlar',
-	view: data => title( 'Ekip ve yetkiler' ) + group( data.rows.map( line ), 'people' ) + hint( 'Herkes kendi hesabıyla girer, yalnız görevini görür.' )
+	view: data => title( 'Ekip ve yetkiler' ) + group( data.rows.map( line ), 'people' ) + hint( 'Herkes kendi hesabıyla girer, yalnız görevini görür.' ) + group( [ row( { to: 'ayarlar/gecmis' }, 'clock', 'Değişiklik geçmişi' ) ] )
 		+ ( data.full ? '' : `<div class="cta">${ tap( { to: 'ayarlar/ekip/yeni', cls: 'outline' }, icon( 'plus', 19 ) + 'Kişi ekle' ) }</div>` ),
 };
 export const invite = { ...base, back: 'ayarlar/ekip',

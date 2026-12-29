@@ -65,6 +65,11 @@ final class StoreAppMoney {
 		return md5( (string) wp_json_encode( $account ) );
 	}
 
+	public static function missing_iban(): bool {
+		$wire = WC()->payment_gateways()->payment_gateways()['bacs'] ?? null;
+		return $wire && 'yes' === $wire->enabled && ! array_filter( self::accounts(), static fn( $a ) => '' !== trim( (string) ( $a['iban'] ?? '' ) ) );
+	}
+
 	public static function payment(): array {
 		$gateways = WC()->payment_gateways()->payment_gateways();
 		$others   = [];

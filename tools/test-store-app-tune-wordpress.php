@@ -38,7 +38,7 @@ $expect( 401 === $call( 'GET', '/helpdesk/settings' )[0] && 401 === $save( 'help
 wp_set_current_user( $owner->ID );
 $registry->deactivate( 'payment-reminder' );
 $expect( 404 === $save( 'payment-reminder', [ 'email_subject' => 'x' ] )[0], 'Kapalı modülün ayarı değişti.' );
-foreach ( [ 'growth', 'bank-transfer', 'checkout', 'finance', 'shipping', ...$slugs ] as $slug ) { $expect( 200 === $call( 'POST', "/$slug", [ 'slug' => $slug, 'on' => true ] )[0], "$slug açılmadı." ); }
+foreach ( $slugs as $slug ) { $expect( 200 === $call( 'POST', "/$slug", [ 'slug' => $slug, 'on' => true ] )[0], "$slug açılmadı." ); }
 
 /* On means on: this one is paused in its own settings until somebody turns it on. */
 $expect( ! empty( $all( 'payment-reminder' )['enabled'] ) && $row( 'payment-reminder' )['on'] && $row( 'payment-reminder' )['tune'], 'Ödeme hatırlatma açıldı ama çalışmıyor.', $row( 'payment-reminder' ) );

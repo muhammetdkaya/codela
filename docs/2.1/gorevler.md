@@ -222,7 +222,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Menüdeki sayı açılan listedeki satır sayısıyla aynı. Kapalı özelliğin ve boş listenin satırı yok. Soldan açılan her sayfada menü düğmesi var, başlık satırın adıyla aynı. Yardımcı yetkisi olmayan listeyi ve sayısını görmez.
 
 ### P1-86 Ayarlar üç parça
-- Sahip: Codex · Önkoşul: P1-82 · Durum: Bekliyor
+- Sahip: Codex · Önkoşul: P1-82 · Durum: Tamam
 - İş: Mağaza kutusu, eksikler, Genel ayarlar, Özellikler. Her özellik aynı düzende tek sayfa. [ayarlar-ve-menu.md](ayarlar-ve-menu.md).
 - Kabul: Muhammet'in verdiği taslakla ekran ekran aynı (393, 320, 1280; açık ve koyu). Her satırın açtığı sayfanın başlığı satırla aynı. Ekranda "modül" sözü yok. Her modül bir başlıkta. Eski panel adresleri yeni sayfaya gider. Eksik uyarısı doldurunca kaybolur.
 

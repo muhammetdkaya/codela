@@ -202,7 +202,7 @@ function carried( data ) {
 }
 export const ship = child( 'Kargoya ver', o => {
 	if ( o.next !== 'ship' ) return past();
-	if ( ! o.cargo.on ) return group( [ info( 'people', 'Alıcı', o.to || o.name ), info( 'map', 'Şehir', o.city ) ] ) + ( boot.duty === 'cargo' ? '' : hint( 'Müşteriye kargo takip numarası göndermek için Codela’da Kargo Takibi modülünü aç.' ) ) + main( { act: 'yes' }, 'truck', 'Kargoya verildi' );
+	if ( ! o.cargo.on ) return group( [ info( 'people', 'Alıcı', o.to || o.name ), info( 'map', 'Şehir', o.city ) ] ) + ( boot.duty === 'cargo' ? '' : hint( 'Müşteriye kargo takip numarası göndermek için Codela’da Kargo takibi özelliğini aç.' ) ) + main( { act: 'yes' }, 'truck', 'Kargoya verildi' );
 	return `<form data-form="ship">${ carriage( o ) }${ save( 'Kargoya ver', 'truck' ) }</form>`;
 }, {
 	act: ( o, name, value, screen ) => name === 'yes' ? act( o, 'ship', {}, 'Kargoya verildi' ) : pickOne( name, value, screen ),

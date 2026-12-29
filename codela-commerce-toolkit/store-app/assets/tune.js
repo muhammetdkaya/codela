@@ -1,15 +1,8 @@
 /** A module's own settings: what the shop owner changes from time to time. The rest of them is in WordPress. */
 import { boot, post, remember, forget } from 'codela-panel/api';
 import { blank, val, esc, icon, tap, row, group, hint, label, title, ghosts, save, field, unit, area, select, stepper, toast, typed } from 'codela-panel/ui';
-import { say, muteRow, openMail } from 'codela-panel/modules';
+import { muteRow, openMail } from 'codela-panel/modules';
 
-/** Module => the ones under it, to find the way back. */
-const kids = {
-	growth: [ 'live-visitor', 'delivery-eta', 'urgency-badge', 'trust-badges', 'free-shipping-bar', 'whatsapp-button' ],
-	'bank-transfer': [ 'eft-notify', 'payment-reminder' ], checkout: [ 'checkout-pro', 'gift-wrap' ],
-	finance: [ 'invoice-pdf', 'quote-pdf' ], shipping: [ 'cargo-tracking', 'delay-monitor', 'stock-alert' ],
-};
-const above = slug => Object.keys( kids ).find( top => kids[ top ].includes( slug ) ) || slug;
 const address = slug => `modules/${ slug }/settings`;
 
 /* ------------------------------------------------------------ Pieces of a form */
@@ -164,10 +157,10 @@ function written( form ) {
 	return out;
 }
 
-export const tune = { tab: 'ayarlar', back: ( { slug } ) => 'ayarlar/moduller/' + above( slug ), load: ( { slug } ) => address( slug ), ghost: () => ghosts( 4 ),
+export const tune = {
 	view( data, { slug } ) {
 		const page = pages[ slug ];
-		return title( say( { slug } ).name || '' ) + ( data.mute ? muteRow() : '' ) + ( page ? `<form data-form="tune">${ page.view( data.values, data ) }${ save() }</form>` : '' ) + ( data.wordpress ? tap( { href: data.wordpress, cls: 'quiet' }, 'Bütün ayarları WordPress’te aç' ) : '' );
+		return ( data.mute ? muteRow() : '' ) + ( page ? `<form data-form="tune">${ page.view( data.values, data ) }${ save() }</form>` : '' );
 	},
 	act: ( data, name ) => name === 'mail' ? openMail().then( () => { data.mute = false; return 'stay'; } ) : null,
 	submit( data, _, form, { slug } ) {
@@ -175,6 +168,7 @@ export const tune = { tab: 'ayarlar', back: ( { slug } ) => 'ayarlar/moduller/' 
 		return post( address( slug ), { answers: page.send ? page.send( answers, data.values, form ) : answers } ).then( fresh => {
 			remember( address( slug ), fresh );
 			forget( 'modules' );
+			remember( 'modules/' + slug, { ...data, ...fresh } );
 			toast( 'Kaydedildi' );
 			return 'back';
 		} );
@@ -211,7 +205,7 @@ const events = {
 };
 const orderTags = [ 'customer_name', 'order_id', 'order_total', 'order_items', 'site_name' ];
 const sets = { 'Sipariş durumu': Object.keys( events ).slice( 0, 6 ), Hatırlatma: [ 'reminder', 'cart', 'review' ], Kargo: [ 'cargo', 'delay' ] };
-const empty = () => blank( 'message', 'Açık bir müşteri mesajı yok. Ayarlar’da Modüller’i açarak ekleyebilirsin.' );
+const empty = () => blank( 'message', 'Açık bir müşteri mesajı yok. Ayarlar’da Özellikler’den ekleyebilirsin.' );
 const shared = { tab: 'ayarlar', back: 'ayarlar', load: () => texts, ghost: () => ghosts( 5 ) };
 export const templates = { ...shared,
 	view( { items } ) {
@@ -243,7 +237,7 @@ export const template = { ...shared, back: list,
 			const msg = item[ c ], p = c + '_';
 			return `<section data-part="${ c }"${ c === now ? '' : ' hidden' }>` +
 				group( [ sw( p + 'on', channel[ c ] + ' ile gönder', msg.on ) ], 'plain' ) +
-				( msg.muted ? hint( 'E-posta modülü kapalı. Açılana kadar bu mesaj gitmez.' ) : '' ) +
+				( msg.muted ? hint( 'E-posta kapalı. Açılana kadar bu mesaj gitmez.' ) : '' ) +
 				'<div class="group">' + ( c === 'email' ? line( p + 'subject', 'Konu', msg.subject, codes ) : '' ) +
 				( msg.drawn ? '' : block( p + 'text', 'Metin', msg.text, codes ) + chips( codes ) ) + '</div>' +
 				( msg.drawn ? hint( 'Bu e-posta WordPress’te tasarlanmış. Metni orada düzenleyebilirsin.' ) : '' ) + '</section>';
@@ -271,6 +265,7 @@ export const template = { ...shared, back: list,
 		return post( texts, { item: slug, channels } ).then( fresh => {
 			remember( texts, fresh );
 			forget( 'history' ); forget( 'modules' );
+			remember( 'modules/' + slug, { ...data, ...fresh } );
 			toast( 'Şablon kaydedildi' );
 			return 'back';
 		} );
