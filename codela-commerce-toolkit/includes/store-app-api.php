@@ -92,6 +92,7 @@ final class StoreAppApi {
 		StoreAppJobs::register();
 		StoreAppSettings::register();
 		StoreAppModules::register();
+		StoreAppAutomations::register();
 		StoreAppMoney::register();
 		StoreAppPeople::register();
 		StoreAppReports::register();

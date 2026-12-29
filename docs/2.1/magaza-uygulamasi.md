@@ -6,6 +6,12 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+### Otomasyonlar (P1-88)
+
+- `includes/store-app-automations.php` mevcut `codela_canvas_state` kaydını ve gönderim sahibinin kendi ayarlarını kullanır. İkinci bir gönderim mekanizması yok. Yeni mesaj yazılmadan ve kanal seçilmeden gitmez. Özel gönderimlerin yeniden başlaması ihtimali varsa kapalı kanvas kendiliğinden açılmaz.
+- `store-app/assets/automations.js` olayları ve adımları gösterir. Dallı akışlarda değişiklik kabul edilmez. P1-82 düzenleyicisi korunur, eski liste adresi otomasyonlara gider. Hedef seçimi bulunmayan durum ve dış servis adımları kapalı kaydedilir.
+- `tools/test-store-app-automation-wordpress.php` taslağı, kanal değişimini, tek gönderimi ve aynı kayıt üzerindeki iki yönlü değişikliği sınar.
+
 ### Sol menü (P1-87)
 
 - `includes/store-app.php` ve `store-app/shell.php` ilk sipariş öncesinde Siparişler'i solda gösterir. Vitrin'e Ayarlar'dan ulaşılır. Kampanyalar, Raporlar ve Müşteriler baştan görünür.

@@ -71,7 +71,7 @@ final class StoreAppTeam {
 		],
 	];
 	/** A manager runs the shop; how money comes in, whose shop it is, the owner's own mail and the team stay with the owner. */
-	private const OWNERS_ONLY = '~^(?:team|history|links|payment|phones|settings/seller|settings/etbis|settings/notices|settings/templates|bring/market)(?:/|$)~';
+	private const OWNERS_ONLY = '~^(?:team|history|links|payment|phones|settings/seller|settings/etbis|settings/notices|settings/templates|settings/automations|bring/market)(?:/|$)~';
 
 	/** @var array<string,true> Rights on loan while a door answers. */
 	private static array $lent = [];

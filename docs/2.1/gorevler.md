@@ -212,7 +212,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Teklif yalnız bir kez gider. Gitmeyen mesaj yeniden gönderilir, giden bir daha gitmez. Destek ve kargo görevlisi yalnız yetkisi olanı görür.
 
 ### P1-88 Otomasyonlar
-- Sahip: Codex · Önkoşul: P1-86 · Durum: Bekliyor
+- Sahip: Codex · Önkoşul: P1-86 · Durum: Tamam
 - İş: Flowboard kaydı panelde sade kutularla gösterilir ve düzenlenir. Mesaj şablonları (P1-82) buraya girer, Ayarlar'daki satırı kalkar.
 - Kabul: Panelde değişen kanvasta, kanvasta değişen panelde görünür. Dallı akış ve tanınmayan düğüm korunur. Aynı olay için müşteriye ikinci mesaj gitmez.
 

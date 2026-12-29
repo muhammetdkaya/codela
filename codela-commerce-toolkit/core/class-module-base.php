@@ -116,6 +116,16 @@ abstract class ModuleBase implements ModuleInterface {
         return '';
     }
 
+    /** Only existing delivery switches, written through the feature's own validation. */
+    final public function panel_channel( string $key, bool $on ): bool {
+        $settings = $this->get_settings();
+        if ( ! preg_match( '/^(?:notify_(?:admin|customer)_(?:email|sms|whatsapp)|(?:email|sms|whatsapp)_enabled)$/D', $key ) || ! array_key_exists( $key, $settings ) ) {
+            return false;
+        }
+        $this->keep( $this->clean( [ $key => (int) $on ] + $settings ) );
+        return $on === (bool) ( $this->get_settings()[ $key ] ?? null );
+    }
+
     /** Some modules can be paused in their own settings: then being on is not enough. */
     public function paused(): bool {
         $s = $this->get_settings();
