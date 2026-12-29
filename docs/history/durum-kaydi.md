@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-84 Satış grafiği
+
+- Küçük ekrandaki yatay taşma, görünmeyen klavye odağı ve grafikten çıkınca eski değerin okunması düzeltildi. Önceki kodda başarısız olan yerel tarayıcı deneyi 320, 360, 361, 393 ve 1280 pikselde geçti. Özet ve raporlar açık ve koyu görünümde ayrıca denendi.
+- Fiziksel ekran okuyucuyla denenmedi. Eklenti 1.2.67 ve tema 0.1.467 aynı kaldı. Müşteri yayını yok. Dağıtım birleşme sonrasında doğrulanacak.
+
 ## 29 Aralık 2026 — P1-83 Pazaryeri ürünleri
 
 - Bağlı Trendyol ve N11 katalogları için önizleme eklendi. Yerel mağazada iki benzetimden birer taslak alındı. Açık ve koyu görünümde 320, 393, 1280 pikselde kaynak ve önizleme ekranları denendi.

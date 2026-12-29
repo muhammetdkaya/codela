@@ -69,6 +69,12 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Silinen** 30 gün WordPress çöp kutusunda durur.
 - **Stil temanın, renk eklentinindir;** sayfa ikisini birlikte kaydeder (`storefront/look`). Stili bilmeyen eski temada yalnız renk görünür.
 
+### Satış grafiğini okuma (P1-84)
+
+- Küçük telefonlarda grafiğin taşma payı ekranın iç boşluğuyla eşleşir. 360 piksele kadar iki yanda 14 piksel kullanılır. Günlük sütunların yerleşimi korunur.
+- Klavyeyle odaklanınca grafiğin içinde ince bir çerçeve görünür. Oklarla önceki değeri okuduktan sonra grafikten çıkıldığında ekrandaki toplam ve yardımcı teknolojilere sunulan değer birlikte geri gelir.
+- Yerleri: `store-app/assets/app.css:364`, `store-app/assets/chart.js:72`. Yerel tarayıcı deneyi: `python3 tools/yerel/test-grafik.py`.
+
 ### Bağlı pazaryerinden ürünler (P1-83)
 
 - Ürünler › Ürünlerini getir, TL kullanan mağazada bağlı Trendyol ve N11 hesaplarını gösterir. Bağlantıların kapalı olduğu deneme mağazası dışarıdan veri istemez. Hesap bilgileri tarayıcıya gelmez.
