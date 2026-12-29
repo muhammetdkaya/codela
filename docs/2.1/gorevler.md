@@ -186,6 +186,46 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-93 WordPress'te tek kapı
+- Sahip: Codex · Önkoşul: P1-88 – P1-92 · Durum: Bekliyor
+- İş: WordPress menüsünde yalnız Codela kalır ve paneli açar. Eski ekranlar gizlenir, küçük bir yedek sayfa kalır. [ayarlar-ve-menu.md](ayarlar-ve-menu.md) "WordPress'te Codela".
+- Kabul: Türkçe olmayan sitede ve panel kapalıyken bugünkü ekranlar çalışır. Panel açılmazsa yönetici yedek sayfadan özellikleri kapatabilir. Hiçbir ayar ya da kayıt silinmez.
+
+### P1-92 Panelde olmayan ayarlar
+- Sahip: Codex · Önkoşul: P1-86, P1-88, P1-91 · Durum: Bekliyor
+- İş: WordPress'te olup panelde olmayan her ayar, [ayarlar-ve-menu.md](ayarlar-ve-menu.md) tablosundaki yerine konur.
+- Kabul: Bir test WordPress'teki her Codela ayarını sayar; panelde yeri olmayan ve "alınmayanlar" listesinde yazmayan ayar testi düşürür. Panelden kaydedilen değer WordPress'tekiyle aynı doğrulamadan geçer.
+
+### P1-91 Teknik ayarlar ve yetki
+- Sahip: Codex · Önkoşul: P1-86 · Durum: Bekliyor
+- İş: Bölge ve hazır metinler, şifreleme, hatalar, güncellemeler, siteyi başa döndürme panelde. Ekip sayfasında "Panele girebilsin" ve "Teknik ayarları görsün" anahtarları.
+- Kabul: Anahtarı kapalı kişi teknik kapıların hiçbirini çağıramaz. Şifreleme ve anahtarların kendisi yalnız yöneticinindir. Yedek anahtar doğrulanmadan şifreleme açılmaz.
+
+### P1-90 Şablon seçimi
+- Sahip: Codex · Önkoşul: P1-86 · Durum: Bekliyor
+- İş: Ayarlar › Şablon: dört şablon, önizleme, isteğe bağlı örnek ürünler. Üç şablon Merkez'den eklentiye taşınır, site tipi seçimi kalkar.
+- Kabul: Şablon değişince kendi ürünleri, siparişleri, yazdığı sayfalar ve değiştirdiği yazılar durur; önceki şablona dönülür. Ajans yalnız codela.dev'de görünür. Merkez deneme mağazasını aynı dosyalardan kurar.
+
+### P1-89 Teklif isteyenler ve Gönderilenler
+- Sahip: Codex · Önkoşul: P1-87 · Durum: Bekliyor
+- İş: İki yeni liste: teklif isteyen müşteriye fiyat verme, giden ve gitmeyen mesajlar.
+- Kabul: Teklif yalnız bir kez gider. Gitmeyen mesaj yeniden gönderilir, giden bir daha gitmez. Destek ve kargo görevlisi yalnız yetkisi olanı görür.
+
+### P1-88 Otomasyonlar
+- Sahip: Codex · Önkoşul: P1-86 · Durum: Bekliyor
+- İş: Flowboard kaydı panelde sade kutularla gösterilir ve düzenlenir. Mesaj şablonları (P1-82) buraya girer, Ayarlar'daki satırı kalkar.
+- Kabul: Panelde değişen kanvasta, kanvasta değişen panelde görünür. Dallı akış ve tanınmayan düğüm korunur. Aynı olay için müşteriye ikinci mesaj gitmez.
+
+### P1-87 Sol menü
+- Sahip: Codex · Önkoşul: P1-86 · Durum: Bekliyor
+- İş: Mesajlar, acil listeler, sayısıyla Bekleyen işler, sayfalar, Ayarlar. "Diğer sayfalar" ve Vitrin satırı kalkar. Siparişlerde `wire`, `review` ve `late` süzgeçleri.
+- Kabul: Menüdeki sayı açılan listedeki satır sayısıyla aynı. Kapalı özelliğin ve boş listenin satırı yok. Soldan açılan her sayfada menü düğmesi var, başlık satırın adıyla aynı. Yardımcı yetkisi olmayan listeyi ve sayısını görmez.
+
+### P1-86 Ayarlar üç parça
+- Sahip: Codex · Önkoşul: P1-82 · Durum: Bekliyor
+- İş: Mağaza kutusu, eksikler, Genel ayarlar, Özellikler. Her özellik aynı düzende tek sayfa. [ayarlar-ve-menu.md](ayarlar-ve-menu.md).
+- Kabul: Muhammet'in verdiği taslakla ekran ekran aynı (393, 320, 1280; açık ve koyu). Her satırın açtığı sayfanın başlığı satırla aynı. Ekranda "modül" sözü yok. Her modül bir başlıkta. Eski panel adresleri yeni sayfaya gider. Eksik uyarısı doldurunca kaybolur.
+
 ### P1-85 Sepette bir ürün eksik
 - Sahip: Codex · Önkoşul: P1-67 · Durum: Tamam
 - İş: Etkin adet kampanyasında yalnızca bir uygun ürün eksikken sepetin içinde bir kez hatırlat.

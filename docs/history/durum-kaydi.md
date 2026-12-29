@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — Ayarlar ve sol menünün yeni düzeni yazıldı
+
+- Yalnız belge. Eklenti 1.2.67 ve tema 0.1.467 aynı kaldı. Muhammet'in taslak üzerinde onayladığı Ayarlar ve sol menü düzeni [ayarlar-ve-menu.md](../2.1/ayarlar-ve-menu.md) dosyasına, işler P1-86 – P1-93 olarak görev listesine yazıldı.
+- Taslak tarayıcıda örnek kayıtlarla denendi. Gerçek kayıtlarla hiçbir parçası yapılmadı; kanvasla eşleşme denenmedi. Sıradaki iş P1-86.
+
 ## 29 Aralık 2026 — P1-76 Mağaza ve Merkez denetimi
 
 - Eklenti 1.2.67 → 1.2.67, tema 0.1.467 → 0.1.467. [Dokuz başlıkta denetim ve sınırları](../2.1/denetim.md). Altı etkin modülle güncelleme, dört tema ve eklenti eşleşmesi, 37 test grubu, 231 sepet sonucu ve 544 deneme mağazası kontrolü incelendi.
