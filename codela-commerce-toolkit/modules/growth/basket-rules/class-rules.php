@@ -39,7 +39,12 @@ final class Rules {
 		add_filter( 'woocommerce_cart_totals_coupon_html', [ self::class, 'plain' ], 10, 2 );
 		add_action( 'woocommerce_single_product_summary', [ self::class, 'on_product' ], 12 );
 		add_action( 'woocommerce_before_cart_totals', [ self::class, 'on_cart' ] );
-		add_action( 'rest_api_init', [ self::class, 'store_api' ], 5 );
+		// The block preloads cart data during page rendering, before the first REST request.
+		if ( did_action( 'init' ) ) {
+			self::store_api();
+		} else {
+			add_action( 'init', [ self::class, 'store_api' ], 30 );
+		}
 		add_filter( 'render_block_woocommerce/cart', [ self::class, 'cart_block' ] );
 	}
 

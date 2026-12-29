@@ -73,6 +73,13 @@ $hint = static function (): string {
 };
 $one = static fn(): bool => str_contains( $hint(), '1 ürün daha ekle' );
 $expect( $one() && str_contains( $hint(), '<strong>3 al 2 öde</strong>' ) && 1 === substr_count( $hint(), '1 ürün daha ekle' ), 'Bir ürün eksikken kampanya satırı yok veya yineleniyor.' );
+// The block's first paint reads cart extensions directly, before a separate HTTP request.
+$extension = static function (): array {
+	$api = \Automattic\WooCommerce\StoreApi\StoreApi::container()->get( \Automattic\WooCommerce\StoreApi\Schemas\ExtendSchema::class );
+	$data = $api->get_endpoint_data( 'cart' );
+	return (array) ( $data->{'codela-basket-rules'} ?? [] );
+};
+$expect( [ 'name' => '3 al 2 öde', 'message' => '1 ürün daha ekle' ] === $extension(), 'Blok sepetin ilk açılışında hatırlatma yok.' );
 $expect( 200.0 === (float) WC()->cart->get_cart_contents_total() && ! WC()->cart->get_applied_coupons(), 'Hatırlatma sepeti değiştirdi.' );
 $cart( [ $cheap => 1 ] );
 $expect( ! $one(), 'İki ürün eksikken hatırlatma var.' );
@@ -80,6 +87,7 @@ $cart( [ $cheap => 5 ] );
 $expect( ! $one(), 'Kazanılan kuralın ikinci grubu için hatırlatma var.' );
 $expect( [ 200.0, [ '3 al 2 öde' ] ] === ( $seen = $cart( [ $cheap => 3 ] ) ), 'Üç üründe biri bedava olmadı.', $seen );
 $expect( ! $one(), 'Kazanılan kampanya hatırlatıldı.' );
+$expect( [ 'name' => '', 'message' => '' ] === $extension(), 'Blok sepette indirimden sonra hatırlatma kaldı.' );
 $expect( [ 500.0, [ '3 al 2 öde' ] ] === ( $seen = $cart( [ $dear => 2, $cheap => 1 ] ) ), 'En ucuzu bedava olmalıydı.', $seen );
 $expect( [ 1000.0, [ '3 al 2 öde' ] ] === ( $seen = $cart( [ $dear => 3, $cheap => 5 ] ) ) || [ 1050.0, [ '3 al 2 öde' ] ] === $seen, 'Sekiz üründe iki bedava yanlış.', $seen );
 WC()->cart->set_quantity( array_key_first( WC()->cart->get_cart() ), 0 );

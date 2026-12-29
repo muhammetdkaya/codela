@@ -73,7 +73,7 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 - Mevcut kampanyanın ilk indirimi için bir uygun ürün eksikken sepetin kampanya satırında “1 ürün daha ekle” görünür. İki veya daha fazla eksikte, indirim kazanılmışsa, tek başına kullanılan kupon varsa ve yalnız tutara bağlı kurallarda gösterilmez. Tek seferde en fazla bir satır gösterilir. Ürün eklendiğinde satırın yerini kazanılan indirim alır.
 - Sayı, indirim hesabındaki uygun ürünlerden gelir. Kategori, indirimli ürün ve süre koşulları ortaktır. Yeni bir ayar, istek veya tutar hesabı yok. Tema, WooCommerce sepet yanıtından gelen düz metni mevcut alanda gösterir.
-- Eklenti: `modules/growth/basket-rules/class-rules.php:204`, blok sepet için aynı modülde `cart.js`. Tema: `assets/scripts/cart-controller.js:265`. Denemeler: `tools/test-store-app-rules-wordpress.php` ve temadaki `tests/cart-free-shipping.cjs`.
+- Eklenti: `modules/growth/basket-rules/class-rules.php:209`, blok sepet için aynı modülde `cart.js`. Tema: `assets/scripts/cart-controller.js:265`. Denemeler: `tools/test-store-app-rules-wordpress.php` ve temadaki `tests/cart-free-shipping.cjs`.
 
 ### Satış grafiğini okuma (P1-84)
 
