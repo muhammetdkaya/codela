@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-84 Satış grafiği ve klavye odağı
+- Sahip: Codex · Önkoşul: P1-73 · Durum: Tamam
+- İş: Özet grafiğinin küçük telefonda ekranı genişletmesini engelle ve klavyeyle odaklandığında sınırını göster.
+- Kabul: 320, 360, 361, 393 ve 1280 pikselde normal ve büyük yazıyla yatay taşma yok. Grafiğin odağı görünür, ok tuşları satış anları arasında gezer. Odaktan çıkınca görünen ve okunan değer birlikte özete döner.
+
 ### P1-83 Bağlı pazaryerinden ürün getirme
 - Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-63 · Durum: Tamam
 - İş: Mağaza sahibi Trendyol veya N11 listesini mevcut bağlantı üzerinden görür, onayladığı ürünleri mevcut aktarıcı ile getirir.

@@ -75,6 +75,7 @@ export function readable( screen ) {
 	const plot = el.querySelector( '.plot' ), dot = el.querySelector( '.dot' ), cursor = el.querySelector( '.cursor' ), bars = el.querySelectorAll( '.bar' );
 	const sub = screen.querySelector( '[data-sub]' ), total = screen.querySelector( '[data-total]' ), delta = screen.querySelector( '[data-delta]' );
 	const rest = [ sub.innerHTML, total.innerHTML, delta.innerHTML, dot?.style.cssText ];
+	const summary = el.getAttribute( 'aria-valuetext' );
 	let index = knots.length - 1, start = null;
 	const show = i => {
 		index = Math.max( 0, Math.min( knots.length - 1, i ) );
@@ -86,7 +87,15 @@ export function readable( screen ) {
 		total.textContent = money( k.total ); delta.innerHTML = change( k.total, k.old, k.versus );
 		el.setAttribute( 'aria-valuenow', index + 1 ); el.setAttribute( 'aria-valuetext', money( k.total ) + ( k.sub ? ', ' + k.sub : '' ) );
 	};
-	const end = () => { el.classList.remove( 'reading' ); [ sub.innerHTML, total.innerHTML, delta.innerHTML ] = rest; if ( dot ) dot.style.cssText = rest[ 3 ]; index = knots.length - 1; start = null; };
+	const end = () => {
+		el.classList.remove( 'reading' );
+		[ sub.innerHTML, total.innerHTML, delta.innerHTML ] = rest;
+		if ( dot ) dot.style.cssText = rest[ 3 ];
+		index = knots.length - 1;
+		start = null;
+		el.setAttribute( 'aria-valuenow', index + 1 );
+		el.setAttribute( 'aria-valuetext', summary );
+	};
 	const near = x => { const r = plot.getBoundingClientRect(), at = ( x - r.left ) / r.width * 100; show( knots.reduce( ( best, k, i ) => Math.abs( k.x - at ) < Math.abs( knots[ best ].x - at ) ? i : best, 0 ) ); };
 	el.addEventListener( 'pointerdown', e => { start = { x: e.clientX, y: e.clientY }; } );
 	el.addEventListener( 'pointermove', e => {
