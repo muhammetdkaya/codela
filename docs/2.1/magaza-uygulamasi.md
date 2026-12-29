@@ -1,6 +1,6 @@
 # Mağaza uygulaması (P1-9, P1-10)
 
-Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini WordPress yönetimine girmeden, sitenin kendi adresinde (`/panel/`) yönettiği ekranlar. Bu not [Mağazam paneli tasarım notunun](magazam-paneli.md) "ayrı bir ön yüz uygulaması kurulmaz" ve "listeler yeniden yazılmaz" kararlarının yerini alır (Muhammet, 18–20 ve 27 Aralık 2026). Rol, yetki ve wp-admin ekranlarıyla ilgili bölümleri geçerlidir.
+Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini WordPress yönetimine girmeden, sitenin kendi adresinde (`/panel/`) yönettiği ekranlar. Bu not [Mağazam paneli tasarım notunun](magazam-paneli.md) "ayrı bir ön yüz uygulaması kurulmaz" ve "listeler yeniden yazılmaz" kararlarının yerini alır (Muhammet, 18–20 ve 27 Aralık 2026). Rol, yetki ve wp-admin ekranlarıyla ilgili bölümleri geçerlidir.
 
 ## Kararlar
 
@@ -17,6 +17,13 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 7. **Her bilginin tek yeri vardır.** Mağaza bilgileri WooCommerce ayarlarıdır; iletişim bilgisi Ayarlar'dan bir kez yazılır, iletişim sayfasındaki bölüm de aynı kayıttan güncellenir. wp-admin'deki Mağazam formları ve uygulama aynı kaydetme işlevlerini kullanır (`StorePanel::save_*`).
 8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
+
+### Ortak bilgiler (P1-7)
+
+- Bildirim telefonu WhatsApp bildirim ayarlarında tutulur. SMS aynı değeri okur. Müşterinin gördüğü WhatsApp numarası mağazanın iletişim bilgilerindedir ve WhatsApp düğmesi bu alanı kullanır. Aralarında veri taşınmaz.
+- Teklifin satıcı adı, adresi ve vergi numarası satıcı bilgilerinden gelir. Teklif ekranında bu alanları değiştiren yönetici de sözleşme modülünün kayıt yolunu kullanır. Geçmiş sözleşmeler korunur.
+- İlk açılışta uyumlu eski alanlar bir kez taşınır. Farklı değerler yönetici seçim yapana kadar kendi yerlerinde çalışır. Yönetici WordPress başlangıç ekranında veya Codela içinde birini seçer. Serbest yazılmış vergi açıklamasından numara tahmin edilmez.
+- Kod `includes/shared-fields.php`, kabul `tools/test-store-app-tune-wordpress.php`. Taşıma işareti yalnız çözülecek alanların adını tutar.
 
 ### Ürün türü ve Google görünümü (P1-64)
 

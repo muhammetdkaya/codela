@@ -1656,7 +1656,7 @@ class Module extends \Codela\Core\ModuleBase {
             $sms_settings = function_exists( 'codela_b64_unserialize' )
                 ? codela_b64_unserialize( get_option( 'codela_sms_settings', null ) )
                 : [];
-            $admin_sms = $sms_settings['admin_phone'] ?? '';
+            $admin_sms = \Codela\Includes\SharedFields::read( 'sms', (array) $sms_settings )['admin_phone'] ?? '';
             if ( $admin_sms ) {
                 $msg = sprintf(
                     "New support request #%d - %s, Order #%d, Type: %s",

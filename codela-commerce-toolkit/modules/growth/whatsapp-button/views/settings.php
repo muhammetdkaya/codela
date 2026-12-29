@@ -2,6 +2,7 @@
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template file included within method scope; variables are not global.
 
 $raw = codela_b64_unserialize( get_option( 'codela_whatsapp_button_settings', null ) );
+$raw = \Codela\Includes\SharedFields::read( 'whatsapp_button', $raw );
 $s   = array_merge( [
     'phone'         => '',
     'label'         => __( 'Ask on WhatsApp', 'codela-commerce-toolkit' ),

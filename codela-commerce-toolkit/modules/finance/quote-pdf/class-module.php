@@ -294,7 +294,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     public function get_settings() : array {
-        $s = parent::get_settings();
+        $s = \Codela\Includes\SharedFields::read( 'quote_pdf', parent::get_settings() );
         // Legacy string migration
         if ( in_array( (string) ( $s['catalog_btn_txt'] ?? '' ), [ 'Request Custom Quote', 'Request Custom Quote' ], true ) ) {
             $s['catalog_btn_txt'] = __( 'Request a Quote', 'codela-commerce-toolkit' );
@@ -322,6 +322,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function keep( array $s ): void {
+        $s = \Codela\Includes\SharedFields::take( 'quote_pdf', $s );
         update_option( 'codela_quote_pdf_settings', 'b64:' . base64_encode( maybe_serialize( $s ) ), false );
     }
 
@@ -329,7 +330,7 @@ class Module extends \Codela\Core\ModuleBase {
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every field it takes.
-        $this->keep( $this->clean( wp_unslash( $_POST ) ) );
+        $this->keep( \Codela\Includes\SharedFields::take( 'quote_pdf', $this->clean( wp_unslash( $_POST ) ), true ) );
         $this->redirect_back( 'codela-quote-pdf', [ 'updated' => '1' ] );
     }
 

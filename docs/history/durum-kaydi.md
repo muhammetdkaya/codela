@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-7 Ortak bilgiler
+
+- Bildirim telefonu, satıcı bilgileri ve mağaza WhatsApp numarası kendi kaynaklarına bağlandı. Önceki kodda iki bildirim numarası ayrıldı. Yerel WordPress'te taşıma, tekrar, çakışma ve yönetici seçimi denendi.
+- Deneme ekranında iki farklı numaradan biri seçildi. Teklif formundan yapılan değişiklik sözleşme önizlemesine geldi. İki önizlemenin PDF çıktılarındaki unvan ve adres karşılaştırıldı. Seçim ekranı 320, 393 ve 1280 pikselde açık ve koyu sistem ayarıyla açıldı.
+- Eklenti 1.2.67 ve tema 0.1.467 numaraları değişmedi. Müşteri yayını ve gerçek gönderim yok. Dağıtım sonucu birleşmeden sonra doğrulanacak.
+
 ## 28 Aralık 2026 — P1-80 Kurumsal siparişin fatura unvanı
 
 - Codela'da saklanan şirket adı WooCommerce'in fatura unvanında boş kalıyordu. Yeni kontrol önceki kodla durdu, düzeltmeden sonra teslimat ve unvan için dokuz kontrol geçti. Bireysel sipariş ve önceden dolu unvan denendi.

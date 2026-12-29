@@ -2,6 +2,7 @@
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound, WordPress.Security.NonceVerification.Recommended -- Template file included within method scope; variables are not global. GET params read for display only (pagination, tab, filter).
 
 $raw = codela_b64_unserialize( get_option( 'codela_quote_pdf_settings', null ) );
+$raw = \Codela\Includes\SharedFields::read( 'quote_pdf', $raw );
 $s = array_merge( [
     'catalog_mode'    => 0,
     'catalog_type'    => 'all',
@@ -111,8 +112,8 @@ $is_active = function_exists( 'codela_is_module_active' ) ? codela_is_module_act
                                 <input type="text" name="company_name" value="<?php echo esc_attr( $s['company_name'] ); ?>">
                             </div>
                             <div class="codela-field">
-                                <label><?php esc_html_e( 'Tax Information', 'codela-commerce-toolkit' ); ?></label>
-                                <input type="text" name="company_tax" value="<?php echo esc_attr( $s['company_tax'] ); ?>" placeholder="<?php esc_attr_e( 'Tax No: 1234567890', 'codela-commerce-toolkit' ); ?>">
+                                <label><?php esc_html_e( 'Tax Number', 'codela-commerce-toolkit' ); ?></label>
+                                <input type="text" name="company_tax" value="<?php echo esc_attr( $s['company_tax'] ); ?>" inputmode="numeric">
                             </div>
                         </div>
                     </div>
