@@ -106,6 +106,13 @@ $expect( 200 === $one[0] && $one[1]['id'] === $two[1]['id'] && 2 === $stock( $si
 
 $count = count( $orders );
 $no    = static fn( array $change ): int => $send( $body( $change + [ 'total' => 299.8 ] ) )[0];
+// P1-75: one unit in the last decimal place can be slightly smaller in binary.
+$before = $stock( $pid );
+$total  = (float) wc_get_product( $pid )->get_price() * 2;
+$unit   = 1 / 10 ** wc_get_price_decimals();
+foreach ( [ -1, 1 ] as $direction ) {
+	$expect( 409 === $no( [ 'total' => $total + $direction * $unit ] ) && $stock( $pid ) === $before, 'Bir kuruş farklı tutarla sipariş oluştu veya stok değişti.' );
+}
 $expect( 409 === $no( [ 'total' => 299 ] ) && 409 === $no( [ 'lines' => [ $pid => 501 ], 'total' => 75099.9 ] ) && 409 === $no( [ 'lines' => [ $sizes['M'] => 1 ], 'total' => 250 ] ) && 409 === $no( [ 'lines' => [ $shirt->get_id() => 1 ], 'total' => 250 ] ) && 409 === $no( [ 'lines' => [ 999999999 => 1 ] ] ), 'Olmayan ürün ya da eski fiyatla sipariş oluştu.' );
 $expect( 409 === $no( [ 'pay' => 'cash' ] ) && 400 === $no( [ 'way' => 'x' ] ) && 400 === $no( [ 'lines' => [] ] ) && 400 === $no( [ 'fee' => '12.5.0' ] ) && 400 === $no( [ 'discount' => '300', 'total' => 0 ] ) && 400 === $no( [ 'key' => 'kisa' ] ), 'Bozuk form kabul edildi.' );
 foreach ( [ [ 'name' => '' ], [ 'street' => '' ], [ 'city' => '' ], [ 'state' => '' ], [ 'state' => 'TR99' ], [ 'phone' => '' ], [ 'phone' => '12' ], [ 'email' => 'x' ] ] as $bad ) { $expect( 400 === $no( $bad ), 'Eksik alıcıyla sipariş oluştu.', $bad ); }

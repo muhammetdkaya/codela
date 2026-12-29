@@ -186,6 +186,11 @@ Güncelleme: 28 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-75 Panelden siparişte kuruş kontrolü
+- Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-74 · Durum: Tamam
+- İş: Yeni siparişte satıcının gördüğü toplam ile güncel tutarı mağazanın ondalık hassasiyetinde karşılaştır.
+- Kabul: Bir kuruş eksik ve fazla istekte sipariş oluşmaz, stok değişmez. Güncel tutarla tek işlem olur.
+
 ### P1-74 Kartla ödemede tutar ve para birimi
 - Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-73 · Durum: Tamam
 - İş: Ödeme sayfası açıldıktan sonra siparişin para birimi değişirse veya tek çekimde fazla tutar gelirse siparişi incelemeye ayır.

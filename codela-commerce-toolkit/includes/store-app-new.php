@@ -145,7 +145,7 @@ final class StoreAppNew {
 			return StoreAppApi::fail( 'new_discount' );
 		}
 		// The owner agreed to the amount on the button; a price that has changed since then is shown first.
-		if ( abs( (float) $request['total'] - ( $goods - $off + $fee ) ) >= 1 / 10 ** $digits ) {
+		if ( round( (float) $request['total'], $digits ) !== round( $goods - $off + $fee, $digits ) ) {
 			return StoreAppApi::fail( 'changed', 409 );
 		}
 		$order = wc_create_order( [ 'status' => 'pending', 'created_via' => 'admin' ] );

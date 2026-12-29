@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 28 Aralık 2026 — P1-75 Panelde yeni siparişin toplamı
+
+- İkili sayı gösterimi yüzünden bir kuruşluk fark atlanabiliyordu. Yeni test eski kodda durdu. Düzeltmeyle 56 kontrol geçti. İki yönde de tutar değişince sipariş ve stok korunuyor.
+- Yerel WordPress ve WooCommerce mağazasında elden satış denendi. Tek sipariş tamamlandı, stok bir azaldı. Form 320, 393 ve 1280 pikselde açık ve koyu görünümle denendi.
+- Sürüm numaraları değişmedi. Müşteri yayını ve gerçek tahsilat yapılmadı. Dağıtım sonucu birleştirmeden sonra doğrulanacak.
+
 ## 28 Aralık 2026 — P1-74 Kart tahsilatı ve sipariş tutarı
 
 - Eklenti 1.2.67 ve tema 0.1.467 sürüm numaraları değişmedi. Tek çekimdeki fazlalık, siparişin değişen para birimi ve PayTR taksit doğrulaması ele alındı.

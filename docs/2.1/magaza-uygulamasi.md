@@ -278,6 +278,8 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 
 ### Yeni sipariş (P1-38)
 
+- **Toplam (P1-75).** Satıcının gördüğü tutar ve güncel sepet, mağazanın ondalık basamağına ayrı ayrı yuvarlanır. Bir kuruş farkta sipariş açılmadan yeniden onay istenir. Kod `includes/store-app-new.php`, kabul testi `tools/test-store-app-new-wordpress.php`.
+
 - Telefonla, Instagram'dan ya da mağazada yapılan satışı mağaza sahibi kendisi yazar: önce ürünler, sonra "Kargoyla" ya da "Elden". Müşterinin kendisi ödeyecekse yol Ödeme linkidir; sayfa bunu söyler.
 - Sıradan bir WooCommerce siparişidir: stok düşer, rapora "Elle eklenen" olarak girer, düzenleme, fatura ve iade aynı çalışır. Mağazaya kendi siparişinin e-postası ve bildirimi gitmez.
 - Düğmedeki tutar siparişin tutarıdır. Fiyat arada değiştiyse sipariş oluşmaz. İndirim ürünlere pay edilir, kargo ücretinin vergisi içindedir. Aynı form iki kez gelirse tek sipariş olur.
