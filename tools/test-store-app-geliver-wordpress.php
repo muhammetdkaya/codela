@@ -8,6 +8,7 @@
 use Codela\Includes\StoreApp;
 use Codela\Includes\StoreAppApi;
 use Codela\Modules\CargoLabel\Geliver;
+use Codela\Modules\Profit\Ledger;
 use Codela\Includes\StoreAppTeam;
 use Codela\Includes\StorePanel;
 
@@ -17,7 +18,7 @@ $expect  = static function ( $condition, string $message, $seen = null ) use ( &
 $owner   = get_user_by( 'login', (string) ( $args[0] ?? '' ) );
 $expect( $owner instanceof WP_User && StorePanel::is_owner( $owner ), 'Mağaza sahibi hesabı bulunamadı.' );
 
-$names = [ 'codela_settings', 'codela_active_modules', 'codela_geliver' ];
+$names = [ 'codela_settings', 'codela_active_modules', 'codela_geliver', 'codela_profit_settings' ];
 $kept  = array_combine( $names, array_map( static fn( $name ) => get_option( $name, null ), $names ) );
 update_option( 'codela_settings', [ StoreApp::SETTING => 1 ] + (array) $kept['codela_settings'] );
 delete_option( 'codela_geliver' );
@@ -85,6 +86,7 @@ $orders = [];
 $sell   = static function ( array $more = [], string $pay = 'bacs' ) use ( $product, &$orders ): WC_Order {
 	$order   = wc_create_order( [ 'status' => 'pending' ] );
 	$address = $more + [ 'first_name' => 'Ece', 'last_name' => 'Deneme', 'address_1' => 'Bağ Sok. 1', 'city' => 'Kadıköy', 'state' => 'TR34', 'country' => 'TR', 'email' => 'ece@example.com', 'phone' => '0532 000 00 00' ];
+	$order->set_currency( 'TRY' );
 	$order->add_product( $product, 2 );
 	$order->set_address( $address, 'billing' );
 	$order->set_address( $address, 'shipping' );
@@ -156,6 +158,11 @@ $expect( 'panel_changed' === $buy( $order, $pick )[1]['code'] && 'panel_changed'
 $seen = $call( 'GET', 'orders/' . $order->get_id() )[1];
 $expect( 'Sürat Kargo' === $seen['parcel']['firm'] && 'surat' === $seen['parcel']['carrier'] && 61.9 === $seen['parcel']['price'] && '64124002705' === $seen['parcel']['barcode'] && str_starts_with( $seen['parcel']['url'], 'https://labels3.geliver.io/' ) && 'ship' === $seen['next'] && 'processing' === $state( $order ), 'Barkod siparişte yanlış.', $seen['parcel'] );
 $expect( ! $seen['canEdit'] && 1 === count( array_filter( $seen['history'], static fn( $h ) => str_contains( $h['text'], '64124002705' ) ) ), 'Barkodlu siparişin adresi değişebiliyor ya da geçmişte yok.' );
+
+// A real label is charged once, even when there is no WooCommerce shipping line and the reply was lost.
+update_option( 'codela_profit_settings', [ 'cargo' => $pick['price'] + 1 ] );
+$book = static fn( WC_Order $which ): array => Ledger::book( [ $which->get_id() => (float) $which->get_total() ], [], 1 );
+$expect( $pick['price'] === $book( $order )['cargo'] && $pick['price'] === $book( $order )['cargo'], 'Kabul edilen kargo bedeli raporda yok veya iki kez sayıldı.' );
 
 /* ------------------------------------------------------------ Many at once */
 
@@ -281,9 +288,16 @@ $got    = $call( 'POST', $to( $none ), [ 'desi' => 1 ] )[1]['offers'][0];
 $paid   = $g->charged;
 $bought = $buy( $none, $got );
 $expect( 200 === $bought[0] && $paid + 1 === $g->charged, 'Barkod alınmadı.', $bought );
+$expect( $got['price'] === $book( $none )['cargo'], 'Barkod ücreti kârlılığa gelmedi.' );
 $gone = $number( $none );
 $expect( 200 === ( $void = $call( 'POST', $to( $none, '/cancel' ) ) )[0] && null === $void[1]['parcel'] && ! isset( $g->ships[ $gone ] ) && $void[1]['canEdit'], 'Barkod iptal olmadı.', $void );
 $expect( 'panel_changed' === $call( 'POST', $to( $none, '/cancel' ) )[1]['code'] && 'panel_changed' === $call( 'POST', $to( $order, '/cancel' ) )[1]['code'], 'Olmayan ya da yoldaki barkod iptal edildi.' );
+
+$expect( 0.0 === $book( $none )['cargo'], 'İptal edilen barkod giderde kaldı.' );
+$mock = $sell();
+$offer = $call( 'POST', $to( $mock ), [ 'desi' => 1 ] )[1]['offers'][0];
+$g->ships[ $number( $mock ) ]['test'] = true;
+$expect( 200 === $buy( $mock, $offer )[0] && 0.0 === $book( $mock )['cargo'], 'Deneme barkodu gider oldu.' );
 
 /* ------------------------------------------------------------ Coming back (P1-51) */
 

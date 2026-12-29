@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-81 Kârlılıkta gönderi bedeli
+
+- Geliver çıkış barkodundaki onaylı tutar, ortalama giderle üst üste yazılmadan rapora alındı. Yalnızca siparişteki kayıt okunur. Rapor açılırken firmaya istek gitmez.
+- Yerel benzetimle barkodun kayıp cevabı, iptal, deneme, sıfır bedel ve ortalamaya dönüş sınandı. WooCommerce'in iki kayıt düzeninde de Geliver için 88, rapor için 28 denetim geçti. Panelin kârlılık sayfası 320, 393 ve 1280 pikselde açık ve koyu görünümle açıldı.
+- Gerçek hesap, ödeme, yeni finans bağlantısı ve müşteri yayını yok. Eklenti 1.2.67, tema 0.1.467. Dağıtım birleşmeden sonra doğrulanacak.
+
 ## 29 Aralık 2026 — P1-8 Ayar geçmişi
 
 - WordPress yönetimindeki ayar kaydı ve paneldeki değişiklikler aynı geçmişte görünür. Güvenli değerler ayrı ayrı gösterilir. Diğer değerler ve değişken alan adları korunur.

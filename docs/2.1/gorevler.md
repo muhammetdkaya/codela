@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-81 Geliver gönderi bedeli
+- Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-66 · Durum: Tamam
+- İş: Yeni giden barkodun kabul edilmiş Geliver teklifini ortalama kargo giderinin yerine kullan. Deneme, iptal, ayrı taşıyıcı sözleşmesi ve belirsiz tutarı gerçek gider sayma.
+- Kabul: Sıfır tutar dahil aynı sipariş için iki kargo gideri yazılmaz. Kârlılık raporu doğrulanan ve ortalamayla hesaplanan gönderi sayılarını gösterir. İki sipariş veri deposunda yerel deneme geçer.
+
 ### P1-80 Kurumsal siparişin fatura unvanı
 - Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-79 · Durum: Tamam
 - İş: Klasik kasada şirket adının WooCommerce fatura alanına yazıldığını doğrula.
@@ -251,7 +256,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-17 · Durum: Tamam
 - İş: Raporlar'da üç sayfa: mağazaya girenlerin kaçı aldı, giderler düşünce ne kaldı, siparişler Excel dosyası olarak. Her biri bir modüldür (`visitor-count`, `profit`, `accounting-export`) ve kendi sayfasından açılır.
 - Kabul: Sayaç çerez kullanmaz, kimseyi tanımaz. Maliyeti yazılmamış ürün varsa sayfa bunu söyler. Excel dosyasındaki tutarlar sayı, sipariş numarası ve adlar yazı olarak durur.
-- Kalan: pazaryerinin gerçek kesintisi ve Geliver'in gerçek kargo ücreti (şimdi satıcı ortalamasını yazar).
+- Kalan: pazaryerinin kesin kesintisi. Yeni Geliver çıkış barkodundaki tutar P1-81 ile kullanılır.
 
 ### P1-65 Şüpheli siparişi inceleme ve cevap önerisi
 - Sahip: Claude · İnceleyen: Muhammet · Önkoşul: P1-9, P1-16 · Durum: Tamam

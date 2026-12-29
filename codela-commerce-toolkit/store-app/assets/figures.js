@@ -54,11 +54,13 @@ export const profit = { tab: 'raporlar', back: 'raporlar', load: load( 'profit' 
 		// Before anything is written down there is nothing to work out: sales are not what is left.
 		if ( ! d.costs.told && ! d.rows.length ) return title( 'Kârlılık', 'Bu ikisini bir kez yaz, sana ne kaldığını hesaplayalım.' ) + group( [ ask, costs ] );
 		const share = d.left / ( d.sales || 1 ), of = ( name, sum ) => sum ? line( name, '−' + money( sum ), sum / ( d.sales || 1 ) * 100 ) : '';
+		const cargo = [ d.labels && `${ number( d.labels ) } gönderide Geliver ücreti`, d.averages && `${ number( d.averages ) } gönderide ortalama ücret` ].filter( Boolean ).join( ', ' );
 		return title( 'Kârlılık' ) + `<div class="sales"><small>${ pick( filter )[ 2 ] }, ${ number( d.count ) } satıştan sana kalan</small><strong>${ money( Math.round( d.left ) ) }</strong><span class="delta ${ d.left < 0 ? 'down' : 'up' }">${ d.left < 0 ? 'Bu dönem zarar ettin' : `Her 100 ${ boot.currency } satışın ${ number( Math.round( share * 100 ) ) } ${ boot.currency }’si` }</span></div>` +
 			( ask ? group( [ ask ] ) + hint( 'Bu ürünlerin maliyeti henüz düşülmedi; sana kalan bundan az.' ) : '' ) +
 			`<ul class="shares">${ line( 'Satış', money( d.sales ), 100, '', 'good' ) }${ of( 'Ürün maliyeti', d.goods ) }${ of( 'Kargo', d.cargo ) }${ of( 'Kart kesintisi', d.card ) }${ of( 'Pazaryeri kesintisi', d.market ) }${ of( 'Reklam', d.ads ) }</ul>` +
 			group( [ d.rows.length && row( deep( 'urunler' ), 'box', 'Hangi ürün ne kazandırdı?' ), costs ] ) +
-			hint( 'Vergi, kira ve maaş dahil değil.' + ( d.lost ? ` Silinen ${ number( d.lost ) } ürünün maliyeti bilinmiyor.` : '' ) );
+			hint( ( cargo ? cargo + ' kullanıldı. ' : '' ) +
+				( d.market ? 'Pazaryeri kesintisi tahminidir. ' : '' ) + 'Vergi, kira ve maaş dahil değil.' + ( d.lost ? ` Silinen ${ number( d.lost ) } ürünün maliyeti bilinmiyor.` : '' ) );
 	},
 	act: ( _, name ) => name === 'begin' ? open( 'profit', 'Kârlılık açıldı', 'reports/profit' ) : null,
 };

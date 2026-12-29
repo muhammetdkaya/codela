@@ -18,6 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Ledger {
 
 	public const COST   = '_cogs_total_value';
+	/** Accepted outbound Geliver offer in kuruş. Zero is a valid cost. */
+	public const DELIVERY = '_codela_geliver_fee_try_minor';
 	private const KEPT  = 'codela_profit_settings';
 	/** What the owner writes once: a share of card payments and of marketplace sales in percent, the price of one parcel, ads in a month. */
 	private const COSTS = [ 'card' => 100, 'market' => 100, 'cargo' => 1000000, 'ads' => 100000000 ];
@@ -70,6 +72,8 @@ final class Ledger {
 	public static function book( array $totals, array $goods, int $days ): array {
 		$costs = self::costs();
 		$out   = [ 'sales' => array_sum( $totals ), 'goods' => 0.0, 'cargo' => 0.0, 'card' => 0.0, 'market' => 0.0, 'ads' => $costs['ads'] / 30 * $days ];
+		$measured = 0;
+		$estimated = 0;
 		foreach ( self::ways( array_keys( $totals ) ) as $id => $way ) {
 			$total = (float) $totals[ $id ];
 			if ( $way['market'] ) {
@@ -77,7 +81,13 @@ final class Ledger {
 			} elseif ( ! in_array( $way['method'], self::FREE, true ) ) {
 				$out['card'] += $total * $costs['card'] / 100;
 			}
-			$out['cargo'] += $way['parcel'] ? $costs['cargo'] : 0;
+			if ( isset( $way['fee'] ) ) {
+				$out['cargo'] += $way['fee'] / 100;
+				++$measured;
+			} elseif ( $way['parcel'] ) {
+				$out['cargo'] += $costs['cargo'];
+				++$estimated;
+			}
 		}
 		$rows    = [];
 		$unknown = [];
@@ -93,7 +103,7 @@ final class Ledger {
 		usort( $rows, static fn( array $a, array $b ): int => $b['left'] <=> $a['left'] );
 		$out         = array_map( static fn( float $sum ): float => round( $sum, 2 ), array_map( 'floatval', $out ) );
 		$out['left'] = round( $out['sales'] - $out['goods'] - $out['cargo'] - $out['card'] - $out['market'] - $out['ads'], 2 );
-		return $out + [ 'rows' => $rows, 'unknown' => $unknown, 'count' => count( $totals ) ];
+		return $out + [ 'labels' => $measured, 'averages' => $estimated, 'rows' => $rows, 'unknown' => $unknown, 'count' => count( $totals ) ];
 	}
 
 	/** The page of the panel with numbers of no real shop, for the module's preview: name, what stands beside it, share. */
@@ -108,7 +118,7 @@ final class Ledger {
 	/**
 	 * How each order was paid and sent.
 	 *
-	 * @return array<int,array{method:string,market:bool,parcel:bool}>
+	 * @return array<int,array{method:string,market:bool,parcel:bool,fee?:int}>
 	 */
 	private static function ways( array $ids ): array {
 		global $wpdb;
@@ -122,6 +132,15 @@ final class Ledger {
 				: "SELECT p.ID AS id, m.meta_value AS method, v.meta_value AS via FROM {$wpdb->posts} p LEFT JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_payment_method' LEFT JOIN {$wpdb->postmeta} v ON v.post_id = p.ID AND v.meta_key = '_created_via' WHERE p.ID IN ( $marks )", $chunk ) );
 			foreach ( (array) $rows as $row ) {
 				$out[ (int) $row->id ] = [ 'method' => (string) $row->method, 'market' => isset( \Codela\Modules\Marketplaces\Markets::FIRMS[ (string) $row->via ] ), 'parcel' => false ];
+			}
+			// One narrow lookup per batch, with neither a remote request nor a shipping address.
+			$meta = $hpos ? $wpdb->prefix . 'wc_orders_meta' : $wpdb->postmeta;
+			$key = $hpos ? 'order_id' : 'post_id';
+			$fees = $wpdb->get_results( $wpdb->prepare( "SELECT $key AS id, meta_value AS fee FROM $meta WHERE meta_key = %s AND $key IN ( $marks )", array_merge( [ self::DELIVERY ], $chunk ) ) );
+			foreach ( (array) $fees as $row ) {
+				if ( isset( $out[ (int) $row->id ] ) && preg_match( '/^[0-9]{1,12}$/D', (string) $row->fee ) ) {
+					$out[ (int) $row->id ]['fee'] = (int) $row->fee;
+				}
 			}
 			// A service or a file has no line of delivery, an order fetched from the shop has one that costs nothing.
 			$sent = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT i.order_id FROM {$wpdb->prefix}woocommerce_order_items i INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta m ON m.order_item_id = i.order_item_id AND m.meta_key = 'method_id' WHERE i.order_item_type = 'shipping' AND m.meta_value NOT IN ( 'local_pickup', 'pickup_location' ) AND i.order_id IN ( $marks )", $chunk ) );

@@ -128,6 +128,18 @@ $call( 'POST', "products/$pid", [ 'cost' => '175' ] );
 $expect( 175.0 === Ledger::cost( $pid ) && 400.0 === (float) wc_get_product( $pid )->get_price(), 'Ürün sayfasından maliyet değişmedi.' );
 $expect( 'panel_price' === $code( $call( 'POST', "products/$pid", [ 'cost' => 'x' ] ) ) && 175.0 === Ledger::cost( $pid ), 'Yanlış maliyet ürüne yazıldı.' );
 
+// A free label is a known zero. Never add an estimate to a confirmed outbound cost.
+$fees = static fn() => Ledger::book( [ $first->get_id() => (float) $first->get_total() ], [], 1 );
+foreach ( [ 0, 1001 ] as $amount ) {
+	$first->update_meta_data( Ledger::DELIVERY, $amount );
+	$first->save_meta_data();
+	$entry = $fees();
+	$expect( 1 === $entry['labels'] && 0 === $entry['averages'] && $amount === (int) round( $entry['cargo'] * 100 ), 'Barkod ve ortalama aynı anda hesaplandı.' );
+}
+$first->delete_meta_data( Ledger::DELIVERY );
+$first->save_meta_data();
+$expect( 1 === $fees()['averages'] && 0 === $fees()['labels'] && Ledger::costs()['cargo'] === $fees()['cargo'], 'Barkod yokken ortalama kullanılmadı.' );
+
 /* ------------------------------------------------ Excel */
 $rows = [];
 $page = 1;
