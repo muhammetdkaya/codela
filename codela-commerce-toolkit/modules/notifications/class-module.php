@@ -1103,12 +1103,13 @@ class Module extends \Codela\Core\ModuleBase {
 
         // The audit row stays masked. Only actual transport failures can be retried.
         if ( $wpdb->insert_id && ! $success && $delivery && empty( $delivery['_is_canvas_test'] ) ) {
+            $failed_id = (int) $wpdb->insert_id; // Key creation can itself insert an option.
             $args = array_intersect_key( $delivery, array_flip( [
                 'channel', 'source', 'to', 'order_id', 'recipient_type', 'recipient_name', 'purpose', 'event_id',
             ] ) );
             $sealed = codela_encrypt_secret( wp_json_encode( $args ) );
             if ( codela_secret_is_encrypted( $sealed ) ) {
-                set_transient( 'codela_retry_' . $wpdb->insert_id, $sealed, DAY_IN_SECONDS );
+                set_transient( 'codela_retry_' . $failed_id, $sealed, DAY_IN_SECONDS );
             }
         }
 
