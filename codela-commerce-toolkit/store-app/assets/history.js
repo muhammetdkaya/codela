@@ -66,7 +66,7 @@ function changed( r ) {
 	const summary = ( r.info.changes || [] ).map( c => c.label + ' · ' + ( c.status || c.before + ' → ' + c.after ) ).join( ', ' );
 	return under( r.at, line( glyph, typeof text === 'function' ? text( r.info ) : text, [ about?.( r.info ), summary, many && ( r.who || 'Eski ekip üyesi' ) ].filter( Boolean ).join( ' · ' ), time( r.at ), r.to ) );
 }
-export const history = { tab: 'ayarlar', back: 'ayarlar', load: () => 'history?all=1', ghost: () => title( 'Değişiklik geçmişi' ) + ghosts( 6 ), rows: changed,
+export const history = { tab: 'ayarlar', back: 'ayarlar/ekip', load: () => 'history?all=1', ghost: () => title( 'Değişiklik geçmişi' ) + ghosts( 6 ), rows: changed,
 	view( data ) {
 		last = '';
 		// With one person in the shop the name would only be repeated.

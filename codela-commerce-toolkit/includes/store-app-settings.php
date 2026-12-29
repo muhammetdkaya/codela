@@ -64,6 +64,20 @@ final class StoreAppSettings {
 
 	/* ----------------------------------------------------------- Ayarlar */
 
+	/** Only facts needed to open the matching setting. Never put bank or seller data in the menu. */
+	public static function missing(): array {
+		if ( StoreAppTeam::duty() ) {
+			return [];
+		}
+		$seller = StoreAppMoney::seller();
+		return array_keys( array_filter( [
+			'payment'  => ! StorePanel::enabled_gateways(),
+			'iban'     => StoreAppMoney::missing_iban(),
+			'shipping' => ! StorePanel::turkey_shipping_methods(),
+			'seller'   => ! trim( (string) ( $seller['legal_name'] ?? '' ) ) || ! trim( (string) ( $seller['address'] ?? '' ) ),
+		] ) );
+	}
+
 	public static function settings(): array {
 		$country = (string) get_option( 'woocommerce_default_country', 'TR' );
 		$user    = wp_get_current_user();
@@ -83,6 +97,9 @@ final class StoreAppSettings {
 			],
 			'states'   => $states,
 			'complete' => StorePanel::store_info_complete(),
+			'missing'  => self::missing(),
+			'cover'    => self::cover(),
+			'preset'   => function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( 'agency' ) ? 'agency' : ( ! empty( get_option( 'codela_storefront_demo' )['done'] ) ? 'commerce' : '' ),
 			'domain'   => (string) wp_parse_url( home_url(), PHP_URL_HOST ),
 			'open'     => StorePanel::is_launched(),
 			'closable' => StorePanel::coming_soon_supported(),
@@ -373,6 +390,7 @@ final class StoreAppSettings {
 		$cats = get_terms( [ 'taxonomy' => 'product_cat', 'hide_empty' => false, 'number' => 200, 'exclude' => [ (int) get_option( 'default_product_cat' ) ] ] );
 		return [
 			'cover'      => self::cover( $pages[0] ?? [] ),
+			'simple'     => StoreAppModules::offered( 'store-appearance' ) ? codela_is_module_active( 'store-appearance' ) : null,
 			'logo'       => [ 'id' => $logo, 'url' => self::picture( $logo, 'medium' ) ],
 			'accent'     => class_exists( __NAMESPACE__ . '\\StoreAppearance' ) ? StoreAppearance::get_accent_color() : '',
 			'look'       => self::look(),

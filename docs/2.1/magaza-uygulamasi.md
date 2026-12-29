@@ -6,6 +6,12 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+### Ayarlar ve özellikler (P1-86)
+
+- `store-app/assets/topics.js` mağaza kutusunu, eksikleri, genel ayarları ve altı başlığı çizer. Eski adresler aynı özelliğe yönlenir. Kayıtlar mevcut ödeme, kargo, bağlantı ve özellik sayfalarına aittir. `StoreAppSettings::missing()` yalnız eksik kodlarını verir.
+- `StoreAppModules::feature()` kapalı özelliğin alanlarını döndürmez. Panel bir özelliği açarken grubunu da açar. Grup kapatma WordPress'te kalır. Etkinleştirme, grubun daha önce seçilmiş alt özelliklerini de tekrar etkinleştirebilir. Bağlı ödeme özelliklerini bu yolla yardımcı açamaz.
+- `tools/test-store-app-topics-wordpress.php` başlıkları kurulu özelliklerle karşılaştırır. Şablon seçimi, otomasyon düzenleme, teknik sayfalar ve kalan alanlar için P1-88, 90, 91 ve 92 geçerlidir.
+
 - **Klasik kasada fatura unvanı (P1-80).** Kimlik kaydı başarılı olursa boş WooCommerce fatura unvanı şirket adıyla tamamlanır. Kayıtlı unvan değiştirilmez. Kod `modules/checkout/checkout-pro/class-module.php`, kabul testi `tools/test-checkout-delivery-wordpress.php`.
 
 - **Satıcı bilgilerine eski bağlantı (P1-79).** İlgili modül kapalıyken satıcı formu menüde görünmez. Eski bağlantıyla gelen kişi Ayarlar'a dönebilir. Kod `store-app/assets/settings.js`. Yerel kabul `python3 tools/yerel/test-satici.py kapali` ve modül açıldıktan sonra `python3 tools/yerel/test-satici.py acik`.

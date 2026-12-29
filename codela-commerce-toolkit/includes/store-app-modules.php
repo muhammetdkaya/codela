@@ -3,9 +3,7 @@
  * Data for the store app's Modüller page: which Codela modules are on.
  *
  * The switches are the plugin's own (ModuleRegistry); wp-admin shows the same
- * state. An administrator sees all of them. The store owner sees those that work
- * as soon as they are on; the ones that need keys, rates or legal texts first
- * stay with the administrator.
+ * state. An administrator sees all of them. Feature switches do not grant access to the underlying WordPress admin pages.
  */
 
 namespace Codela\Includes;
@@ -23,7 +21,8 @@ final class StoreAppModules {
 		'cart-recovery', 'review-request', 'bank-transfer', 'eft-notify', 'payment-reminder',
 		'checkout', 'checkout-pro', 'card-payment', 'address', 'gift-wrap', 'finance', 'invoice-pdf', 'accounting-export', 'profit', 'quote-pdf',
 		'shipping', 'cargo-tracking', 'cargo-label', 'store-pickup', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud',
-		'e-invoice', 'marketplaces', 'measurement',
+		'e-invoice', 'marketplaces', 'measurement', 'taksit', 'kvkk', 'store-appearance', 'marketplace-sync',
+		'notifications', 'email', 'sms', 'whatsapp',
 	];
 
 	/** These tell someone by e-mail, and every Codela e-mail leaves through the "E-posta" module. */
@@ -37,10 +36,31 @@ final class StoreAppModules {
 		StoreAppTemplates::register();
 		StoreAppApi::route( 'modules/mail', 'POST', 'open_mail', StorePanel::CAP, [], self::class );
 		StoreAppApi::route( 'modules', 'GET', 'modules', StorePanel::CAP, [], self::class );
+		StoreAppApi::route( 'modules/(?P<slug>[a-z0-9-]+)', 'GET', 'feature', StorePanel::CAP, [], self::class );
 		StoreAppApi::route( 'modules/(?P<slug>[a-z0-9-]+)', 'POST', 'turn', StorePanel::CAP, [
 			'slug' => [ 'type' => 'string', 'required' => true ],
 			'on'   => [ 'type' => 'boolean', 'required' => true ],
 		], self::class );
+	}
+
+	public static function feature( \WP_REST_Request $request ) {
+		$slug = sanitize_key( (string) $request['slug'] );
+		$meta = ModuleRegistry::instance()->get( $slug );
+		if ( ! self::usable( $meta, $slug ) || ! empty( $meta['group'] ) ) {
+			return StoreAppApi::fail( 'missing', 404 );
+		}
+		$row = self::row( $slug, $meta );
+		if ( $row['tune'] ) {
+			$content = StoreAppTune::look( $request );
+			if ( is_wp_error( $content ) ) {
+				return $content;
+			}
+			$row += $content;
+			if ( in_array( $slug, [ 'urgency-badge', 'trust-badges', 'live-visitor', 'whatsapp-button' ], true ) ) {
+				$row['image'] = StoreAppSettings::cover()['image'] ?: wc_placeholder_img_src();
+			}
+		}
+		return $row;
 	}
 
 	private static function row( string $slug, array $module ): array {
@@ -70,7 +90,7 @@ final class StoreAppModules {
 	}
 
 	private static function usable( ?array $module, string $slug ): bool {
-		return $module && ! ( StoreAppTeam::duty() && in_array( $slug, self::MONEY, true ) ) && ( current_user_can( 'manage_options' ) || in_array( $slug, self::OWNER, true ) ) && empty( $module['settings_only'] ) && ModuleRegistry::instance()->can_activate( $slug );
+		return $module && ! ( StoreAppTeam::duty() && in_array( $slug, array_merge( self::MONEY, [ 'kvkk', 'notifications', 'email', 'sms', 'whatsapp', 'marketplace-sync', 'taksit' ] ), true ) ) && ( current_user_can( 'manage_options' ) || in_array( $slug, self::OWNER, true ) ) && empty( $module['settings_only'] ) && ModuleRegistry::instance()->can_activate( $slug );
 	}
 
 	/** Opened from the page that needs it, together with the group it stands in. @return true|\WP_Error */
@@ -141,15 +161,29 @@ final class StoreAppModules {
 		$slug     = sanitize_key( (string) $request['slug'] );
 		$on       = (bool) $request['on'];
 		$registry->migrate_group_selections();
-		if ( ! self::usable( $registry->get( $slug ), $slug ) ) {
+		$meta = $registry->get( $slug );
+		if ( ! self::usable( $meta, $slug ) || ! empty( $meta['group'] ) ) {
 			return StoreAppApi::fail( 'missing', 404 );
 		}
 		if ( $on && StoreAppConnections::linked( $slug ) ) {
 			// A firm is waiting behind it: the modules it needs open with it.
 			StoreAppConnections::open( $slug );
 		}
-		if ( ! $registry->parent_is_active( $slug ) ) {
-			return StoreAppApi::fail( 'parent', 409 );
+		if ( $on && ! $registry->parent_is_active( $slug ) ) {
+			$parent = (string) ( $meta['parent'] ?? '' );
+			if ( ! self::offered( $parent ) ) {
+				return StoreAppApi::fail( 'missing', 404 );
+			}
+			// Respect a paused group's saved choices. A helper cannot resume an owner's payment features.
+			foreach ( $registry->get( $parent )['children'] ?? [] as $other ) {
+				if ( $registry->is_selected( $other ) && in_array( $other, self::MONEY, true ) && StoreAppTeam::duty() ) {
+					return StoreAppApi::fail( 'forbidden', 403 );
+				}
+			}
+			codela_enable_module( $parent );
+			if ( ! $registry->activate( $parent ) || ! $registry->parent_is_active( $slug ) ) {
+				return StoreAppApi::fail( 'failed', 409 );
+			}
 		}
 		if ( $on ) {
 			// Turning it on again also lifts the block set after a module error, as in wp-admin.

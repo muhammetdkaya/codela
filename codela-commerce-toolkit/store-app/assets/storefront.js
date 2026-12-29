@@ -1,4 +1,5 @@
 /** Vitrin: what customers see. The logo, the colour and the sections of the pages, edited where they are kept. */
+import { turn } from 'codela-panel/modules';
 import { boot, post, remember } from 'codela-panel/api';
 import { send, types } from 'codela-panel/photo';
 import { cover, esc, icon, tap, val, row, picture, toggle, group, hint, label, title, blank, ghosts, save, field, area, select, option, filer, toast } from 'codela-panel/ui';
@@ -14,7 +15,10 @@ const kind = s => names[ s.type ] || s.variant_name || 'Bölüm';
 const isHero = s => s.type === 'hero';
 const shown = p => p.sections.filter( s => s.enabled ).length + ' bölüm';
 
-export const storefront = { root: true, load, ghost: () => title( 'Vitrin' ) + '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ),
+export const storefront = { tab: 'ayarlar', back: 'ayarlar',
+	act: ( data, name ) => name === 'simple' ? turn( 'store-appearance', ! data.simple, 'Sade hesap sayfası' ).then( () => {
+		remember( 'storefront', { ...data, simple: ! data.simple } ); return 'stay';
+	} ) : null, load, ghost: () => title( 'Vitrin' ) + '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ),
 	view( data ) {
 		const front = home( data ), others = data.pages.filter( p => ! p.home );
 		const toPage = p => p.sections.length ? row( { to: 'vitrin/sayfa/' + p.id }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title, val( shown( p ) ) ) : row( { href: p.edit }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title );
@@ -24,7 +28,7 @@ export const storefront = { root: true, load, ghost: () => title( 'Vitrin' ) + '
 			front && toPage( front ),
 			data.look && row( { to: 'vitrin/menu' }, 'phone', 'Menü ve ürünler' ),
 			row( { to: 'vitrin/icerik' }, 'doc', 'Sayfa ve yazılar' ),
-		] ) + ( others.length ? label( 'Sayfalar' ) + group( others.map( toPage ) ) : '' );
+		] ) + ( others.length ? label( 'Sayfalar' ) + group( others.map( toPage ) ) : '' ) + group( [ data.simple != null && toggle( 'simple', 'people', 'Hesabım sayfası sade olsun', data.simple ) ] );
 	},
 };
 const child = page => ( { tab: 'vitrin', back: 'vitrin', load, ghost: () => ghosts( 4 ), ...page } );

@@ -72,7 +72,7 @@ update_option( 'codela_geliver', [ 'key' => 'muhurlu', 'org' => 'x' ], false );
 $expect( ! Geliver::on() && [ 'cargo-label' ] === $call( 'GET', 'links' )[1]['paused'], 'Kapalı modülün firması çalışıyor.' );
 $wake = $call( 'POST', 'modules/cargo-label', [ 'on' => true ] );
 $expect( 200 === $wake[0] && $on( 'shipping' ) && $on( 'cargo-label' ) && Geliver::on() && true === $wake[1]['flags']['geliver'], 'Üst modülü kapalı olan bağlantı uyanmadı.', $wake );
-$call( 'POST', 'modules/shipping', [ 'on' => false ] );
+ModuleRegistry::instance()->deactivate( 'shipping' ); // Parent is paused from WordPress only.
 $expect( ! Geliver::on() && ! StoreApp::boot_data()['geliver'], 'Kargo kapalıyken barkod çıkıyor.' );
 
 /* ------------------------------------------------------------ What was written stays true */

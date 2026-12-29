@@ -11,7 +11,7 @@ final class StoreAppChanges {
 	private static bool $busy = false;
 	private const NAMES = [
 		'codela_settings' => 'Genel', 'codela_theme_settings' => 'Tema', 'codela_public_contact' => 'İletişim',
-		'codela_active_modules' => 'Modüller', 'codela_disabled_modules' => 'Kapalı modüller',
+		'codela_active_modules' => 'Özellikler', 'codela_disabled_modules' => 'Kapalı özellikler',
 		'codela_store_appearance_settings' => 'Görünüm', 'codela_sms_netgsm' => 'SMS',
 		'codela_kvkk_settings' => 'Satıcı bilgileri', 'codela_quote_pdf_settings' => 'Teklif',
 		'codela_whatsapp_settings' => 'WhatsApp', 'codela_sms_settings' => 'SMS',
@@ -76,7 +76,7 @@ final class StoreAppChanges {
 		if ( preg_match( '/^codela_([a-z][a-z0-9_]{0,60})_settings$/D', $name, $found ) ) {
 			$slug = str_replace( '_', '-', $found[1] );
 			$module = \Codela\Core\ModuleRegistry::instance()->get( $slug );
-			return $module ? wp_strip_all_tags( (string) ( $module['name'] ?? self::words( $slug ) ) ) : 'Modül';
+			return $module ? wp_strip_all_tags( (string) ( $module['name'] ?? self::words( $slug ) ) ) : 'Özellik';
 		}
 		return '';
 	}
@@ -161,7 +161,7 @@ final class StoreAppChanges {
 				$label = self::LABELS[ $key ] ?? ( preg_match( self::SECRET, $key ) ? 'Gizli bilgi' : 'Diğer' );
 				if ( in_array( $name, [ 'codela_active_modules', 'codela_disabled_modules' ], true ) ) {
 					$module = \Codela\Core\ModuleRegistry::instance()->get( $key );
-					$label = wp_strip_all_tags( (string) ( $module['name'] ?? 'Modül' ) );
+					$label = wp_strip_all_tags( (string) ( $module['name'] ?? 'Özellik' ) );
 				}
 				$left  = self::safe( $key, $a );
 				$right = self::safe( $key, $b );

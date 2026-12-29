@@ -16,25 +16,10 @@ function kept( data, message = 'Kaydedildi', next = 'back' ) {
 	return next;
 }
 const letter = name => ( [ ...String( name ).trim() ][ 0 ] || 'M' ).toLocaleUpperCase( 'tr' );
-const state = s => s.open ? 'Mağaza açık' : 'Çok yakında';
-
-export const settings = { root: true, load, ghost: () => title( 'Ayarlar' ) + ghosts( 5 ),
-	view: s => title( 'Ayarlar' ) + tap( { to: 'ayarlar/magaza', cls: 'group who' }, `<i>${ esc( letter( s.store.name ) ) }</i><span class="grow"><b>${ esc( s.store.name ) }</b><small>${ esc( s.domain ) } · ${ state( s ) }</small></span>${ s.complete ? '' : val( 'Eksik', 'warn' ) }${ icon( 'next', 16 ) }` ) +
-		group( [
-			s.closable && row( { to: 'ayarlar/durum' }, 'store', 'Mağaza durumu' ),
-			s.contact && row( { to: 'ayarlar/iletisim' }, 'call', 'İletişim bilgileri', s.contact.phone || s.contact.email ? '' : val( 'Ekle' ) ),
-			row( { to: 'ayarlar/odeme' }, 'card', 'Ödeme yöntemleri', s.payment.length ? '' : val( 'Yok', 'warn' ) ),
-			row( { to: 'ayarlar/kargo' }, 'truck', 'Kargo ücreti', s.shipping.length ? '' : val( 'Yok', 'warn' ) ),
-			s.seller && row( { to: 'ayarlar/satici' }, 'receipt', 'Satıcı bilgileri', s.seller.legal_name && s.seller.address ? '' : val( 'Eksik', 'warn' ) ),
-		] ) +
-		group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bağlantılar' ), row( { to: 'ayarlar/moduller' }, 'grid', 'Modüller' ) ] ) +
-		group( [ s.templates && row( { to: 'ayarlar/sablonlar' }, 'message', 'Mesaj şablonları' ), row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bana gelen bildirimler' ), row( { to: 'ayarlar/brain' }, 'spark', 'Brain' ), row( { to: 'ayarlar/profil' }, 'sun', 'Profil ve görünüm' ) ] ) +
-		group( [ boot.team && row( { to: 'ayarlar/ekip' }, 'people', 'Ekip ve yetkiler' ), boot.team && row( { to: 'ayarlar/gecmis' }, 'clock', 'Değişiklik geçmişi' ), s.user.admin && row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ) ] ),
-};
 const child = page => ( { tab: 'ayarlar', back: 'ayarlar', load, ghost: () => ghosts( 4 ), ...page } );
 
-export const store = child( {
-	view: ( { store: s, states } ) => title( 'Mağaza bilgileri' ) + `<form data-form="store">${ group( [ field( 'name', 'Mağaza adı', s.name, { required: true, maxlength: 100 } ), field( 'email', 'E-posta', s.email, { type: 'email', required: true, inputmode: 'email', autocapitalize: 'off' } ) ] ) }
+export const store = child( { back: 'ayarlar/magazam',
+	view: ( { store: s, states } ) => title( 'Ad ve adres' ) + `<form data-form="store">${ group( [ field( 'name', 'Mağaza adı', s.name, { required: true, maxlength: 100 } ), field( 'email', 'E-posta', s.email, { type: 'email', required: true, inputmode: 'email', autocapitalize: 'off' } ) ] ) }
 		${ group( [ field( 'address', 'Adres', s.address, { required: true, maxlength: 200 } ), field( 'city', 'İlçe', s.city, { maxlength: 60 } ), select( 'state', 'İl', s.state, [ [ '', 'Seç' ], ...states.map( x => [ x.code, x.name ] ) ], { required: true } ), field( 'postcode', 'Posta kodu', s.postcode, { inputmode: 'numeric', maxlength: 10 } ) ] ) }
 		${ hint( 'Sipariş e-postaları bu adresten gider.' ) }${ save() }</form>`,
 	submit: ( _, data ) => post( 'settings/store', data ).then( answer => kept( answer ) ),
@@ -48,7 +33,7 @@ export const status = child( {
 
 /** "+905320000000" as it is read here: "0532 000 00 00". */
 const spoken = phone => /^\+90\d{10}$/.test( phone ) ? phone.replace( /^\+90(\d{3})(\d{3})(\d{2})(\d{2})$/, '0$1 $2 $3 $4' ) : phone;
-export const contact = child( {
+export const contact = child( { back: 'ayarlar/magazam',
 	view: ( { contact: c } ) => title( 'İletişim bilgileri', 'Müşterin sitede bunu görür.' ) + `<form data-form="contact">${ group( [ field( 'phone', 'Telefon', spoken( c.phone ), { type: 'tel', maxlength: 24 } ), field( 'whatsapp', 'WhatsApp', spoken( c.whatsapp ), { type: 'tel', maxlength: 24 } ), field( 'email', 'E-posta', c.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ) ] ) }
 		${ group( [ field( 'district', 'İlçe', c.district, { maxlength: 80 } ), field( 'region', 'Şehir', c.region, { maxlength: 80 } ), 'address' in c && area( 'address', 'Açık adres', c.address, { maxlength: 500 } ), 'hours' in c && area( 'hours', 'Çalışma saatleri', c.hours, { maxlength: 300 } ) ] ) }${ hint( 'Boş bıraktığın sitede görünmez.' ) }${ save() }</form>`,
 	submit: ( _, data ) => post( 'settings/contact', data ).then( answer => { forget( 'storefront' ); return kept( answer ); } ),
@@ -73,7 +58,7 @@ export const profile = ( looks, choose ) => child( {
 /** What the sales contract prints about the seller. */
 export const seller = child( {
 	view: ( { seller: x, etbis: e } ) => ! x
-		? title( 'Satıcı bilgileri', 'Bu ayar şu anda kapalı.' ) + group( [ row( { to: 'ayarlar' }, 'store', 'Ayarlara dön' ) ] )
+		? title( 'Satıcı bilgileri', 'Bu ayar şu anda kapalı.' ) + group( [ row( { to: 'ayarlar/a/kvkk' }, 'shield', 'Yasal metinler' ), row( { to: 'ayarlar' }, 'store', 'Ayarlara dön' ) ] )
 		: title( 'Satıcı bilgileri', 'Müşterin satış sözleşmesinde bunu görür.' ) + `<form data-form="seller">${ group( [ field( 'legal_name', 'Ad veya unvan', x.legal_name, { required: true, maxlength: 200 } ), area( 'address', 'Adres', x.address, { required: true, maxlength: 500 } ), field( 'phone', 'Telefon', x.phone, { type: 'tel', maxlength: 40 } ), field( 'email', 'E-posta', x.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ) ] ) }
 		${ group( [ field( 'tax_office', 'Vergi dairesi', x.tax_office, { maxlength: 100 } ), field( 'tax_number', 'Vergi no', x.tax_number, { inputmode: 'numeric', maxlength: 20 } ), field( 'mersis_number', 'MERSİS no', x.mersis_number, { inputmode: 'numeric', maxlength: 24, placeholder: 'Varsa' } ) ] ) }${ save() }</form>` + group( [ row( { to: 'ayarlar/etbis' }, 'shield', 'ETBİS kaydı', val( e?.url ? 'Eklendi' : 'Ekle' ) ) ] ),
 	submit: ( _, data ) => post( 'settings/seller', data ).then( answer => kept( answer ) ),
@@ -95,5 +80,5 @@ export const etbis = child( { back: 'ayarlar/satici',
 } );
 
 export const technical = child( {
-	view: ( { links } ) => title( 'Teknik ayarlar' ) + group( [ links.codela && row( { href: links.codela }, 'brand', 'Codela' ), links.woo && row( { href: links.woo }, 'bag', 'WooCommerce' ), links.wp && row( { href: links.wp }, 'code', 'WordPress yönetimi' ) ] ) + hint( 'Yalnız site yöneticisi görür.' ),
+	view: ( { links } ) => title( 'Teknik ayarlar' ) + group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bütün bağlantılar' ), links.codela && row( { href: links.codela }, 'brand', 'Codela' ), links.woo && row( { href: links.woo }, 'bag', 'WooCommerce' ), links.wp && row( { href: links.wp }, 'code', 'WordPress yönetimi' ) ] ) + hint( 'Yalnız site yöneticisi görür.' ),
 } );
