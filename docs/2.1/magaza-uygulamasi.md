@@ -4,6 +4,8 @@ Güncelleme: 28 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+- **Satıcı bilgilerine eski bağlantı (P1-79).** İlgili modül kapalıyken satıcı formu menüde görünmez. Eski bağlantıyla gelen kişi Ayarlar'a dönebilir. Kod `store-app/assets/settings.js`. Yerel kabul `python3 tools/yerel/test-satici.py kapali` ve modül açıldıktan sonra `python3 tools/yerel/test-satici.py acik`.
+
 1. **Tasarımın ölçüsü 2.1 panel prototipidir (0.1.73).** Header ve alt menü Storefront temasınınkidir: aynı cam yüzey, ölçü, hareket ve sınıf adları. Temadaki bir görünüm değişikliği `store-app/assets/shell.css` ve `dock.js` dosyalarına da işlenir.
 2. **Kapalı gelir.** Codela › Genel › "Mağaza uygulaması (Önizleme)" ile açılır. Kapalıyken adres, veri kapıları ve yönlendirme yoktur; wp-admin'deki Mağazam aynen çalışır. Müşteri mağazalarında kendiliğinden açılmaz.
 3. **İkinci bir kayıt tutulmaz.** Ürün, sipariş, stok ve fiyat WooCommerce'indir. Her değişiklik WooCommerce nesneleriyle ya da işin sahibi modülle (kargo takibi) yapılır; e-posta, stok ve kancalar wp-admin'deki gibi çalışır. Fiyat okuma wp-admin formuyla aynıdır (`StorePanel::parse_price`).
