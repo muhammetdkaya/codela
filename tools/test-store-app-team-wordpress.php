@@ -82,7 +82,7 @@ $values = [
 	"POST orders/$id"   => [ 'do', [ 'confirm', 'ship', 'part', 'call', 'finish', 'cancel', 'note', 'unnote' ], [ 'cargo' => [ 'ship', 'part', 'call', 'finish', 'note', 'unnote' ], 'support' => [ 'note', 'unnote' ] ] ],
 	"POST messages/$id" => [ 'to', [ '', 'approved', 'rejected', 'resolved', 'reopen' ], [ 'support' => [ '', 'resolved', 'reopen' ] ] ],
 ];
-$owners = '~^(team|history|quotes|outbox|links|payment|phones|settings/seller|settings/etbis|settings/notices|settings/templates|settings/automations|settings/presets|bring/market)(/|$)~';
+$owners = '~^(team|history|technical|quotes|outbox|links|payment|phones|settings/seller|settings/etbis|settings/notices|settings/templates|settings/automations|settings/presets|bring/market)(/|$)~';
 $doors  = [];
 foreach ( rest_get_server()->get_routes( 'codela/v1' ) as $route => $handlers ) {
 	if ( ! str_starts_with( $route, '/codela/v1/panel/' ) ) { continue; }
@@ -97,7 +97,7 @@ foreach ( [ 'cargo', 'products', 'support', 'manager', 'owner', 'guest' ] as $du
 			$request = new WP_REST_Request( $method, '/codela/v1/panel/' . $path );
 			if ( null !== $value ) { $request->set_param( $values[ $door ][0], $value ); }
 			$right = match ( $duty ) {
-				'owner'   => true,
+				'owner'   => ! preg_match( '~^(technical(/|$)|team/[^/]+/access$)~', $path ),
 				'guest'   => false,
 				'manager' => ! preg_match( $owners, $path ),
 				default   => null === $value ? in_array( $door, $open[ $duty ], true ) : in_array( $value, $values[ $door ][2][ $duty ] ?? [], true ),
@@ -194,6 +194,18 @@ $expect( 200 === $call( 'GET', 'messages' )[0] || 404 === $call( 'GET', 'message
 $expect( 403 === $call( 'POST', $path( $ready ), [ 'do' => 'finish', 'from' => 'shipped' ] )[0], 'Eski görev sürüyor.' );
 $as( $owner->ID );
 $admin = get_users( [ 'role' => 'administrator', 'number' => 1 ] )[0] ?? null;
+$access = "team/{$people['cargo']}/access";
+$expect( 403 === $call( 'POST', $access, [ 'panel' => true, 'technical' => true ] )[0], 'Mağaza sahibi teknik yetki verdi.' );
+$as( $admin->ID );
+$expect( 200 === $call( 'POST', $access, [ 'panel' => true, 'technical' => true ] )[0], 'Yönetici yetki veremedi.' );
+$as( $people['cargo'] );
+$technical = $call( 'GET', 'technical' );
+$expect( 200 === $technical[0] && empty( $technical[1]['ajax'] ) && 403 === $call( 'POST', 'technical', [ 'key' => 'encryption' ] )[0], 'Teknik ekran yönetici sırrını açtı.' );
+$as( $admin->ID );
+$call( 'POST', $access, [ 'panel' => false, 'technical' => true ] );
+$as( $people['cargo'] );
+$expect( ! StoreAppTeam::may_enter() && 403 === $call( 'GET', 'technical' )[0] && 403 === $call( 'GET', 'orders' )[0], 'Panel kapısı açık kaldı.' );
+$as( $owner->ID );
 foreach ( array_filter( [ $owner->ID, $admin->ID ?? 0, 99999999 ] ) as $other ) {
 	$expect( 404 === $call( 'POST', "team/$other", [ 'duty' => 'cargo' ] )[0] && 404 === $call( 'POST', "team/$other/remove" )[0] && 404 === $call( 'POST', "team/$other/again" )[0], 'Ekipten olmayan birine dokunuldu.', $other );
 }

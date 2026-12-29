@@ -187,7 +187,7 @@ const settings = { root: true, load: [ 'settings', ...source ], ghost: () => tit
 			row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bana gelen bildirimler' ),
 			boot.team && row( { to: 'ayarlar/ekip' }, 'people', 'Ekip ve yetkiler' ),
 			row( { to: 'ayarlar/brain' }, 'spark', 'Brain' ),
-			s.user.admin && row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ),
+			boot.technical && row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ),
 		] ) + label( 'Özellikler' ) + group( Object.entries( topics ).map( ( [ key, names ] ) => tile( 'ayarlar/ozellik/' + key, ...names, total( data, key ), 'konu' ) ) );
 	},
 };

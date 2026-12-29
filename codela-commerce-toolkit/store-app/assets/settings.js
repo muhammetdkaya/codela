@@ -1,6 +1,6 @@
 /** Ayarlar: the shop's own details, whether it is open, and what the owner is told about. */
 import { boot, post, remember, forget } from 'codela-panel/api';
-import { esc, icon, tap, val, row, toggle, group, hint, title, ghosts, save, field, area, select, option, toast, label } from 'codela-panel/ui';
+import { esc, icon, tap, val, row, toggle, group, hint, title, ghosts, save, field, area, select, option, toast, label, stack } from 'codela-panel/ui';
 import { phoneRow } from 'codela-panel/phone';
 
 const load = () => 'settings';
@@ -79,6 +79,106 @@ export const etbis = child( { back: 'ayarlar/satici',
 	act: ( _, name ) => name === 'skip' ? post( 'settings/etbis', { skip: true } ).then( answer => { forget( 'home' ); return kept( answer, 'Bir daha hatırlatmayız' ); } ) : name === 'unlink' ? post( 'settings/etbis', { link: '' } ).then( answer => kept( answer, 'Link kaldırıldı', 'stay' ) ) : null,
 } );
 
-export const technical = child( {
-	view: ( { links } ) => title( 'Teknik ayarlar' ) + group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bütün bağlantılar' ), links.codela && row( { href: links.codela }, 'brand', 'Codela' ), links.woo && row( { href: links.woo }, 'bag', 'WooCommerce' ), links.wp && row( { href: links.wp }, 'code', 'WordPress yönetimi' ) ] ) + hint( 'Yalnız site yöneticisi görür.' ),
+const regions = { TR: 'Türkiye', EU: 'Avrupa Birliği', US: 'Amerika', global: 'Diğer ülkeler' };
+const technicalPage = page => child( { load: 'technical', back: 'ayarlar/teknik', ...page } );
+const action = ( act, glyph, name ) => tap( { act, cls: 'row' }, icon( glyph, 21 ) + '<span class="grow">' + esc( name ) + '</span>' );
+const danger = ( act, name ) => tap( { act, cls: 'quiet danger' }, esc( name ) );
+async function adminCall( d, action, body = {} ) {
+	const response = await fetch( d.ajax, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+		body: new URLSearchParams( { action: 'codela_' + action, nonce: d.identity, ...body } ) } );
+	const result = await response.json();
+	if ( ! result.success ) throw new Error( result.data?.message || 'İşlem tamamlanamadı.' );
+	return result.data;
+}
+async function changeTechnical( d, key, value = '' ) {
+	const next = await post( 'technical', { key, value } );
+	Object.assign( d, next );
+	remember( 'technical', d );
+	toast( key === 'updates' ? ( d.plugin || d.theme ? 'Yeni sürüm var' : 'Yeni sürüm yok' ) : 'Kaydedildi' );
+	return key === 'region' ? 'back' : 'stay';
+}
+const dashboard = technicalPage( {
+	back: boot.duty && boot.duty !== 'manager' ? 'hesabim' : 'ayarlar',
+	view: d => title( 'Teknik ayarlar', 'Yalnız site yöneticisi görür.' ) + group( [
+		row( { to: 'ayarlar/teknik/bolge' }, 'map', 'Bölge ve hazır metinler', val( regions[ d.region ] ) ),
+		row( { to: 'ayarlar/teknik/sifreleme' }, 'lock', 'Müşteri bilgilerini şifrele', d.encrypted ? val( 'Açık' ) : val( 'Kapalı', 'warn' ) ),
+		row( { to: 'ayarlar/teknik/hatalar' }, 'alert', 'Hatalar', d.errors.length ? val( String( d.errors.length ) ) : '' ),
+		row( { to: 'ayarlar/teknik/guncelleme' }, 'refresh', 'Güncellemeler', val( d.plugin || d.theme ? 'Yeni sürüm' : 'Güncel' ) ),
+	] ) + group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bütün bağlantılar' ) ] ) + ( ! d.ajax ? '' : d.plan ?
+		'<form>' + hint( 'Ana sayfa ve menü atamalarını geri alır. İçerikler korunur.' ) + group( [ field( 'confirmation', 'SIFIRLA yaz', '', { required: true, pattern: 'SIFIRLA' } ) ] ) + save( 'Siteyi başa döndür' ) + '</form>' : danger( 'basa', 'Siteyi başa döndür' ) ),
+	async act( d, n ) {
+		if ( n !== 'basa' ) return;
+		d.plan = await adminCall( d, 'preset_reset', { nonce: d.reset, operation: 'plan', preset: d.preset } );
+		return 'stay';
+	},
+	async submit( d, form ) {
+		await adminCall( d, 'preset_reset', { nonce: d.reset, operation: 'execute', mode: 'assignments', signature: d.plan.signature, preset: d.preset, confirmation: form.confirmation } );
+		forget( 'settings' ); forget( 'technical' ); toast( 'Atamalar geri alındı' ); return 'back';
+	},
 } );
+const region = technicalPage( {
+	view: d => title( 'Bölge ve hazır metinler', 'Mesajlar ve faturalar buna göre yazılır.' ) +
+		( d.ajax ? '<form><div role="radiogroup" aria-label="Bölge">' + group( Object.entries( regions ).map( ( [ k, n ] ) => option( 'bolge', k, n, d.region === k ) ), 'plain' ) + '</div>' +
+			label( 'Hazır metinler' ) + group( [ action( 'fill', 'plus', 'Boş kalanları doldur' ), action( 'overwrite', 'refresh', 'Hepsini hazır metne çevir' ) ] ) +
+			hint( 'İkincisi senin yazdıklarının üstüne yazar.' ) + save() + '</form>' : group( [ stack( 'map', 'Bölge', [ regions[ d.region ] ] ) ] ) ),
+	submit: ( d, form ) => changeTechnical( d, 'region', form.bolge ),
+	async act( d, mode, value, screen ) {
+		if ( screen.querySelector( 'input:checked' )?.value !== d.region ) return toast( 'Önce bölgeyi kaydet.' );
+		if ( mode === 'overwrite' && ! confirm( 'Yazdıklarının üstüne yazılsın mı?' ) ) return;
+		const result = await adminCall( d, 'apply_presets', { mode, _wpnonce: d.apply } );
+		forget( 'settings' ); forget( 'modules' ); toast( result.applied ? 'Metinler yenilendi' : 'Boş metin yoktu' );
+	},
+} );
+const errors = technicalPage( {
+	view: d => title( 'Hatalar' ) + group( d.errors.length ? d.errors.map( e => stack( 'alert', e.time + ' · ' + e.source, [ e.event ] ) ) :
+		[ '<div class="row">' + icon( 'check', 21 ) + '<span class="grow">Kayıtlı hata yok</span></div>' ] ) +
+		( d.ajax ? group( [ toggle( 'mail', 'mail', 'Hata olunca e-posta gelsin', d.mail ), toggle( 'debug', 'code', 'Ayrıntılı kayıt tut', d.debug ) ] ) +
+			hint( 'Yalnız bir sorunu ararken aç.' ) + ( d.errors.length ? danger( 'seen', 'Kayıtları temizle' ) : '' ) : '' ),
+	act: ( d, name ) => changeTechnical( d, name === 'mail' ? 'error_mail' : name, d[ name ] ? '0' : '1' ),
+} );
+const updates = technicalPage( {
+	view: d => title( 'Güncellemeler' ) + group( [ [ 'brand', 'Codela', d.plugin ], [ 'template', 'Codela teması', d.theme ] ].map( ( [ i, n, newer ] ) =>
+		'<div class="row">' + icon( i, 21 ) + '<span class="grow">' + n + '</span>' + val( newer ? 'Yeni sürüm' : 'Güncel' ) + '</div>' ) ) +
+		( d.ajax ? group( [ action( 'updates', 'refresh', 'Yeniden bak' ) ] ) : '' ),
+	act: d => changeTechnical( d, 'updates' ),
+} );
+const encryption = technicalPage( {
+	view: d => title( 'Müşteri bilgilerini şifrele', 'TC ve vergi numaraları, sözleşme dosyaları.' ) + ( d.encrypted ?
+		group( [ stack( 'people', 'Kimlik numaraları', [ 'Şifreli' ] ), stack( 'doc', 'Sözleşme dosyaları', [ d.pdf ? 'Anahtar hazır' : 'Anahtar bekleniyor' ] ) ] ) +
+			( d.ajax ? group( [ d.pdf && action( 'yedek', 'download', 'Sözleşme anahtarının yedeğini indir' ) ] ) + hint( 'Yedeği sitenin dışında sakla. Kaybolursa bu bilgiler bir daha açılmaz.' ) + danger( 'kapat', 'Şifrelemeyi kapat' ) : '' ) :
+		group( [ step( 1, 'Yedek anahtarı indir', 'Sitenin dışında sakla' ), step( 2, 'Aynı dosyayı geri seç', 'Yedeğin sağlam mı diye bakılır' ), step( 3, 'Şifreleme açılır', 'Yeni siparişler şifreli saklanır' ) ] ) +
+			( ! d.ajax ? '' : '<div class="cta open">' + ( d.generation ? '<label class="primary">Aynı dosyayı geri seç<input type="file" hidden data-photos accept=".json"></label>' :
+				tap( { act: 'kur', cls: 'primary' }, icon( 'lock', 19 ) + 'Kurmaya başla' ) ) + '</div>' ) + hint( 'Anahtar kaybolursa şifrelenen bilgiler bir daha açılmaz.' ) ),
+	async act( d, name ) {
+		if ( name === 'kapat' ) {
+			if ( ! confirm( 'Şifreleme kapatılsın mı?' ) ) return;
+			const state = await adminCall( d, 'identity_deactivate' );
+			d.encrypted = state.active;
+			return 'stay';
+		}
+		if ( d.ready && name === 'kur' ) {
+			const state = await adminCall( d, 'identity_activate' );
+			d.encrypted = state.active;
+			return 'stay';
+		}
+		const file = await adminCall( d, name === 'yedek' ? 'private_pdf_key_export' : 'identity_generate' );
+		const a = document.createElement( 'a' );
+		a.href = URL.createObjectURL( new Blob( [ file.backup_json || JSON.stringify( file ) ], { type: 'application/json' } ) );
+		a.download = name === 'yedek' ? 'codela-pdf-yedek.json' : 'codela-yedek.json'; a.click(); setTimeout( () => URL.revokeObjectURL( a.href ), 5000 );
+		d.generation = file.generation_token;
+		return 'stay';
+	},
+	async files( d, files ) {
+		if ( ! d.generation || files[ 0 ].size > 65536 ) throw new Error( 'İndirdiğin dosyayı seç.' );
+		const backup = await files[ 0 ].text();
+		const verified = await adminCall( d, 'identity_verify_backup', { generation_token: d.generation, backup } );
+		delete d.generation;
+		await adminCall( d, 'identity_write_wpconfig', { write_token: verified.write_token, backup } );
+		const state = await adminCall( d, 'identity_activate' );
+		d.encrypted = state.active;
+		toast( 'Şifreleme açıldı' );
+		return 'stay';
+	},
+} );
+export const technical = [ [ 'ayarlar/teknik', dashboard ], [ 'ayarlar/teknik/bolge', region ], [ 'ayarlar/teknik/sifreleme', encryption ],
+	[ 'ayarlar/teknik/hatalar', errors ], [ 'ayarlar/teknik/guncelleme', updates ] ];

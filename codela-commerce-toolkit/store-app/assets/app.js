@@ -51,9 +51,9 @@ const routes = [
 	[ 'vitrin/sayfa/:id', V.sections ], [ 'vitrin/sayfa/:id/:n', V.section ], [ 'vitrin/sayfa/:id/:n/:m', V.item ],
 	[ 'mesajlar', K.messages ], [ 'mesajlar/:id/kargo', K.returnCargo ], [ 'mesajlar/:id', K.message ], [ 'musteriler', K.customers ], [ 'musteriler/:id', K.customer ],
 	...Topics.routes, [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
-	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], [ 'ayarlar/teknik', S.technical ],
+	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], ...( boot.technical ? S.technical : [] ),
 	[ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/kargo/teslim', C.pickup ], [ 'ayarlar/satici', S.seller ], [ 'ayarlar/etbis', S.etbis ],
-	[ 'ayarlar/baglantilar', Y.links ], ...brought( 'routes' ), ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ),
+	...( boot.technical ? [ [ 'ayarlar/baglantilar', { ...Y.links, load: 'technical/links', back: 'ayarlar/teknik' } ] ] : [] ), ...brought( 'routes' ), ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ),
 	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
 	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),
 	[ 'ayarlar/brain', Past.ways ], [ 'ayarlar/brain/isler', Past.done ], ...( boot.team ? [ [ 'ayarlar/gecmis', Past.history ] ] : [] ),
@@ -65,7 +65,8 @@ const seen = '(\\/:id(\\/(durum|musteri|teslimat|odeme|gecmis|not';
 const own_pages = { cargo: `siparisler${ seen }|kargo|teslim))?)?`, products: 'urunler(\\/(yeni|fikir(\\/[a-z-]+)?|:id(\\/(?!yorumlar).*)?))?', support: `mesajlar.*|musteriler.*|urunler\\/yorum.*|siparisler${ seen }))?)?` }[ boot.duty ];
 const narrow = own_pages && new RegExp( `^(${ own_pages }|hesabim)$` ), shut = /^(ayarlar\/(baglantilar|odeme|fatura|satici|bildirimler|telefon|ekip)|hesabim)/;
 const theirs = parts.flatMap( part => part.duty?.[ boot.duty ] || [] );
-const open_to = narrow ? routes.filter( ( [ path ] ) => narrow.test( path ) || theirs.includes( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => ! shut.test( path ) ) : routes;
+const delegated = path => boot.technical && ( path.startsWith( 'ayarlar/teknik' ) || path === 'ayarlar/baglantilar' );
+const open_to = narrow ? routes.filter( ( [ path ] ) => delegated( path ) || narrow.test( path ) || theirs.includes( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => delegated( path ) || ! shut.test( path ) ) : routes;
 
 const drawer = document.querySelector( '#drawer' ), work = drawer.querySelector( '.isler' );
 const urgent = [

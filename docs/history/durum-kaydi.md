@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 30 Aralık 2026 — P1-91 Teknik ayarlar ve yetki
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Ekipte 181 kapı ve 1.306 kontrol geçti. Yerel yönetici oturumunda yanlış yedek ve tekrar kullanım reddedildi, doğru dosya doğrulandı. Üç genişlik ve iki temada menü ve ekranlar denendi. Yapılandırma yazma, canlı şifreleme ve sıfırlama çalıştırılmadı. Sırada P1-92 var.
+
 ## 29 Aralık 2026 — P1-90 Şablon seçimi
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

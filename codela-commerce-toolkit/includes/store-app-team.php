@@ -122,7 +122,27 @@ final class StoreAppTeam {
 	}
 
 	public static function may_enter(): bool {
-		return current_user_can( StorePanel::CAP ) || '' !== self::duty();
+		return ( current_user_can( StorePanel::CAP ) || '' !== self::duty() ) && self::access( wp_get_current_user() )['panel'];
+	}
+
+	public static function access( \WP_User $user ): array {
+		$admin = user_can( $user, 'manage_options' );
+		$flags = (array) get_user_option( 'codela_panel_access', $user->ID );
+		$panel = $admin || ! isset( $flags['panel'] ) || $flags['panel'];
+		return [ 'panel' => $panel, 'technical' => $admin || ( $panel && ! empty( $flags['technical'] ) ) ];
+	}
+
+	public static function technical(): bool {
+		return self::may_enter() && self::access( wp_get_current_user() )['technical'];
+	}
+
+	public static function grant( $r ) {
+		$user = get_userdata( (int) $r['id'] );
+		if ( ! current_user_can( 'manage_options' ) || ! $user || user_can( $user, 'manage_options' ) || ( ! StorePanel::is_owner( $user ) && ! self::given( $user ) ) ) {
+			return StoreAppApi::fail( 'forbidden', 403 );
+		}
+		update_user_option( $user->ID, 'codela_panel_access', [ 'panel' => (bool) $r['panel'], 'technical' => $r['panel'] && $r['technical'] ] );
+		return self::listing();
 	}
 
 	public static function start( string $duty ): string {
@@ -143,6 +163,10 @@ final class StoreAppTeam {
 
 	/** Every door of the panel asks here. For the owner nothing changes: the shop's own right, then the one the records need. */
 	public static function may( string $path, string $method, string $cap, \WP_REST_Request $request ): bool {
+		if ( ! self::may_enter() ) { return false; }
+		if ( 'technical' === $path || str_starts_with( $path, 'technical/' ) ) {
+			return self::technical() && ( 'GET' === $method || current_user_can( 'manage_options' ) );
+		}
 		// The duty first: rights on loan to one door must not open another one behind it.
 		$duty = self::duty();
 		if ( '' === $duty ) {
@@ -210,6 +234,8 @@ final class StoreAppTeam {
 		$cap  = StorePanel::CAP;
 		$id   = [ 'id' => [ 'type' => 'integer', 'minimum' => 1, 'required' => true ] ];
 		$duty = [ 'duty' => [ 'type' => 'string', 'required' => true, 'enum' => array_keys( self::DUTIES ) ] ];
+		$switch = [ 'type' => 'boolean', 'required' => true ];
+		StoreAppApi::route( 'team/(?P<id>\d+)/access', 'POST', 'grant', 'manage_options', $id + [ 'panel' => $switch, 'technical' => $switch ], self::class );
 		StoreAppApi::route( 'team', 'GET', 'listing', $cap, [], self::class );
 		StoreAppApi::route( 'team', 'POST', 'invite', $cap, $duty + [
 			'name'  => [ 'type' => 'string', 'required' => true, 'maxLength' => 60 ],
@@ -232,6 +258,7 @@ final class StoreAppTeam {
 			'email'   => $user->user_email,
 			'duty'    => self::given( $user ),
 			'you'     => get_current_user_id() === $user->ID,
+			'access' => current_user_can( 'manage_options' ) && ! user_can( $user, 'manage_options' ) ? self::access( $user ) : null,
 			'waiting' => (bool) get_user_option( self::ASKED, $user->ID ),
 		];
 	}
@@ -397,6 +424,7 @@ final class StoreAppTeam {
 
 	/** The account stays, as a customer's; what it has added to the shop stays too. Open sessions end at once. */
 	private static function dismiss( \WP_User $user ): void {
+		delete_user_option( $user->ID, 'codela_panel_access' );
 		delete_user_option( $user->ID, self::DUTY );
 		delete_user_option( $user->ID, self::ASKED );
 		$user->remove_role( self::ROLE );

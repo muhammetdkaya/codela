@@ -237,6 +237,7 @@ final class StoreApp {
 			'pickup'   => \Codela\Modules\StorePickup\Pickup::on(),
 			// Whose panel this is: '' for the owner, else the duty of a helper. `team` says whether people can be invited.
 			'duty'     => StoreAppTeam::duty(),
+			'technical' => StoreAppTeam::technical(),
 			'team'     => StoreAppTeam::duty() ? '' : ( StoreAppTeam::on() ? 'on' : 'soon' ),
 			// Connections that do not work yet: a shop that sells never shows them to its owner.
 			'preview'  => current_user_can( 'manage_options' ),
