@@ -1,12 +1,19 @@
 # Codela 2.1 devir notu
 
-28 Aralık 2026. P1-9 ile P1-73 arasını Claude yazdı; buradan sonrasını başka bir ajan sürdürür. Bu not ona üç şey verir: nasıl çalışılacağı, yapılanın nasıl denetleneceği, sırada ne olduğu. Kurallar [AGENTS.md](../../AGENTS.md), görevler [gorevler.md](gorevler.md), panelin tasarım kararları [magaza-uygulamasi.md](magaza-uygulamasi.md), Merkez [merkez.md](merkez.md) dosyasındadır; burada yinelenmez.
+## 29 Aralık 2026 · Güncel durum
 
-## Durum
+- [Denetim](denetim.md) dokuz başlıkta yapıldı. Hangi kontrollerin yerel kaldığı ve hangi işlemlerin denenmediği ayrı yazıldı. Eski eklentiden güncelleme provası tamamlandı.
+- P1-74, 75, 77–80 ve 84 düzeltmeleri ile P1-7, 8, 81–83 ve 85 işleri ana dala girdi. [Dağıtım kayıtları](../history/durum-kaydi.md) doğrulandı. Müşterilere sürüm gönderilmedi. Yayınlanan sürümler değişmedi.
+- Bildirim telefonu, satıcı bilgileri ve mağaza iletişiminde ortak kaynaklar kullanılıyor. Panel ile yönetimdeki ayar değişiklikleri aynı geçmişe yazılıyor. Mesaj şablonları panelde. Yeni Geliver gönderilerinde doğrulanmış teklif varsa o bedel kullanılıyor. Bağlı Trendyol ve N11 hesaplarından ürünler önce taslağa alınabiliyor.
+- P1-85 ile mevcut kampanyanın içinde yalnız bir uygun ürün eksikken hatırlatma gösterilir. Hatırlatma tutarı değiştirmez.
+- Pazaryeri kesintilerini kesinleştirmek için finans erişimi ve Instagram bağlantısının hangi uygulamadan kurulacağı kararı bekleniyor. Ek erişim açılmadı. Pazaryeri gideri hâlâ tahmini. N11'de stok kodları ayrı işleniyor.
+- Firma hesaplarıyla doğrulama, cihazda erişilebilirlik ve kullanıcı kararları açık. Müşteri yayını, gerçek para, hosting ve alan adı işleri için önceki sınırlar geçerli.
+
+## 28 Aralık 2026 · Devir anındaki durum
 
 - **Yapıldı ve codela.dev'de:** mağaza sahibinin paneli (`/panel/`), Codela Merkez (`/merkez/`, kendi eklentisi), 14 günlük deneme mağazaları (`/deneme/<mağaza>/`), temanın buna uyan parçaları.
 - **Müşteride yok:** son müşteri sürümü eklenti 1.2.67 ve tema 0.1.467 (4-5 Aralık 2026). main'de sürüm numarası hâlâ 1.2.67'dir; ilk müşteri sürümünde yükseltilir. Panel müşteri mağazasında kapalı gelir.
-- **Bağımsız inceleme yapılmadı.** İki günde yaklaşık 60 PR birleşti; hepsini yazan ajan kendisi denetledi. Aşağıdaki denetim bunun içindir.
+- **Devir tarihinde bağımsız inceleme yapılmamıştı.** İki günde yaklaşık 60 PR birleşti; hepsini yazan ajan kendisi denetledi. Aşağıdaki denetim bunun içindir.
 - **Gerçek hesapla denenmedi:** iyzico, PayTR, Shopier, Trendyol, N11, Geliver, KolayBi, Bizim Hesap, Paraşüt, Netgsm, Google, Meta, TikTok. Testler `tools/fake-*.php` taklitleriyle geçer. Bağlantılar firmaların belgelerine göre yazıldı.
 
 ## Çalışma düzeni
@@ -48,7 +55,7 @@ Eklenti ve tema bağla gelir, dosyayı kaydedince değişiklik görünür. CI'da
 - **Tema stilleri** kaynakta düzenlenir, `python3 scripts/build-assets.py` ile paketlenir (`--check` denetler). Temanın ödeme sayfasındaki adımlar ile eklentinin `modules/checkout` kodu birlikte çalışır; birini değiştiren ötekini dener.
 - **Merkez** codela.dev'de `companions/codela-merkez/` altında gider; `plugins/codela-merkez/` yalnız tek satırlık bağdır.
 
-## Denetim
+## İlk denetim planı
 
 Amaç yeniden yazmak değil, yanlışı bulmak. Sırayla git; her başlık için kodu oku, yerel mağazada dene, sonucu yaz. Bulunan hata yeni bir görevle ve önce kırmızı olan bir testle düzeltilir. Hata yoksa "bakıldı, sorun yok" yazmak yeterlidir; bakılmayan yer "bakılmadı" yazılır.
 
@@ -66,7 +73,7 @@ Amaç yeniden yazmak değil, yanlışı bulmak. Sırayla git; her başlık için
 
 Denetim bitince Muhammet'e tek kısa liste ver: bulunan ve düzeltilen hatalar, bakılamayanlar, müşteri sürümü için hazır mı.
 
-## Kalan işler
+## 28 Aralık tarihli iş sırası
 
 1. Denetim ve bulunanların düzeltilmesi.
 2. 1.2.67'den güncelleme provası (yukarıda 3).

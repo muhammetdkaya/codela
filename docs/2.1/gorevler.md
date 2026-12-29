@@ -231,6 +231,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - İş: WordPress kişisel veri araçları, işlem yapan ve ekip işleminin konusu olan hesabı da kapsasın.
 - Kabul: Yalnız ilgili kişinin işlem ve zamanları çıkar, anonimleştirme diğer kişiyi ve Brain kayıtlarını değiştirmez. Tekrarı zararsızdır.
 
+### P1-76 Mağaza ve Merkez denetimi
+- Sahip: Codex · Önkoşul: P1-73 · Durum: Tamam (sınırlar [denetim kaydında](denetim.md))
+- İş: Devir notundaki dokuz başlığı yalıtılmış mağazada sırayla denetle.
+- Kabul: Bakılan ve bakılamayan işler, güncelleme provası ve düzeltme kayıtları ayrı gösterilir.
+
 ### P1-75 Panelden siparişte kuruş kontrolü
 - Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-74 · Durum: Tamam
 - İş: Yeni siparişte satıcının gördüğü toplam ile güncel tutarı mağazanın ondalık hassasiyetinde karşılaştır.
