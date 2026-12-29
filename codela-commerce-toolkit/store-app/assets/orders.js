@@ -28,7 +28,7 @@ export const orders = {
 	},
 	rows: orderRow,
 	menu( filter ) {
-		const tools = [ ...( boot.links ? [ { to: 'siparisler/yeni', name: 'Yeni sipariş', icon: 'plus' }, { to: 'siparisler/link', name: 'Ödeme linki', icon: 'link' }, boot.carts && { to: 'siparisler/sepetler', name: 'Sepette kalanlar', icon: 'cart' } ] : [] ), ...brought( 'tools' ) ].filter( Boolean );
+		const tools = [ 'quote' in boot.queues && { to: 'siparisler/teklifler', name: 'Teklif isteyenler', icon: 'doc' }, ...( boot.links ? [ { to: 'siparisler/yeni', name: 'Yeni sipariş', icon: 'plus' }, { to: 'siparisler/link', name: 'Ödeme linki', icon: 'link' }, boot.carts && { to: 'siparisler/sepetler', name: 'Sepette kalanlar', icon: 'cart' } ] : [] ), ...brought( 'tools' ) ].filter( Boolean );
 		return [ ...( tools.length ? [ ...tools, null ] : [] ), ...filters.filter( ( [ key ] ) => [ 'wire', 'review', 'late' ].includes( key ) ? key in boot.queues : key !== 'pickup' || boot.pickup || filter === key ).map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ];
 	},
 };

@@ -45,6 +45,7 @@ export const words = {
 	optionname: 'Beden ya da renk adı 30 harfi geçmesin.',
 	phone_address: 'Bu telefonun bildirim adresi alınamadı.',
 	bill_file: 'Fatura eklenemedi. En fazla 10 MB’lık bir PDF seç.',
+	mail: 'Gönderilemedi. Biraz sonra yeniden dene.',
 	bill_mail: 'Fatura gönderilemedi. Biraz sonra yeniden dene.',
 	bill_number: 'Numara açılamadı. Biraz sonra yeniden dene.',
 	bill_abroad: 'Yurt dışı faturası buradan kesilmez.',

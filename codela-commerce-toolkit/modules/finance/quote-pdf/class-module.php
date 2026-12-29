@@ -435,7 +435,7 @@ class Module extends \Codela\Core\ModuleBase {
 
         if($quote_id){
             update_post_meta($quote_id, '_quote_key', wp_generate_password(16, false));
-            update_post_meta($quote_id, '_quote_items', [['name'=>$p->get_name(), 'qty'=>$qty, 'price'=>0, 'total'=>0]]);
+            update_post_meta($quote_id, '_quote_items', [['product_id'=>$p->get_id(), 'name'=>$p->get_name(), 'qty'=>$qty, 'price'=>0, 'total'=>0]]);
             update_post_meta($quote_id, '_quote_total', 0);
             update_post_meta($quote_id, '_quote_status', 'new');
             if ( function_exists( 'codela_log' ) ) {

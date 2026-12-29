@@ -84,6 +84,8 @@ final class StoreAppHistory {
 		'shipping/pickup'                                          => [ 'set.pickup', 'options' ],
 		'modules/(?P<slug>[a-z0-9-]+)'                             => [ 'module.%s', 'options', 'on' ],
 		'modules/(?P<slug>[a-z0-9-]+)/settings'                    => [ 'module.set', 'options' ],
+		'quotes/(?P<id>\d+)'                                       => [ 'quote.answer', 'action' ],
+		'outbox/(?P<id>\d+)'                                       => [ 'outbox.retry', 'action' ],
 		'settings/automations'                                     => [ 'set.automations', 'options' ],
 		'settings/templates'                                       => [ 'set.templates', 'options' ],
 		'modules/mail'                                             => [ 'set.mail', 'options' ],

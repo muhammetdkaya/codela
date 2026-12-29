@@ -700,7 +700,7 @@ class Module extends \Codela\Core\ModuleBase {
 
             $success = ( true === $result );
             $error   = $success ? '' : ( is_string( $result ) ? $result : __( 'Email could not be sent.', 'codela-commerce-toolkit' ) );
-            self::write_log( $channel, $to, $message, $success, $source, $subject, $error, $recipient_type, $recipient_label, $event_id );
+            self::write_log( $channel, $to, $message, $success, $source, $subject, $error, $recipient_type, $recipient_label, $event_id, $args );
             if ( $success ) {
                 set_transient( $spam_key, 1, 10 );
             }
@@ -723,7 +723,7 @@ class Module extends \Codela\Core\ModuleBase {
         $success = ( $result === true );
         $error   = $success ? '' : (string) $result;
 
-        self::write_log( $channel, $to, $message, $success, $source, $subject, $error, $recipient_type, $recipient_label, $event_id );
+        self::write_log( $channel, $to, $message, $success, $source, $subject, $error, $recipient_type, $recipient_label, $event_id, $args );
 
         if ( ! $success ) {
             self::maybe_send_brain_fallback_alert( $channel, $to, $source, $subject, $error );
@@ -1025,7 +1025,8 @@ class Module extends \Codela\Core\ModuleBase {
         string $error,
         string $recipient_type = '',
         string $recipient_label = '',
-        string $event_id = ''
+        string $event_id = '',
+        array $delivery = []
     ): void {
         global $wpdb;
         self::maybe_install_log_table();
@@ -1099,6 +1100,18 @@ class Module extends \Codela\Core\ModuleBase {
             ],
             [ '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s' ]
         );
+
+        // The audit row stays masked. Only actual transport failures can be retried.
+        if ( $wpdb->insert_id && ! $success && $delivery && empty( $delivery['_is_canvas_test'] ) ) {
+            $failed_id = (int) $wpdb->insert_id; // Key creation can itself insert an option.
+            $args = array_intersect_key( $delivery, array_flip( [
+                'channel', 'source', 'to', 'order_id', 'recipient_type', 'recipient_name', 'purpose', 'event_id',
+            ] ) );
+            $sealed = codela_encrypt_secret( wp_json_encode( $args ) );
+            if ( codela_secret_is_encrypted( $sealed ) ) {
+                set_transient( 'codela_retry_' . $failed_id, $sealed, DAY_IN_SECONDS );
+            }
+        }
 
         // Yuksek trafikte log tablosunun sismesini onle: dakikada bir kez kontrol et.
         self::maybe_schedule_cleanup();
