@@ -34,6 +34,7 @@ final class StoreAppModules {
 
 	public static function register(): void {
 		StoreAppTune::register();
+		StoreAppTemplates::register();
 		StoreAppApi::route( 'modules/mail', 'POST', 'open_mail', StorePanel::CAP, [], self::class );
 		StoreAppApi::route( 'modules', 'GET', 'modules', StorePanel::CAP, [], self::class );
 		StoreAppApi::route( 'modules/(?P<slug>[a-z0-9-]+)', 'POST', 'turn', StorePanel::CAP, [

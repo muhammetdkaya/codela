@@ -1806,6 +1806,14 @@ class Module extends \Codela\Core\ModuleBase {
         }
     }
 
+    /** Customer text only. Leave the carriers, account settings and notification policy in place. */
+    public function panel_messages( array $values ): void {
+        $keys = array_flip( [ 'notify_whatsapp', 'notify_sms', 'whatsapp_msg', 'sms_msg' ] );
+        $current = $this->get_settings();
+        $clean = $this->clean( array_intersect_key( $values, $keys ) + $current );
+        $this->keep( array_intersect_key( $clean, $values, $keys ) + $current );
+    }
+
     protected function panel_keys(): array {
         return [ 'show_in_email' ];
     }

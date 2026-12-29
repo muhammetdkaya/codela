@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-82 Müşteri mesaj şablonları
+
+- Yerel panelde on bir mesaj türü açıldı. SMS metnine sipariş numarası ekleme, kanal değiştirme, kaydetme ve sayfayı yenileme denendi. WhatsApp metni korundu. Liste ve iki düzenleyici 320, 393 ve 1280 pikselde açık ve koyu görünümle kontrol edildi.
+- Modül ayarında 111, ekipte 1.208, geçmişte 51 kontrol geçti. Kapalı kanallar, tasarlanmış e-posta, bağlantısı eksik metin ve diğer kanalın korunması sınandı. Gerçek mesaj veya müşteri sürümü gönderilmedi.
+- Eklenti 1.2.67 ve tema 0.1.467 aynı kaldı. Dağıtım birleşmeden sonra doğrulanacak.
+
 ## 29 Aralık 2026 — P1-81 Kârlılıkta gönderi bedeli
 
 - Geliver çıkış barkodundaki onaylı tutar, ortalama giderle üst üste yazılmadan rapora alındı. Yalnızca siparişteki kayıt okunur. Rapor açılırken firmaya istek gitmez.

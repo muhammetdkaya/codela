@@ -17,7 +17,7 @@ $registry = \Codela\Core\ModuleRegistry::instance();
 $slugs    = [ 'delivery-eta', 'free-shipping-bar', 'trust-badges', 'urgency-badge', 'live-visitor', 'whatsapp-button', 'cart-recovery', 'review-request', 'eft-notify', 'payment-reminder', 'checkout-pro', 'gift-wrap', 'invoice-pdf', 'quote-pdf', 'cargo-tracking', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud' ];
 $names    = [ 'codela_settings', 'codela_active_modules', 'codela_disabled_modules', 'codela_cargo_settings', 'codela_public_contact', 'codela_identity_review_required' ];
 foreach ( $slugs as $slug ) { $names[] = 'codela_' . str_replace( '-', '_', $slug ) . '_settings'; }
-$names = array_unique( array_merge( $names, [ 'codela_sms_settings', 'codela_whatsapp_settings', 'codela_kvkk_settings', 'codela_quote_pdf_settings', 'codela_shared_fields' ] ) );
+$names = array_unique( array_merge( $names, [ 'codela_order_notifications_settings', 'codela_sms_settings', 'codela_whatsapp_settings', 'codela_kvkk_settings', 'codela_quote_pdf_settings', 'codela_shared_fields' ] ) );
 $kept = array_combine( $names, array_map( static fn( $name ) => get_option( $name, null ), $names ) );
 register_shutdown_function( static function () use ( &$kept ): void { foreach ( $kept as $name => $value ) { null === $value ? delete_option( $name ) : update_option( $name, $value ); } } );
 update_option( 'codela_settings', [ StoreApp::SETTING => 1 ] + (array) $kept['codela_settings'] );
@@ -149,6 +149,51 @@ delete_option( 'codela_shared_fields' );
 SharedFields::migrate();
 $expect( ! SharedFields::resolve( 'tax', 'quote_pdf' ) && 'Serbest açıklama' === $pdf->get_settings()['company_tax'] && str_repeat( '0', 10 ) === $terms->seller_details()['tax_number'], 'Açıklama vergi numarasına dönüştürüldü.' );
 $expect( SharedFields::resolve( 'tax', 'kvkk' ) && $pdf->get_settings()['company_tax'] === $terms->seller_details()['tax_number'], 'Satıcı bilgileri seçimi yansımadı.' );
+wp_set_current_user( $owner->ID );
+
+// P1-82. Only the customer text, never the connection, merchant message or an unrelated event.
+$templates = static function ( array $write = [] ): array {
+	$request = new WP_REST_Request( $write ? 'POST' : 'GET', '/codela/v1/panel/settings/templates' );
+	foreach ( $write as $key => $value ) { $request->set_param( $key, $value ); }
+	$r = rest_do_request( $request );
+	return [ $r->get_status(), $r->get_data() ];
+};
+$edit = static fn( string $item, string $way, string $body, bool $on = true ): array => $templates( [ 'item' => $item, 'channels' => [ $way => [ 'text' => $body, 'on' => $on ] ] ] );
+$registry->activate( 'notifications' );
+$registry->activate( 'sms' );
+$registry->activate( 'order-notifications' );
+$registry->activate( 'email' );
+$registry->deactivate( 'whatsapp' );
+$registry->deactivate( 'review-request' );
+[ $status, $list ] = $templates();
+$expect( 200 === $status && isset( $list['items']['processing']['sms'], $list['items']['cart']['email'] ) && ! isset( $list['items']['processing']['whatsapp'], $list['items']['review'] ), 'Mesaj şablonları açık modüllerle uyuşmuyor.' );
+$expect( 404 === $edit( 'review', 'sms', 'örnek' )[0] && 404 === $edit( 'new_order', 'sms', 'örnek' )[0] && 400 === $edit( 'processing', 'whatsapp', 'örnek' )[0], 'Kapalı kanal ya da yönetici mesajı değişti.' );
+$before = $all( 'cart-recovery' );
+$expect( 400 === $edit( 'cart', 'sms', 'Bağlantı yok' )[0] && $before === $all( 'cart-recovery' ), 'Sepet bağlantısı olmadan kaydedildi.' );
+$message = 'Örnek {first_name} {recovery_link}';
+$expect( 200 === $edit( 'cart', 'sms', $message )[0] && $message === $all( 'cart-recovery' )['sms_msg'] && $before['email_body'] === $all( 'cart-recovery' )['email_body'], 'Sepet kanalı tek başına kaydedilmedi.' );
+$expect( 200 === $edit( 'cargo', 'sms', 'Takip {tracking_no}' )[0] && 'Takip {tracking_no}' === $all( 'cargo-tracking' )['sms_msg'], 'Kargo metni aynı kaynaktan okunmadı.' );
+$prior = \Codela\Modules\Notifications\Module::get_order_notification_settings();
+$prior['notify_customer']['sms'] = 0;
+$prior['enabled_events']['sms'] = [ 'new_order', 'status_completed' ];
+\Codela\Modules\Notifications\Module::save_sanitized_order_notification_settings( $prior );
+$expect( 200 === $edit( 'processing', 'sms', 'Hazır {order_id}' )[0], 'Sipariş şablonu yazılamadı.' );
+$current = \Codela\Modules\Notifications\Module::get_order_notification_settings();
+$expect( [ 'new_order', 'status_processing' ] === $current['enabled_events']['sms'], 'Tek seçim başka sipariş olaylarını da açtı.' );
+$expect( 'Hazır {order_id}' === $current['templates']['sms']['status_processing'] && $prior['templates']['whatsapp'] === $current['templates']['whatsapp'] && $prior['templates']['sms']['new_order'] === $current['templates']['sms']['new_order'], 'Başka metin değişti.' );
+$expect( 200 === $edit( 'processing', 'sms', 'Hazır {order_id}', false )[0] && ! $templates()[1]['items']['processing']['sms']['on'], 'Mesaj kapatılamadı.' );
+$expect( 400 === $edit( 'processing', 'sms', '   ' )[0] && 400 === $edit( 'processing', 'sms', str_repeat( 'a', 2001 ) )[0], 'Boş veya uzun metin kaydedildi.' );
+$expect( 400 === $templates( [ 'item' => 'cart', 'channels' => [ 'sms' => [ 'text' => $message, 'on' => true, 'admin_phone' => 'test' ] ] ] )[0], 'Yabancı ayar kabul edildi.' );
+$designed = '<p>Örnek {recovery_link}</p>';
+$save( 'cart-recovery', [ 'email_body' => $designed ] );
+$expect( true === $templates()[1]['items']['cart']['email']['drawn'] && '' === $templates()[1]['items']['cart']['email']['text'], 'Tasarlanmış metin düz yazı olarak açıldı.' );
+$mail = [ 'subject' => 'Yeni konu', 'on' => true, 'text' => '' ];
+$expect( 200 === $templates( [ 'item' => 'cart', 'channels' => [ 'email' => $mail ] ] )[0] && $designed === $all( 'cart-recovery' )['email_body'], 'Konu değişince e-posta tasarımı kayboldu.' );
+$expect( 400 === $templates( [ 'item' => 'cart', 'channels' => [ 'email' => [ 'text' => 'Metin' ] + $mail ] ] )[0], 'Tasarlanmış e-posta düz yazıyla değiştirilebildi.' );
+$encoded = wp_json_encode( $templates()[1] );
+$expect( ! str_contains( $encoded, 'admin_phone' ) && ! str_contains( $encoded, 'api_key' ) && ! str_contains( $encoded, 'new_order' ), 'Bağlantı veya yönetici ayarı döndü.' );
+wp_set_current_user( 0 );
+$expect( 401 === $templates()[0] && 401 === $edit( 'processing', 'sms', 'deneme' )[0], 'Oturumsuz kişi şablon gördü veya yazabildi.' );
 wp_set_current_user( $owner->ID );
 
 WP_CLI::success( "Modül ayarları kabulü geçti ($checked kontrol)." );

@@ -1,6 +1,6 @@
 /** A module's own settings: what the shop owner changes from time to time. The rest of them is in WordPress. */
-import { post, remember, forget } from 'codela-panel/api';
-import { esc, icon, tap, row, group, hint, label, title, ghosts, save, field, unit, area, select, stepper, toast, typed } from 'codela-panel/ui';
+import { boot, post, remember, forget } from 'codela-panel/api';
+import { blank, val, esc, icon, tap, row, group, hint, label, title, ghosts, save, field, unit, area, select, stepper, toast, typed } from 'codela-panel/ui';
 import { say, muteRow, openMail } from 'codela-panel/modules';
 
 /** Module => the ones under it, to find the way back. */
@@ -24,6 +24,7 @@ const when = ( name, inner ) => `<div data-when="${ name }">${ inner }</div>`;
 
 /** What a message fills in by itself: {code} as it is kept, and what the owner reads instead. */
 const tags = {
+	site_name: 'mağaza adı', order_items: 'ürünler', tracking_no: 'takip no', carrier_name: 'kargo firması',
 	first_name: 'müşterinin adı', billing_first_name: 'müşterinin adı', customer_name: 'müşterinin adı', last_name: 'soyadı', shop_name: 'mağaza adı', order_id: 'sipariş no', order_total: 'tutar', order_date: 'sipariş tarihi', product_list: 'ürünler',
 	recovery_link: 'sepet linki', coupon_code: 'kupon kodu', unsubscribe_url: 'listeden çıkma linki', review_url: 'yorum linki', days_since_order: 'geçen gün', payment_url: 'ödeme linki', reminder_label: 'geçen süre',
 	tracking_url: 'takip linki', tracking_code: 'takip no', carrier: 'kargo firması', delay_days: 'geçen gün',
@@ -37,6 +38,7 @@ const chips = codes => codes.length ? `<div class="tags" role="group" aria-label
 /** A sentence in the shop, with its tags beside it. */
 const seen = ( name, text, value, codes ) => `<div class="group">${ block( name, text, value, codes ) }${ chips( codes ) }</div>`;
 
+const messageLink = id => group( [ row( { to: 'ayarlar/sablonlar/' + id }, 'message', 'Mesaj şablonu' ) ] );
 const channel = { email: 'E-posta', whatsapp: 'WhatsApp', sms: 'SMS' };
 /** Which ways a message goes. With nothing but e-mail there is nothing to choose, unless it is off. */
 const ways = ( v, open ) => ( open.length || ! v.email_enabled ? label( 'Nasıl gitsin?' ) + group( [ 'email', ...open ].map( way => sw( way + '_enabled', channel[ way ], v[ way + '_enabled' ] ) ), 'plain' ) : '' );
@@ -104,18 +106,18 @@ const pages = {
 		view( v, d ) {
 			const gift = coupon( v );
 			return group( [ pick( 'delay_minutes', 'İlk hatırlatma', v.delay_minutes, [ 30, 60, 180, 360, 1440 ], m => span( m ) + ' sonra' ), pick( 'max_sends', 'En çok', v.max_sends, [ 1, 2, 3 ], n => n + ' mesaj' ), pick( 'cooldown_hours', 'İki mesaj arası', v.cooldown_hours, [ 6, 12, 24, 48, 72 ], h => span( h * 60 ) ) ] ) +
-				( gift ? group( [ sw( 'gift', 'Kupon ekle', gift.coupon_enabled ), when( 'gift', num( 'percent', 'İndirim', gift.coupon_value, '%', 2 ) ) ] ) : '' ) + ways( v, d.ways ) + letters( v, d.ways, cartTags, 'recovery_link' );
+				( gift ? group( [ sw( 'gift', 'Kupon ekle', gift.coupon_enabled ), when( 'gift', num( 'percent', 'İndirim', gift.coupon_value, '%', 2 ) ) ] ) : '' ) + ( boot.duty ? ways( v, d.ways ) + letters( v, d.ways, cartTags, 'recovery_link' ) : messageLink( 'cart' ) );
 		},
 		send: ( { gift, percent, ...a }, v ) => coupon( v ) ? { ...a, coupon_segments: [ { ...coupon( v ), coupon_enabled: gift, coupon_value: +percent || coupon( v ).coupon_value } ] } : a,
 	},
 	'review-request': {
-		view: ( v, d ) => group( [ pick( 'delay_days', 'Tamamlanınca', v.delay_days, [ 3, 5, 7, 10, 14, 21, 30 ], n => n + ' gün sonra' ), pick( 'max_requests', 'En çok', v.max_requests, [ 1, 2, 3 ], n => n + ' istek' ), pick( 'request_interval_days', 'İki istek arası', v.request_interval_days, [ 3, 5, 7, 10, 14 ], n => n + ' gün' ) ] ) + ways( v, d.ways ) + letters( v, d.ways, reviewTags, 'review_url' ),
+		view: ( v, d ) => group( [ pick( 'delay_days', 'Tamamlanınca', v.delay_days, [ 3, 5, 7, 10, 14, 21, 30 ], n => n + ' gün sonra' ), pick( 'max_requests', 'En çok', v.max_requests, [ 1, 2, 3 ], n => n + ' istek' ), pick( 'request_interval_days', 'İki istek arası', v.request_interval_days, [ 3, 5, 7, 10, 14 ], n => n + ' gün' ) ] ) + ( boot.duty ? ways( v, d.ways ) + letters( v, d.ways, reviewTags, 'review_url' ) : messageLink( 'review' ) ),
 	},
 	'eft-notify': {
 		view: v => group( [ sw( 'allow_upload', 'Dekont yükleyebilsin', v.allow_upload ), sw( 'allow_resubmit', 'Yeniden bildirebilsin', v.allow_resubmit, 'Yanlış yazdıysa düzeltir' ), sw( 'notify_admin_email', 'Bana e-posta gelsin', v.notify_admin_email ) ], 'plain' ),
 	},
 	'payment-reminder': {
-		view: ( v, d ) => group( [ 0, 1, 2 ].map( i => { const at = v.reminders[ i ]?.hours || 0; return select( 'at' + i, i + 1 + '. hatırlatma', at, [ ...( i ? [ [ 0, 'Yok' ] ] : [] ), ...[ ...new Set( [ 2, 6, 12, 24, 48, 72, 120, 168, ...( at ? [ at ] : [] ) ] ) ].sort( ( a, b ) => a - b ).map( h => [ h, span( h * 60 ) + ' sonra' ] ) ] ); } ) ) + ways( v, d.ways ) + letters( v, d.ways, payTags, 'payment_url' ),
+		view: ( v, d ) => group( [ 0, 1, 2 ].map( i => { const at = v.reminders[ i ]?.hours || 0; return select( 'at' + i, i + 1 + '. hatırlatma', at, [ ...( i ? [ [ 0, 'Yok' ] ] : [] ), ...[ ...new Set( [ 2, 6, 12, 24, 48, 72, 120, 168, ...( at ? [ at ] : [] ) ] ) ].sort( ( a, b ) => a - b ).map( h => [ h, span( h * 60 ) + ' sonra' ] ) ] ); } ) ) + ( boot.duty ? ways( v, d.ways ) + letters( v, d.ways, payTags, 'payment_url' ) : messageLink( 'reminder' ) ),
 		send: ( { at0, at1, at2, ...a }, v ) => ( { ...a, reminders: [ ...new Set( [ at0, at1, at2 ].map( Number ).filter( Boolean ) ) ].map( hours => ( { hours, label: span( hours * 60 ) + ' sonra' } ) ).concat( v.reminders.slice( 3 ) ) } ),
 	},
 	'checkout-pro': {
@@ -131,10 +133,10 @@ const pages = {
 		view: v => group( [ sw( 'catalog_mode', 'Sepet yerine teklif iste', v.catalog_mode, 'Müşteri fiyat sorar, sen teklif gönderirsin' ), when( 'catalog_mode', group( [ sw( 'hide_price', 'Fiyatı gizle', v.hide_price ), field( 'catalog_btn_txt', 'Düğme yazısı', v.catalog_btn_txt, { maxlength: 40 } ) ], 'bare' ) ) ], 'plain' ) + label( 'Teklif kâğıdında' ) + group( [ num( 'valid_days', 'Geçerlilik', v.valid_days, 'gün' ), area( 'note', 'Alt not', v.note, { maxlength: 500 } ) ] ),
 	},
 	'cargo-tracking': {
-		view: v => group( [ sw( 'show_in_email', 'Takip numarası e-postada yazsın', v.show_in_email ) ], 'plain' ),
+		view: ( v, d ) => group( [ sw( 'show_in_email', 'Takip numarası e-postada yazsın', v.show_in_email ) ], 'plain' ) + ( ! boot.duty && d.ways.length ? messageLink( 'cargo' ) : '' ),
 	},
 	'delay-monitor': {
-		view: ( v, d ) => group( [ pick( 'delay_days', 'Kargoya verileli', v.delay_days, [ 3, 5, 7, 10, 14 ], n => n + ' gün geçince' ), sw( 'notify_admin_email', 'Bana da e-posta gelsin', v.notify_admin_email ) ] ) + ways( v, d.ways ) + letters( v, d.ways, lateTags ),
+		view: ( v, d ) => group( [ pick( 'delay_days', 'Kargoya verileli', v.delay_days, [ 3, 5, 7, 10, 14 ], n => n + ' gün geçince' ), sw( 'notify_admin_email', 'Bana da e-posta gelsin', v.notify_admin_email ) ] ) + ( boot.duty ? ways( v, d.ways ) + letters( v, d.ways, lateTags ) : messageLink( 'delay' ) ),
 	},
 	'stock-alert': {
 		view: v => group( [ sw( 'notify_no_stock', 'Tükenince haber ver', v.notify_no_stock ), sw( 'notify_low_stock', 'Azalınca haber ver', v.notify_low_stock ), when( 'notify_low_stock', num( 'low_stock_threshold', 'Azalma sınırı', v.low_stock_threshold, 'adet', 4 ) ) ], 'plain' ),
@@ -192,6 +194,85 @@ export const tune = { tab: 'ayarlar', back: ( { slug } ) => 'ayarlar/moduller/' 
 			into.setRangeText( ( /[\p{L}\d]$/u.test( into.value.slice( 0, into.selectionStart ) ) ? ' ' : '' ) + `[${ tag.dataset.tag }]`, into.selectionStart, into.selectionEnd, 'end' );
 			into.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 			into.focus();
+		} );
+	},
+};
+
+/** Customer messages share each module's settings. Other channels stay in the form when switching tabs. */
+const texts = 'settings/templates', list = 'ayarlar/sablonlar';
+const events = {
+	processing: [ 'Hazırlanıyor', 'box' ], 'on-hold': [ 'Beklemede', 'clock' ], shipped: [ 'Kargoya verildi', 'truck' ],
+	completed: [ 'Tamamlandı', 'check' ], cancelled: [ 'İptal edildi', 'x' ], refunded: [ 'İade edildi', 'undo' ],
+	reminder: [ 'Ödeme hatırlatma', 'card', payTags, 'payment_url' ],
+	cart: [ 'Sepet hatırlatma', 'cart', cartTags, 'recovery_link' ],
+	review: [ 'Yorum isteği', 'star', reviewTags, 'review_url' ],
+	cargo: [ 'Kargo takip bilgisi', 'truck', [ 'customer_name', 'order_id', 'carrier_name', 'tracking_no', 'tracking_url', 'site_name' ] ],
+	delay: [ 'Kargo gecikmesi', 'clock', lateTags ],
+};
+const orderTags = [ 'customer_name', 'order_id', 'order_total', 'order_items', 'site_name' ];
+const sets = { 'Sipariş durumu': Object.keys( events ).slice( 0, 6 ), Hatırlatma: [ 'reminder', 'cart', 'review' ], Kargo: [ 'cargo', 'delay' ] };
+const empty = () => blank( 'message', 'Açık bir müşteri mesajı yok. Ayarlar’da Modüller’i açarak ekleyebilirsin.' );
+const shared = { tab: 'ayarlar', back: 'ayarlar', load: () => texts, ghost: () => ghosts( 5 ) };
+export const templates = { ...shared,
+	view( { items } ) {
+		const page = title( 'Mesaj şablonları', 'Müşteriye giden mesajlar' );
+		if ( ! Object.keys( items ).length ) return page + empty();
+		const state = item => {
+			const active = Object.keys( item ).filter( key => item[ key ].on && ! item[ key ].muted );
+			return active.length > 1 ? active.length + ' kanal' : channel[ active[ 0 ] ] || 'Kapalı';
+		};
+		const both = Object.keys( items.cargo || {} ).some( key => items.cargo[ key ].on && items.shipped?.[ key ]?.on );
+		return page + Object.entries( sets ).map( ( [ name, ids ] ) => {
+			const rows = ids.filter( id => items[ id ] ).map( id => row( { to: list + '/' + id }, events[ id ][ 1 ], events[ id ][ 0 ], val( state( items[ id ] ) ) ) );
+			return rows.length ? label( name ) + group( rows, 'texts' ) : '';
+		} ).join( '' ) + ( both ? hint( 'Kargoya verildi ve kargo takip mesajları birlikte açık. Müşteriye iki mesaj gidebilir.' ) : '' );
+	},
+};
+function chooseChannel( form, key ) {
+	form.querySelectorAll( '[data-way]' ).forEach( button => button.setAttribute( 'aria-pressed', String( button.dataset.way === key ) ) );
+	form.querySelectorAll( '[data-part]' ).forEach( part => { part.hidden = part.dataset.part !== key; } );
+}
+export const template = { ...shared, back: list,
+	view( { items }, { slug } ) {
+		const item = items[ slug ];
+		if ( ! item || ! Object.hasOwn( events, slug ) ) return title( 'Mesaj şablonları' ) + empty();
+		const [ name, , codes = orderTags ] = events[ slug ];
+		const ways = Object.keys( item ), now = ways.find( c => item[ c ].on && ! item[ c ].muted ) || ways[ 0 ];
+		const tabs = ways.length > 1 ? `<div class="segs" role="group" aria-label="Gönderim yolu">${ ways.map( c => `<button type="button" class="seg" data-way="${ c }" aria-pressed="${ c === now }">${ channel[ c ] }</button>` ).join( '' ) }</div>` : '';
+		return title( name, 'Mesaj şablonları' ) + '<form data-form="tune">' + tabs + ways.map( c => {
+			const msg = item[ c ], p = c + '_';
+			return `<section data-part="${ c }"${ c === now ? '' : ' hidden' }>` +
+				group( [ sw( p + 'on', channel[ c ] + ' ile gönder', msg.on ) ], 'plain' ) +
+				( msg.muted ? hint( 'E-posta modülü kapalı. Açılana kadar bu mesaj gitmez.' ) : '' ) +
+				'<div class="group">' + ( c === 'email' ? line( p + 'subject', 'Konu', msg.subject, codes ) : '' ) +
+				( msg.drawn ? '' : block( p + 'text', 'Metin', msg.text, codes ) + chips( codes ) ) + '</div>' +
+				( msg.drawn ? hint( 'Bu e-posta WordPress’te tasarlanmış. Metni orada düzenleyebilirsin.' ) : '' ) + '</section>';
+		} ).join( '' ) + save() + '</form>';
+	},
+	ready( screen ) {
+		tune.ready( screen );
+		const form = screen.querySelector( 'form' );
+		form?.querySelectorAll( '[data-way]' ).forEach( button => button.addEventListener( 'click', () => chooseChannel( form, button.dataset.way ) ) );
+	},
+	submit( { items }, _, form, { slug } ) {
+		const out = written( form ), channels = {}, need = events[ slug ][ 3 ];
+		for ( const [ c, prior ] of Object.entries( items[ slug ] ) ) {
+			const on = !! out[ c + '_on' ], text = ( out[ c + '_text' ] || '' ).trim(), subject = out[ c + '_subject' ]?.trim();
+			if ( on === prior.on && text === prior.text.trim().replaceAll( '\r\n', '\n' ) && subject === prior.subject?.trim() ) continue;
+			if ( on && ( ( c === 'email' && ! subject ) || ( ! prior.drawn && ! text ) ) ) {
+				chooseChannel( form, c ); oops( 'Göndermek için mesajı tamamla.' );
+			}
+			if ( on && need && ! prior.drawn && ! text.includes( '{' + need + '}' ) ) {
+				chooseChannel( form, c ); oops( 'Metne [' + tags[ need ] + '] ekle.' );
+			}
+			channels[ c ] = { on, text, subject };
+		}
+		if ( ! Object.keys( channels ).length ) return 'back';
+		return post( texts, { item: slug, channels } ).then( fresh => {
+			remember( texts, fresh );
+			forget( 'history' ); forget( 'modules' );
+			toast( 'Şablon kaydedildi' );
+			return 'back';
 		} );
 	},
 };

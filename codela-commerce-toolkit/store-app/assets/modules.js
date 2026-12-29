@@ -73,7 +73,7 @@ export const turn = ( slug, on, name ) => post( 'modules/' + slug, { on } ).then
 	remember( 'modules', data );
 	Object.assign( boot, data.flags );
 	// Orders, settings and connections show what the modules add.
-	forget( 'links' );
+	forget( 'links' ); forget( 'settings/templates' );
 	forget( 'orders' ); forget( 'settings' ); forget( 'home' );
 	if ( slug === 'helpdesk' ) document.querySelector( '#drawer [data-to=mesajlar]' ).hidden = ! on;
 	toast( name + ( on ? ' açıldı' : ' kapandı' ) );
@@ -97,7 +97,7 @@ export const module = { tab: 'ayarlar', back: 'ayarlar/moduller', load, ghost: (
 		const work = m.slug === 'cart-recovery' && boot.links ? group( [ row( { to: 'siparisler/sepetler' }, 'cart', 'Sepette kalanlar' ) ] ) : m.firm != null ? group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bağlantılar' ) ] ) : '';
 		if ( ! m.on && m.firm === false && ! boot.duty ) return title( w.name, w.about ) + `<div class="cta open">${ tap( { to: 'ayarlar/baglantilar', cls: 'primary' }, icon( 'link', 19 ) + 'Firmanı bağla' ) }</div>`;
 		if ( ! m.on ) return title( w.name, w.about ) + `<div class="cta open">${ tap( { act: 'turn:' + m.slug, cls: 'primary' }, icon( 'plus', 19 ) + 'Etkinleştir' ) }</div>` + kids;
-		return title( w.name, m.kids.length ? '' : w.about ) + mute + work + kids + group( [ m.tune ? row( { to: `ayarlar/moduller/${ m.slug }/ayar` }, 'sliders', 'Ayarları' ) : m.settings && row( { href: m.settings }, 'sliders', 'Ayarları' ), tap( { act: 'turn:' + m.slug, cls: 'row danger' }, icon( 'x', 21 ) + '<span class="grow">Modülü kapat</span>' ) ] ) + ( slug === 'kvkk' ? hint( 'Kapatırsan ödeme sayfasında sözleşme onayı sorulmaz.' ) : '' );
+		return title( w.name, m.kids.length ? '' : w.about ) + mute + work + kids + ( m.slug === 'notifications' && ! boot.duty ? group( [ row( { to: 'ayarlar/sablonlar' }, 'message', 'Mesaj şablonları' ) ] ) : '' ) + group( [ m.tune ? row( { to: `ayarlar/moduller/${ m.slug }/ayar` }, 'sliders', 'Ayarları' ) : m.settings && row( { href: m.settings }, 'sliders', 'Ayarları' ), tap( { act: 'turn:' + m.slug, cls: 'row danger' }, icon( 'x', 21 ) + '<span class="grow">Modülü kapat</span>' ) ] ) + ( slug === 'kvkk' ? hint( 'Kapatırsan ödeme sayfasında sözleşme onayı sorulmaz.' ) : '' );
 	},
 	act( { rows }, name, slug ) {
 		if ( name === 'mail' ) return openMail();

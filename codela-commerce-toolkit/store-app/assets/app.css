@@ -103,6 +103,7 @@ h2{font-size:22px;line-height:1.2;letter-spacing:-.043em;font-weight:700;margin:
 .row+.row::before,.row+.field::before,.field+.row::before,.field+.field::before,.count-line+.count-line::before{content:'';position:absolute;top:0;left:51px;right:0;border-top:1px solid var(--line)}
 .plain .row+.row::before,.field+.field::before,.field+.row::before,.row+.field::before,.count-line+.count-line::before{left:16px}
 .row>.grow{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.texts .row>.grow:has(+.val){flex:1 1 auto;max-width:none;white-space:normal;overflow-wrap:anywhere}.texts .val{flex:none}
 .row>.grow:has(+.val){flex:0 0 auto;max-width:68%}
 .row>.icon:last-child{color:var(--muted)}
 .val{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-size:15px;text-align:right}

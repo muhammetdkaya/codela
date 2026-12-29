@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-82 Panelde müşteri mesajları
+- Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-8 · Durum: Tamam
+- İş: Mağaza sahibi açık modüllerin mesajlarını bir listeden, gönderim yoluna göre düzenler. WordPress'teki mevcut ayarları kullanır.
+- Kabul: Farklı kanaldaki yazı ve tasarlanmış e-posta korunur. Bir olayın açılması diğer olayları açmaz. Kapalı modüle, yönetici mesajına ve bağlantı bilgilerine bu ekrandan erişilmez. Kaydetmek hiçbir mesaj göndermez.
+
 ### P1-81 Geliver gönderi bedeli
 - Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P1-66 · Durum: Tamam
 - İş: Yeni giden barkodun kabul edilmiş Geliver teklifini ortalama kargo giderinin yerine kullan. Deneme, iptal, ayrı taşıyıcı sözleşmesi ve belirsiz tutarı gerçek gider sayma.
