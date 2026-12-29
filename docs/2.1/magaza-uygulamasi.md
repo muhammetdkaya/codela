@@ -69,6 +69,13 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 - **Silinen** 30 gün WordPress çöp kutusunda durur.
 - **Stil temanın, renk eklentinindir;** sayfa ikisini birlikte kaydeder (`storefront/look`). Stili bilmeyen eski temada yalnız renk görünür.
 
+### Bağlı pazaryerinden ürünler (P1-83)
+
+- Ürünler › Ürünlerini getir, TL kullanan mağazada bağlı Trendyol ve N11 hesaplarını gösterir. Bağlantıların kapalı olduğu deneme mağazası dışarıdan veri istemez. Hesap bilgileri tarayıcıya gelmez.
+- Katalog en çok 20 sayfa ve 2.000 kayıt okunur. Önizleme ilk 20 ürünü gösterir. Hemen yayınla kapalı başlar. Onaydan sonra dosya aktarıcısının mevcut kopya kontrolü ve geri alma kuralları geçerlidir. Bu işlem stok eşitleme açmaz.
+- Trendyol'da içerik altındaki beden ve renkler birlikte alınır. Ayrıştırılamayan seçenekler atlanır. N11'de her satıcı stok kodu ayrı işlenir. Kapalı ürün ve N11 deposundan çıkan ürün alınmaz. Yalnız tam HTTPS fotoğraf adresleri kullanılır. TL fiyatı olmayan ürün taslak kalır.
+- Denemeler `tools/test-store-app-bring-wordpress.php` ve `tools/test-store-app-team-wordpress.php`. Gerçek hesap yanıtlarıyla henüz doğrulanmadı.
+
 ### Müşteri mesajları (P1-82)
 
 - Ayarlar › Mesaj şablonları mağaza sahibinindir. Siparişin altı durumu, ödeme, sepet, yorum, kargo takibi ve gecikme bir aradadır. Yalnız açık modüller görünür. İlgili modül ayarı da aynı düzenleyiciyi açar.

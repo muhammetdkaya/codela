@@ -2,7 +2,7 @@
  * Ürünlerini getir (class-bring.php): from Shopier with the owner's key, or from a file read here (sheet.js). First one
  * sees what is coming; then it comes a little at a time, also when the page is closed.
  */
-import { post, remember, forget } from 'codela-panel/api';
+import { get, post, remember, forget } from 'codela-panel/api';
 import { esc, icon, money, picture, tap, val, row, info, toggle, group, hint, label, title, ghosts, main, save, field, select, toast } from 'codela-panel/ui';
 
 const here = 'urunler/getir', out = { target: '_blank', rel: 'noopener' };
@@ -35,8 +35,9 @@ const over = job => title( job.made ? `${ job.made } ürün geldi` : 'Yeni ürü
 
 const undone = job => title( job.state === 'undo' ? 'Geri alınıyor' : 'Geri alındı', job.state === 'undo' ? '' : `${ job.made } ürün çöpe taşındı. Satılmış olanlar kaldı.` ) + ( job.state === 'undo' ? meter( { all: job.all, done: job.made } ) : group( [ row( { act: 'anew' }, 'download', 'Yeniden getir' ) ] ) + main( { to: 'urunler' }, 'box', 'Ürünlere bak' ) );
 
-const chooser = () => title( 'Ürünlerini getir', 'Fotoğrafı, fiyatı ve stoğuyla gelir.' ) + group( [
+const chooser = ( markets = {} ) => title( 'Ürünlerini getir', 'Fotoğrafı, fiyatı ve stoğuyla gelir.' ) + group( [
 	row( { to: here + '/shopier' }, 'store', 'Shopier' ),
+	...Object.entries( markets ).map( ( [ key, name ] ) => row( { act: 'market:' + key }, 'store', name ) ),
 	row( { act: 'pick' }, 'receipt', 'Excel ya da CSV dosyası' ),
 ] ) + hint( 'Trendyol, Hepsiburada, N11, Shopify ya da başka bir panelden indirdiğin ürün listesi de olur.' ) + '<p class="error" role="alert" data-said hidden></p><input type="file" accept=".xlsx,.xls,.csv,.txt" data-photos hidden>';
 
@@ -61,7 +62,7 @@ async function open( file ) {
 
 let asked = false;
 export const bring = { tab: 'urunler', back: 'urunler', load: 'bring', ghost: () => ghosts( 3 ),
-	view: ( { job } ) => ! job || asked || [ 'fill', 'ready' ].includes( job.state ) ? chooser() : job.state === 'run' ? going( job ) : job.state === 'done' ? over( job ) : undone( job ),
+	view: ( { job, markets } ) => ! job || asked || [ 'fill', 'ready' ].includes( job.state ) ? chooser( markets ) : job.state === 'run' ? going( job ) : job.state === 'done' ? over( job ) : undone( job ),
 	files: ( _, [ file ] ) => open( file ),
 	async ready( _, { job } ) {
 		if ( asked || ! job || ! [ 'run', 'undo' ].includes( job.state ) ) return;
@@ -74,9 +75,28 @@ export const bring = { tab: 'urunler', back: 'urunler', load: 'bring', ghost: ()
 		else if ( now.job.done + now.job.made === before ) await wait( now.job.why ? 6000 : 1500 );
 		return 'stay';
 	},
-	async act( { job }, name, _, screen ) {
+	async act( data, name, value, screen ) {
+		const { job, markets } = data;
+		if ( name === 'market' && markets?.[ value ] ) {
+			const items = [], seen = new Set();
+			let more = false, skipped = 0;
+			for ( let page = 0; page < 20; page++ ) {
+				if ( page && value === 'n11' ) await wait( 1050 );
+				const part = await post( 'bring/market', { firm: value, page } );
+				for ( const item of part.items ) {
+					if ( ! seen.has( item.ref ) ) { items.push( item ); seen.add( item.ref ); }
+				}
+				skipped += part.skipped || 0;
+				more = part.more;
+				if ( ! more || items.length >= 2000 ) break;
+			}
+			if ( ! items.length ) { toast( 'Aktarılabilecek ürün bulunamadı.', 'alert' ); return 'none'; }
+			found = { from: value, name: markets[ value ], items: items.slice( 0, 2000 ), limited: more || items.length > 2000, skipped };
+			live = false;
+			return 'open:' + here + '/bak';
+		}
 		if ( name === 'pick' ) { screen.querySelector( '[data-photos]' ).click(); return 'none'; }
-		if ( name === 'anew' ) { asked = true; return 'stay'; }
+		if ( name === 'anew' ) { data.markets = ( await get( 'bring' ) ).markets; asked = true; return 'stay'; }
 		if ( name === 'stop' ) { kept( await post( 'bring/stop', { job: job.id } ) ); fresh(); toast( 'Durduruldu, gelenler kaldı' ); return 'stay'; }
 		if ( name !== 'undo' ) return null;
 		const button = screen.querySelector( '[data-act=undo]' );
@@ -94,13 +114,15 @@ const line = ( { name, photo, price, many } ) => `<div class="item">${ picture( 
 export const look = { ...base,
 	view() {
 		if ( ! found || found.from === 'file' && ! found.items.length ) return title( 'Ürün bulunamadı', 'Dosyayı yeniden seç.' );
-		const file = found.from === 'file', many = file ? found.items.length : found.job.all;
+		const file = !! found.items, many = file ? found.items.length : found.job.all;
 		const first = file ? found.items.slice( 0, 20 ).map( one => ( { name: one.name, photo: one.photos[ 0 ], price: cheapest( one ), many: one.options.length } ) ) : found.first;
 		const unpriced = file ? found.items.filter( one => ! one.options.every( option => option.price ) ).length : 0;
 		return title( `${ many } ürün bulundu`, file ? found.name : 'Shopier' ) + group( [
 			toggle( 'live', 'eye', 'Hemen yayınla', live ),
-			file && row( { to: here + '/sutunlar' }, 'list', 'Sütunları düzelt' ),
+			found.from === 'file' && row( { to: here + '/sutunlar' }, 'list', 'Sütunları düzelt' ),
 		] ) + hint( ( live ? '' : 'Ürünler taslakta bekler, hazır olunca yayınlarsın. ' ) + ( unpriced ? `${ unpriced } ürünün fiyatı yok, taslakta bekler. ` : '' ) + 'Mağazanda zaten olan ürün ikinci kez gelmez.' )
+			+ ( found.limited ? hint( 'İlk 2.000 kayıt incelendi. Kalanları Excel ile getirebilirsin.' ) : '' )
+			+ ( found.skipped ? hint( `${ found.skipped } kayıt kapalı ya da eksik olduğu için alınmadı.` ) : '' )
 			+ `<div data-list>${ first.map( line ).join( '' ) }</div>` + ( many > first.length ? hint( `ve ${ many - first.length } ürün daha` ) : '' ) + main( { act: 'bring' }, 'download', many > 1 ? `${ many } ürünü getir` : 'Ürünü getir' );
 	},
 	/** A picture that is not there any more leaves its place empty. */
@@ -109,7 +131,7 @@ export const look = { ...base,
 		if ( name === 'live' ) { live = ! live; return 'stay'; }
 		if ( name !== 'bring' ) return null;
 		let job = found.job;
-		if ( found.from === 'file' ) {
+		if ( found.items ) {
 			( { job } = await post( 'bring/file', { name: found.name, count: found.items.length, live } ) );
 			for ( let n = 0; n < found.items.length; n += 25 ) await post( 'bring/items', { job: job.id, items: found.items.slice( n, n + 25 ) } );
 		}

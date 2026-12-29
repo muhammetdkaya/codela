@@ -211,6 +211,11 @@ final class N11 {
 
 	/* ------------------------------------------------------------ Goods */
 
+	/** Read a page for the import preview, independently of stock matching. */
+	public static function catalog( int $page ) {
+		return self::call( 'GET', '/ms/product-query?' . http_build_query( [ 'page' => $page, 'size' => 100, 'productStatus' => 'Active' ] ) );
+	}
+
 	/** N11 knows a product by the seller's own stock code. @return array{list:array,next:string}|\WP_Error */
 	public static function goods( string $next ) {
 		$page = self::call( 'GET', '/ms/product-query?' . http_build_query( [ 'page' => (int) $next, 'size' => 250 ] ) );

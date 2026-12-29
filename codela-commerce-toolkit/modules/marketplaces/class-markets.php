@@ -118,6 +118,17 @@ final class Markets {
 		return isset( self::FIRMS[ $firm ] ) && '' !== self::kept( $firm )['secret'] && StoreAppConnections::runs( 'marketplaces' );
 	}
 
+	/** Names only. Opening product import does not wake stock sync or change a connection. */
+	public static function catalogs(): array {
+		$names = [];
+		foreach ( array_keys( self::FIRMS ) as $firm ) {
+			if ( self::on( $firm ) ) {
+				$names[ $firm ] = self::name( $firm );
+			}
+		}
+		return $names;
+	}
+
 	private static function name( string $firm ): string {
 		return ( self::FIRMS[ $firm ][0] )::NAME;
 	}
