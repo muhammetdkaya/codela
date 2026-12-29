@@ -2,6 +2,30 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 29 Aralık 2026 — P1-76 Mağaza ve Merkez denetimi
+
+- Eklenti 1.2.67 → 1.2.67, tema 0.1.467 → 0.1.467. [Dokuz başlıkta denetim ve sınırları](../2.1/denetim.md). Altı etkin modülle güncelleme, dört tema ve eklenti eşleşmesi, 37 test grubu, 231 sepet sonucu ve 544 deneme mağazası kontrolü incelendi.
+- Aşağıdaki değişiklikler ana dala girdi. Her dağıtımın codela.dev doğrulaması geçti. Her birinin ardından Hesabım sayfası HTTP 200 döndürdü. Bu kayıt önceki maddelerde bekleyen dağıtım doğrulamalarını tamamlar.
+- Gerçek firma hesapları ve fiziksel ekran okuyucu denenmedi. Müşteri yayını yapılmadı. Sırada pazaryeri finans erişimi ve Instagram bağlantısı kararları var.
+
+| İş | PR | Birleşme | codela.dev dağıtımı |
+| --- | --- | --- | --- |
+| P1-74 | #282 | `1a8697af241a` | [52380282703](https://github.com/muhammetdkaya/codela/actions/runs/52380282703) |
+| P1-75 | #283 | `008f15d25001` | [52414098189](https://github.com/muhammetdkaya/codela/actions/runs/52414098189) |
+| P1-77 | #284 | `ac3ff5f9deb6` | [52414816232](https://github.com/muhammetdkaya/codela/actions/runs/52414816232) |
+| P1-78 | #285 | `1b577dbf2cf1` | [52415348713](https://github.com/muhammetdkaya/codela/actions/runs/52415348713) |
+| P1-79 | #286 | `525382626d8e` | [52416008332](https://github.com/muhammetdkaya/codela/actions/runs/52416008332) |
+| P1-80 | #287 | `233cfb739077` | [52416497295](https://github.com/muhammetdkaya/codela/actions/runs/52416497295) |
+| P1-7 | #288 | `e04602ea4096` | [52417794615](https://github.com/muhammetdkaya/codela/actions/runs/52417794615) |
+| P1-8 | #289 | `874af5d0cdc8` | [52419080955](https://github.com/muhammetdkaya/codela/actions/runs/52419080955) |
+| P1-81 | #290 | `6b930bddf272` | [52456818605](https://github.com/muhammetdkaya/codela/actions/runs/52456818605) |
+| P1-82 | #291 | `c4b0ffd41401` | [52458660300](https://github.com/muhammetdkaya/codela/actions/runs/52458660300) |
+| P1-83 | #292 | `902256dbdf0e` | [52459125683](https://github.com/muhammetdkaya/codela/actions/runs/52459125683) |
+| P1-84 | #293 | `f1162f781acf` | [52459583263](https://github.com/muhammetdkaya/codela/actions/runs/52459583263) |
+| P1-85 | #294 | `69be9f97b1fc` | [52513926715](https://github.com/muhammetdkaya/codela/actions/runs/52513926715) |
+
+Tema tarafında P1-85 için [#384](https://github.com/muhammetdkaya/codela-storefront/pull/384) ile `f07b4fbd380c` birleşti. [Tema dağıtımı](https://github.com/muhammetdkaya/codela-storefront/actions/runs/52461061373) doğrulandı.
+
 ## 29 Aralık 2026 — P1-85 Sepette bir ürün eksik
 
 - Sepet kuralının uygun ürünleriyle bir eksik kontrolü eklendi. İndirim kazanılınca, süre bitince ve uyumsuz kupon kullanıldığında satır yok. Önceki sürümde duran kontrol dahil 48 yerel denetim geçti. Varsayılan temada blok sepetin ilk açılışında eksik olan satır, WooCommerce sepet verisi hazırlanmadan önce kaydedilerek düzeltildi. Adet artınca kaybolduğu, azalınca geri geldiği görüldü.
