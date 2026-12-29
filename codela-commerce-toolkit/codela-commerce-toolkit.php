@@ -165,6 +165,8 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-connections.php';
 // Store app: the same owner's panel on the site itself, at /panel/ (docs/2.1/magaza-uygulamasi.md). Opt-in.
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-api.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-history.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-changes.php';
+\Codela\Includes\StoreAppChanges::boot();
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-jobs.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-settings.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-modules.php';

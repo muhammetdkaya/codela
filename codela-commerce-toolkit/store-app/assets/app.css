@@ -393,6 +393,7 @@ form [data-when]>.group{margin-top:16px}form [data-when]>.bare{margin-top:0}
 .job>span:last-child{color:var(--amber);font-size:13px;font-weight:700;white-space:nowrap}
 .list-label:has(+.notice),.list-label:has(+div>.item){padding-left:0}
 .lines+.hint{margin:-4px 0 14px;padding:0}
+.change-list .job.notice small{white-space:normal;overflow-wrap:anywhere}
 .job.notice time{flex:none;align-self:flex-start;display:flex;align-items:center;gap:7px;margin-top:3px;color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
 .job.notice .new{width:8px;height:8px;border-radius:50%;background:var(--amber)}
 .job.notice .grow{font-weight:500}.job.notice.fresh .grow{font-weight:650}

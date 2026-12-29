@@ -94,7 +94,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Bir ekranda değişen değer diğer modülde aynen görünür. Sözleşme PDF'i ile teklif PDF'i aynı satıcı bilgisini gösterir. Taşıma iki kez çalışınca sonuç aynıdır. İki eski değer farklıysa taşıma birini sessizce seçmez; WP'de hangisinin kalacağını sorar ve o zamana kadar mevcut davranışı korur. Testlerde gerçek telefon, adres veya vergi numarası yoktur.
 
 ### P1-8 Ayar değişikliği kaydı
-- Sahip: Codex · İnceleyen: Claude (kişisel veri: birleşmeden önce) · Önkoşul: P0-2 · Durum: Bekliyor
+- Sahip: Codex · İnceleme: ikinci okuma · Önkoşul: P0-2 · Durum: Tamam
 - Not: Muhammet'in 19 Aralık 2026 kararı. Mağaza uygulamasındaki Ayarlar › Değişiklik geçmişi bu kaydı okur; P1 kapısına dahil değil.
 - İş: Codela modül, genel ve tema ayarı kaydedilince bir kayıt tutulur: zaman, kullanıcı, modül ve ayar adı, eski ve yeni değer. Kayıt WP'de okunur.
 - Kabul: API anahtarı, token, parola ve şifreleme anahtarının değeri kayda yazılmaz, yalnız "değişti" yazılır. Telefon, e-posta, adres ve vergi numarası maskelenir. Kayıt yazılamazsa ayar yine kaydedilir. Kaydın sınırlı bir saklama süresi vardır ve bu süre belgede yazılıdır. Gizli değerlerin kayıtta, logda ve CI çıktısında olmadığı testle gösterilir.
