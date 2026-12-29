@@ -217,7 +217,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Panelde değişen kanvasta, kanvasta değişen panelde görünür. Dallı akış ve tanınmayan düğüm korunur. Aynı olay için müşteriye ikinci mesaj gitmez.
 
 ### P1-87 Sol menü
-- Sahip: Codex · Önkoşul: P1-86 · Durum: Bekliyor
+- Sahip: Codex · Önkoşul: P1-86 · Durum: Tamam
 - İş: Mesajlar, acil listeler, sayısıyla Bekleyen işler, sayfalar, Ayarlar. "Diğer sayfalar" ve Vitrin satırı kalkar. Siparişlerde `wire`, `review` ve `late` süzgeçleri.
 - Kabul: Menüdeki sayı açılan listedeki satır sayısıyla aynı. Kapalı özelliğin ve boş listenin satırı yok. Soldan açılan her sayfada menü düğmesi var, başlık satırın adıyla aynı. Yardımcı yetkisi olmayan listeyi ve sayısını görmez.
 

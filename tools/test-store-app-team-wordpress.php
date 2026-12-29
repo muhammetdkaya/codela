@@ -153,6 +153,10 @@ $gone = $call( 'POST', $path( $ready ), [ 'do' => 'ship', 'from' => 'processing'
 $expect( 200 === $gone[0] && 'shipped' === wc_get_order( $ready->get_id() )->get_status() && in_array( "Ayşe & Can $tag", array_column( $gone[1]['history'], 'by' ), true ), 'Kargo sorumlusu kargoya veremedi.', $gone );
 $expect( ! current_user_can( 'edit_shop_orders' ), 'Yetki istekten sonra kaldı.' );
 $counts = $call( 'GET', 'counts' )[1];
+$expect( ! array_diff( array_keys( $counts['queues'] ), [ 'late' ] ) && ! $counts['missingCount'], 'Kargo görevlisi başka işin sayısını gördü.' );
+foreach ( [ 'wire', 'review' ] as $filter ) {
+	$expect( 403 === $call( 'GET', 'orders', [ 'filter' => $filter ] )[0], "Kargo görevlisi özel listeyi açtı: $filter" );
+}
 $expect( [ 0, 0 ] === [ $counts['waiting'], $counts['fresh'] ] && $counts['ready'] === (int) wc_orders_count( 'processing' ), 'Menüdeki sayılar yanlış.', $counts );
 $boot = StoreAppTeam::with( static fn() => StoreApp::boot_data() );
 $expect( [ 'cargo', '', null, false, false, false ] === [ $boot['duty'], $boot['team'], $boot['phone'], $boot['links'], $boot['carts'], $boot['can']['products'] ], 'Panel kargo sorumlusuna fazlasını açıyor.', $boot );
@@ -164,6 +168,7 @@ $expect( 200 === $call( 'GET', 'products/' . $new[1]['id'] )[0] && 403 === $call
 $added = wc_get_product( $new[1]['id'] );
 
 $as( $people['support'] );
+$expect( ! $call( 'GET', 'counts' )[1]['queues'] && 403 === $call( 'GET', 'orders', [ 'filter' => 'late' ] )[0], 'Destek görevlisi kargo listesini gördü.' );
 $expect( '' === $call( 'GET', $path( $wire ) )[1]['next'] && 403 === $call( 'POST', $path( $wire ), [ 'do' => 'confirm', 'from' => 'on-hold' ] )[0] && 403 === $call( 'GET', 'home' )[0], 'Müşteri sorumlusu ödeme onaylıyor.' );
 $expect( StoreAppTeam::talks() && 200 === $call( 'GET', 'customers' )[0], 'Müşteri sorumlusu müşterileri göremiyor.' );
 

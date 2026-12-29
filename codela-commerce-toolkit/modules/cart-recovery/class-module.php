@@ -2746,14 +2746,24 @@ class Module extends \Codela\Core\ModuleBase {
     /* The store app's Sepette kalanlar page (includes/store-app-carts.php). Only carts whose owner agreed to be reminded are ever kept. */
 
     /** Open carts that have been left alone for a while, and the ones that became an order in the last month; the latest first. */
-    public function app_list( int $page, int $per_page ): array {
+    public function app_waiting(): int {
+        if ( ! $this->has_cart_table() ) {
+            return 0;
+        }
+        global $wpdb;
+        $table = self::table_name();
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Same cutoff as app_list.
+        return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE status = 'open' AND last_activity <= %s", wp_date( 'Y-m-d H:i:s', time() - 30 * MINUTE_IN_SECONDS ) ) );
+    }
+
+    public function app_list( int $page, int $per_page, bool $open_only = false ): array {
         if ( ! $this->has_cart_table() ) {
             return [ 'ids' => [], 'more' => false ];
         }
         global $wpdb;
         $table = self::table_name();
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- This module's own table; its name is built from the prefix alone.
-        $ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE status = 'open' AND last_activity <= %s OR status = 'recovered' AND recovered_at >= %s ORDER BY COALESCE( last_activity, created_at ) DESC, id DESC LIMIT %d OFFSET %d", wp_date( 'Y-m-d H:i:s', time() - 30 * MINUTE_IN_SECONDS ), wp_date( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ), $per_page + 1, ( $page - 1 ) * $per_page ) );
+        $ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE status = 'open' AND last_activity <= %s OR %d = 0 AND status = 'recovered' AND recovered_at >= %s ORDER BY COALESCE( last_activity, created_at ) DESC, id DESC LIMIT %d OFFSET %d", wp_date( 'Y-m-d H:i:s', time() - 30 * MINUTE_IN_SECONDS ), (int) $open_only, wp_date( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ), $per_page + 1, ( $page - 1 ) * $per_page ) );
         return [ 'ids' => array_map( 'intval', array_slice( $ids, 0, $per_page ) ), 'more' => count( $ids ) > $per_page ];
     }
 

@@ -7,8 +7,8 @@ const path = id => 'carts/' + id;
 const state = c => c.won ? [ 'Siparişe döndü', 'green' ] : c.sent ? [ 'Hatırlatıldı', '' ] : [ 'Bekliyor', 'amber' ];
 const line = c => { const [ text, tone ] = state( c ); return tap( { to: 'siparisler/sepet/' + c.id, cls: 'item' }, `${ picture( c.items[ 0 ]?.image ) }<span class="grow"><b>${ esc( c.name || c.email ) }</b><small>${ esc( when( c.at ) ) }</small></span><span class="end">${ money( c.total ) }<small class="${ tone }">${ text }</small></span>` ); };
 
-export const carts = { tab: 'siparisler', back: 'siparisler', load: () => 'carts', ghost: () => title( 'Sepette kalanlar' ) + ghosts( 5 ), rows: line,
-	view: data => title( 'Sepette kalanlar' ) + ( data.mute && data.rows.length ? muteRow() : '' ) + `<div data-list>${ data.rows.map( line ).join( '' ) || blank( 'cart', 'Sepetini bırakan olunca burada görünür.' ) }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' ) + ( data.rows.length ? hint( 'Yalnız hatırlatılmasına izin verenler görünür.' ) : '' ),
+export const carts = { root: true, tab: 'siparisler', back: 'siparisler', load: ( _, filter ) => 'carts?filter=' + filter, ghost: () => title( 'Sepette kalanlar' ) + ghosts( 5 ), rows: line,
+	view: data => title( 'Sepette kalanlar', 'Siparişler' ) + ( data.mute && data.rows.length ? muteRow() : '' ) + `<div data-list>${ data.rows.map( line ).join( '' ) || blank( 'cart', 'Sepetini bırakan olunca burada görünür.' ) }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' ) + ( data.rows.length ? hint( 'Yalnız hatırlatılmasına izin verenler görünür.' ) : '' ),
 	act: ( data, name ) => name === 'mail' ? openMail().then( next => { forget( 'carts' ); return next; } ) : null,
 };
 export const cart = { tab: 'siparisler', back: 'siparisler/sepetler', load: p => path( p.id ), ghost: () => ghosts( 5 ),

@@ -21,8 +21,6 @@ final class StoreApp {
 	private const STAGE = 'codela_panel_stage';
 	/** Orders after which looking back says something. */
 	private const GROWN = 10;
-	/** Page => the stage it joins the menu at. */
-	private const JOINS = [ 'mesajlar' => 2, 'musteriler' => 3, 'raporlar' => 3, 'kampanyalar' => 3 ];
 
 	private static bool $booted = false;
 
@@ -144,37 +142,34 @@ final class StoreApp {
 		return $now > $kept['stage'] ? [ 'stage' => $now, 'from' => $kept['stage'], 'at' => $kept['stage'] ? time() : 0 ] : $kept;
 	}
 
-	/** The bottom menu, the side menu and what waits under "Diğer sayfalar". Nothing is locked; a page only joins when it has something to show. */
+	/** The first order changes the middle tab. The side menu never repeats it. */
 	private static function menus( int $stage, bool $support ): array {
 		$me = [ 'hesabim' => [ 'Profil ve görünüm', 'people' ] ];
 		// A helper has the pages of the duty and nothing beside them.
 		switch ( StoreAppTeam::narrow() ) {
 			case 'cargo':
-				return [ 'tabs' => [ 'siparisler' => [ 'Siparişler', 'bag', false, 'ready' ], 'hesabim' => [ 'Profil', 'people' ] ], 'menu' => [], 'rest' => [] ];
+				return [ 'tabs' => [ 'siparisler' => [ 'Siparişler', 'bag', false, 'ready' ], 'hesabim' => [ 'Profil', 'people' ] ], 'menu' => [] ];
 			case 'products':
-				return [ 'tabs' => [ 'urunler' => [ 'Ürünler', 'box' ], 'hesabim' => [ 'Profil', 'people' ] ], 'menu' => [], 'rest' => [] ];
+				return [ 'tabs' => [ 'urunler' => [ 'Ürünler', 'box' ], 'hesabim' => [ 'Profil', 'people' ] ], 'menu' => [] ];
 			case 'support':
-				return [ 'tabs' => [ 'mesajlar' => [ 'Mesajlar', 'inbox', ! $support, 'waiting' ], 'siparisler' => [ 'Siparişler', 'bag' ], 'musteriler' => [ 'Müşteriler', 'people' ] ], 'menu' => [ 'urunler/yorumlar' => [ 'Yorumlar', 'star' ] ] + $me, 'rest' => [] ];
+				return [ 'tabs' => [ 'mesajlar' => [ 'Mesajlar', 'inbox', ! $support, 'waiting' ], 'siparisler' => [ 'Siparişler', 'bag' ], 'musteriler' => [ 'Müşteriler', 'people' ] ], 'menu' => [ 'urunler/yorumlar' => [ 'Yorumlar', 'star' ] ] + $me ];
 		}
 		$orders = [ 'siparisler' => [ 'Siparişler', 'bag', false, 'ready' ] ];
 		$shop   = [ 'vitrin' => [ 'Vitrin', 'brush' ] ];
-		$side   = [
-			'mesajlar'    => [ 'Mesajlar', 'inbox', ! $support, 'waiting' ],
-			'musteriler'  => [ 'Müşteriler', 'people' ],
-			'raporlar'    => [ 'Raporlar', 'monitor' ],
-			'kampanyalar' => [ 'Kampanyalar', 'tag' ],
-		];
-		$later  = array_filter( $side, static fn( $path ) => self::JOINS[ $path ] > $stage, ARRAY_FILTER_USE_KEY );
 		return [
 			'tabs' => [ '' => [ 'Panel', 'home' ] ] + ( $stage > 1 ? $orders : $shop ) + [ 'urunler' => [ 'Ürünler', 'box' ] ],
-			'menu' => array_diff_key( $side, $later ) + ( $stage > 1 ? $shop : [] ) + [ 'ayarlar' => [ 'Ayarlar', 'settings' ] ],
-			'rest' => ( $stage > 1 ? [] : $orders ) + $later,
+			'menu' => [ 'mesajlar' => [ 'Mesajlar', 'inbox', ! $support, 'waiting' ] ] + ( $stage > 1 ? [] : $orders ) + [
+				'kampanyalar' => [ 'Kampanyalar', 'tag' ],
+				'raporlar'    => [ 'Raporlar', 'chart' ],
+				'musteriler'  => [ 'Müşteriler', 'people' ],
+				'ayarlar'     => [ 'Ayarlar', 'settings', false, 'eksik' ],
+			],
 		];
 	}
 
 	/** Print a panel's document and stop. The parts are described in store-app/shell.php. */
 	public static function page( array $codela_app ): void {
-		$codela_app += [ 'styles' => [], 'tabs' => [], 'menu' => [], 'rest' => [], 'install' => false ];
+		$codela_app += [ 'styles' => [], 'tabs' => [], 'menu' => [], 'install' => false ];
 		status_header( 200 );
 		header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
 		if ( 'HEAD' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
@@ -246,8 +241,8 @@ final class StoreApp {
 			// Connections that do not work yet: a shop that sells never shows them to its owner.
 			'preview'  => current_user_can( 'manage_options' ),
 			'phone'    => StoreAppTeam::duty() ? null : StoreAppPhone::boot_data(),
-			'stage'    => $stage['stage'],
-			'joined'   => $stage['at'] > time() - 3 * DAY_IN_SECONDS ? array_keys( array_filter( self::JOINS, static fn( $day ) => $day > $stage['from'] && $day <= $stage['stage'] ) ) : [],
+			'stage'    => self::sold() ? max( 2, $stage['stage'] ) : 1,
+			'admin'    => current_user_can( 'manage_options' ) ? admin_url() : '',
 			'can'      => [
 				'orders'   => current_user_can( 'edit_shop_orders' ),
 				'products' => current_user_can( 'edit_products' ),

@@ -30,6 +30,10 @@ final class StoreAppCarts {
 		return codela_is_module_active( 'cart-recovery' ) && class_exists( $class ) ? new $class( null ) : null;
 	}
 
+	public static function waiting(): int {
+		return self::box()?->app_waiting() ?? 0;
+	}
+
 	public static function on(): bool {
 		return codela_is_module_active( 'cart-recovery' );
 	}
@@ -62,7 +66,7 @@ final class StoreAppCarts {
 		if ( ! $box ) {
 			return StoreAppApi::fail( 'missing', 404 );
 		}
-		$found = $box->app_list( (int) $request['page'], self::PER_PAGE );
+		$found = $box->app_list( (int) $request['page'], self::PER_PAGE, 'open' === $request['filter'] );
 		return [ 'rows' => array_values( array_filter( array_map( static fn( $id ) => self::plain( $box->app_cart( $id ) ), $found['ids'] ) ) ), 'more' => $found['more'], 'mute' => ! StoreAppModules::mail_works() ];
 	}
 

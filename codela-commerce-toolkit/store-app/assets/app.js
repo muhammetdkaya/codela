@@ -1,5 +1,5 @@
 /** Store app: the pages of the owner's panel and what the menus show beside them. */
-import { boot, get, recall } from 'codela-panel/api';
+import { boot, get } from 'codela-panel/api';
 import { icon, tap } from 'codela-panel/ui';
 import { start, badge, looks, chooseLook } from 'codela-panel/machine';
 import { home } from 'codela-panel/home';
@@ -65,22 +65,57 @@ const narrow = own_pages && new RegExp( `^(${ own_pages }|hesabim)$` ), shut = /
 const theirs = parts.flatMap( part => part.duty?.[ boot.duty ] || [] );
 const open_to = narrow ? routes.filter( ( [ path ] ) => narrow.test( path ) || theirs.includes( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => ! shut.test( path ) ) : routes;
 
-const counts = day => { badge( day.ready, 'ready' ); badge( day.waiting, 'waiting' ); fresh = day.fresh; badge( fresh, 'fresh' ); };
-let fresh = 0;
-counts( boot );
-/** A page that has just joined the menu says so for three days, or until this person has opened it. */
-function joined( path ) {
-	let opened = [];
-	try { opened = JSON.parse( localStorage.getItem( 'codela.panel.opened' ) ) || []; } catch {}
-	if ( boot.joined.includes( path ) && ! opened.includes( path ) ) {
-		opened.push( path );
-		try { localStorage.setItem( 'codela.panel.opened', JSON.stringify( opened ) ); } catch {}
-	}
-	for ( const name of boot.joined ) {
-		const line = document.querySelector( `#drawer [data-to=${ name }]` ), mark = line?.querySelector( '.new-line' );
-		if ( opened.includes( name ) ) mark?.remove(); else if ( line && ! mark ) line.insertAdjacentHTML( 'beforeend', '<span class="new-line">Yeni</span>' );
+const drawer = document.querySelector( '#drawer' ), work = drawer.querySelector( '.isler' );
+const urgent = [
+	[ 'wire', 'siparisler', 'bank', 'Havale onayı' ],
+	[ 'review', 'siparisler', 'shield', 'İncelenecekler' ],
+	[ 'late', 'siparisler', 'truck', 'Geciken kargolar' ],
+];
+const later = [
+	[ 'wait', 'siparisler', '', 'Ödeme bekleyen' ],
+	[ 'open', 'siparisler/sepetler', '', 'Sepette kalanlar' ],
+	[ 'low', 'urunler', '', 'Stoğu azalanlar' ],
+	[ 'hold', 'urunler/yorumlar', '', 'Yeni yorumlar' ],
+];
+let expanded, spot, fresh = 0, revision = 0;
+function showWork() {
+	if ( ! work ) return;
+	const active = ( [ key, path ] ) => spot?.path === path && spot.filter === key;
+	const present = ( [ key ] ) => boot.queues[ key ] > 0;
+	const first = urgent.filter( present ), next = later.filter( present );
+	const on = expanded ?? next.some( active );
+	const line = ( item, child ) => {
+		const [ key, path, glyph, label ] = item, n = boot.queues[ key ];
+		return tap( { act: 'open:' + path + ':' + key, cls: 'menu-line' + ( child ? ' alt' : '' ) + ( active( item ) ? ' chosen' : '' ), extra: active( item ) ? { 'aria-current': 'page' } : {} },
+			( child ? '' : icon( glyph, 22 ) ) + '<span>' + label + '</span>' + ( child ? '<b>' + n + '</b>' : '<span class="count">' + n + '</span>' ) );
+	};
+	const total = next.reduce( ( sum, [ key ] ) => sum + boot.queues[ key ], 0 );
+	work.innerHTML = first.map( item => line( item, false ) ).join( '' ) + ( total ? tap( { act: 'pending', cls: 'menu-line', extra: { 'aria-expanded': String( on ) } },
+		icon( 'clock', 22 ) + '<span>Bekleyen işler</span>' + icon( 'next', 13 ) + '<span class="count">' + total + '</span>' ) : '' ) + ( on ? next.map( item => line( item, true ) ).join( '' ) : '' );
+	if ( [ ...first, ...next ].some( active ) ) {
+		const other = drawer.querySelector( '[data-to].chosen' );
+		other?.classList.remove( 'chosen' );
+		other?.removeAttribute( 'aria-current' );
 	}
 }
+work?.addEventListener( 'click', event => {
+	const button = event.target.closest( '[data-act=pending]' );
+	if ( ! button ) return;
+	event.stopPropagation();
+	expanded = button.getAttribute( 'aria-expanded' ) !== 'true';
+	showWork();
+	work.querySelector( '[data-act=pending]' ).focus( { preventScroll: true } );
+} );
+function counts( day ) {
+	badge( day.ready, 'ready' );
+	badge( day.waiting, 'waiting' );
+	badge( day.missingCount ? day.missingCount + ' eksik' : '', 'eksik' );
+	fresh = day.fresh;
+	badge( fresh, 'fresh' );
+	boot.queues = day.queues;
+	showWork();
+}
+counts( boot );
 start( {
 	routes: open_to,
 	tabs: { cargo: [ 'siparisler', 'hesabim' ], products: [ 'urunler', 'hesabim' ], support: [ 'mesajlar', 'siparisler', 'musteriler' ] }[ boot.duty ] || [ '', boot.stage > 1 ? 'siparisler' : 'vitrin', 'urunler' ],
@@ -92,14 +127,19 @@ start( {
 	drawn( here, data ) {
 		for ( const page of [ notices, payLink, brain ] ) if ( here.page !== page ) page.left();
 		if ( here.page !== newOrder && here.page !== newBuyer ) newOrder.left();
-		joined( here.path );
+		if ( spot !== here ) expanded = undefined;
+		spot = here;
+		showWork();
 		if ( here.path !== '' || ! data ) return;
-		counts( data );
+		if ( data.queues ) counts( data );
 		// The first order came while the app was open: the menu of a selling shop is another one.
 		if ( data.orders && boot.stage < 2 && navigator.onLine ) location.reload();
 	},
 	// Lists and counts were set aside by the change: the badge on Siparişler follows at once.
-	changed: () => { if ( boot.duty !== 'products' && ! recall( 'home' ) ) get( narrow ? 'counts' : 'home' ).then( counts ).catch( () => {} ); },
+	changed: () => {
+		const mine = ++revision;
+		if ( boot.duty !== 'products' ) get( 'counts' ).then( day => { if ( mine === revision ) counts( day ); } ).catch( () => {} );
+	 },
 } );
 keepUp().catch( () => {} );
 // A phone that is signed out is not told any more; the way out never waits long for it.

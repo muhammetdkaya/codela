@@ -8,7 +8,7 @@ import { esc, icon, money, when, picture, tap, val, row, info, stack, group, hin
 const names = { review: 'İncelemede', ready: 'Hazırlanacak', wire: 'Havale bekliyor', wait: 'Ödeme bekliyor', ship: 'Kargoda', pickup: 'Müşteri alacak', done: 'Teslim edildi', refunded: 'İade edildi', cancelled: 'İptal edildi', failed: 'Ödeme olmadı' };
 const tones = { review: 'red', ready: 'amber', wire: 'amber', wait: 'amber', ship: 'green', pickup: 'green', done: 'green', failed: 'red' };
 export const stateName = o => o.label || ( o.state === 'done' && o.physical === false ? 'Tamamlandı' : names[ o.state ] || '' );
-export const filters = [ [ 'all', 'Hepsi' ], [ 'ready', 'Hazırlanacak' ], [ 'wait', 'Ödeme bekleyen' ], [ 'ship', 'Kargoda' ], [ 'pickup', 'Müşteri alacak' ], [ 'done', 'Teslim edildi' ], [ 'closed', 'İptal ve iade' ] ];
+export const filters = [ [ 'all', 'Hepsi' ], [ 'ready', 'Hazırlanacak' ], [ 'wait', 'Ödeme bekleyen' ], [ 'wire', 'Havale onayı' ], [ 'review', 'İncelenecekler' ], [ 'late', 'Geciken kargolar' ], [ 'ship', 'Kargoda' ], [ 'pickup', 'Müşteri alacak' ], [ 'done', 'Teslim edildi' ], [ 'closed', 'İptal ve iade' ] ];
 
 const path = id => 'orders/' + id;
 const at = o => `siparisler/${ o.id }`;
@@ -22,13 +22,14 @@ export const orders = {
 	load: ( _, filter ) => `orders?filter=${ filter }`,
 	ghost: () => title( 'Siparişler' ) + ghosts(),
 	view( data, _, filter ) {
+		const name = filters.find( f => f[ 0 ] === filter )?.[ 1 ];
 		const none = filter === 'all' ? blank( 'bag', 'İlk siparişin burada görünecek.' ) : blank( 'bag', 'Bu filtrede sipariş yok.' );
-		return title( 'Siparişler', filter === 'all' ? '' : filters.find( f => f[ 0 ] === filter )?.[ 1 ] ) + `<div data-list>${ data.rows.map( orderRow ).join( '' ) || none }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
+		return ( [ 'wire', 'review', 'late', 'wait' ].includes( filter ) ? title( name, 'Siparişler' ) : title( 'Siparişler', filter === 'all' ? '' : name ) ) + `<div data-list>${ data.rows.map( orderRow ).join( '' ) || none }</div>` + ( data.more ? '<button type="button" class="quiet" data-act="more">Daha fazla</button>' : '' );
 	},
 	rows: orderRow,
 	menu( filter ) {
 		const tools = [ ...( boot.links ? [ { to: 'siparisler/yeni', name: 'Yeni sipariş', icon: 'plus' }, { to: 'siparisler/link', name: 'Ödeme linki', icon: 'link' }, boot.carts && { to: 'siparisler/sepetler', name: 'Sepette kalanlar', icon: 'cart' } ] : [] ), ...brought( 'tools' ) ].filter( Boolean );
-		return [ ...( tools.length ? [ ...tools, null ] : [] ), ...filters.filter( ( [ key ] ) => key !== 'pickup' || boot.pickup || filter === key ).map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ];
+		return [ ...( tools.length ? [ ...tools, null ] : [] ), ...filters.filter( ( [ key ] ) => [ 'wire', 'review', 'late' ].includes( key ) ? key in boot.queues : key !== 'pickup' || boot.pickup || filter === key ).map( ( [ key, name ] ) => ( { act: `filter:${ key }`, name, on: key === filter } ) ) ];
 	},
 };
 

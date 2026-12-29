@@ -32,6 +32,8 @@ $codela_paths = [
 	'inbox'    => 'M2 13 5 5q.5-1 1.5-1h11q1 0 1.5 1l3 8v6q0 2-2 2H4q-2 0-2-2zM2 13h5.5l1.5 3h6l1.5-3H22',
 	'people'   => 'M2 20v-1a7 5 0 0 1 14 0v1M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 4a4 4 0 0 1 0 7m1 4q4 1 4 5',
 	'tag'      => 'M3 3h9l9 9a1.3 1.3 0 0 1 0 2l-7 7a1.3 1.3 0 0 1-2 0l-9-9ZM7 7a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0',
+	'return'   => 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+	'chart'    => 'M5 20v-7M12 20V5M19 20v-10M3 20h18',
 	'monitor'  => 'M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M8 21h8m-4-4v4',
 	'brush'    => 'm9 12 8.6-9a2.2 2.2 0 0 1 3.2 3L12 15M9 12c-7-1-3 6-7 8 6 2 11-1 10-5z',
 	'star'     => 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z',
@@ -80,20 +82,21 @@ wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => $codela_app[
 <?php endforeach; ?>
 </head>
 <body class="sf-shell">
-<nav id="drawer" aria-label="<?php echo esc_attr( $codela_app['label'] ); ?>">
+<nav id="drawer"<?php if ( isset( $codela_boot['queues'] ) ) { echo ' data-store-menu'; } ?> aria-label="<?php echo esc_attr( $codela_app['label'] ); ?>">
 	<div class="menu-head"><i aria-hidden="true"><?php echo esc_html( $codela_first ); ?></i><span><b><?php echo esc_html( $codela_name ); ?></b><small><?php echo esc_html( $codela_boot['user'] ); ?></small></span></div>
 	<?php if ( $codela_app['tabs'] ) : ?>
 	<div class="wide">
 		<?php foreach ( $codela_app['tabs'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'menu-line' ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
-		<?php echo $codela_app['menu'] || $codela_app['rest'] ? '<hr>' : ''; ?>
+		<?php echo $codela_app['menu'] ? '<hr>' : ''; ?>
 	</div>
 	<?php endif; ?>
-	<?php foreach ( $codela_app['menu'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'menu-line' ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
-	<?php if ( $codela_app['rest'] ) : ?>
-	<details class="menu-rest">
-		<summary>Diğer sayfalar</summary>
-		<?php foreach ( $codela_app['rest'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'menu-line' ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
-	</details>
+	<?php foreach ( $codela_app['menu'] as $codela_path => $codela_item ) : ?>
+		<?php if ( isset( $codela_boot['queues'] ) && in_array( $codela_path, [ 'kampanyalar', 'ayarlar' ], true ) ) { echo '<hr>'; } ?>
+		<?php echo $codela_link( $codela_path, $codela_item, 'menu-line' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
+		<?php if ( 'mesajlar' === $codela_path && isset( $codela_boot['queues'] ) ) : ?><div class="isler"></div><?php endif; ?>
+	<?php endforeach; ?>
+	<?php if ( ! empty( $codela_boot['admin'] ) && isset( $codela_boot['queues'] ) ) : ?>
+		<a href="<?php echo esc_url( $codela_boot['admin'] ); ?>" class="menu-line en-alt"><?php echo $codela_icon( $codela_paths['return'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static path. ?><span>WordPress’e dön</span></a>
 	<?php endif; ?>
 </nav>
 <div id="page">
