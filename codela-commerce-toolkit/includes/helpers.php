@@ -689,6 +689,7 @@ function codela_log( $module, $event, $object_id = null, $data = [] ) {
 
     if ( $inserted ) {
         codela_bump_brain_cache_version();
+        if ( 'danger' === ( $data['severity'] ?? '' ) ) { do_action( 'codela_system_error_logged', $module ); }
     }
 
     // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery

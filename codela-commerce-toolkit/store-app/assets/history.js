@@ -44,6 +44,7 @@ const lines = {
 	'quote.answer': [ 'receipt', 'Teklif talebi yanıtlandı' ],
 	'outbox.retry': [ 'flow', 'Mesaj yeniden gönderildi' ],
 	'set.presets': [ 'store', 'Mağaza şablonu değişti' ],
+	'set.technical': [ 'shield', 'Teknik ayarlar değişti' ],
 	'set.automations': [ 'flow', 'Otomasyon değişti' ],
 	'set.templates': [ 'message', 'Mesaj şablonu değişti' ],
 	'set.store': [ 'store', 'Mağaza bilgileri değişti' ], 'set.contact': [ 'call', 'İletişim bilgileri değişti' ], 'set.seller': [ 'receipt', 'Satıcı bilgileri değişti' ], 'set.etbis': [ 'shield', 'ETBİS kaydı değişti' ],
@@ -52,6 +53,7 @@ const lines = {
 	'pay.on': [ 'card', i => named( i ) + ' açıldı' ], 'pay.off': [ 'card', i => named( i ) + ' kapatıldı' ],
 	'module.on': [ 'grid', i => module( i ) + ' açıldı' ], 'module.off': [ 'grid', i => module( i ) + ' kapatıldı' ], 'module.set': [ 'grid', i => module( i ) + ' ayarı değişti' ],
 	'link.on': [ 'link', i => named( i ) + ' bağlandı' ], 'link.off': [ 'link', i => named( i ) + ' bağlantısı kaldırıldı' ], 'link.set': [ 'link', i => named( i ) + ' ayarı değişti' ],
+	'team.access': [ 'people', 'Ekip erişimi değişti', name ],
 	'team.new': [ 'people', 'Ekibe davet gönderildi', name ], 'team.edit': [ 'people', 'Ekipte görev değişti', name ], 'team.again': [ 'people', 'Ekip daveti yeniden gönderildi', name ], 'team.remove': [ 'people', 'Ekipten çıkarıldı', name ],
 };
 

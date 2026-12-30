@@ -6,6 +6,11 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+### Teknik ayarlar ve yetki (P1-91)
+
+- Panele erişim her REST isteğinde denetlenir. Yönetici açmadıkça teknik sayfalar kapalıdır. Yetki verilenler okuyabilir. Yazma, yetki verme, kimlik kurulumu ve sıfırlama yöneticiye aittir. Kimlik kurulumu mevcut tek kullanımlık yedek doğrulamasını kullanır. Etkin anahtar dışarı çıkarılmaz.
+- Hatalar görünümünü temizlemek günlükleri silmez. Siteyi başa döndürme yalnız atamaları geri alır ve mevcut imzalı plan ve SIFIRLA onayından geçer.
+
 ### Şablon seçimi (P1-90)
 
 - Merkez ve mağaza `data/presets` dosyalarını paylaşır. Mevcut kurulum kimlikleri, geçiş kilidi ve geri alınabilir sayfa ataması kullanılır. Ürün getirme açıkça seçilir. Kayıtlı site deneyimi korunur. Ajans seçimi sadece codela.dev yöneticisine açıktır.

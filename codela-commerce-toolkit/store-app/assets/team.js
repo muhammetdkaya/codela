@@ -1,6 +1,6 @@
 /** Ekip ve yetkiler: who helps, with which duty. What a duty may do is decided by the server (StoreAppTeam). */
 import { boot, post, remember, forget } from 'codela-panel/api';
-import { esc, icon, tap, val, row, group, option, hint, label, title, blank, ghosts, field, save, toast } from 'codela-panel/ui';
+import { esc, icon, tap, val, row, toggle, group, option, hint, label, title, blank, ghosts, field, save, toast } from 'codela-panel/ui';
 import { looks, chooseLook } from 'codela-panel/machine';
 
 const duties = [
@@ -12,7 +12,7 @@ const duties = [
 const dutyName = key => duties.find( d => d[ 0 ] === key )?.[ 1 ] || 'Mağaza sahibi';
 const first = name => ( [ ...String( name ).trim() ][ 0 ] || '?' ).toLocaleUpperCase( 'tr' );
 const line = p => { const inner = `<i>${ esc( first( p.name ) ) }</i><span class="grow"><b>${ esc( p.name ) }</b><small>${ esc( dutyName( p.duty ) ) }</small></span>${ p.you ? val( 'Sen' ) : p.waiting ? val( 'Davet bekliyor', 'warn' ) : '' }`;
-	return p.duty ? tap( { to: 'ayarlar/ekip/' + p.id, cls: 'who' }, inner + icon( 'next', 16 ) ) : `<div class="who">${ inner }</div>`; };
+	return p.duty || p.access ? tap( { to: 'ayarlar/ekip/' + p.id, cls: 'who' }, inner + icon( 'next', 16 ) ) : `<div class="who">${ inner }</div>`; };
 /** The duties, and what the chosen one means. */
 const choose = now => label( 'Görevi' ) + `<div role="radiogroup" aria-label="Görevi">${ group( duties.map( ( [ key, name ] ) => option( 'duty', key, name, key === now ) ), 'plain' ) }</div><p class="hint" data-duty>${ esc( duties.find( d => d[ 0 ] === now )[ 2 ] ) }</p>`;
 function explain( screen ) {
@@ -33,13 +33,25 @@ export const invite = { ...base, back: 'ayarlar/ekip',
 };
 export const member = { ...base, back: 'ayarlar/ekip',
 	view( data, { id } ) {
-		const p = data.rows.find( x => x.id === +id && x.duty );
+		const p = data.rows.find( x => x.id === +id && ( x.duty || x.access ) );
 		if ( ! p ) return title( 'Ekip' ) + blank( 'people', 'Bu kişi ekipte değil.' );
-		return title( p.name, p.email ) + ( p.waiting ? group( [ tap( { act: 'again', cls: 'row' }, icon( 'mail', 21 ) + '<span class="grow">Daveti yeniden gönder</span>' ) ] ) + hint( 'Henüz girmedi. Davetteki adres bir gün geçerlidir.' ) : '' )
+		const access = p.access && group( [
+			toggle( 'access:panel', 'people', 'Panele girebilsin', p.access.panel ),
+			toggle( 'access:technical', 'code', 'Teknik ayarları görsün', p.access.technical ),
+		] );
+		if ( ! p.duty ) return title( p.name, p.email ) + access;
+		return title( p.name, p.email ) + ( access || '' ) + ( p.waiting ? group( [ tap( { act: 'again', cls: 'row' }, icon( 'mail', 21 ) + '<span class="grow">Daveti yeniden gönder</span>' ) ] ) + hint( 'Henüz girmedi. Davetteki adres bir gün geçerlidir.' ) : '' )
 			+ `<form>${ choose( p.duty ) }${ save() }</form><button type="button" class="quiet danger" data-act="remove">Ekipten çıkar</button>`;
 	},
 	ready: explain,
-	async act( _, name, value, screen, { id } ) {
+	async act( data, name, value, screen, { id } ) {
+		if ( name === 'access' ) {
+			const a = data.rows.find( p => p.id === +id ).access;
+			if ( value === 'technical' && ! a.panel ) return toast( 'Önce paneli aç.' );
+			const next = await post( 'team/' + id + '/access', { ...a, [ value ]: ! a[ value ] } );
+			Object.assign( data, next );
+			return kept( next, 'Kaydedildi', 'stay' );
+		}
 		if ( name === 'again' ) return kept( await post( `team/${ id }/again`, {} ), 'Davet yeniden gitti', 'stay' );
 		if ( name !== 'remove' ) return null;
 		const button = screen.querySelector( '[data-act=remove]' );
@@ -52,6 +64,6 @@ export const member = { ...base, back: 'ayarlar/ekip',
 /** What a helper has in place of the settings: the look of the panel and the way out. */
 export const me = { root: true, tab: 'hesabim',
 	view: () => title( 'Profil ve görünüm' ) + `<div class="group who"><i>${ esc( first( boot.user ) ) }</i><span class="grow"><b>${ esc( boot.user ) }</b><small>${ esc( boot.store ) } · ${ esc( dutyName( boot.duty ) ) }</small></span></div>` + looks()
-		+ group( [ tap( { href: boot.logout, cls: 'row danger' }, icon( 'logout', 21 ) + '<span class="grow">Çıkış yap</span>' ) ] ),
+		+ group( [ boot.technical && row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ), tap( { href: boot.logout, cls: 'row danger' }, icon( 'logout', 21 ) + '<span class="grow">Çıkış yap</span>' ) ] ),
 	act: ( _, name, value ) => name === 'theme' ? ( chooseLook( value ), 'stay' ) : null,
 };

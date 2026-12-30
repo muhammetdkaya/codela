@@ -197,7 +197,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Bir test WordPress'teki her Codela ayarını sayar; panelde yeri olmayan ve "alınmayanlar" listesinde yazmayan ayar testi düşürür. Panelden kaydedilen değer WordPress'tekiyle aynı doğrulamadan geçer.
 
 ### P1-91 Teknik ayarlar ve yetki
-- Sahip: Codex · Önkoşul: P1-86 · Durum: Bekliyor
+- Sahip: Codex · Önkoşul: P1-86 · Durum: Tamam
 - İş: Bölge ve hazır metinler, şifreleme, hatalar, güncellemeler, siteyi başa döndürme panelde. Ekip sayfasında "Panele girebilsin" ve "Teknik ayarları görsün" anahtarları.
 - Kabul: Anahtarı kapalı kişi teknik kapıların hiçbirini çağıramaz. Şifreleme ve anahtarların kendisi yalnız yöneticinindir. Yedek anahtar doğrulanmadan şifreleme açılmaz.
 
