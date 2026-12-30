@@ -181,7 +181,9 @@ final class StorePanel {
 			return $redirect;
 		}
 		if ( self::belongs( $user ) ) {
-			return self::start_url( $user );
+			$start = self::start_url( $user );
+			// Already on the way to My Account: keep the theme's address, which passes a cached signed-out page.
+			return untrailingslashit( $start ) === untrailingslashit( remove_query_arg( 'sf_quick_auth', (string) $redirect ) ) ? $redirect : $start;
 		}
 		// Somebody who asked for wp-admin itself gets it; only the account page is replaced.
 		if ( self::is_admin_home( (string) $redirect ) ) {
