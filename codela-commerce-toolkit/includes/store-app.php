@@ -29,6 +29,10 @@ final class StoreApp {
 			return;
 		}
 		self::$booted = true;
+		if ( is_admin() ) {
+			require_once __DIR__ . '/store-app-door.php';
+			StoreAppDoor::boot();
+		}
 		add_action( 'parse_request', [ self::class, 'dispatch' ], 1 );
 		add_action( 'rest_api_init', [ StoreAppApi::class, 'register' ] );
 		StoreAppCoupons::boot();
@@ -54,7 +58,7 @@ final class StoreApp {
 	}
 
 	public static function active(): bool {
-		return self::enabled() && self::path_available();
+		return self::enabled() && 'tr_TR' === get_locale() && self::path_available();
 	}
 
 	public static function url( string $path = '' ): string {

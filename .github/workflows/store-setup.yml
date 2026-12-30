@@ -245,6 +245,7 @@ jobs:
           wp eval-file tools/test-store-app-etbis-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-etbis.log"
           wp eval-file tools/test-store-app-tune-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-ayarlar.log"
           wp eval-file tools/test-store-app-inventory-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-envanter.log"
+          wp eval-file tools/test-store-app-door-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-kapi.log"
           wp eval-file tools/test-store-app-goods-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-urun-turu.log"
           wp eval-file tools/test-store-app-guard-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-inceleme.log"
           wp eval-file tools/test-store-app-figures-wordpress.php magaza --path="$SITE" 2>&1 | tee "$REPORT/6-raporlar.log"

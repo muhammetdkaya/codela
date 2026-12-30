@@ -326,7 +326,7 @@ final class StorePanel {
 			$bar->remove_node( $node );
 		}
 		if ( class_exists( 'WooCommerce' ) ) {
-			$bar->add_node( [ 'id' => 'codela-magazam', 'title' => esc_html__( 'My store', 'codela-commerce-toolkit' ), 'href' => self::home_url() ] );
+			$bar->add_node( [ 'id' => 'codela-magazam', 'title' => StoreApp::active() ? 'Codela' : esc_html__( 'My store', 'codela-commerce-toolkit' ), 'href' => self::home_url() ] );
 		}
 	}
 
