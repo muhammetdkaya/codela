@@ -6,6 +6,10 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+### WordPress’te tek kapı (P1-93)
+
+- Yedek ekran yönetici için Eklentiler listesindeki Yedek ekran bağlantısında ve /wp-admin/admin.php?page=codela-yedek adresinde. Kayıtlı sayfalar, eski bağlantılar ve kapalı kurulum varsayılanı korunur. Merkez ayrı eklentidir.
+
 ### Panelde olmayan ayarlar (P1-92)
 
 - Alanlar kendi WordPress doğrulamasını kullanır. Teknik alanlar normal özellik kaydından ayrı tutulur. Yeni ayarların panel karşılığı tools/test-store-app-inventory-wordpress.php ile denetlenir.

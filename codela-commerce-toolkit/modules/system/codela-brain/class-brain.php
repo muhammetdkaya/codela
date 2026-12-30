@@ -643,7 +643,7 @@ class Brain {
                 [
                     'type'    => 'primary',
                     'action'  => 'open_url',
-                    'payload' => [ 'url' => esc_url_raw( admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=notifications' ) ) ],
+                    'payload' => [ 'url' => esc_url_raw( admin_url( 'admin.php?page=codela-commerce-toolkit&view=settings&tab=order-notifications' ) ) ],
                     'label'   => __( 'Open notification settings', 'codela-commerce-toolkit' ),
                     'icon'    => 'settings',
                 ],

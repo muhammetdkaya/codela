@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 30 Aralık 2026 — P1-93 WordPress’te tek kapı
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Yerel Türkçe açık panelde Codela doğrudan /panel/ açar. İngilizce benzetimi ve kapalı panelde eski menüler doğrulandı. 320, 393 ve 1280 pikselde yedek ekran açıldı. Geçersiz nonce ve mağaza sahibinin isteği 403 aldı. Tek taksit özelliği durduruldu, kayıtları korundu ve yeniden açıldı.
+
 ## 30 Aralık 2026 — P1-92 Panelde olmayan ayarlar
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

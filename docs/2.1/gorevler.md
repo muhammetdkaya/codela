@@ -187,7 +187,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
 ### P1-93 WordPress'te tek kapı
-- Sahip: Codex · Önkoşul: P1-88 – P1-92 · Durum: Bekliyor
+- Sahip: Codex · Önkoşul: P1-88 – P1-92 · Durum: Tamam
 - İş: WordPress menüsünde yalnız Codela kalır ve paneli açar. Eski ekranlar gizlenir, küçük bir yedek sayfa kalır. [ayarlar-ve-menu.md](ayarlar-ve-menu.md) "WordPress'te Codela".
 - Kabul: Türkçe olmayan sitede ve panel kapalıyken bugünkü ekranlar çalışır. Panel açılmazsa yönetici yedek sayfadan özellikleri kapatabilir. Hiçbir ayar ya da kayıt silinmez.
 
