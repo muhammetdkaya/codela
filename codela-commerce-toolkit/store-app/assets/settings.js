@@ -104,7 +104,12 @@ const dashboard = technicalPage( {
 		row( { to: 'ayarlar/teknik/sifreleme' }, 'lock', 'Müşteri bilgilerini şifrele', d.encrypted ? val( 'Açık' ) : val( 'Kapalı', 'warn' ) ),
 		row( { to: 'ayarlar/teknik/hatalar' }, 'alert', 'Hatalar', d.errors.length ? val( String( d.errors.length ) ) : '' ),
 		row( { to: 'ayarlar/teknik/guncelleme' }, 'refresh', 'Güncellemeler', val( d.plugin || d.theme ? 'Yeni sürüm' : 'Güncel' ) ),
-	] ) + group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bütün bağlantılar' ) ] ) + ( ! d.ajax ? '' : d.plan ?
+	] ) + group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bütün bağlantılar' ) ] ) + ( d.forms ? group( [
+		...Object.keys( d.forms ).map( slug => row( { to: 'ayarlar/teknik/ayar/' + slug }, 'code', technicalNames[ slug ] ) ),
+		d.buyer && row( { to: 'ayarlar/teknik/alici' }, 'people', 'Sözleşmedeki alıcı bilgileri' ),
+		d.legacy && row( { to: 'ayarlar/teknik/arsiv' }, 'doc', 'Eski sözleşmeleri içe al' ),
+		'media' in d && row( { to: 'ayarlar/teknik/gorsel' }, 'image', 'Görsel iyileştirme' ),
+	] ) : '' ) + ( ! d.ajax ? '' : d.plan ?
 		'<form>' + hint( 'Ana sayfa ve menü atamalarını geri alır. İçerikler korunur.' ) + group( [ field( 'confirmation', 'SIFIRLA yaz', '', { required: true, pattern: 'SIFIRLA' } ) ] ) + save( 'Siteyi başa döndür' ) + '</form>' : danger( 'basa', 'Siteyi başa döndür' ) ),
 	async act( d, n ) {
 		if ( n !== 'basa' ) return;
@@ -180,5 +185,110 @@ const encryption = technicalPage( {
 		return 'stay';
 	},
 } );
-export const technical = [ [ 'ayarlar/teknik', dashboard ], [ 'ayarlar/teknik/bolge', region ], [ 'ayarlar/teknik/sifreleme', encryption ],
+const technicalNames = {
+	brain: 'Brain yetkisi ve uyarılar', design: 'Tema uyumu', performance: 'Site hızı', seo: 'Google ve IndexNow', 'cart-recovery': 'Sepet saklama süresi', fraud: 'Şüpheli sipariş puanları',
+	'eft-notify': 'Dekont boyutu', 'delay-monitor': 'Gecikme kontrolü', 'invoice-pdf': 'Fatura dosyaları',
+	'checkout-pro': 'Kimlik numarası', kvkk: 'İzin kaydı bağlantısı',
+};
+const technicalLabels = {
+	brain_autonomy_enabled: 'Brain kendi işlem yapabilsin', brain_email_alerts_enabled: 'E-posta ile uyar', brain_email_min_severity: 'Hangi uyarılar',
+	fit: 'Tema uyumu', corner: 'Köşeler', font: 'Yazı tipi',
+	woo_lightweight_enabled: 'WooCommerce hafifletme', first_entry_feedback_enabled: 'İlk açılış göstergesi', early_html_streaming_enabled: 'Erken HTML',
+	codela_seo_enabled: 'Google için sayfa bilgileri', codela_seo_indexnow: 'IndexNow', retention_days: 'Saklama süresi (gün)',
+	unconsented_retention_minutes: 'İzin verilmemiş sepet (dakika)', review_threshold: 'İnceleme eşiği', block_threshold: 'Engelleme eşiği',
+	address_repeat_score: 'Aynı adres', ip_repeat_score: 'Aynı IP', min_amount_score: 'Alt tutar', max_amount_score: 'Üst tutar',
+	blocked_countries_score: 'Engelli ülke', max_upload_mb: 'En fazla (MB)', allowed_pdf_hosts: 'İzin verilen alan adları',
+	check_interval: 'Kontrol sıklığı', personal_id_capture_purpose: 'İsteme amacı', personal_id_validation_mode: 'Doğrulama', personal_id: 'Kimlik numarası',
+	consent_sync_enabled: 'Bağlantı', consent_sync_auto_sync: 'Kendiliğinden gönder', consent_sync_strict_gate: 'İzin doğrulanmadan gönderme',
+	consent_sync_endpoint: 'Bağlantı adresi', consent_sync_brand_code: 'Marka kodu',
+};
+const choices = {
+	brain_email_min_severity: [ [ 'warning', 'Uyarı ve kritik' ], [ 'critical', 'Yalnızca kritik' ] ],
+	fit: [ [ 'auto', 'Kendiliğinden' ], [ 'manual', 'Ben seçeyim' ] ],
+	corner: [ [ 'square', 'Düz' ], [ 'soft', 'Hafif yuvarlak' ], [ 'round', 'Yuvarlak' ], [ 'pill', 'Tam yuvarlak' ] ],
+	font: [ [ 'theme', 'Tema' ], [ 'system', 'Sistem' ] ],
+	check_interval: [ [ 'daily', 'Günde bir kez' ], [ 'twicedaily', 'Günde iki kez' ] ],
+	personal_id_capture_purpose: [ [ '', 'Seçilmedi' ], [ 'individual_tax_invoice', 'Gerçek kişi mükellef faturası' ], [ 'legal_obligation', 'Belgelenmiş yasal yükümlülük' ], [ 'contractual_necessity', 'Belgelenmiş sözleşme gereği' ] ],
+	personal_id_validation_mode: [ [ 'strict', 'Geçerlilik kontrolü' ], [ 'format_only', 'Yalnızca biçim' ] ],
+	personal_id: [ [ 'no', 'Sorma' ], [ 'ask', 'İsteğe bağlı' ], [ 'must', 'Zorunlu' ] ],
+};
+const technicalForm = technicalPage( {
+	view( d, { slug } ) {
+		const values = d.forms?.[ slug ];
+		if ( ! values ) return title( 'Bulunamadı' );
+		return title( technicalNames[ slug ] ) + '<form>' + group( Object.entries( values ).map( ( [ k, v ] ) => {
+			const text = technicalLabels[ k ];
+			if ( choices[ k ] ) return select( k, text, v, choices[ k ] );
+			if ( k === 'allowed_pdf_hosts' ) return area( k, text, v );
+			if ( k.endsWith( '_endpoint' ) || k.endsWith( '_code' ) ) return field( k, text, v, { type: k.endsWith( '_endpoint' ) ? 'url' : 'text' } );
+			if ( slug === 'brain' || slug === 'performance' || slug === 'seo' || slug === 'kvkk' ) return select( k, text, Number( v ), [ [ 0, 'Kapalı' ], [ 1, 'Açık' ] ] );
+			return field( k, text, v, { type: 'number', min: 0, required: true } );
+		} ) ) + ( slug === 'kvkk' ? group( [ field( 'consent_sync_api_key', 'Yeni anahtar', '', { type: 'password', autocomplete: 'new-password', placeholder: 'Boş bırakırsan değişmez' } ) ] ) : '' ) + save() + '</form>';
+	},
+	async submit( d, form, _, { slug } ) {
+		await changeTechnical( d, 'form-' + slug, JSON.stringify( form ) );
+		forget( 'modules/' + slug ); return 'back';
+	},
+} );
+const media = technicalPage( {
+	view: d => title( 'Görsel iyileştirme' ) + ( d.media ? hint( 'Asıl görseller korunur. Bu sayfadan çıkınca işlem durur.' ) +
+		group( [ action( 'optimize', 'image', 'Görselleri iyileştir' ), action( 'stop', 'x', 'Durdur' ) ] ) + '<p role="status"></p>' : hint( 'WebP desteği yok.' ) ),
+	async act( d, op, _, screen ) {
+		const out = screen.querySelector( '[role=status]' );
+		if ( op === 'stop' ) { out.dataset.run = ''; return; }
+		if ( out.dataset.run ) return;
+		out.dataset.run = '1';
+		try {
+			while ( out.isConnected && out.dataset.run ) {
+				const r = await adminCall( d, 'sf_optimize_media', { nonce: d.media, offset: out.dataset.offset || 0 } );
+				if ( r.done ) { out.textContent = 'Tamamlandı'; out.dataset.offset = '0'; return; }
+				out.dataset.offset = r.offset;
+				out.textContent = r.offset + ' görsel tarandı' + ( r.result?.status === 'error' ? ' · İşlenemedi' : '' );
+			}
+		} finally { out.dataset.run = ''; }
+	},
+} );
+const buyerNames = { customer_type: 'Müşteri türü', personal_tax_id: 'Kimlik numarası', company_tax_number: 'Vergi numarası', company_tax_office: 'Vergi dairesi', company_name: 'Firma adı' };
+const buyer = technicalPage( {
+	view: d => ! d.buyer ? title( 'Bulunamadı' ) : title( 'Sözleşmedeki alıcı bilgileri' ) +
+		hint( 'Her satıra bir alan anahtarı yaz. Örneğin meta:billing_company. Boş bırakırsan kendiliğinden bulunur.' ) + '<form>' +
+		group( Object.entries( buyerNames ).map( ( [ k, name ] ) => area( k, name, ( d.buyer.mappings[ k ] || [] ).join( '\n' ) ) ) ) + save() + '</form>',
+	async submit( d, form ) {
+		const body = { nonce: d.buyer.nonce, operation: 'save', revision: d.buyer.revision };
+		for ( const key of Object.keys( buyerNames ) ) {
+			const tokens = form[ key ].split( '\n' ).map( v => v.trim() ).filter( Boolean );
+			if ( tokens.some( v => ! /^(core:billing_company|meta:[\w.-]{1,191})$/.test( v ) || v.includes( '..' ) ) ) return toast( 'Alan anahtarını kontrol et.' );
+			tokens.forEach( ( value, i ) => { body[ 'mappings[' + key + '][' + i + ']' ] = value; } );
+		}
+		const result = await adminCall( d, 'kvkk_buyer_data', body );
+		Object.assign( d.buyer, result ); remember( 'technical', d ); toast( 'Kaydedildi' ); return 'back';
+	},
+} );
+const documents = [ [ 'skip', 'Atla' ], [ 'distance_sales', 'Mesafeli satış sözleşmesi' ], [ 'pre_information', 'Ön bilgilendirme' ] ];
+const archive = technicalPage( {
+	view( d ) {
+		const a = d.legacy;
+		if ( ! a ) return title( 'Bulunamadı' );
+		return title( 'Eski sözleşmeleri içe al' ) + group( [ action( 'scan', 'refresh', a.state === 'running' ? 'Taramaya devam et' : 'Sözleşmeleri tara' ) ] ) +
+			( a.state === 'complete' ? hint( a.count + ' sipariş bulundu.' ) : '' ) +
+			( a.state === 'complete' && a.count ? '<form>' + group( [ select( 'first_document_type', 'Birinci belge', 'skip', documents ), select( 'second_document_type', 'İkinci belge', 'skip', documents ) ] ) + save( 'İçe al' ) + '</form>' : '' );
+	},
+	async act( d ) {
+		const a = d.legacy;
+		const result = await adminCall( d, 'kvkk_legacy_scan_' + ( a.state === 'running' ? 'step' : 'start' ), { nonce: a.scan } );
+		a.state = result.status; a.count = result.candidate_orders; toast( result.progress + '% tarandı' ); return 'stay';
+	},
+	async submit( d, form ) {
+		if ( form.first_document_type === form.second_document_type ) return toast( 'Belge türlerini ayrı seç.' );
+		if ( ! confirm( 'Seçilen sözleşmeler arşive alınsın mı?' ) ) return;
+		const f = document.createElement( 'form' );
+		f.action = d.legacy.url; f.method = 'post';
+		for ( const [ name, value ] of Object.entries( { ...form, action: 'codela_kvkk_legacy_import', _wpnonce: d.legacy.import, confirm_archive_import: 'yes' } ) ) {
+			const input = document.createElement( 'input' ); input.type = 'hidden'; input.name = name; input.value = value; f.append( input );
+		}
+		document.body.append( f ); f.submit();
+	},
+} );
+
+export const technical = [ [ 'ayarlar/teknik/alici', buyer ], [ 'ayarlar/teknik/ayar/:slug', technicalForm ], [ 'ayarlar/teknik/gorsel', media ], [ 'ayarlar/teknik/arsiv', archive ], [ 'ayarlar/teknik', dashboard ], [ 'ayarlar/teknik/bolge', region ], [ 'ayarlar/teknik/sifreleme', encryption ],
 	[ 'ayarlar/teknik/hatalar', errors ], [ 'ayarlar/teknik/guncelleme', updates ] ];

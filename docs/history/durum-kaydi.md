@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 30 Aralık 2026 — P1-92 Panelde olmayan ayarlar
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Yerel mağazada 46 WordPress formu ve varsayılanlarla 351 alan sayıldı. CSV ile tek örnek ürünün fiyatı ve stoku doğrulandı. 320, 393 ve 1280 pikselde panel ve taslak karşılaştırıldı. Gerçek mesaj ve eski sözleşme aktarımı yapılmadı.
+
 ## 30 Aralık 2026 — P1-91 Teknik ayarlar ve yetki
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

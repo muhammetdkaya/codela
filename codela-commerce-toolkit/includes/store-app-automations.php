@@ -19,7 +19,7 @@ final class StoreAppAutomations {
 		'teslim'      => [ 'order.completed', 'customer', '', 'completed' ],
 		'iptal'       => [ 'order.cancelled', 'customer', '', 'cancelled' ],
 		'iade'        => [ 'order.refunded', 'customer', '', 'refunded' ],
-		'supheli'     => [ 'fraud.flagged' ],
+		'supheli'     => [ 'fraud.flagged', 'admin', 'fraud' ],
 		'takip'       => [ 'cargo.tracking_saved', 'customer', 'cargo-tracking', 'cargo' ],
 		'gecikme'     => [ 'delay.detected', 'customer', 'delay-monitor', 'delay' ],
 		'yorum'       => [ 'review.request_due', 'customer', 'review-request', 'review' ],
@@ -31,6 +31,12 @@ final class StoreAppAutomations {
 		'cevap'       => [ 'support.ticket_replied', 'customer', 'helpdesk' ],
 		'azaldi'      => [ 'stock.low', 'admin', 'stock-alert' ],
 		'bitti'       => [ 'stock.out', 'admin', 'stock-alert' ],
+	];
+	public const MESSAGES = [
+		'havale' => [ 'admin_email_subject', 'admin_email_body', 'admin_whatsapp_msg', 'admin_sms_msg' ],
+		'azaldi' => [ 'email_subject_low', 'email_body_low', 'whatsapp_msg_low', 'sms_msg_low' ],
+		'bitti' => [ 'email_subject_nostock', 'email_body_nostock', 'whatsapp_msg_nostock', 'sms_msg_nostock' ],
+		'gecikme' => [ 'notify_admin_email', 'admin_email', 'admin_email_subject', 'notify_admin_whatsapp', 'notify_admin_sms' ],
 	];
 	private const MAIL = [
 		'yeni' => 'new_order', 'bekliyor' => 'customer_on_hold_order', 'hazirlaniyor' => 'customer_processing_order',
@@ -44,8 +50,9 @@ final class StoreAppAutomations {
 		StoreAppApi::route( $path, 'GET', 'page', StorePanel::CAP, [], self::class );
 		StoreAppApi::route( $path, 'POST', 'change', StorePanel::CAP, [
 			'key'      => [ 'type' => 'string', 'enum' => array_keys( self::EVENTS ), 'required' => true ],
-			'op'       => [ 'type' => 'string', 'enum' => [ 'new', 'add', 'remove', 'delay', 'channel', 'text', 'power' ], 'required' => true ],
+			'op'       => [ 'type' => 'string', 'enum' => [ 'new', 'add', 'remove', 'delay', 'channel', 'text', 'power', 'messages' ], 'required' => true ],
 			'revision' => [ 'type' => 'string', 'required' => true ],
+			'fields'   => [ 'type' => 'object' ],
 			'way'      => [ 'type' => 'string', 'enum' => self::WAYS ],
 			'kind'     => [ 'type' => 'string', 'enum' => [ 'bekle', 'sana', 'musteri', 'not', 'durum', 'servis' ] ],
 			'on'       => [ 'type' => 'boolean' ],
@@ -66,7 +73,7 @@ final class StoreAppAutomations {
 
 	private static function flag( string $key, string $way ): string {
 		return match ( $key ) {
-			'mesaj', 'havale' => 'notify_admin_' . $way,
+			'mesaj', 'havale', 'supheli' => 'notify_admin_' . $way,
 			'cevap' => 'notify_customer_' . $way,
 			'azaldi', 'bitti' => $way . '_enabled',
 			default => '',
@@ -95,6 +102,8 @@ final class StoreAppAutomations {
 		$steps = [];
 		$delay = match ( $key ) {
 			'sepet' => (int) ( $set['delay_minutes'] ?? 0 ),
+			'odeme' => (int) ( $set['reminders'][0]['hours'] ?? 0 ) * 60,
+			'gecikme' => (int) ( $set['delay_days'] ?? 0 ) * 1440,
 			'yorum' => (int) ( $set['delay_days'] ?? 0 ) * 1440,
 			default => 0,
 		};
@@ -186,7 +195,13 @@ final class StoreAppAutomations {
 				$at = $wait;
 			}
 			$active = ! $slug || codela_is_module_active( $slug ) && ! StoreAppTune::paused( $slug );
+			$messages = [];
+			if ( $active && ! $locked && isset( self::MESSAGES[ $key ] ) ) {
+				$source = StoreAppTune::module( $slug );
+				$messages = array_intersect_key( $source ? $source->get_settings() : [], array_flip( self::MESSAGES[ $key ] ) );
+			}
 			$flows[ $key ] = [
+				'messages' => $messages,
 				'root' => $root, 'tail' => $tail, 'steps' => $steps, 'locked' => $locked,
 				'module' => $slug, 'active' => $active, 'own' => in_array( $key, self::OWN, true ),
 				'on' => $active && ( ! $root || ! empty( $nodes[ $root ]['enabled'] ) && ! empty( $nodes[ $trigger ]['enabled'] ) ),
@@ -267,6 +282,12 @@ final class StoreAppAutomations {
 		$step = array_column( array_filter( $steps, static fn( $s ) => isset( $s['id'] ) ), null, 'id' )[ (string) $request['step'] ] ?? [];
 		$on = $request['on'];
 		if ( $flow['locked'] || ( 'new' === $op ) === $flow['exists'] ) { return $conflict; }
+		if ( 'messages' === $op ) {
+			$fields = (array) $request['fields'];
+			if ( ! $fields || array_diff_key( $fields, $flow['messages'] ) || array_filter( $fields, static fn( $v ) => ! is_scalar( $v ) || strlen( (string) $v ) > 32000 ) ) { return $invalid; }
+			$module = StoreAppTune::module( $flow['module'] );
+			return $module && $module->change_messages( $key, $fields ) ? self::page() : $invalid;
+		}
 		if ( 'channel' === $op && ! $request['step'] ) {
 			if ( ! $flow['active'] || ! $way || ! is_bool( $on ) ) { return $invalid; }
 			return self::native_channel( $key, $way, $on );

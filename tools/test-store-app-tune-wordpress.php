@@ -17,7 +17,7 @@ $registry = \Codela\Core\ModuleRegistry::instance();
 $slugs    = [ 'delivery-eta', 'free-shipping-bar', 'trust-badges', 'urgency-badge', 'live-visitor', 'whatsapp-button', 'cart-recovery', 'review-request', 'eft-notify', 'payment-reminder', 'checkout-pro', 'gift-wrap', 'invoice-pdf', 'quote-pdf', 'cargo-tracking', 'delay-monitor', 'stock-alert', 'helpdesk', 'fraud' ];
 $names    = [ 'codela_settings', 'codela_active_modules', 'codela_disabled_modules', 'codela_cargo_settings', 'codela_public_contact', 'codela_identity_review_required' ];
 foreach ( $slugs as $slug ) { $names[] = 'codela_' . str_replace( '-', '_', $slug ) . '_settings'; }
-$names = array_unique( array_merge( $names, [ 'codela_order_notifications_settings', 'codela_sms_settings', 'codela_whatsapp_settings', 'codela_kvkk_settings', 'codela_quote_pdf_settings', 'codela_shared_fields' ] ) );
+$names = array_unique( array_merge( $names, [ 'codela_order_notifications_settings', 'codela_sms_settings', 'codela_whatsapp_settings', 'codela_kvkk_settings', 'codela_quote_pdf_settings', 'codela_shared_fields', 'codela_taksit_settings', 'codela_marketplace_sync_settings' ] ) );
 $kept = array_combine( $names, array_map( static fn( $name ) => get_option( $name, null ), $names ) );
 register_shutdown_function( static function () use ( &$kept ): void { foreach ( $kept as $name => $value ) { null === $value ? delete_option( $name ) : update_option( $name, $value ); } } );
 update_option( 'codela_settings', [ StoreApp::SETTING => 1 ] + (array) $kept['codela_settings'] );
@@ -59,6 +59,21 @@ foreach ( $slugs as $slug ) {
 	$expect( 200 === $again[0] && $same( $before ) == $same( array_intersect_key( $all( $slug ), $before ) ) && $same( $seen[1]['values'] ) == $same( $again[1]['values'] ), "$slug olduğu gibi kaydedilince değişti.", [ $before, $all( $slug ) ] );
 }
 
+$extra = [
+	'urgency-badge' => 'stock_enable timer_enable timer_mode timer_end timer_hours timer_msg disable_mobile',
+	'live-visitor' => 'disable_mobile', 'whatsapp-button' => 'msg_general', 'quote-pdf' => 'catalog_type catalog_ids',
+	'fraud' => 'address_repeat_enabled address_repeat_days address_repeat_count ip_repeat_enabled ip_repeat_days ip_repeat_count min_amount_enabled min_amount blocked_countries_enabled blocked_countries blacklist_ips excluded_user_ids min_account_age_days',
+	'eft-notify' => 'auto_order_note auto_status', 'review-request' => 'all_products target_categories',
+	'cargo-tracking' => 'auto_status preparing_alert_hours', 'delay-monitor' => 'auto_note',
+	'stock-alert' => 'cooldown_hours', 'gift-wrap' => 'fee_label note_label note_placeholder', 'payment-reminder' => 'max_reminders',
+];
+foreach ( $extra as $slug => $fields ) {
+	$values = $call( 'GET', "/$slug/settings" )[1]['values'];
+	$expect( ! array_diff( explode( ' ', $fields ), array_keys( $values ) ), "$slug eksik ayar." );
+}
+$expect( 'selected' === $save( 'quote-pdf', [ 'catalog_type' => 'selected', 'catalog_ids' => '3,4' ] )[1]['values']['catalog_type'], 'Teklif ürün seçimi.' );
+$expect( 1 === (int) $save( 'live-visitor', [ 'disable_mobile' => 1 ] )[1]['values']['disable_mobile'], 'Telefonda gizleme.' );
+
 /* What is written is read, bounded and cleaned by the module itself. */
 $seen = $save( 'delivery-eta', [ 'cutoff_hour' => 14, 'cutoff_minute' => 30, 'transit_min' => 4, 'transit_max' => 2, 'working_days' => [ 1, 3, 9 ], 'holidays' => "2099-04-23\nyarın", 'show_timer' => 0 ] )[1]['values'];
 $expect( [ 14, 30, 4, 4, [ 1, 3 ], '2099-04-23', 0 ] === [ $seen['cutoff_hour'], $seen['cutoff_minute'], $seen['transit_min'], $seen['transit_max'], $seen['working_days'], $seen['holidays'], $seen['show_timer'] ], 'Teslimat tahmini yanlış okundu.', $seen );
@@ -94,9 +109,16 @@ $expect( empty( $all( 'checkout-pro' )['billing_show_personal_id'] ) === empty( 
 update_option( 'codela_public_contact', [ 'whatsapp' => '+905321112233' ] );
 $expect( '905321112233' === $call( 'GET', '/whatsapp-button/settings' )[1]['values']['number'] || '' !== $all( 'whatsapp-button' )['phone'], 'WhatsApp düğmesi mağazanın numarasını kullanmıyor.', $call( 'GET', '/whatsapp-button/settings' )[1]['values'] );
 
-/* Those that need keys, rates or legal texts are not opened here. */
-$registry->activate( 'kvkk' );
-$expect( 404 === $call( 'GET', '/kvkk/settings' )[0] && 404 === $save( 'kvkk', [ 'x' => 1 ] )[0], 'Yasal metinler mağaza sahibine açıldı.' );
+/* P1-92. Allow the customer-facing text, never registry or provider credentials. */
+foreach ( [ 'kvkk', 'taksit', 'marketplace-sync', 'sms', 'whatsapp' ] as $slug ) {
+	$registry->activate( $slug );
+	$values = $call( 'GET', "/$slug/settings" );
+	$expect( 200 === $values[0] && ! array_intersect( array_keys( $values[1]['values'] ), [ 'consent_sync_api_key', 'twilio_sid', 'twilio_token', 'seller_tax_number' ] ), "$slug alan sınırı." );
+}
+$expect( 409 === $save( 'kvkk', [ 'ms_enabled' => 1, 'mesafeli_satis' => '' ] )[0], 'Boş sözleşme kabul edildi.' );
+$expect( 409 === $save( 'marketplace-sync', [ 'csv_url' => 'file:///tmp/not-a-feed' ] )[0], 'Geçersiz dosya adresi kabul edildi.' );
+$rates = $save( 'taksit', [ 'banks' => [ 'deneme' => [ 'enabled' => 1, 'label' => 'Deneme', 'rates' => [ 3 => '4,25' ] ] ] ] );
+$expect( 4.25 === (float) ( $rates[1]['values']['banks']['deneme']['rates'][3] ?? 0 ), 'Taksit oranı.' );
 // P1-7: each pair has one owner. Seed the legacy options as they were before an upgrade.
 require_once CODELA_PLUGIN_DIR . 'modules/notifications/sms/class-module.php';
 require_once CODELA_PLUGIN_DIR . 'modules/notifications/whatsapp/class-module.php';

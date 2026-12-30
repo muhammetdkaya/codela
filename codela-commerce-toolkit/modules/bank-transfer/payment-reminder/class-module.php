@@ -152,7 +152,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'reminders', 'email_enabled', 'email_subject', 'email_body', 'whatsapp_enabled', 'whatsapp_msg', 'sms_enabled', 'sms_msg' ];
+        return [ 'max_reminders', 'reminders', 'email_enabled', 'email_subject', 'email_body', 'whatsapp_enabled', 'whatsapp_msg', 'sms_enabled', 'sms_msg' ];
     }
 
     protected function clean( array $in ): array {

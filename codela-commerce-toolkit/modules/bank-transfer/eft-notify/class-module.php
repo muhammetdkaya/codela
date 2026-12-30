@@ -982,7 +982,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'allow_upload', 'allow_resubmit', 'notify_admin_email' ];
+        return [ 'auto_order_note', 'auto_status', 'allow_upload', 'allow_resubmit', 'notify_admin_email' ];
     }
 
     protected function clean( array $in ): array {

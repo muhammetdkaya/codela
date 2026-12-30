@@ -192,7 +192,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Türkçe olmayan sitede ve panel kapalıyken bugünkü ekranlar çalışır. Panel açılmazsa yönetici yedek sayfadan özellikleri kapatabilir. Hiçbir ayar ya da kayıt silinmez.
 
 ### P1-92 Panelde olmayan ayarlar
-- Sahip: Codex · Önkoşul: P1-86, P1-88, P1-91 · Durum: Bekliyor
+- Sahip: Codex · Önkoşul: P1-86, P1-88, P1-91 · Durum: Tamam
 - İş: WordPress'te olup panelde olmayan her ayar, [ayarlar-ve-menu.md](ayarlar-ve-menu.md) tablosundaki yerine konur.
 - Kabul: Bir test WordPress'teki her Codela ayarını sayar; panelde yeri olmayan ve "alınmayanlar" listesinde yazmayan ayar testi düşürür. Panelden kaydedilen değer WordPress'tekiyle aynı doğrulamadan geçer.
 

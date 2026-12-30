@@ -20,7 +20,7 @@ final class StoreAppSettings {
 	private const STOCK = [ 'low' => 'woocommerce_notify_low_stock', 'out' => 'woocommerce_notify_no_stock' ];
 
 	/** Theme switches the owner may change: name in the app => the theme's own setting. */
-	private const LOOK = [ 'style' => 'shop_style', 'dock' => 'mobile_dock_enabled', 'thumbs' => 'product_gallery_thumbnails', 'nofooter' => 'mobile_footer_hidden', 'footer' => 'footer_text' ];
+	private const LOOK = [ 'style' => 'shop_style', 'font' => 'site_font', 'glass' => 'glass_v2_enabled', 'menu' => 'menu_design', 'account' => 'account_design', 'downloads' => 'account_downloads_enabled', 'dock' => 'mobile_dock_enabled', 'thumbs' => 'product_gallery_thumbnails', 'nofooter' => 'mobile_footer_hidden', 'footer' => 'footer_text' ];
 
 	/** What may be changed in a section and in its items; everything else is kept as it is. */
 	private const SECTION_KEYS = [ 'enabled', 'title', 'description', 'source', 'limit', 'category_id' ];
@@ -42,11 +42,16 @@ final class StoreAppSettings {
 		$route( 'storefront/logo', 'POST', 'save_logo', [ 'id' => [ 'type' => 'integer', 'minimum' => 0, 'required' => true ] ] );
 		$route( 'storefront/accent', 'POST', 'save_accent', [ 'color' => [ 'type' => 'string', 'required' => true, 'maxLength' => 7 ] ] );
 		$route( 'storefront/look', 'POST', 'save_look', [
+			'gallery' => [ 'type' => 'string', 'enum' => [ 'theme', 'swipe' ] ],
+			'profile' => [ 'type' => 'string', 'enum' => [ 'theme', 'codela' ] ],
+			'font'    => [ 'type' => 'string', 'enum' => [ 'system', 'arial' ] ],
+			'menu'    => [ 'type' => 'string', 'enum' => [ 'standard', 'editorial' ] ],
+			'account' => [ 'type' => 'string', 'enum' => [ 'standard', 'editorial' ] ],
 			'footer'  => [ 'type' => 'string', 'maxLength' => 300 ],
 			'hideout' => [ 'type' => 'boolean' ],
 			'style'   => [ 'type' => 'string', 'enum' => [ 'plain', 'classic', 'modern' ] ],
 			'color'   => [ 'type' => 'string', 'maxLength' => 7 ],
-		] + array_fill_keys( [ 'dock', 'thumbs', 'nofooter' ], [ 'type' => 'boolean' ] ) );
+		] + array_fill_keys( [ 'dock', 'thumbs', 'nofooter', 'glass', 'downloads' ], [ 'type' => 'boolean' ] ) );
 		$page = [ 'id' => [ 'type' => 'integer', 'minimum' => 1, 'required' => true ] ];
 		$route( 'storefront/pages/(?P<id>\d+)', 'POST', 'save_section', $page + [
 			'section' => [ 'type' => 'string', 'required' => true, 'maxLength' => 64 ],
@@ -351,6 +356,11 @@ final class StoreAppSettings {
 		$fields = self::theme_fields();
 		$saved  = codela_theme_settings();
 		$out    = [ 'hideout' => 'yes' === get_option( 'woocommerce_hide_out_of_stock_items', 'no' ) ];
+		if ( codela_is_module_active( 'store-appearance' ) && class_exists( StoreAppearance::class ) ) {
+			$appearance = StoreAppearance::get_settings();
+			$out['gallery'] = $appearance['product_gallery_mode'];
+			$out['profile'] = $appearance['account_mode'];
+		}
 		foreach ( self::LOOK as $name => $key ) {
 			if ( isset( $fields[ $key ] ) ) {
 				$out[ $name ] = $saved[ $key ] ?? $fields[ $key ]['default'];
@@ -429,6 +439,13 @@ final class StoreAppSettings {
 		$color = null === $request['color'] ? '' : sanitize_hex_color( (string) $request['color'] );
 		if ( null === $color || $color && ! StorePanel::save_accent( $color ) ) {
 			return StoreAppApi::fail( 'color' );
+		}
+		if ( isset( $request['gallery'] ) || isset( $request['profile'] ) ) {
+			if ( ! codela_is_module_active( 'store-appearance' ) || ! class_exists( StoreAppearance::class ) ) { return StoreAppApi::fail( 'missing', 404 ); }
+			$appearance = StoreAppearance::get_settings();
+			$appearance['product_gallery_mode'] = $request['gallery'] ?? $appearance['product_gallery_mode'];
+			$appearance['account_mode'] = $request['profile'] ?? $appearance['account_mode'];
+			if ( ! StoreAppearance::save_settings( $appearance ) ) { return StoreAppApi::fail( 'failed' ); }
 		}
 		$changed = array_intersect_key( $request->get_params(), array_filter( self::LOOK, static fn( $key ) => isset( self::theme_fields()[ $key ] ) ) );
 		if ( $changed ) {

@@ -43,7 +43,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'show_product', 'show_floating', 'label', 'msg_product' ];
+        return [ 'msg_general', 'show_product', 'show_floating', 'label', 'msg_product' ];
     }
 
     public function panel_values(): array {

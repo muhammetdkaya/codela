@@ -140,7 +140,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'min_display', 'counter_text' ];
+        return [ 'disable_mobile', 'min_display', 'counter_text' ];
     }
 
     protected function clean( array $in ): array {

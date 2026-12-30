@@ -303,7 +303,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'catalog_mode', 'hide_price', 'catalog_btn_txt', 'valid_days', 'note' ];
+        return [ 'catalog_type', 'catalog_ids', 'catalog_mode', 'hide_price', 'catalog_btn_txt', 'valid_days', 'note' ];
     }
 
     protected function clean( array $in ): array {

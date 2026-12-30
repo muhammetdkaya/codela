@@ -2444,16 +2444,29 @@ class Module extends \Codela\Core\ModuleBase {
         return implode( '; ', $summary );
     }
 
-    public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
-        check_admin_referer( 'codela_save_module_settings' );
-        $this->verify_save_request();
+    protected function panel_keys(): array {
+        return [ 'ms_enabled', 'ob_enabled', 'ms_required', 'ob_required', 'checkbox_label', 'privacy_page_url', 'mesafeli_satis', 'on_bilgilendirme', 'ms_accept_label', 'ob_accept_label', 'comm_enabled', 'comm_label_title', 'comm_sms', 'comm_email', 'comm_whatsapp', 'comm_sms_label', 'comm_wa_label', 'comm_consent_template', 'pdf_email_ids' ];
+    }
 
+    public function panel_change( array $answers ): string {
+        $values = array_intersect_key( $answers, array_flip( $this->panel_keys() ) ) + $this->get_settings();
+        return $this->store_terms( wp_slash( $values ), true );
+    }
+
+    public function change_sync( array $answers ): bool {
+        if ( ! current_user_can( 'manage_options' ) ) { return false; }
+        $keys = \Codela\Includes\StoreAppTechnical::FIELDS['kvkk'];
+        $keys[] = 'consent_sync_api_key';
+        if ( array_diff( array_keys( $answers ), $keys ) ) { return false; }
+        return '' === $this->store_terms( wp_slash( $answers + $this->get_settings() ), true, $keys );
+    }
+
+    private function store_terms( array $posted, bool $panel, array $sync = [] ): string {
         $current = $this->get_settings();
 
-        $consent_sync_endpoint = esc_url_raw( wp_unslash( $_POST['consent_sync_endpoint'] ?? ( $current['consent_sync_endpoint'] ?? '' ) ) );
+        $consent_sync_endpoint = esc_url_raw( wp_unslash( $posted['consent_sync_endpoint'] ?? ( $current['consent_sync_endpoint'] ?? '' ) ) );
         if ( '' !== $consent_sync_endpoint && 'https' !== strtolower( (string) wp_parse_url( $consent_sync_endpoint, PHP_URL_SCHEME ) ) ) {
-            wp_die( esc_html__( 'Consent registry endpoint must use HTTPS.', 'codela-commerce-toolkit' ) );
+            return 'endpoint';
         }
 
         $allowed_pdf_email_ids = [
@@ -2462,12 +2475,12 @@ class Module extends \Codela\Core\ModuleBase {
             'customer_completed_order',
             'customer_invoice',
         ];
-        $posted_pdf_email_ids = isset( $_POST['pdf_email_ids'] ) && is_array( $_POST['pdf_email_ids'] )
-            ? array_map( 'sanitize_key', wp_unslash( $_POST['pdf_email_ids'] ) )
+        $posted_pdf_email_ids = isset( $posted['pdf_email_ids'] ) && is_array( $posted['pdf_email_ids'] )
+            ? array_map( 'sanitize_key', wp_unslash( $posted['pdf_email_ids'] ) )
             : [];
         $posted_pdf_email_ids = array_values( array_intersect( $allowed_pdf_email_ids, $posted_pdf_email_ids ) );
-        $ms_required = codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['ms_required'] ?? '' ) ) );
-        $ob_required = codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['ob_required'] ?? '' ) ) );
+        $ms_required = codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['ms_required'] ?? '' ) ) );
+        $ob_required = codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['ob_required'] ?? '' ) ) );
 
         $new = [
             'enabled'          => 1,
@@ -2476,22 +2489,22 @@ class Module extends \Codela\Core\ModuleBase {
             'required'         => ( $ms_required || $ob_required ) ? 1 : 0,
             'ms_required'      => $ms_required,
             'ob_required'      => $ob_required,
-            'checkbox_label'   => wp_kses_post( wp_unslash( $_POST['checkbox_label'] ?? '' ) ),
-            'ms_enabled'       => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['ms_enabled'] ?? '' ) ) ),
-            'ob_enabled'       => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['ob_enabled'] ?? '' ) ) ),
-            'ms_accept_label'  => wp_kses_post( wp_unslash( $_POST['ms_accept_label'] ?? ( $current['ms_accept_label'] ?? '' ) ) ),
-            'ob_accept_label'  => wp_kses_post( wp_unslash( $_POST['ob_accept_label'] ?? ( $current['ob_accept_label'] ?? '' ) ) ),
-            'privacy_page_url' => esc_url_raw( wp_unslash( $_POST['privacy_page_url'] ?? '' ) ),
-            'mesafeli_satis'   => wp_kses_post( wp_unslash( $_POST['mesafeli_satis'] ?? '' ) ),
-            'on_bilgilendirme' => wp_kses_post( wp_unslash( $_POST['on_bilgilendirme'] ?? '' ) ),
+            'checkbox_label'   => wp_kses_post( wp_unslash( $posted['checkbox_label'] ?? '' ) ),
+            'ms_enabled'       => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['ms_enabled'] ?? '' ) ) ),
+            'ob_enabled'       => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['ob_enabled'] ?? '' ) ) ),
+            'ms_accept_label'  => wp_kses_post( wp_unslash( $posted['ms_accept_label'] ?? ( $current['ms_accept_label'] ?? '' ) ) ),
+            'ob_accept_label'  => wp_kses_post( wp_unslash( $posted['ob_accept_label'] ?? ( $current['ob_accept_label'] ?? '' ) ) ),
+            'privacy_page_url' => esc_url_raw( wp_unslash( $posted['privacy_page_url'] ?? '' ) ),
+            'mesafeli_satis'   => wp_kses_post( wp_unslash( $posted['mesafeli_satis'] ?? '' ) ),
+            'on_bilgilendirme' => wp_kses_post( wp_unslash( $posted['on_bilgilendirme'] ?? '' ) ),
             'text_version'     => (int) ( $current['text_version'] ?? 1 ),
-            'seller_legal_name' => sanitize_text_field( wp_unslash( $_POST['seller_legal_name'] ?? '' ) ),
-            'seller_address'    => sanitize_textarea_field( wp_unslash( $_POST['seller_address'] ?? '' ) ),
-            'seller_phone'      => sanitize_text_field( wp_unslash( $_POST['seller_phone'] ?? '' ) ),
-            'seller_email'      => sanitize_email( wp_unslash( $_POST['seller_email'] ?? '' ) ),
-            'seller_tax_office' => sanitize_text_field( wp_unslash( $_POST['seller_tax_office'] ?? '' ) ),
-            'seller_tax_number' => sanitize_text_field( wp_unslash( $_POST['seller_tax_number'] ?? '' ) ),
-            'seller_mersis_number' => sanitize_text_field( wp_unslash( $_POST['seller_mersis_number'] ?? '' ) ),
+            'seller_legal_name' => sanitize_text_field( wp_unslash( $posted['seller_legal_name'] ?? '' ) ),
+            'seller_address'    => sanitize_textarea_field( wp_unslash( $posted['seller_address'] ?? '' ) ),
+            'seller_phone'      => sanitize_text_field( wp_unslash( $posted['seller_phone'] ?? '' ) ),
+            'seller_email'      => sanitize_email( wp_unslash( $posted['seller_email'] ?? '' ) ),
+            'seller_tax_office' => sanitize_text_field( wp_unslash( $posted['seller_tax_office'] ?? '' ) ),
+            'seller_tax_number' => sanitize_text_field( wp_unslash( $posted['seller_tax_number'] ?? '' ) ),
+            'seller_mersis_number' => sanitize_text_field( wp_unslash( $posted['seller_mersis_number'] ?? '' ) ),
             // Buyer mappings save immediately inside their popup. Preserve them
             // when the rest of this page is submitted.
             'buyer_field_mappings' => $this->load_buyer_data_resolver_class()
@@ -2499,26 +2512,32 @@ class Module extends \Codela\Core\ModuleBase {
                 : [],
             'pdf_email_enabled' => ! empty( $posted_pdf_email_ids ) ? 1 : 0,
             'pdf_email_ids'     => $posted_pdf_email_ids,
-            'comm_enabled'     => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['comm_enabled'] ?? '' ) ) ),
-            'comm_label_title' => sanitize_text_field( wp_unslash( $_POST['comm_label_title'] ?? ( $current['comm_label_title'] ?? '' ) ) ),
-            'comm_sms'         => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['comm_sms'] ?? '' ) ) ),
-            'comm_email'       => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['comm_email'] ?? '' ) ) ),
-            'comm_whatsapp'    => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['comm_whatsapp'] ?? '' ) ) ),
-            'comm_sms_label'   => wp_kses_post( wp_unslash( $_POST['comm_sms_label'] ?? ( $current['comm_sms_label'] ?? '' ) ) ),
+            'comm_enabled'     => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['comm_enabled'] ?? '' ) ) ),
+            'comm_label_title' => sanitize_text_field( wp_unslash( $posted['comm_label_title'] ?? ( $current['comm_label_title'] ?? '' ) ) ),
+            'comm_sms'         => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['comm_sms'] ?? '' ) ) ),
+            'comm_email'       => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['comm_email'] ?? '' ) ) ),
+            'comm_whatsapp'    => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['comm_whatsapp'] ?? '' ) ) ),
+            'comm_sms_label'   => wp_kses_post( wp_unslash( $posted['comm_sms_label'] ?? ( $current['comm_sms_label'] ?? '' ) ) ),
             'comm_email_label' => $this->default_email_consent_label(),
-            'comm_wa_label'    => wp_kses_post( wp_unslash( $_POST['comm_wa_label'] ?? ( $current['comm_wa_label'] ?? '' ) ) ),
-            'comm_consent_template' => sanitize_textarea_field( wp_unslash( $_POST['comm_consent_template'] ?? ( $current['comm_consent_template'] ?? '' ) ) ),
+            'comm_wa_label'    => wp_kses_post( wp_unslash( $posted['comm_wa_label'] ?? ( $current['comm_wa_label'] ?? '' ) ) ),
+            'comm_consent_template' => sanitize_textarea_field( wp_unslash( $posted['comm_consent_template'] ?? ( $current['comm_consent_template'] ?? '' ) ) ),
 
-            'consent_sync_enabled'      => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['consent_sync_enabled'] ?? '' ) ) ),
-            'consent_sync_auto_sync'    => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['consent_sync_auto_sync'] ?? '' ) ) ),
-            'consent_sync_strict_gate'  => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['consent_sync_strict_gate'] ?? '' ) ) ),
+            'consent_sync_enabled'      => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['consent_sync_enabled'] ?? '' ) ) ),
+            'consent_sync_auto_sync'    => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['consent_sync_auto_sync'] ?? '' ) ) ),
+            'consent_sync_strict_gate'  => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['consent_sync_strict_gate'] ?? '' ) ) ),
             'consent_sync_provider'     => 'custom_webhook',
             'consent_sync_endpoint'     => $consent_sync_endpoint,
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Secret normalized/validated in prepare_consent_sync_secret_for_save().
-            'consent_sync_api_key'      => $this->prepare_consent_sync_secret_for_save( wp_unslash( (string) ( $_POST['consent_sync_api_key'] ?? '' ) ), $current ),
-            'consent_sync_brand_code'   => sanitize_text_field( wp_unslash( $_POST['consent_sync_brand_code'] ?? ( $current['consent_sync_brand_code'] ?? '' ) ) ),
+            'consent_sync_api_key'      => $panel && ! $sync ? '' : $this->prepare_consent_sync_secret_for_save( wp_unslash( (string) ( $posted['consent_sync_api_key'] ?? '' ) ), $current ),
+            'consent_sync_brand_code'   => sanitize_text_field( wp_unslash( $posted['consent_sync_brand_code'] ?? ( $current['consent_sync_brand_code'] ?? '' ) ) ),
         ];
 
+        if ( $panel ) {
+            // Keep private provider keys in their original encrypted form, and seller details at their source.
+            $stored = codela_b64_unserialize( get_option( 'codela_kvkk_settings', null ) );
+            $new = array_intersect_key( $new, array_flip( $sync ?: array_merge( $this->panel_keys(), [ 'required', 'pdf_email_enabled', 'text_version' ] ) ) ) + (array) $stored + $current;
+            if ( ! $sync && empty( $stored['consent_sync_api_key'] ) ) { $new['consent_sync_api_key'] = ''; }
+        }
         $missing_legal_text = ! empty( $new['ms_enabled'] )
             && ! empty( $new['ob_enabled'] )
             && trim( wp_strip_all_tags( $new['checkbox_label'] ) ) === '';
@@ -2533,7 +2552,7 @@ class Module extends \Codela\Core\ModuleBase {
                 || trim( wp_strip_all_tags( $new['on_bilgilendirme'] ) ) === '';
         }
         if ( $missing_legal_text ) {
-            $this->redirect_back( 'codela-kvkk', [ 'updated' => '0', 'error' => 'missing_legal_text' ] );
+            return 'missing_legal_text';
         }
 
         if ( ! empty( $new['comm_enabled'] ) ) {
@@ -2543,7 +2562,7 @@ class Module extends \Codela\Core\ModuleBase {
                 || false === strpos( $new['comm_consent_template'], '{{purpose}}' )
                 || false === strpos( $new['comm_consent_template'], '{{channels}}' );
             if ( $missing_comm_label ) {
-                $this->redirect_back( 'codela-kvkk', [ 'updated' => '0', 'error' => 'missing_comm_label' ] );
+                return 'missing_comm_label';
             }
         }
 
@@ -2556,10 +2575,20 @@ class Module extends \Codela\Core\ModuleBase {
             $verify = get_option( 'codela_kvkk_settings', null );
             $verify = codela_b64_unserialize( $verify );
             if ( ! ( is_array( $verify ) && $verify === $new ) ) {
-                $this->redirect_back( 'codela-kvkk', [ 'updated' => '0', 'error' => '1' ] );
+                return '1';
             }
         }
 
+        return '';
+    }
+
+    public function handle_save_settings(): void {
+        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+
+        $error = $this->store_terms( $_POST, false );
+        if ( $error ) { $this->redirect_back( 'codela-kvkk', [ 'updated' => '0', 'error' => $error ] ); }
         $this->redirect_back( 'codela-kvkk', [ 'updated' => '1' ] );
     }
 

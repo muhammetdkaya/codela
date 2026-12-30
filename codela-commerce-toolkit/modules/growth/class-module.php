@@ -34,12 +34,32 @@ class Module extends \Codela\Core\ModuleBase {
         $this->verify_save_request();
 
 
-        $anchor_keys = array_keys( codela_conversion_tools_anchors() );
-        $defaults    = codela_conversion_tools_defaults();
         $post_pl     = ( isset( $_POST['placement'] ) && is_array( $_POST['placement'] ) )
             ? array_map( 'sanitize_key', wp_unslash( $_POST['placement'] ) )
             : [];
 
+        $this->save_placement( $post_pl );
+        $this->redirect_back( 'codela-growth' );
+    }
+
+    public function panel_values(): array {
+        return codela_conversion_tools_settings()['placement'];
+    }
+
+    public function panel_change( array $answers ): string {
+        $allowed = codela_conversion_tools_anchors();
+        foreach ( $answers as $widget => $anchor ) {
+            if ( ! is_string( $anchor ) || ! isset( $allowed[ $anchor ] ) || ! in_array( $widget, codela_conversion_tools_widgets(), true ) ) {
+                return 'invalid';
+            }
+        }
+        $this->save_placement( $answers + $this->panel_values() );
+        return '';
+    }
+
+    private function save_placement( array $post_pl ): void {
+        $anchor_keys = array_keys( codela_conversion_tools_anchors() );
+        $defaults    = codela_conversion_tools_defaults();
         $placement = [];
         foreach ( codela_conversion_tools_widgets() as $widget ) {
             $val               = (string) ( $post_pl[ $widget ] ?? '' );
@@ -53,7 +73,6 @@ class Module extends \Codela\Core\ModuleBase {
             'placement'       => $placement,
         ] );
 
-        $this->redirect_back( 'codela-growth' );
     }
 
     // ─── Frontend ────────────────────────────────────────────────

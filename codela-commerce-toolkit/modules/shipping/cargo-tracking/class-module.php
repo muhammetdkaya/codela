@@ -1815,7 +1815,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'show_in_email' ];
+        return [ 'auto_status', 'preparing_alert_hours', 'show_in_email', 'custom_track_urls' ];
     }
 
     protected function clean( array $in ): array {

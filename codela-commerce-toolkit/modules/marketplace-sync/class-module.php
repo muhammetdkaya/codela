@@ -206,31 +206,54 @@ class Module extends \Codela\Core\ModuleBase {
 
     // save_settings() inherited from ModuleBase
 
+    // The saved switch controls hourly imports. Manual CSV uploads remain available.
+    public function paused(): bool { return false; }
+
+    protected function panel_keys(): array {
+        return [ 'enabled', 'csv_url', 'delimiter', 'sku_col', 'stock_col', 'price_col', 'update_stock', 'update_price' ];
+    }
+
+    public function panel_change( array $answers ): string {
+        $values = array_intersect_key( $answers, array_flip( $this->panel_keys() ) ) + $this->get_settings();
+        $new = $this->feed( wp_slash( $values ) );
+        if ( is_wp_error( $new ) ) { return 'feed'; }
+        $this->save_settings( $new );
+        $this->ensure_schedule();
+        return '';
+    }
+
+    private function feed( array $posted ) {
+        $csv_url = esc_url_raw( wp_unslash( $posted['csv_url'] ?? '' ) );
+        if ( ! $csv_url && ! empty( $posted['csv_url'] ) ) { return new \WP_Error( 'invalid_csv_url' ); }
+        if ( $csv_url ) {
+            $url_check = $this->validate_remote_csv_url( $csv_url );
+            if ( is_wp_error( $url_check ) ) {
+                return $url_check;
+            }
+        }
+
+        $new = [
+            'enabled'       => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['enabled'] ?? '' ) ) ),
+            'csv_url'       => $csv_url,
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Restricted to a known delimiter set in normalize_delimiter().
+            'delimiter'     => $this->normalize_delimiter( wp_unslash( $posted['delimiter'] ?? ',' ) ),
+            'sku_col'       => sanitize_text_field( wp_unslash( $posted['sku_col'] ?? 'sku' ) ),
+            'stock_col'     => sanitize_text_field( wp_unslash( $posted['stock_col'] ?? 'stock' ) ),
+            'price_col'     => sanitize_text_field( wp_unslash( $posted['price_col'] ?? 'price' ) ),
+            'update_stock'  => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['update_stock'] ?? '' ) ) ),
+            'update_price'  => codela_checkbox_value( sanitize_text_field( wp_unslash( $posted['update_price'] ?? '' ) ) ),
+        ];
+
+        return $new;
+    }
+
     public function handle_save_settings(): void {
         // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
 
-        $csv_url = esc_url_raw( wp_unslash( $_POST['csv_url'] ?? '' ) );
-        if ( $csv_url ) {
-            $url_check = $this->validate_remote_csv_url( $csv_url );
-            if ( is_wp_error( $url_check ) ) {
-                wp_die( esc_html( $url_check->get_error_message() ) );
-            }
-        }
-
-        $new = [
-            'enabled'       => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['enabled'] ?? '' ) ) ),
-            'csv_url'       => $csv_url,
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Restricted to a known delimiter set in normalize_delimiter().
-            'delimiter'     => $this->normalize_delimiter( wp_unslash( $_POST['delimiter'] ?? ',' ) ),
-            'sku_col'       => sanitize_text_field( wp_unslash( $_POST['sku_col'] ?? 'sku' ) ),
-            'stock_col'     => sanitize_text_field( wp_unslash( $_POST['stock_col'] ?? 'stock' ) ),
-            'price_col'     => sanitize_text_field( wp_unslash( $_POST['price_col'] ?? 'price' ) ),
-            'update_stock'  => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['update_stock'] ?? '' ) ) ),
-            'update_price'  => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['update_price'] ?? '' ) ) ),
-        ];
-
+        $new = $this->feed( $_POST );
+        if ( is_wp_error( $new ) ) { wp_die( esc_html( $new->get_error_message() ) ); }
         $this->save_settings( $new );
         $this->ensure_schedule(); // Set up cron if settings changed
         $this->redirect_back( 'codela-marketplace-sync', [ 'updated' => '1' ] );

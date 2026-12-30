@@ -53,7 +53,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'label', 'fee_enabled', 'fee_amount', 'note_enabled' ];
+        return [ 'fee_label', 'note_label', 'note_placeholder', 'label', 'fee_enabled', 'fee_amount', 'note_enabled' ];
     }
 
     /** That flag stops nothing here, so on means on. */

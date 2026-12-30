@@ -183,17 +183,27 @@ class Module extends \Codela\Core\ModuleBase {
         return $title;
     }
 
-    public function handle_save_settings(): void {
-        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
-        check_admin_referer( 'codela_save_module_settings' );
-        $this->verify_save_request();
+    protected function panel_keys(): array {
+        return [ 'show_product', 'show_checkout', 'title', 'banks' ];
+    }
 
+    public function panel_change( array $answers ): string {
+        $current = $this->get_settings();
+        $values = array_intersect_key( $answers, array_flip( $this->panel_keys() ) ) + $current;
+        $new = $this->rates( wp_slash( $values ) );
+        $new['banks'] += $current['banks'];
+        $new['show_cart'] = $current['show_cart'] ?? 0;
+        $this->save_settings( $new + $current );
+        return '';
+    }
+
+    private function rates( array $posted ): array {
         $current = $this->get_settings();
         $banks = [];
 
-        if ( isset( $_POST['banks'] ) && is_array( $_POST['banks'] ) ) {
+        if ( isset( $posted['banks'] ) && is_array( $posted['banks'] ) ) {
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Each field is unslashed + sanitized individually in the loop body.
-            foreach ( $_POST['banks'] as $slug => $data ) {
+            foreach ( $posted['banks'] as $slug => $data ) {
                 if ( ! is_array( $data ) ) {
                     continue;
                 }
@@ -223,13 +233,22 @@ class Module extends \Codela\Core\ModuleBase {
 
         $new = [
             'enabled'       => 1,
-            'show_product'  => ! empty( $_POST['show_product'] ) ? 1 : 0,
+            'show_product'  => ! empty( $posted['show_product'] ) ? 1 : 0,
             'show_cart'     => 0,
-            'show_checkout' => ! empty( $_POST['show_checkout'] ) ? 1 : 0,
-            'title'         => sanitize_text_field( wp_unslash( $_POST['title'] ?? ( $current['title'] ?? __( 'Payment Plans', 'codela-commerce-toolkit' ) ) ) ),
+            'show_checkout' => ! empty( $posted['show_checkout'] ) ? 1 : 0,
+            'title'         => sanitize_text_field( wp_unslash( $posted['title'] ?? ( $current['title'] ?? __( 'Payment Plans', 'codela-commerce-toolkit' ) ) ) ),
             'banks'         => $banks,
         ];
 
+        return $new;
+    }
+
+    public function handle_save_settings(): void {
+        // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
+        check_admin_referer( 'codela_save_module_settings' );
+        $this->verify_save_request();
+
+        $new = $this->rates( $_POST );
         $this->save_settings( $new );
         $this->redirect_back( 'codela-taksit', [ 'updated' => '1' ] );
     }

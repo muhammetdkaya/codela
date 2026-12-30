@@ -1,6 +1,6 @@
 /** The same events, channels and steps as the WordPress canvas. */
 import { boot, post, remember, forget } from 'codela-panel/api';
-import { esc, icon, tap, val, row, toggle, group, hint, title, label, area, save, main, toast, ghosts } from 'codela-panel/ui';
+import { esc, icon, tap, val, row, toggle, group, hint, title, label, area, field, select, save, main, toast, ghosts } from 'codela-panel/ui';
 import { nameOf } from 'codela-panel/topics';
 import { template } from 'codela-panel/tune';
 
@@ -47,6 +47,8 @@ const update = async ( data, key, op, fields, message, next = 'stay' ) => {
 	const fresh = await post( load, { key, op, revision: data.revision, ...fields } );
 	for ( const path of [ 'modules', 'settings', 'history', 'home', 'links' ] ) forget( path );
 	remember( load, fresh );
+	forget( 'settings/templates' );
+	if ( fresh.flows[ key ].module ) forget( 'modules/' + fresh.flows[ key ].module );
 	if ( op === 'power' && fresh.flows[ key ].module === 'helpdesk' ) {
 		const line = document.querySelector( '#drawer [data-to=mesajlar]' );
 		if ( line ) line.hidden = ! fresh.flows[ key ].active;
@@ -75,7 +77,7 @@ function card( data, key, s, i ) {
 	if ( flow.locked ) return group( [ tile( sign, name ) ], 'akis-kutu' );
 	if ( s.kind === 'bekle' ) return group( [ tap( { ...( s.native ? { to: settings } : { act: 'delay:' + i } ), cls: 'mod on' }, copy( sign, duration( s.minutes ) + ' bekle', 'Değiştirmek için dokun' ) ) + remove ], 'akis-kutu' );
 	if ( ! s.ways ) return group( [ tile( sign, name, { durum: 'Hazırlanıyor', not: 'Otomasyon yazdı', servis: 'Adresini yaz' }[ s.kind ] ) + remove ], 'akis-kutu' );
-	const to = ! s.native ? detail( key ) + '/yazi/' + i : flow.own ? settings : s.template ? 'ayarlar/sablonlar/' + s.template : flow.module && flow.module !== 'helpdesk' ? settings : '';
+	const to = ! s.native ? detail( key ) + '/yazi/' + i : Object.keys( flow.messages || {} ).length && key !== 'gecikme' ? detail( key ) + '/bildirim' : flow.own ? settings : s.template ? 'ayarlar/sablonlar/' + s.template : flow.module && ! [ 'helpdesk', 'fraud' ].includes( flow.module ) ? settings : '';
 	return group( [ tile( sign, name ) + remove, ...Object.entries( ways ).map( ( [ way, [ text, glyph ] ] ) => {
 		if ( ! data.connected.includes( way ) && ( way === 'whatsapp' || ! s.native && way === 'sms' ) ) return row( { to: 'ayarlar/baglantilar' }, glyph, text, val( 'Bağla' ) );
 		return Object.hasOwn( s.ways, way ) && toggle( 'channel:' + i + ':' + way, glyph, text, s.ways[ way ] );
@@ -90,6 +92,7 @@ const flow = { ...base,
 		const both = data.both && [ 'kargoda', 'takip' ].includes( key );
 		return title( heading ) + ( both ? hint( 'Kargoya verildi ve kargo takip mesajları birlikte açık. Müşteriye iki mesaj gidebilir.' ) : '' ) + '<div class="akis">' +
 			group( [ tile( e[ 2 ], e[ 1 ], 'Bu olunca başlar' ) ], 'akis-kutu ilk' ) + f.steps.map( ( s, i ) => arrow + card( data, key, s, i ) ).join( '' ) +
+			( ! f.locked && key === 'gecikme' && Object.keys( f.messages || {} ).length ? group( [ row( { to: detail( key ) + '/bildirim' }, 'bell', 'Bana da haber ver' ) ] ) : '' ) +
 			( f.locked ? '</div>' + hint( 'Bu akış yalnızca kanvasta düzenlenebilir.' ) : arrow + tap( { to: detail( key ) + '/ekle', cls: 'akis-ekle' }, icon( 'plus', 18 ) + ( f.steps.length ? 'Adım ekle' : 'Ne yapılsın?' ) ) + '</div><button type="button" class="quiet danger" data-act="power">Otomasyonu kapat</button>' );
 	},
 	act( data, op, value, screen, p ) {
@@ -120,8 +123,21 @@ const edit = { ...child,
 	},
 	submit: ( data, answers, form, p ) => update( data, keyOf( p ), 'text', { step: data.flows[ keyOf( p ) ].steps[ p.id ].id, text: answers.text }, 'Kaydedildi', 'back' ),
 };
+const notification = { ...base, back: p => detail( keyOf( p ) ),
+	view( data, p ) {
+		const key = keyOf( p ), entries = Object.entries( data.flows[ key ]?.messages || {} );
+		if ( ! entries.length ) return title( 'Bulunamadı' );
+		return title( key === 'gecikme' ? 'Bana da haber ver' : 'Yazısı', events[ key ][ 1 ] ) + '<form>' + group( entries.map( ( [ k, v ] ) => {
+			if ( k.startsWith( 'notify_admin_' ) ) return select( k, ways[ k.slice( 13 ) ][ 0 ], +v, [ [ 0, 'Kapalı' ], [ 1, 'Açık' ] ] );
+			if ( k === 'admin_email' ) return field( k, 'E-posta adresi', v, { type: 'email' } );
+			if ( k.includes( 'subject' ) ) return field( k, 'E-posta konusu', v );
+			return area( k, k.includes( 'whatsapp' ) ? 'WhatsApp' : k.includes( 'sms' ) ? 'SMS' : 'E-posta', v );
+		} ) ) + save() + '</form>';
+	},
+	submit: ( d, fields, _, p ) => update( d, keyOf( p ), 'messages', { fields }, 'Kaydedildi', 'back' ),
+};
 const redirect = { view: () => ghosts( 3 ), ready: () => 'replace:' + root };
 export const automations = [
-	[ root, list ], [ root + '/yeni', create ], [ root + '/:slug', flow ], [ root + '/:slug/ekle', add ], [ root + '/:slug/yazi/:id', edit ],
+	[ root + '/:slug/bildirim', notification ], [ root, list ], [ root + '/yeni', create ], [ root + '/:slug', flow ], [ root + '/:slug/ekle', add ], [ root + '/:slug/yazi/:id', edit ],
 	[ 'ayarlar/sablonlar', redirect ], [ 'ayarlar/sablonlar/:slug', { ...template, back: root } ],
 ];
