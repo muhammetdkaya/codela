@@ -79,7 +79,7 @@ mode = os.stat(SITE).st_mode & 0o777
 os.chmod(SITE, 0o750)
 
 # Hazır mağazaların içeriği: her ürünün görseli yerinde, yazılarda adı geçen her ürün ve kategori var.
-TRIAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'codela-merkez/trial')
+TRIAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'codela-commerce-toolkit/data/presets')
 SETS = {name[:-5]: json.load(open(os.path.join(TRIAL, 'samples', name))) for name in os.listdir(os.path.join(TRIAL, 'samples'))}
 expect(sorted(SETS) == ['genel', 'giyim', 'kozmetik'], 'hazır mağaza dosyaları eksik', sorted(SETS))
 for kind, ready in SETS.items():

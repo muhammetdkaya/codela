@@ -5,12 +5,13 @@ const CODELA_DEMO_STATE = 'codela_storefront_demo';
 const CODELA_DEMO_IMAGES = 'https://raw.githubusercontent.com/muhammetdkaya/codela-storefront/main/demos/ev-dekorasyon/1.0.0/';
 
 function codela_theme_demo_manifest(): array {
-    static $data;
-    if ( null === $data ) {
-        /** Whoever builds stores for others may bring another set of products: the same shape, with its own `slug` and `words`. */
-        $data = (array) apply_filters( 'codela_theme_demo_manifest', json_decode( file_get_contents( CODELA_PLUGIN_DIR . 'data/storefront-demo.json' ), true, 32, JSON_THROW_ON_ERROR ) );
+    static $cache = [];
+    $slug = apply_filters( 'codela_demo_choice', get_option( CODELA_DEMO_STATE, [] )['slug'] ?? 'ev' );
+    $file = in_array( $slug, [ 'giyim', 'kozmetik', 'genel' ], true ) ? 'presets/samples/' . $slug . '.json' : 'storefront-demo.json';
+    if ( ! isset( $cache[ $file ] ) ) {
+        $cache[ $file ] = json_decode( file_get_contents( CODELA_PLUGIN_DIR . 'data/' . $file ), true, 32, JSON_THROW_ON_ERROR );
     }
-    return $data;
+    return (array) apply_filters( 'codela_theme_demo_manifest', $cache[ $file ] );
 }
 function codela_theme_demo_requirements(): array {
     $demo = codela_theme_demo_manifest(); $theme = wp_get_theme( 'codela-storefront' ); $errors = [];
@@ -208,12 +209,12 @@ function codela_theme_demo_layout( string $key, array $state ): string {
     ];
     $image = static function( $key, $title, $url = '' ) use ( $media ) { return [ 'id' => 'item-' . $key, 'enabled' => true, 'image_id' => $media[ $key ], 'title' => $title, 'button_label' => $url ? 'Koleksiyonu keşfet' : '', 'button_url' => $url ]; };
     if ( 'home' === $key ) {
-        $sections[] = codela_theme_demo_section( 'hero', 'hero', [ 'variant' => 'showcase', 'items' => array_map( static fn( $slide ) => $image( $slide[0], $slide[1], get_permalink( $state['product'][ $slide[0] ] ) ), $words['hero'] ) ] );
+        $sections[] = codela_theme_demo_section( 'hero', 'hero', [ 'variant' => 'showcase', 'items' => array_map( static fn( $slide ) => $image( $slide[0], $slide[1], isset( $state['product'][ $slide[0] ] ) ? get_permalink( $state['product'][ $slide[0] ] ) : wc_get_page_permalink( 'shop' ) ), $words['hero'] ) ] );
         $items = [];
         foreach ( array_slice( $demo['categories'], 0, 4 ) as $category ) { $row = $image( $category['image'], $category['name'] ); $row['term_id'] = $state['category'][ $category['key'] ]; $items[] = $row; }
         $sections[] = codela_theme_demo_section( 'categories', 'categories', [ 'variant' => 'editorial', 'title' => 'Kategorileri keşfet', 'items' => $items ] );
         $sections[] = codela_theme_demo_section( 'products', 'new', [ 'title' => 'Yeni ürünler', 'limit' => 8 ] );
-        $sections[] = codela_theme_demo_section( 'promo', 'promo', [ 'variant' => 'split', 'items' => [ $image( $words['promo'][0], $words['promo'][1], get_permalink( $state['product'][ $words['promo'][0] ] ) ) ] ] );
+        $sections[] = codela_theme_demo_section( 'promo', 'promo', [ 'variant' => 'split', 'items' => [ $image( $words['promo'][0], $words['promo'][1], isset( $state['product'][ $words['promo'][0] ] ) ? get_permalink( $state['product'][ $words['promo'][0] ] ) : wc_get_page_permalink( 'shop' ) ) ] ] );
         $sections[] = codela_theme_demo_section( 'products', 'selection', [ 'title' => $words['selection'][1], 'category_id' => $state['category'][ $words['selection'][0] ], 'limit' => 4 ] );
     } elseif ( 'about' === $key ) {
         $row = $image( $words['story'][0], $words['story'][1] ); $row['body'] = $words['story'][2] . ' Bu örnek koleksiyon, Codela mağazanızın hikâyesini anlatmanız için hazırlandı. Metinleri ve görselleri Sayfalar bölümünden kendi markanıza göre değiştirebilirsiniz.';
@@ -311,7 +312,7 @@ function codela_theme_demo_step( bool $configure ): array {
         $state = get_option( CODELA_DEMO_STATE, [] ); $demo = codela_theme_demo_manifest();
         if ( ! $state ) {
             $locations = get_theme_mod( 'nav_menu_locations', [] );
-            $state = [ 'id' => $demo['id'], 'version' => $demo['version'], 'cursor' => 0, 'configure' => $configure, 'previous' => [ 'show_on_front' => get_option( 'show_on_front' ), 'page_on_front' => get_option( 'page_on_front' ), 'menu' => $locations['primary'] ?? 0 ], 'media' => [], 'category' => [], 'product' => [], 'page' => [], 'woo' => [], 'menu' => [] ];
+            $state = [ 'id' => $demo['id'], 'slug' => $demo['slug'] ?? 'ev', 'version' => $demo['version'], 'cursor' => 0, 'configure' => $configure, 'previous' => [ 'show_on_front' => get_option( 'show_on_front' ), 'page_on_front' => get_option( 'page_on_front' ), 'menu' => $locations['primary'] ?? 0 ], 'media' => [], 'category' => [], 'product' => [], 'page' => [], 'woo' => [], 'menu' => [] ];
             update_option( CODELA_DEMO_STATE, $state, false );
         }
         if ( $state['id'] !== $demo['id'] || $state['version'] !== $demo['version'] ) { throw new RuntimeException( 'Bu sitede farklı bir demo sürümünün kaydı var. İçerikler korunuyor.' ); }

@@ -6,6 +6,10 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+### Şablon seçimi (P1-90)
+
+- Merkez ve mağaza `data/presets` dosyalarını paylaşır. Mevcut kurulum kimlikleri, geçiş kilidi ve geri alınabilir sayfa ataması kullanılır. Ürün getirme açıkça seçilir. Kayıtlı site deneyimi korunur. Ajans seçimi sadece codela.dev yöneticisine açıktır.
+
 ### Teklif isteyenler ve Gönderilenler (P1-89)
 
 - `StoreAppOutbox` iki listeyi mevcut teklif ve bildirim kayıtlarından getirir. Destek ve kargo görevlisine bu kayıtların tamamını açmaz. Teklif e-postası mevcut dosyaya bağlantı içerir. Fiyat ve ret kararı yeni durumuna bağlıdır.

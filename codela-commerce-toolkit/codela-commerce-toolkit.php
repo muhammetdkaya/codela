@@ -174,6 +174,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/store-app-tune.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-templates.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-automations.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-outbox.php';
+require_once CODELA_PLUGIN_DIR . 'includes/store-app-presets.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-goods.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-figures.php';
 require_once CODELA_PLUGIN_DIR . 'includes/store-app-rules.php';

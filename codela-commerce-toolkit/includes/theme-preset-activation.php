@@ -64,8 +64,8 @@ function codela_preset_owned_pages( string $preset, ?array $install_state = null
 }
 
 /** Native Woo assignments, shared recorded pages and retained menus are not private to a preset. */
-function codela_preset_protected_pages( string $target, array $locations ): array {
-    $state = get_option( 'agency' === $target ? 'codela_agency_demo_state_v1' : 'codela_storefront_demo', [] );
+function codela_preset_protected_pages( string $target, array $locations, ?array $incoming = null ): array {
+    $state = $incoming ?? get_option( 'agency' === $target ? 'codela_agency_demo_state_v1' : 'codela_storefront_demo', [] );
     $ids = array_map( 'intval', (array) ( $state['pages'] ?? $state['page'] ?? [] ) );
     foreach ( [ 'page_for_posts', 'wp_page_for_privacy_policy', 'woocommerce_shop_page_id',
         'woocommerce_cart_page_id', 'woocommerce_checkout_page_id', 'woocommerce_myaccount_page_id',
@@ -137,7 +137,7 @@ function codela_theme_preset_activate( string $preset ): array {
 }
 
 /** Shared transaction, called under the installer lease or explicit activation lease. */
-function codela_preset_apply_locked( string $preset, array $state, ?array $install_state = null ): array {
+function codela_preset_apply_locked( string $preset, array $state, ?array $install_state = null, ?array $previous_shop = null ): array {
         if ( empty( $state['done'] ) || ! $state['page'] || ! $state['menu'] ) {
             throw new RuntimeException( 'Önce başlangıç şablonunu yükleyin.' );
         }
@@ -156,8 +156,9 @@ function codela_preset_apply_locked( string $preset, array $state, ?array $insta
         $previous_locations = get_theme_mod( 'nav_menu_locations', [] );
         $locations = $previous_locations;
         $locations['primary'] = $state['menu'];
-        $protected = codela_preset_protected_pages( $preset, $locations );
-        $archive = codela_preset_archive_candidates( codela_preset_owned_pages( $other ), $protected );
+        $protected = codela_preset_protected_pages( $preset, $locations, $install_state );
+        if ( null !== $previous_shop ) { $other = 'commerce'; }
+        $archive = codela_preset_archive_candidates( $previous_shop ?? codela_preset_owned_pages( $other ), $protected );
         foreach ( $restore + $archive as $id => $record ) {
             if ( ! current_user_can( 'edit_post', $id ) ) { throw new RuntimeException( 'Sayfa düzenleme yetkisi yok: #' . $id ); }
         }
@@ -204,14 +205,14 @@ function codela_preset_apply_locked( string $preset, array $state, ?array $insta
 }
 
 /** Installation verifies all content before the same reversible activation transaction. */
-function codela_preset_apply_install_locked( string $preset, array $record ): array {
+function codela_preset_apply_install_locked( string $preset, array $record, ?array $previous_shop = null ): array {
     $record['done'] = true; // Local verified snapshot; persisted only after success.
     $state = [
         'done' => true,
         'page' => (int) ( 'agency' === $preset ? ( $record['pages']['home'] ?? 0 ) : ( $record['page']['home'] ?? 0 ) ),
         'menu' => (int) ( 'agency' === $preset ? ( $record['menu'] ?? 0 ) : ( $record['menu']['main'] ?? 0 ) ),
     ];
-    return codela_preset_apply_locked( $preset, $state, $record );
+    return codela_preset_apply_locked( $preset, $state, $record, $previous_shop );
 }
 
 if ( is_admin() ) {

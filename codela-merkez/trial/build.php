@@ -21,9 +21,10 @@ if ( ! function_exists( 'wp_install_defaults' ) ) {
 	}
 }
 
-/** The ready pictures come with Merkez, so nothing is fetched from outside; Codela checks each one as if it had been. */
+/** The ready pictures come with Codela, so nothing is fetched from outside; Codela checks each one as if it had been. */
 add_filter( 'pre_http_request', static function ( $answer, $request, $url ) {
-	$file = CODELA_TRIAL_STORE['parts'] . 'pictures/' . basename( (string) $url );
+	if ( ! defined( 'CODELA_PLUGIN_DIR' ) ) { return $answer; }
+	$file = CODELA_PLUGIN_DIR . 'data/presets/pictures/' . basename( (string) $url );
 	if ( false !== $answer || ! defined( 'CODELA_DEMO_IMAGES' ) || ! str_starts_with( (string) $url, CODELA_DEMO_IMAGES ) || empty( $request['filename'] ) || ! is_file( $file ) || ! copy( $file, $request['filename'] ) ) {
 		return $answer;
 	}

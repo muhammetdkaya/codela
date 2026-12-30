@@ -43,6 +43,7 @@ const lines = {
 	'shop.on': [ 'store', 'Mağaza satışa açıldı' ], 'shop.off': [ 'store', 'Mağaza “Çok yakında”ya alındı' ],
 	'quote.answer': [ 'receipt', 'Teklif talebi yanıtlandı' ],
 	'outbox.retry': [ 'flow', 'Mesaj yeniden gönderildi' ],
+	'set.presets': [ 'store', 'Mağaza şablonu değişti' ],
 	'set.automations': [ 'flow', 'Otomasyon değişti' ],
 	'set.templates': [ 'message', 'Mesaj şablonu değişti' ],
 	'set.store': [ 'store', 'Mağaza bilgileri değişti' ], 'set.contact': [ 'call', 'İletişim bilgileri değişti' ], 'set.seller': [ 'receipt', 'Satıcı bilgileri değişti' ], 'set.etbis': [ 'shield', 'ETBİS kaydı değişti' ],

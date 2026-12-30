@@ -86,6 +86,7 @@ final class StoreAppHistory {
 		'modules/(?P<slug>[a-z0-9-]+)/settings'                    => [ 'module.set', 'options' ],
 		'quotes/(?P<id>\d+)'                                       => [ 'quote.answer', 'action' ],
 		'outbox/(?P<id>\d+)'                                       => [ 'outbox.retry', 'action' ],
+		'settings/presets'                                         => [ 'set.presets', 'options' ],
 		'settings/automations'                                     => [ 'set.automations', 'options' ],
 		'settings/templates'                                       => [ 'set.templates', 'options' ],
 		'modules/mail'                                             => [ 'set.mail', 'options' ],

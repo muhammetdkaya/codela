@@ -1,6 +1,6 @@
 /** Ayarlar. Only the order and wording live here. The existing payment, connection and feature routes own all writes. */
-import { boot, get } from 'codela-panel/api';
-import { esc, icon, tap, val, row, toggle, group, title, label, ghosts, cover } from 'codela-panel/ui';
+import { boot, get, post, forget, remember } from 'codela-panel/api';
+import { esc, icon, tap, val, row, toggle, group, title, label, ghosts, cover, hint, toast } from 'codela-panel/ui';
 import { say, turn } from 'codela-panel/modules';
 import { parts } from 'codela-panel/parts';
 import { tune } from 'codela-panel/tune';
@@ -136,10 +136,42 @@ const problems = {
 };
 const tile = ( to, i, n, sub, extra = '', cls = '' ) => tap( { to, cls: 'mod on ' + cls }, '<i>' + icon( i, 22 ) + '</i><span class="grow"><b>' + esc( n ) + '</b><small>' + esc( sub ) + '</small></span>' + extra + icon( 'next', 16 ) );
 const warning = list => list.length ? '<div class="group eksik"><h2>' + icon( 'alert', 19 ) + list.length + ' eksiğin var</h2>' + list.map( k => tile( ...problems[ k ] ) ).join( '' ) + '</div>' : '';
-const presets = { commerce: 'Ev ve dekorasyon', agency: 'Ajans', '': 'Genel mağaza' };
+const sablonlar = { ev: [ 'Ev ve dekorasyon', 'Doğal dokular, sade yaşam', 'Vazo, aydınlatma, sehpa', 10 ], giyim: [ 'Giyim ve aksesuar', 'Yeni sezon burada', 'Üst giyim, elbise, çanta', 6 ], kozmetik: [ 'Kozmetik ve bakım', 'Günlük bakımın burada', 'Cilt bakımı, makyaj, banyo', 6 ], genel: [ 'Genel mağaza', 'Yeni ürünler burada', 'Hediye, kutu, set', 6 ], agency: [ 'Ajans', 'Codela', '', 0 ] };
+const presetPath = 'settings/presets';
+const presetList = { ...child, load: presetPath,
+	view: data => title( 'Şablon', 'Mağazanın ana sayfası ve kategorileri buna göre kurulur.' ) +
+		'<div class="sablonlar">' + Object.entries( data.choices ).map( ( [ slug, image ] ) =>
+			tap( { to: 'ayarlar/sablon/' + slug, cls: data.current === slug ? 'secili' : '' },
+				'<img src="' + esc( image ) + '" alt="">' + ( data.current === slug ? '<em>' + icon( 'check', 15 ) + 'Kullanımda</em>' : '' ) +
+				'<b>' + esc( sablonlar[ slug ][ 0 ] ) + '</b>' ) ).join( '' ) + '</div>',
+};
+const presetDetail = { ...child, back: 'ayarlar/sablon', load: presetPath,
+	view( data, { slug } ) {
+		if ( ! Object.hasOwn( data.choices, slug ) ) return title( 'Şablon bulunamadı' );
+		const [ name, caption, categories, count ] = sablonlar[ slug ];
+		return title( name ) + '<div class="cover sablon-ust"><img src="' + esc( data.choices[ slug ] ) + '" alt=""><b>' + esc( caption ) + '</b></div>' +
+			group( [ categories && '<div class="row">' + icon( 'grid', 21 ) + '<span class="grow">' + esc( categories ) + '</span></div>',
+				count > 0 && toggle( 'cevir:' + slug, 'box', count + ' örnek ürün de gelsin', data.sample === slug ) ] ) +
+			hint( 'Kendi ürünlerin, siparişlerin ve yazdığın sayfalar silinmez.' ) +
+			( data.current === slug ? '' : '<div class="cta fixed">' + tap( { act: 'kullan:' + slug, cls: 'primary' }, 'Bu şablonu kullan' ) + '</div>' );
+	},
+	async act( data, name, slug ) {
+		if ( name === 'cevir' ) {
+			data.sample = data.sample === slug ? '' : slug;
+			toast( data.sample ? 'Örnek ürünler gelecek' : 'Örnek ürünler gelmeyecek' );
+			return 'stay';
+		}
+		if ( name !== 'kullan' ) return;
+		const updated = await post( presetPath, { slug, sample: data.sample === slug } );
+		forget( 'settings' ); forget( 'storefront' ); forget( 'products' ); forget( 'home' );
+		remember( presetPath, updated );
+		toast( 'Şablon değişti' );
+		return 'back';
+	},
+};
 const shop = s => '<div class="group magaza">' + cover( { ...s.cover, title: s.store.name, domain: s.domain } ) + [
 	row( { to: 'vitrin' }, 'brush', 'Vitrin', val( 'Logo, renk, ana sayfa' ) ),
-	row( { to: 'ayarlar/sablon' }, 'template', 'Şablon', val( presets[ s.preset ] ) ),
+	boot.team && row( { to: 'ayarlar/sablon' }, 'template', 'Şablon', val( sablonlar[ s.preset ]?.[ 0 ] || 'Genel mağaza' ) ),
 	row( { to: 'ayarlar/magazam' }, 'store', 'Mağaza bilgileri' ),
 	row( { to: 'ayarlar/satici' }, 'receipt', 'Satıcı bilgileri', s.missing.includes( 'seller' ) ? val( 'Eksik', 'warn' ) : '' ),
 	s.closable && row( { to: 'ayarlar/durum' }, 'eye', 'Mağaza durumu', val( s.open ? 'Açık' : 'Çok yakında' ) ),
@@ -204,5 +236,5 @@ export const routes = [
 	[ 'ayarlar/teslimat/firma', list( 'kargo', 'ayarlar/teslimat', 'Kargo firması', 'Bağlayınca barkod panelden çıkar.' ) ],
 	[ 'ayarlar/fatura/program', list( 'fatura', 'ayarlar/ozellik/siparis', 'Fatura programı', 'Faturan siparişten tek dokunuşla kesilir.' ) ],
 	[ 'ayarlar/moduller', redirect ], [ 'ayarlar/moduller/:slug', redirect ], [ 'ayarlar/moduller/:slug/ayar', redirect ],
-	[ 'ayarlar/sablon', { ...child, load: 'settings', view: s => title( 'Şablon', 'Mağazanın ana sayfası ve kategorileri buna göre kurulur.' ) + cover( { ...s.cover, title: presets[ s.preset ] } ) } ],
+	...( boot.team ? [ [ 'ayarlar/sablon', presetList ], [ 'ayarlar/sablon/:slug', presetDetail ] ] : [] ),
 ];

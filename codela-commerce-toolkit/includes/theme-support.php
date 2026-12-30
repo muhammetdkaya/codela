@@ -350,7 +350,9 @@ add_action( 'admin_post_codela_theme', function() {
     }
     if ( 'save' === $operation ) {
         $scope = sanitize_key( wp_unslash( $_POST['settings_scope'] ?? '' ) );
-        if ( ! codela_theme_save_appearance( $_POST['theme_values'] ?? [], $scope, $_POST['codela_public_contact'] ?? null ) ) {
+        $values = (array) ( $_POST['theme_values'] ?? [] );
+        unset( $values['site_experience'] );
+        if ( ! codela_theme_save_appearance( $values, $scope, $_POST['codela_public_contact'] ?? null ) ) {
             wp_die( esc_html__( 'Invalid theme settings section or values.', 'codela-commerce-toolkit' ), '', [ 'response' => 400 ] );
         }
         wp_safe_redirect( codela_theme_admin_url( 'general' === $scope ? 'general' : 'appearance' ) ); exit;
@@ -470,7 +472,7 @@ function codela_theme_save_appearance( $submitted, string $scope = '', $contact_
     $values = []; $valid = true; $saved = codela_theme_settings(); $fields = 0;
     foreach ( codela_theme_settings_sections() as $section ) {
         foreach ( $section['fields'] as $key => $field ) {
-            if ( '' !== $scope && codela_theme_field_scope( $key ) !== $scope ) {
+            if ( ( 'site_experience' === $key && ! array_key_exists( $key, $submitted ) ) || ( '' !== $scope && codela_theme_field_scope( $key ) !== $scope ) ) {
                 if ( array_key_exists( $key, $saved ) ) { $values[ $key ] = $saved[ $key ]; }
                 continue;
             }

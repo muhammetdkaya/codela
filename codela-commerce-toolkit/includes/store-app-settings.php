@@ -99,7 +99,7 @@ final class StoreAppSettings {
 			'complete' => StorePanel::store_info_complete(),
 			'missing'  => self::missing(),
 			'cover'    => self::cover(),
-			'preset'   => function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( 'agency' ) ? 'agency' : ( ! empty( get_option( 'codela_storefront_demo' )['done'] ) ? 'commerce' : '' ),
+			'preset'   => StoreAppPresets::current(),
 			'domain'   => (string) wp_parse_url( home_url(), PHP_URL_HOST ),
 			'open'     => StorePanel::is_launched(),
 			'closable' => StorePanel::coming_soon_supported(),
