@@ -58,7 +58,7 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 5. **Sipariş yalnız sıradaki adıma geçer.** Adımı sunucu hesaplar (`next_step`). İstek, ekranda görülen durumu da gönderir; sipariş o sırada değiştiyse işlem yapılmaz, güncel hali açılır.
 6. **Ödenmiş sipariş iptal edilmez, iade edilir.** Kapıda ödemeli sipariş teslim alınmadıysa kargodayken de iptal edilir; ürünler stoğa döner.
 7. **Her bilginin tek yeri vardır.** Mağaza bilgileri WooCommerce ayarlarıdır; iletişim bilgisi Ayarlar'dan bir kez yazılır, iletişim sayfasındaki bölüm de aynı kayıttan güncellenir. wp-admin'deki Mağazam formları ve uygulama aynı kaydetme işlevlerini kullanır (`StorePanel::save_*`).
-8. **Vitrin, sayfanın kendi bölümlerini düzenler.** Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
+8. **Vitrin, sayfanın kendi bölümlerini düzenler.** P1-94 ile `store-app/assets/storefront.js` içindeki liste Logo ile başlar. Mağaza kapağı Ayarlar’da kalır. Ana görsel, Vitrin › Ana sayfa içinden düzenlenir. Yeni bir düzen kaydı açılmaz; `_codela_page_layout` (veya sayfa yazısındaki düzen) aynı şema denetiminden geçer. Sayfanın geri kalanına dokunulmaz ve WordPress geçmişi tutulur.
 9. **Yazılar Türkçedir.** Uygulamanın dili JavaScript dosyalarındadır; sunucu yalnız kısa hata kodu döner.
 
 ### Ortak bilgiler (P1-7)

@@ -2,7 +2,7 @@
 import { turn } from 'codela-panel/modules';
 import { boot, post, remember } from 'codela-panel/api';
 import { send, types } from 'codela-panel/photo';
-import { cover, esc, icon, tap, val, row, picture, toggle, group, hint, label, title, blank, ghosts, save, field, area, select, option, filer, toast } from 'codela-panel/ui';
+import { esc, icon, tap, val, row, picture, toggle, group, hint, label, title, blank, ghosts, save, field, area, select, option, filer, toast } from 'codela-panel/ui';
 
 const load = () => 'storefront';
 const kept = ( data, message = 'Kaydedildi', next = 'back' ) => { remember( 'storefront', data ); toast( message ); return next; };
@@ -18,11 +18,11 @@ const shown = p => p.sections.filter( s => s.enabled ).length + ' bölüm';
 export const storefront = { tab: 'ayarlar', back: 'ayarlar',
 	act: ( data, name ) => name === 'simple' ? turn( 'store-appearance', ! data.simple, 'Sade hesap sayfası' ).then( () => {
 		remember( 'storefront', { ...data, simple: ! data.simple } ); return 'stay';
-	} ) : null, load, ghost: () => title( 'Vitrin' ) + '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ),
+	} ) : null, load, ghost: () => title( 'Vitrin' ) + ghosts( 4 ),
 	view( data ) {
 		const front = home( data ), others = data.pages.filter( p => ! p.home );
 		const toPage = p => p.sections.length ? row( { to: 'vitrin/sayfa/' + p.id }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title, val( shown( p ) ) ) : row( { href: p.edit }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title );
-		return title( 'Vitrin' ) + cover( data.cover ) + group( [
+		return title( 'Vitrin' ) + group( [
 			row( { to: 'vitrin/logo' }, 'image', 'Logo', val( data.logo.id ? '' : 'Yazı logo' ) ),
 			data.accent && row( { to: 'vitrin/renk' }, 'brush', data.look?.style ? 'Stil ve renk' : 'Vurgu rengi', `<span class="val">${ esc( styles.find( x => x[ 0 ] === data.look?.style )?.[ 1 ] || '' ) } <span class="dot" style="background:${ esc( data.accent ) }"></span></span>` ),
 			front && toPage( front ),
