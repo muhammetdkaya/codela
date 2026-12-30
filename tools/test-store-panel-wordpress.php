@@ -40,13 +40,62 @@ if ( 'roles' === $mode ) {
 		$expect( StorePanel::parse_price( $raw ) === $expected, 'Fiyat ayrıştırma: ' . $raw );
 	}
 	$account = wc_get_page_permalink( 'myaccount' );
-	$expect( StorePanel::url() === StorePanel::woocommerce_login_redirect( $account, $owner ), 'Hesap girişi paneli açmıyor.' );
-	$expect( StorePanel::url() === StorePanel::woocommerce_login_redirect( add_query_arg( 'sf_quick_auth', 'probe', $account ), $owner ), 'Hızlı giriş paneli açmıyor.' );
+	$expect( StorePanel::home_url() === StorePanel::woocommerce_login_redirect( $account, $owner ), 'Hesap girişi paneli açmıyor.' );
+	$expect( StorePanel::home_url() === StorePanel::woocommerce_login_redirect( add_query_arg( 'sf_quick_auth', 'probe', $account ), $owner ), 'Hızlı giriş paneli açmıyor.' );
 	foreach ( [ wc_get_checkout_url(), admin_url( 'edit.php?post_type=product' ), wc_get_account_endpoint_url( 'orders' ) ] as $target ) {
 		$expect( $target === StorePanel::woocommerce_login_redirect( $target, $owner ), 'WooCommerce giriş hedefi değişti.' );
 		$expect( $target === StorePanel::login_redirect( $target, $target, $owner ), 'WordPress giriş hedefi değişti.' );
 	}
-	$expect( $account === StorePanel::woocommerce_login_redirect( $account, $admins[0] ), 'Yönetici yönlendirildi.' );
+	// P1-96: every role through the real filters, theme included, with the panel off and on.
+	$settings = get_option( 'codela_settings', null );
+	$made     = [];
+	$plain    = static fn( $url ) => remove_query_arg( 'sf_quick_auth', (string) $url );
+	$login    = static fn( $user, $from ) => $plain( apply_filters( 'woocommerce_login_redirect', $from, $user ) );
+	$native   = static fn( $user ) => $plain( apply_filters( 'login_redirect', admin_url(), '', $user ) );
+	$person   = static function ( string $role ) use ( &$made ) {
+		$id = wp_insert_user( [ 'user_login' => 'p196-' . $role . '-' . wp_generate_password( 6, false ), 'user_pass' => wp_generate_password( 20 ), 'user_email' => $role . wp_generate_password( 6, false ) . '@example.test', 'role' => $role ] );
+		return get_userdata( $made[] = $id );
+	};
+	$denied = $person( StorePanel::ROLE );
+	update_user_option( $denied->ID, 'codela_panel_access', [ 'panel' => false, 'technical' => false ] );
+	$staff = [ $person( 'shop_manager' ) ];
+	$buyer = array_map( $person, [ 'customer', 'subscriber', 'editor', 'author' ] );
+	// codela.dev has Merkez: the team starts there. Every other site has only the panel.
+	$merkez = class_exists( 'Codela\\Merkez\\Plugin' );
+	$cleanup = static function () use ( &$made, $settings ) {
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+		array_map( 'wp_delete_user', $made );
+		$made = [];
+		null === $settings ? delete_option( 'codela_settings' ) : update_option( 'codela_settings', $settings );
+	};
+	register_shutdown_function( $cleanup );
+	foreach ( [ 0, 1 ] as $on ) {
+		update_option( 'codela_settings', [ Codela\Includes\StoreApp::SETTING => $on ] + (array) $settings );
+		$open = Codela\Includes\StoreApp::active();
+		$home = $open ? Codela\Includes\StoreApp::url() : StorePanel::url();
+		$at   = $open ? ' (panel açık)' : ' (panel kapalı)';
+		$expect( $home === $login( $owner, $account ) && $home === $native( $owner ), 'Mağaza sahibi panele gitmiyor.' . $at );
+		$first = $merkez ? Codela\Merkez\Plugin::url() : ( $open ? $home : $account );
+		$expect( $first === $login( $admins[0], $account ), 'Yönetici yanlış yere gitti.' . $at );
+		$expect( ( $open ? $home : $account ) === $plain( StorePanel::woocommerce_login_redirect( $account, $admins[0] ) ), 'Merkez olmayan sitede yönetici yanlış yere gitti.' . $at );
+		$expect( StorePanel::home_url() !== $native( $admins[0] ), 'wp-login.php yöneticiyi panele götürdü.' . $at );
+		$expect( admin_url() === StorePanel::woocommerce_login_redirect( admin_url(), $admins[0] ), 'Yönetici istediği wp-admin yerine panele gitti.' . $at );
+		$expect( ( $open ? $account : $home ) === $login( $denied, $account ) && ( $open ? $account : $home ) === $native( $denied ), 'Panel izni kapalı kişi yanlış yere gitti.' . $at );
+		foreach ( $staff as $user ) { $expect( ( $open ? $home : $account ) === $login( $user, $account ), 'Mağaza yöneticisi yanlış yere gitti: ' . $user->roles[0] . $at ); }
+		foreach ( $buyer as $user ) { $expect( $account === $login( $user, $account ), 'Hesabım açılmıyor: ' . $user->roles[0] . $at ); }
+		foreach ( array_merge( [ $owner, $admins[0], $denied ], $staff, $buyer ) as $user ) {
+			foreach ( [ wc_get_checkout_url(), wc_get_endpoint_url( 'order-pay', '12', wc_get_checkout_url() ) ] as $paying ) {
+				$expect( $paying === $login( $user, $paying ), 'Ödemeden giriş yapan ödemeye dönmüyor: ' . $user->roles[0] . $at );
+			}
+			$expect( ! str_contains( $login( $user, 'https://example.com/' . trim( (string) wp_parse_url( wc_get_checkout_url(), PHP_URL_PATH ), '/' ) . '/' ), 'example.com' ), 'Başka siteye yönlendirdi.' );
+		}
+		// The theme's passkey sign-in: an answer with an address.
+		wp_set_current_user( $admins[0]->ID );
+		$answer = StorePanel::passkey_redirect( new WP_REST_Response( [ 'ok' => true, 'account_url' => $account ] ), [], new WP_REST_Request( 'POST', '/codela-storefront/v1/passkey/assert' ) );
+		$expect( $first === $plain( $answer->get_data()['account_url'] ), 'Parmak iziyle giren yönetici panele gitmiyor.' . $at );
+		wp_set_current_user( 0 );
+	}
+	$cleanup();
 	// Give a real owner the product permissions but temporarily mask panel access.
 	$previous = get_current_user_id();
 	$method = $_SERVER['REQUEST_METHOD'] ?? null;
