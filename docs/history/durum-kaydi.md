@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 30 Aralık 2026 — P1-94 Vitrin üst görseli
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Vitrin listesi Logo ile başlar. Yükleme sırasında kapak alanı ayrılmaz. Ayarlar kapağı ve Ana görsel düzenleyicisi durur.
+- Yerel mağazada eski kodda başarısız olan `tools/yerel/test-vitrin.py` 320, 393 ve 1280 pikselde açık ve koyu görünümde geçti. Ayarlar ve içerik testleri de geçti. Fiziksel cihazda denenmedi. Dağıtım sonucu GitHub Actions üzerinden izlenir.
+
 ## 30 Aralık 2026 — P1-93 WordPress’te tek kapı
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

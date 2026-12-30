@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-94 Vitrin üst görseli
+- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-86 · Durum: Tamam
+- İş: Vitrin listesinin üstündeki kapak ve yükleme yer tutucusu kalkar.
+- Kabul: Vitrin başlığından sonra Logo gelir. Ayarlar mağaza kartı ve Ana sayfa içindeki Ana görsel düzenleyicisi korunur.
+
 ### P1-93 WordPress'te tek kapı
 - Sahip: Codex · Önkoşul: P1-88 – P1-92 · Durum: Tamam
 - İş: WordPress menüsünde yalnız Codela kalır ve paneli açar. Eski ekranlar gizlenir, küçük bir yedek sayfa kalır. [ayarlar-ve-menu.md](ayarlar-ve-menu.md) "WordPress'te Codela".
