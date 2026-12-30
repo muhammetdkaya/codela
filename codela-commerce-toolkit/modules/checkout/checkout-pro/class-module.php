@@ -693,13 +693,35 @@ class Module extends \Codela\Core\ModuleBase {
             'personal_id_validation_mode'    => $personal_id_validation_mode,
             'personal_id_capture_purpose'    => $personal_id_capture_purpose,
         ];
-        update_option( 'codela_checkout_pro_settings', 'b64:' . base64_encode( maybe_serialize( $s ) ), false );
+        update_option( 'codela_checkout_pro_settings', 'b64:' . base64_encode( maybe_serialize( $s + $raw_settings ) ), false );
         $this->_cfg = null; // Reset cache
 
         return $personal_id_purpose_missing ? 'purpose_required' : ( $identity_storage_missing ? 'storage_required' : '' );
     }
 
-    /** The invoice questions of the checkout, each as one answer. The national ID number needs a legal purpose, so it stays in WordPress. */
+    public function identity_fields(): array {
+        $s = $this->cfg();
+        return [
+            'personal_id_capture_purpose' => $s['personal_id_capture_purpose'],
+            'personal_id_validation_mode' => $s['personal_id_validation_mode'],
+            'personal_id' => empty( $s['billing_show_personal_id'] ) ? 'no' : ( empty( $s['billing_required_personal_id'] ) ? 'ask' : 'must' ),
+        ];
+    }
+
+    public function change_identity( array $answers ): bool {
+        if ( ! current_user_can( 'manage_options' ) || array_diff_key( $answers, $this->identity_fields() ) ) { return false; }
+        $values = $answers + $this->identity_fields();
+        if ( ! in_array( $values['personal_id'], [ 'no', 'ask', 'must' ], true )
+            || ! in_array( $values['personal_id_validation_mode'], [ 'strict', 'format_only' ], true )
+            || ( '' !== $values['personal_id_capture_purpose'] || 'no' !== $values['personal_id'] )
+                && ! isset( $this->personal_id_capture_purposes()[ $values['personal_id_capture_purpose'] ] ) ) { return false; }
+        $values['billing_show_personal_id'] = (int) ( 'no' !== $values['personal_id'] );
+        $values['billing_required_personal_id'] = (int) ( 'must' === $values['personal_id'] );
+        $values['billing_show_personal_id_intent_changed'] = 1;
+        return '' === $this->take( $values );
+    }
+
+    /** The invoice questions of the checkout, each as one answer. */
     private const PANEL_ASKS = [ 'company_name', 'business_id', 'tax_office' ];
 
     public function panel_values(): array {

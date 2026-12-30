@@ -49,7 +49,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'notify_no_stock', 'notify_low_stock', 'low_stock_threshold' ];
+        return [ 'cooldown_hours', 'notify_no_stock', 'notify_low_stock', 'low_stock_threshold' ];
     }
 
     protected function clean( array $in ): array {

@@ -26,7 +26,7 @@ export const storefront = { tab: 'ayarlar', back: 'ayarlar',
 			row( { to: 'vitrin/logo' }, 'image', 'Logo', val( data.logo.id ? '' : 'Yazı logo' ) ),
 			data.accent && row( { to: 'vitrin/renk' }, 'brush', data.look?.style ? 'Stil ve renk' : 'Vurgu rengi', `<span class="val">${ esc( styles.find( x => x[ 0 ] === data.look?.style )?.[ 1 ] || '' ) } <span class="dot" style="background:${ esc( data.accent ) }"></span></span>` ),
 			front && toPage( front ),
-			data.look && row( { to: 'vitrin/menu' }, 'phone', 'Menü ve ürünler' ),
+			data.look && ! data.look.style && row( { to: 'vitrin/menu' }, 'phone', 'Menü ve ürünler' ),
 			row( { to: 'vitrin/icerik' }, 'doc', 'Sayfa ve yazılar' ),
 		] ) + ( others.length ? label( 'Sayfalar' ) + group( others.map( toPage ) ) : '' ) + group( [ data.simple != null && toggle( 'simple', 'people', 'Hesabım sayfası sade olsun', data.simple ) ] );
 	},
@@ -45,11 +45,20 @@ const swatch = color => `<span class="dot" style="background:${ esc( color ) }">
 const styles = [ [ 'plain', 'Sade', 'Bugünkü görünüm' ], [ 'classic', 'Klasik', 'İnce başlık, sıcak zemin' ], [ 'modern', 'Modern', 'Kalın başlık, beyaz zemin' ] ];
 /** A small shop window: what is chosen below is seen here before it is saved. */
 const sample = ( data, style, color ) => `<div class="style-shot ${ style }" style="--tone:${ esc( color ) }" aria-hidden="true"><b>${ esc( boot.store ) }</b><div>${ ( data.shots || [] ).map( p => `<span><img src="${ esc( p.image ) }" alt=""><small>${ esc( p.name ) }</small></span>` ).join( '' ) }</div><i>Sepete ekle</i></div>`;
+const designs = [ [ 'standard', 'Codela Standart' ], [ 'editorial', 'Editoryal Cam' ] ];
+const appearance = l => group( [
+	'font' in l && select( 'font', 'Yazı tipi', l.font, [ [ 'system', 'Sistem' ], [ 'arial', 'Arial / Helvetica' ] ] ),
+	'menu' in l && select( 'menu', 'Menü tasarımı', l.menu, designs ),
+	'account' in l && select( 'account', 'Hesabım tasarımı', l.account, designs ),
+	'profile' in l && select( 'profile', 'Hesabım sayfası', l.profile, [ [ 'theme', 'Tema' ], [ 'codela', 'Codela' ] ] ),
+	'gallery' in l && select( 'gallery', 'Ürün galerisi', l.gallery, [ [ 'theme', 'Tema' ], [ 'swipe', 'Kaydırmalı' ] ] ),
+	'footer' in l && area( 'footer', 'Alt bilgi notu', l.footer, { maxlength: 300 } ),
+] ) + group( switches.filter( ( [ key ] ) => key in l ).map( ( [ key, name, text ] ) => toggle( 'flick:' + key, name, text, !! l[ key ] ) ) );
 export const colour = child( {
 	view( data ) {
 		const now = data.accent.toLowerCase(), own = ! tones.some( t => t[ 0 ] === now ), style = data.look?.style;
 		return title( style ? 'Stil ve renk' : 'Vurgu rengi', style ? '' : 'Düğme ve rozetlerde görünür.' ) + `<form data-form="colour">${ style ? `<div data-sample>${ sample( data, style, now ) }</div>` + label( 'Stil' ) + `<div role="radiogroup" aria-label="Stil">${ group( styles.map( ( [ key, name, sub ] ) => `<label class="row option"><input type="radio" name="style" value="${ key }"${ key === style ? ' checked' : '' }><span class="grow">${ name }<small>${ sub }</small></span><span class="pick"></span></label>` ), 'plain' ) }</div>` + label( 'Vurgu rengi' ) : '' }<div role="radiogroup" aria-label="Vurgu rengi">${ group( [ ...tones.map( ( [ key, name ] ) => option( 'color', key, name, key === now, swatch( key ) ) ),
-			`<label class="row option own"><input type="radio" name="color" value="own"${ own ? ' checked' : '' }><input type="color" name="own" value="${ esc( own ? now : '#c8553d' ) }" aria-label="Kendi rengin"><span class="grow">Kendi rengin</span><span class="pick"></span></label>` ] ) }</div>${ save() }</form>`;
+			`<label class="row option own"><input type="radio" name="color" value="own"${ own ? ' checked' : '' }><input type="color" name="own" value="${ esc( own ? now : '#c8553d' ) }" aria-label="Kendi rengin"><span class="grow">Kendi rengin</span><span class="pick"></span></label>` ] ) }</div>${ style ? appearance( data.look ) : '' }${ save() }</form>`;
 	},
 	ready( screen, data ) {
 		const form = screen.querySelector( 'form' ), box = form?.querySelector( '[data-sample]' );
@@ -58,17 +67,24 @@ export const colour = child( {
 			if ( box ) box.innerHTML = sample( data, form.elements.style.value, form.elements.color.value === 'own' ? form.elements.own.value : form.elements.color.value );
 		} );
 	},
+	async act( d, n, key, screen ) {
+		if ( n !== 'flick' ) return;
+		const fresh = await post( 'storefront/look', { [ key ]: ! d.look[ key ] } );
+		remember( 'storefront', fresh ); d.look = fresh.look;
+		screen.querySelector( '[data-act="flick:' + key + '"]' ).setAttribute( 'aria-checked', String( !! d.look[ key ] ) );
+		toast( 'Kaydedildi' );
+	},
 	submit( _, data ) {
 		const color = data.color === 'own' ? data.own : data.color;
-		return ( data.style ? post( 'storefront/look', { style: data.style, color } ) : post( 'storefront/accent', { color } ) ).then( answer => kept( answer, data.style ? 'Kaydedildi' : 'Renk değişti' ) );
+		return ( data.style ? post( 'storefront/look', { ...data, color } ) : post( 'storefront/accent', { color } ) ).then( answer => kept( answer, data.style ? 'Kaydedildi' : 'Renk değişti' ) );
 	},
 } );
 
-const switches = [ [ 'dock', 'phone', 'Telefonda alt menü' ], [ 'thumbs', 'image', 'Üründe küçük görseller' ], [ 'hideout', 'hide', 'Tükenenleri gizle' ], [ 'nofooter', 'hide', 'Telefonda alt bilgiyi gizle' ] ];
+const switches = [ [ 'glass', 'brush', 'Cam görünüm' ], [ 'downloads', 'download', 'İndirmeler' ], [ 'dock', 'phone', 'Telefonda alt menü' ], [ 'thumbs', 'image', 'Üründe küçük görseller' ], [ 'hideout', 'hide', 'Tükenenleri gizle' ], [ 'nofooter', 'hide', 'Telefonda alt bilgiyi gizle' ] ];
 export const look = child( {
-	view: ( { look: l } ) => title( 'Menü ve ürünler' ) + group( switches.filter( ( [ key ] ) => key in l ).map( ( [ key, name, text ] ) => toggle( 'flick:' + key, name, text, !! l[ key ] ) ) ) +
-		( 'footer' in l ? `<form data-form="footer" style="margin-top:16px">${ group( [ area( 'footer', 'Alt bilgi notu', l.footer, { maxlength: 300, placeholder: 'Sitenin en altında görünür' } ) ] ) }${ save() }</form>` : '' ),
-	act: ( { look: l }, name, key ) => name === 'flick' ? post( 'storefront/look', { [ key ]: ! l[ key ] } ).then( data => kept( data, 'Kaydedildi', 'stay' ) ) : null,
+	view: ( { look: l } ) => l.style ? '' : title( 'Menü ve ürünler' ) + '<form>' + appearance( l ) + save() + '</form>',
+	ready: ( _, d ) => d.look.style ? 'replace:vitrin/renk' : null,
+	act: colour.act,
 	submit: ( _, data ) => post( 'storefront/look', data ).then( answer => kept( answer ) ),
 } );
 

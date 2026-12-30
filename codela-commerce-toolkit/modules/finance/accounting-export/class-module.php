@@ -27,9 +27,20 @@ class Module extends \Codela\Core\ModuleBase {
         check_admin_referer( 'codela_save_module_settings' );
         $this->verify_save_request();
 
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean validates each status.
+        $this->save_settings( $this->clean( wp_unslash( $_POST ) ) );
+        $this->redirect_back( 'codela-accounting-export', [ 'updated' => '1' ] );
+    }
+
+    protected function panel_keys(): array {
+        return [ 'statuses', 'include_shipping' ];
+    }
+
+    protected function clean( array $in ): array {
         $statuses = [];
-        if ( ! empty( $_POST['statuses'] ) && is_array( $_POST['statuses'] ) ) {
-            foreach ( wp_unslash( $_POST['statuses'] ) as $st ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each value normalized/validated via normalize_status() below.
+        if ( ! empty( $in['statuses'] ) && is_array( $in['statuses'] ) ) {
+            foreach ( $in['statuses'] as $st ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each value normalized/validated via normalize_status() below.
+                if ( ! is_scalar( $st ) ) { continue; }
                 $st = $this->normalize_status( (string) $st );
                 if ( '' !== $st ) {
                     $statuses[] = $st;
@@ -40,13 +51,12 @@ class Module extends \Codela\Core\ModuleBase {
             $statuses = [ 'wc-processing', 'wc-completed' ];
         }
 
-        $this->save_settings( [
+        return [
             'enabled'          => 1,
             'statuses'         => array_values( array_unique( $statuses ) ),
-            'include_shipping' => codela_checkbox_value( sanitize_text_field( wp_unslash( $_POST['include_shipping'] ?? '' ) ) ),
-        ] );
+            'include_shipping' => codela_checkbox_value( sanitize_text_field( $in['include_shipping'] ?? '' ) ),
+        ];
 
-        $this->redirect_back( 'codela-accounting-export', [ 'updated' => '1' ] );
     }
 
     private function apply_canvas_accounting_export_state( string $target_state ) {

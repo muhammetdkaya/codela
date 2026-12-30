@@ -37,7 +37,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'delay_days', 'max_requests', 'request_interval_days', 'email_enabled', 'email_subject', 'email_body', 'whatsapp_enabled', 'whatsapp_msg', 'sms_enabled', 'sms_msg' ];
+        return [ 'all_products', 'target_categories', 'delay_days', 'max_requests', 'request_interval_days', 'email_enabled', 'email_subject', 'email_body', 'whatsapp_enabled', 'whatsapp_msg', 'sms_enabled', 'sms_msg' ];
     }
 
     protected function clean( array $in ): array {

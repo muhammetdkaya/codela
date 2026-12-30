@@ -53,7 +53,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'stock_threshold', 'hide_exact', 'stock_msg' ];
+        return [ 'stock_enable', 'timer_enable', 'timer_mode', 'timer_end', 'timer_hours', 'timer_msg', 'disable_mobile', 'stock_threshold', 'hide_exact', 'stock_msg' ];
     }
 
     protected function clean( array $in ): array {

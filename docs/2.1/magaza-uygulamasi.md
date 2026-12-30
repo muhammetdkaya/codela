@@ -6,6 +6,11 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+### Panelde olmayan ayarlar (P1-92)
+
+- Alanlar kendi WordPress doğrulamasını kullanır. Teknik alanlar normal özellik kaydından ayrı tutulur. Yeni ayarların panel karşılığı tools/test-store-app-inventory-wordpress.php ile denetlenir.
+- İletiler mevcut göndericide kalır. Bankalar ve ürün yerleşimi eski kayıtları korur. İzin bağlantısı anahtarı geri okunmaz.
+
 ### Teknik ayarlar ve yetki (P1-91)
 
 - Panele erişim her REST isteğinde denetlenir. Yönetici açmadıkça teknik sayfalar kapalıdır. Yetki verilenler okuyabilir. Yazma, yetki verme, kimlik kurulumu ve sıfırlama yöneticiye aittir. Kimlik kurulumu mevcut tek kullanımlık yedek doğrulamasını kullanır. Etkin anahtar dışarı çıkarılmaz.

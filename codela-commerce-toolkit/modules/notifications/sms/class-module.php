@@ -94,6 +94,33 @@ class Module extends \Codela\Core\ModuleBase {
         return $settings;
     }
 
+    protected function panel_keys(): array {
+        return [ 'twilio_sender', 'quiet_hours_enabled', 'quiet_hours_start', 'quiet_hours_end' ];
+    }
+
+    public function panel_change( array $answers ): string {
+        if ( \Codela\Includes\StoreAppTeam::duty() ) { return 'forbidden'; }
+        $raw = $this->get_raw_settings();
+        $next = $raw;
+        foreach ( [ 'twilio_sid', 'twilio_token' ] as $key ) {
+            if ( ! empty( $answers[ $key ] ) ) {
+                $next[ $key ] = $this->prepare_secret_for_save( $key, (string) $answers[ $key ], $raw );
+                if ( ! codela_secret_is_encrypted( $next[ $key ] ) ) { return 'failed'; }
+            }
+        }
+        foreach ( $this->panel_keys() as $key ) {
+            if ( isset( $answers[ $key ] ) ) {
+                $next[ $key ] = match ( $key ) {
+                    'quiet_hours_enabled' => (int) ! empty( $answers[ $key ] ),
+                    'quiet_hours_start', 'quiet_hours_end' => min( 23, absint( $answers[ $key ] ) ),
+                    default => sanitize_text_field( $answers[ $key ] ),
+                };
+            }
+        }
+        $this->save_settings( $next );
+        return '';
+    }
+
     public function handle_save_settings(): void {
         // Explicit nonce check at handler entry (dispatcher also verifies — defense in depth).
         check_admin_referer( 'codela_save_module_settings' );

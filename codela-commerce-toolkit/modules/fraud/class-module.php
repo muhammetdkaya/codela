@@ -101,7 +101,7 @@ class Module extends \Codela\Core\ModuleBase {
     }
 
     protected function panel_keys(): array {
-        return [ 'action_on_block', 'max_amount_enabled', 'max_amount', 'blacklist_emails', 'blacklist_phones', 'whitelisted_emails', 'notify_admin_email' ];
+        return [ 'address_repeat_enabled', 'address_repeat_days', 'address_repeat_count', 'ip_repeat_enabled', 'ip_repeat_days', 'ip_repeat_count', 'min_amount_enabled', 'min_amount', 'blocked_countries_enabled', 'blocked_countries', 'blacklist_ips', 'excluded_user_ids', 'min_account_age_days', 'action_on_block', 'max_amount_enabled', 'max_amount', 'blacklist_emails', 'blacklist_phones', 'whitelisted_emails', 'notify_admin_email' ];
     }
 
     /** Writing a name on a list is what turns the list on, and an amount that is asked about is enough on its own. */

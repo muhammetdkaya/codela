@@ -70,6 +70,9 @@ final class StoreAppTune {
 		return [
 			'slug'      => $slug,
 			'parent'    => (string) ( $meta['parent'] ?? '' ),
+			'statuses'  => 'accounting-export' === $slug ? wc_get_order_statuses() : null,
+			'test'      => in_array( $slug, [ 'sms', 'whatsapp' ], true ) && current_user_can( 'manage_options' ) ? [ 'url' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'codela_' . $slug . '_test' ) ] : null,
+			'upload'    => 'marketplace-sync' === $slug && current_user_can( 'manage_woocommerce' ) ? [ 'url' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'codela_marketplace_manual_sync' ) ] : null,
 			'values'    => self::module( $slug )->panel_values(),
 			// What a message can go through besides e-mail.
 			'ways'      => array_values( array_filter( [ 'whatsapp', 'sms' ], 'codela_is_module_active' ) ),

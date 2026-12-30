@@ -1,12 +1,13 @@
 /** Ayarlar. Only the order and wording live here. The existing payment, connection and feature routes own all writes. */
 import { boot, get, post, forget, remember } from 'codela-panel/api';
-import { esc, icon, tap, val, row, toggle, group, title, label, ghosts, cover, hint, toast } from 'codela-panel/ui';
+import { esc, icon, tap, val, row, toggle, group, title, label, ghosts, cover, hint, toast, select, save } from 'codela-panel/ui';
 import { say, turn } from 'codela-panel/modules';
 import { parts } from 'codela-panel/parts';
-import { tune } from 'codela-panel/tune';
+import { tune, bank } from 'codela-panel/tune';
 import { payment } from 'codela-panel/money';
 
 const anlat = {
+	'accounting-export': [ 'Siparişleri Excel’e aktar', 'Muhasebecine göndereceğin siparişleri seç.' ],
 	'checkout-pro': [ 'İstenen bilgiler', 'Sipariş verirken müşteriden ne istensin?' ], 'gift-wrap': [ '', 'Müşterin öderken hediye paketi isteyebilir.' ], fraud: [ 'Şüpheli siparişi beklet', 'Sen bakana kadar kargoya verilmez.' ], taksit: [ '', 'Ürün ve ödeme sayfasında taksitler görünür.' ],
 	'eft-notify': [ 'Müşteri ödediğini bildirsin', 'Havaleyi yapınca sana haber verir, sen onaylarsın.' ], 'payment-reminder': [ 'Ödemeyi hatırlat', 'Havalesini yapmayan müşteriye mesaj gider.' ],
 	'cargo-tracking': [ '', 'Takip numarasını yazınca müşterin kargosunu izler.' ], 'delay-monitor': [ 'Gecikeni haber ver', 'Kargo uzun süre varmazsa müşterine haber gider.' ], 'delivery-eta': [ 'Teslim günü yazısı', 'Ürün sayfasında “Cuma günü kapında” gibi yazar.' ], 'free-shipping-bar': [ 'Ücretsiz kargo çubuğu', 'Ücretsiz kargoya ne kadar kaldığını gösterir.' ],
@@ -16,8 +17,8 @@ const anlat = {
 };
 const flows = { 'cart-recovery': 'sepet', 'review-request': 'yorum', 'payment-reminder': 'odeme', 'delay-monitor': 'gecikme' };
 export const nameOf = slug => anlat[ slug ]?.[ 0 ] || say( { slug } ).name;
-const yazi = [ 'E-posta metni', 'WhatsApp metni', 'SMS metni', 'Ürün sayfasında yazan', 'Müşterinin gördüğü yazı', 'Sana gelen mesaj', 'Onay yazısı' ];
-const seyrek = [ 'Simgeler', 'Sipariş veremesin', 'Hiç incelenmesin', 'Teklif kâğıdında' ];
+const yazi = [ 'Yazılar', 'E-posta metni', 'WhatsApp metni', 'SMS metni', 'Ürün sayfasında yazan', 'Müşterinin gördüğü yazı', 'Sana gelen mesaj', 'Onay yazısı' ];
+const seyrek = [ 'Seçenekler', 'Kupon', 'Simgeler', 'Sipariş veremesin', 'Hiç incelenmesin', 'Teklif kâğıdında' ];
 function topla( html ) {
 	const box = document.createElement( 'template' ); box.innerHTML = html;
 	const form = box.content.querySelector( 'form' ) || box.content;
@@ -37,7 +38,7 @@ function topla( html ) {
 }
 const yeri = { 'basket-rules': [ 'kampanyalar/kurallar', 'cart', 'Kuralların' ], profit: [ 'raporlar/karlilik', 'bank', 'Kârlılık raporu' ] };
 const ornek = { 'urgency-badge': v => `<em class="ates">${ esc( v.stock_msg.replace( '{qty}', '3' ) ) }</em>`, 'live-visitor': v => `<em>${ icon( 'eye', 15 ) }${ esc( v.counter_text.replace( '{n}', '6' ) ) }</em>`, 'trust-badges': v => `<span class="guven">${ v.badges.filter( b => b.label ).map( b => `<em>${ icon( 'check', 13 ) }${ esc( b.label ) }</em>` ).join( '' ) }</span>`, 'whatsapp-button': v => `<em class="wa">${ icon( 'message', 15 ) }${ esc( v.label ) }</em>` };
-const tek = { address: [ 'İl ve ilçe listeden seçilsin' ], 'back-in-stock': [ 'Stok gelince müşteriye haber' ], 'accounting-export': [ 'Siparişleri Excel’e aktar' ], 'visitor-count': [], email: [ 'E-posta gitsin', 'mail' ] };
+const tek = { address: [ 'İl ve ilçe listeden seçilsin' ], 'back-in-stock': [ 'Stok gelince müşteriye haber' ], 'visitor-count': [], email: [ 'E-posta gitsin', 'mail' ] };
 
 // The inventory is also checked against ModuleRegistry on a real store.
 export const inventory = {
@@ -78,7 +79,7 @@ const child = { tab: 'ayarlar', back: 'ayarlar', ghost: () => ghosts( 4 ) };
 const line = ( data, slug ) => {
 	if ( slug === 'marketplaces' ) return firms( data, 'pazar' ).join( '' );
 	if ( slug === 'measurement' ) return firms( data, 'reklam' ).join( '' );
-	if ( slug === 'sms' ) return firms( data, 'mesaj' ).join( '' ).replace( 'Netgsm', 'SMS' );
+	if ( slug === 'sms' ) return ! boot.duty && row( { to: 'ayarlar/a/sms' }, 'sms', 'SMS', val( status( isOn( data, 'sms' ) ) ) );
 	if ( slug === 'webhooks' ) return ! boot.duty && row( { to: 'ayarlar/otomasyon' }, 'flow', 'Otomasyonlar' );
 	if ( slug === 'e-invoice' ) return ! boot.duty && row( { to: 'ayarlar/fatura/program' }, 'receipt', 'Fatura programı', connected( data, 'fatura' ) );
 	const m = find( data, slug );
@@ -88,16 +89,17 @@ const line = ( data, slug ) => {
 	return row( { to }, say( m ).icon, nameOf( slug ), val( slug === 'whatsapp' && ! m.on ? 'Bağla' : status( m.on ) ) );
 };
 const topic = { ...child, load: source,
-	view: ( data, { slug } ) => Object.hasOwn( inventory, slug ) ? title( topics[ slug ][ 1 ] ) + inventory[ slug ].map( list => group( list.map( x => line( data, x ) ) ) ).join( '' ) : title( 'Bulunamadı' ),
+	view: ( data, { slug } ) => Object.hasOwn( inventory, slug ) ? title( topics[ slug ][ 1 ] ) + inventory[ slug ].map( list => group( list.map( x => line( data, x ) ) ) ).join( '' ) +
+		( slug === 'urun' && isOn( data, 'growth' ) ? group( [ row( { to: 'ayarlar/yer' }, 'list', 'Ürün sayfasında yeri' ) ] ) : '' ) : title( 'Bulunamadı' ),
 	act: ( data, n, slug ) => n === 'turn' ? turn( slug, ! isOn( data, slug ), nameOf( slug ) ).then( async () => { if ( ! boot.duty ) await get( 'links' ); return 'stay'; } ) : null,
 };
 const preview = m => ornek[ m.slug ] && m.values ? '<div class="group onizle" aria-label="Müşterin böyle görür"><img src="' + esc( m.image ) + '" alt=""><div><b>Terra Seramik Vazo</b><span>1.250 ₺</span>' + ornek[ m.slug ]( m.values ) + '</div></div>' : '';
-const feature = { ...child, back: ( { slug } ) => parent( slug ), load: ( { slug } ) => 'modules/' + slug,
+const feature = { ...child, files: tune.files, back: ( { slug } ) => parent( slug ), load: ( { slug } ) => 'modules/' + slug,
 	view( m, p ) {
 		const { slug } = m, link = yeri[ slug ];
 		const body = ! boot.duty && slug === 'helpdesk' ? group( [ row( { to: 'ayarlar/otomasyon/mesaj' }, 'inbox', 'Müşteri sana yazınca' ), row( { to: 'ayarlar/otomasyon/cevap' }, 'message', 'Sen cevap yazınca' ) ] ) : m.tune ? topla( tune.view( m, p ) ) : link ? group( [ row( { to: link[ 0 ] }, link[ 1 ], link[ 2 ] ) ] ) : '';
 		return title( nameOf( slug ), anlat[ slug ]?.[ 1 ] || say( m ).sub ) + preview( m ) +
-			( flows[ slug ] && ! boot.duty ? '' : group( [ toggle( 'power', say( m ).icon, status( m.on ), m.on ) ] ) ) + ( m.on ? body : '' );
+			( flows[ slug ] && ! boot.duty ? '' : group( [ toggle( 'power', say( m ).icon, status( m.on ), m.on ) ] ) ) + ( m.on ? body : '' ) + ( slug === 'sms' ? group( [ row( { to: 'ayarlar/baglantilar/netgsm' }, 'sms', 'Netgsm' ) ] ) : '' );
 	},
 	async act( m, name, value, screen, params ) {
 		if ( name !== 'power' ) return tune.act( m, name, value, screen, params );
@@ -229,7 +231,18 @@ const redirect = { view: () => ghosts( 3 ), ready: ( _, d, { slug } ) => {
 	if ( Object.hasOwn( old, slug ) ) return 'replace:ayarlar/' + old[ slug ];
 	return 'replace:' + ( Object.hasOwn( tek, slug ) ? parent( slug ) : slug ? 'ayarlar/a/' + slug : 'ayarlar' );
 } };
+const placement = { ...child, back: 'ayarlar/ozellik/urun', load: 'modules/growth/settings',
+	view: d => title( 'Ürün sayfasında yeri' ) + '<form>' + group( Object.entries( d.values ).map( ( [ k, v ] ) =>
+		select( k, nameOf( k ), v, [ [ 'afterprice', 'Fiyattan sonra' ], [ 'afterexcerpt', 'Kısa açıklamadan sonra' ],
+			[ 'beforecart', 'Sepete ekle düğmesinden önce' ], [ 'aftercart', 'Sepete ekle düğmesinden sonra' ], [ 'aftermeta', 'Ürün bilgilerinden sonra' ] ] ) ) ) + save() + '</form>',
+	async submit( _, answers ) {
+		remember( placement.load, await post( placement.load, { answers } ) );
+		toast( 'Kaydedildi' ); return 'back';
+	},
+};
 export const routes = [
+	[ 'ayarlar/yer', placement ],
+	[ 'ayarlar/moduller/taksit/ayar/:slug', bank ],
 	[ 'ayarlar', settings ], [ 'ayarlar/ozellik/:slug', topic ], [ 'ayarlar/a/:slug', feature ], [ 'ayarlar/magazam', store ],
 	[ 'ayarlar/odeme', methods ], [ 'ayarlar/odeme/kart', list( 'odeme', 'ayarlar/odeme', 'Kartla ödeme', 'Para doğrudan senin hesabına gelir.' ) ],
 	[ 'ayarlar/odeme/havale', wire ], [ 'ayarlar/teslimat', shipping ],

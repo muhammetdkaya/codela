@@ -116,13 +116,35 @@ abstract class ModuleBase implements ModuleInterface {
         return '';
     }
 
+    /** Kept outside the ordinary feature form, even for a signed-in owner. */
+    final public function technical_change( array $answers ): bool {
+        if ( ! current_user_can( 'manage_options' ) ) { return false; }
+        $allowed = \Codela\Includes\StoreAppTechnical::FIELDS[ $this->get_slug() ] ?? [];
+        if ( ! $answers || array_diff( array_keys( $answers ), $allowed ) ) { return false; }
+        $current = $this->get_settings();
+        $clean = $this->clean( $answers + $current );
+        $this->keep( array_intersect_key( $clean, array_flip( $allowed ) ) + $current );
+        return true;
+    }
+
+    /** Message copy belongs to the original sender, never a second canvas action. */
+    final public function change_messages( string $event, array $fields ): bool {
+        $allowed = \Codela\Includes\StoreAppAutomations::MESSAGES[ $event ] ?? [];
+        if ( ! $fields || array_diff( array_keys( $fields ), $allowed ) || \Codela\Includes\StoreAppTeam::duty() ) { return false; }
+        $current = $this->get_settings();
+        $this->keep( array_intersect_key( $this->clean( $fields + $current ), $fields ) + $current );
+        return true;
+    }
+
     /** Only existing delivery switches, written through the feature's own validation. */
     final public function panel_channel( string $key, bool $on ): bool {
         $settings = $this->get_settings();
         if ( ! preg_match( '/^(?:notify_(?:admin|customer)_(?:email|sms|whatsapp)|(?:email|sms|whatsapp)_enabled)$/D', $key ) || ! array_key_exists( $key, $settings ) ) {
             return false;
         }
-        $this->keep( $this->clean( [ $key => (int) $on ] + $settings ) );
+        $clean = $this->clean( [ $key => (int) $on ] + $settings );
+        if ( ! isset( $clean[ $key ] ) ) { return false; }
+        $this->keep( [ $key => $clean[ $key ] ] + $settings );
         return $on === (bool) ( $this->get_settings()[ $key ] ?? null );
     }
 
