@@ -24,6 +24,15 @@ Muhammet'in 30 Aralık 2026 kararı: girişten sonra kimse WordPress yönetimine
 - codela.dev, adresinden değil, Merkez eklentisinin açık olmasından tanınır. Kural `codela-merkez/class-plugin.php` içindedir; müşteri mağazalarında bu eklenti yoktur.
 - Kod `includes/store-panel.php` ve `includes/store-app-team.php`, kabul `tools/test-store-panel-wordpress.php roles` ve `tools/test-store-app-team-wordpress.php`.
 
+### Geçişler (P1-97)
+
+- Panel ve Merkez aynı kodu kullanır (`machine.js`, `app.css`). Yalnız telefon genişliğinde kayma vardır; bilgisayarda sayfa hemen değişir.
+- Hareket sürerken ekran yeniden çizilmez. Sunucudan gelen yeni cevap hareket bitince ekrana geçer. Yeni bir geçiş eklenirse `motion` sözüne bağlanır.
+- Menüden seçilen sayfa menünün arkasında hazırlanır, sonra tek hareketle yerine gelir. Yalnız yer ve saydamlık hareket eder; köşe, gölge ve parlaklık canlandırılmaz.
+- Menü parmağı izler: ana sayfalarda sağa kaydırmak açar, sola kaydırmak kapatır. Ekranın ilk 24 pikseli telefonun geri hareketine kalır. Grafik, alt menü, yazı alanı ve yana kayan listeler kendi hareketini korur.
+- Telefonun kendi geri kaydırmasından sonra panel ikinci kez kaymaz.
+- Kontrol: `python3 tools/yerel/test-gecis.py`.
+
 ### Ayarlar v7.1 (P1-95)
 
 - P1-86'daki sıralamanın yerini iki grup aldı. Profil üstte. Mağazam içinde durum, mağaza ve iletişim, satıcı, ekip ve izin varsa teknik ayarlar var. Ödeme adımları Ödeme yöntemleri altında. Özellikler kendi sayfasında.

@@ -6,7 +6,7 @@
   color-scheme:light;
   --base:#f8f8f8;--ink:#191b20;--sub:#62636b;--muted:#686972;--panel:#fff;--alt:#f1f1f3;--solid:#e7e7ea;--line:#14151b16;--detail:#14151b24;
   --amber:#95510d;--gold:#f5b76a;--tint:#f6a22c23;--green:#197050;--red:#aa3939;--red-tint:#e4878126;--on:#53987a;
-  --ease:cubic-bezier(.22,.85,.27,1);--safe:env(safe-area-inset-bottom,0px);--rail:256px;
+  --ease:cubic-bezier(.22,.85,.27,1);--glide:.36s cubic-bezier(.32,.72,0,1);--safe:env(safe-area-inset-bottom,0px);--rail:256px;
 }
 :root[data-theme=dark]{
   color-scheme:dark;
@@ -44,19 +44,25 @@ h1,h2,h3,p,dl,dd{margin:0}
 @media(hover:hover){.menu-line:hover{background:var(--alt)}}
 @media(max-width:800px){
   :root{--rail:min(82vw,330px)}
-  #drawer{visibility:hidden;transform:translateX(-18%);transition:transform .32s var(--ease),visibility 0s .32s;border:0;background:var(--base)}
-  #page{margin:0;transition:transform .33s var(--ease),border-radius .3s var(--ease);box-shadow:-5px 0 24px #0002}
+  #drawer{visibility:hidden;transform:translateX(-18%);transition:transform var(--glide),visibility 0s .36s;border:0;background:var(--base)}
+  /* Sideways movement belongs to the menu; reading and zooming stay with the browser. */
+  body,#page,#drawer{touch-action:pan-y pinch-zoom}
+  #page{margin:0;transition:transform var(--glide);box-shadow:-5px 0 24px #0002}
   #screen{padding:8px 20px calc(104px + var(--safe));max-width:620px;margin:auto}
   .wide{display:none}
   .menu-line{min-height:50px;font-size:17px}
   .menu-open #drawer{visibility:visible;transform:none;transition-delay:0s}
-  .menu-open #page{transform:translateX(var(--rail));border-radius:24px}
+  .menu-open #page{transform:translateX(var(--rail))}
   /* While the page is aside it stands still where it was read; app.js gives the place back. */
   .menu-held{overflow:hidden}
-  .menu-held #page{overflow:hidden;height:100dvh}
+  .menu-held #page{overflow:hidden;height:100dvh;border-radius:24px;will-change:transform}
   .menu-held #screen{position:relative;top:calc(-1 * var(--held,0px))}
   /* Not fixed: Safari paints the strip behind its toolbar with the colour of a fixed layer at the edge. */
-  .menu-open #dim{display:block;position:absolute;inset:0;z-index:40;width:100%;background:#0005}
+  .menu-held #dim{display:block;position:absolute;inset:0;z-index:40;width:100%;background:#0005;opacity:0;transition:opacity var(--glide)}
+  .menu-open #dim{opacity:1}
+  /* Under the finger there is nothing to wait for. */
+  .menu-drag :is(#page,#drawer,#dim){transition:none}
+  .menu-drag #drawer{visibility:visible}
   .has-cta #screen{padding-bottom:calc(120px + var(--safe))}
 }
 @media(max-width:360px){#screen{padding-inline:14px}}
@@ -468,16 +474,20 @@ div.job.notice{min-height:68px}
 
 /* Moving between pages: forward slides in, back slides out. */
 @media(prefers-reduced-motion:no-preference){
-  ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+  ::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
   @media(max-width:800px){
-    [data-slide=forward]::view-transition-old(root){animation:retreat .27s var(--ease) both}
-    [data-slide=forward]::view-transition-new(root){animation:enter .27s var(--ease) both}
-    [data-slide=back]::view-transition-old(root){animation:enter .27s var(--ease) reverse both;z-index:2}
-    [data-slide=back]::view-transition-new(root){animation:retreat .27s var(--ease) reverse both;z-index:1}
+    /* Only place and opacity move: the phone draws these without the page's help. The dark ground gives the lower page its shade. */
+    [data-slide]::view-transition{background:#000}
+    [data-slide=forward]::view-transition-old(root){animation:retreat var(--glide) both}
+    [data-slide=forward]::view-transition-new(root){animation:enter var(--glide) both}
+    [data-slide=back]::view-transition-old(root){animation:leave var(--glide) both;z-index:2}
+    [data-slide=back]::view-transition-new(root){animation:return var(--glide) both;z-index:1}
   }
 }
 @keyframes enter{from{transform:translateX(100%)}}
-@keyframes retreat{to{transform:translateX(-22%);filter:brightness(.8)}}
+@keyframes leave{to{transform:translateX(100%)}}
+@keyframes retreat{to{transform:translateX(-22%);opacity:.8}}
+@keyframes return{from{transform:translateX(-22%);opacity:.8}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{#drawer,.sf-header,.sf-mobile-dock,.cta,#toast{display:none!important}#page{margin:0}}
 @media print{html:has(.ship-label),body:has(.ship-label),#page:has(.ship-label){min-height:0;background:#fff}#screen:has(.ship-label){min-height:0;max-width:none;margin:0;padding:0}#screen:has(.ship-label)>:not(.ship-label){display:none!important}.ship-label{max-width:none;margin:0;padding:5mm;border-radius:0;box-shadow:none;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ship-label svg{height:26mm}}
