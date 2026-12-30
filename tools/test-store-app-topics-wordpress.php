@@ -12,7 +12,7 @@ $expect( $owner && StorePanel::is_owner( $owner ), 'Mağaza sahibi bulunamadı.'
 // Inspect the actual ordered lists, not a second hand-maintained copy.
 $js = file_get_contents( CODELA_PLUGIN_DIR . 'store-app/assets/topics.js' );
 preg_match( '/export const inventory = \{(.*?)\n\};/s', $js, $match );
-$expect( 6 === preg_match_all( '/^\s*[a-z]+: \[/m', $match[1] ?? '' ), 'Altı başlık olmalı.' );
+$expect( 8 === preg_match_all( '/^\s*[a-z]+: \[/m', $match[1] ?? '' ), 'Sekiz grup olmalı.' );
 preg_match_all( "/'([a-z0-9-]+)'/", $match[1], $slugs );
 $places = array_count_values( array_merge( $slugs[1], [ 'card-payment', 'cargo-label', 'kvkk', 'store-appearance', 'product-import' ] ) );
 foreach ( ModuleRegistry::instance()->all() as $slug => $meta ) {

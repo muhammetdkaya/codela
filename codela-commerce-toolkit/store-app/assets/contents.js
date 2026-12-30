@@ -7,6 +7,7 @@ const path = id => 'contents/' + id;
 const line = c => row( { to: 'vitrin/icerik/' + c.id }, c.kind === 'post' ? 'edit' : 'doc', c.title || 'Başlıksız', val( c.visible ? '' : 'Taslak' ) );
 export const contents = { tab: 'vitrin', back: 'vitrin', load: 'contents', ghost: () => title( 'Sayfa ve yazılar' ) + ghosts( 4 ),
 	view( { rows } ) {
+		rows = rows.filter( c => ! [ 'Sample Page', 'Hello world!', 'Refund and Returns Policy', 'Privacy Policy' ].includes( c.title ) );
 		const pages = rows.filter( c => c.kind === 'page' ), posts = rows.filter( c => c.kind === 'post' );
 		return title( 'Sayfa ve yazılar' ) + tap( { to: 'vitrin/icerik/yeni', cls: 'add-line' }, icon( 'plus', 20 ) + '<span>Yeni ekle</span>' ) +
 			( pages.length ? label( 'Sayfalar' ) + group( pages.map( line ) ) : '' ) + ( posts.length ? label( 'Blog' ) + group( posts.map( line ) ) : '' ) + ( rows.length ? '' : blank( 'doc', 'Hakkımızda, sık sorulanlar ya da bir blog yazısı ekle.' ) );

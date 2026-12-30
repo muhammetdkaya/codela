@@ -1,6 +1,6 @@
 /** Store app: the pages of the owner's panel and what the menus show beside them. */
 import { boot, get } from 'codela-panel/api';
-import { icon, tap } from 'codela-panel/ui';
+import { esc, icon, tap } from 'codela-panel/ui';
 import { start, badge, looks, chooseLook } from 'codela-panel/machine';
 import { home } from 'codela-panel/home';
 import * as O from 'codela-panel/orders';
@@ -50,13 +50,13 @@ const routes = [
 	[ 'vitrin', V.storefront ], [ 'vitrin/logo', V.logo ], [ 'vitrin/renk', V.colour ], [ 'vitrin/icerik', Write.contents ], [ 'vitrin/icerik/yeni', Write.newContent ], [ 'vitrin/icerik/:id', Write.content ], [ 'vitrin/icerik/:id/sil', Write.removal ], [ 'vitrin/menu', V.look ],
 	[ 'vitrin/sayfa/:id', V.sections ], [ 'vitrin/sayfa/:id/:n', V.section ], [ 'vitrin/sayfa/:id/:n/:m', V.item ],
 	[ 'mesajlar', K.messages ], [ 'mesajlar/:id/kargo', K.returnCargo ], [ 'mesajlar/:id', K.message ], [ 'musteriler', K.customers ], [ 'musteriler/:id', K.customer ],
-	...Topics.routes, [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', S.contact ],
+	...Topics.routes, [ 'ayarlar/magaza', S.store ], [ 'ayarlar/durum', S.status ], [ 'ayarlar/iletisim', { view: () => '', ready: () => 'replace:ayarlar/magaza' } ],
 	[ 'ayarlar/bildirimler', S.notices ], [ 'ayarlar/bildirimler/adres', S.mailbox ], [ 'ayarlar/telefon', phone ], [ 'ayarlar/profil', S.profile( looks, chooseLook ) ], ...( boot.technical ? S.technical : [] ),
 	[ 'ayarlar/odeme/hesap', C.account ], [ 'ayarlar/odeme/hesap/:n', C.account ], [ 'ayarlar/kargo', C.shipping ], [ 'ayarlar/kargo/teslim', C.pickup ], [ 'ayarlar/satici', S.seller ], [ 'ayarlar/etbis', S.etbis ],
 	...( boot.technical ? [ [ 'ayarlar/baglantilar', { ...Y.links, load: 'technical/links', back: 'ayarlar/teknik' } ] ] : [] ), ...brought( 'routes' ), ...( boot.preview ? [ [ 'ayarlar/baglantilar/:slug', Y.link ] ] : [] ),
-	...( boot.team ? [ [ 'ayarlar/ekip', T.team ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
+	...( boot.team ? [ [ 'ayarlar/ekip', { ...T.team, back: 'ayarlar/magazam' } ], [ 'ayarlar/ekip/yeni', T.invite ], [ 'ayarlar/ekip/:id', T.member ] ] : [] ),
 	...( boot.duty ? [ [ 'hesabim', T.me ] ] : [] ),
-	[ 'ayarlar/brain', Past.ways ], [ 'ayarlar/brain/isler', Past.done ], ...( boot.team ? [ [ 'ayarlar/gecmis', Past.history ] ] : [] ),
+	[ 'ayarlar/brain', { ...Past.ways, back: 'ayarlar/ozellikler' } ], [ 'ayarlar/brain/isler', Past.done ], ...( boot.team ? [ [ 'ayarlar/gecmis', Past.history ] ] : [] ),
 	...( boot.team ? automations : [] ),
 ];
 
@@ -123,9 +123,19 @@ function counts( day ) {
 counts( boot );
 start( {
 	routes: open_to,
+	parentName: path => ( {
+		ayarlar: 'Ayarlar', vitrin: 'Vitrin', 'ayarlar/ozellikler': 'Özellikler', 'ayarlar/magazam': 'Mağazam',
+		'ayarlar/odeme': 'Ödeme yöntemleri', 'ayarlar/odeme/kart': 'Kredi kartı', 'ayarlar/odeme/havale': 'Havale / EFT',
+		'ayarlar/otomasyon': 'Otomasyonlar', 'ayarlar/ekip': 'Ekip ve yetkiler', 'ayarlar/sablon': 'Şablon',
+		'ayarlar/teslimat': 'Kargo ücreti ve firması', 'ayarlar/teslimat/firma': 'Kargo firması', 'ayarlar/fatura/program': 'Fatura programı',
+		'ayarlar/teknik': 'Teknik ayarlar', 'ayarlar/bildirimler': 'Bildirimler', 'ayarlar/satici': 'Satıcı bilgileri',
+		'ayarlar/ozellik/urun': 'Ürün sayfası', 'ayarlar/ozellik/odeme': 'Sepet', 'ayarlar/ozellik/siparis': 'Sipariş ve fatura',
+		'ayarlar/ozellik/kargo': 'Kargo takibi ve stok', 'ayarlar/ozellik/pazar': 'Pazaryeri ve reklam', 'vitrin/icerik': 'Sayfa ve yazılar',
+	} )[ path ] || ( path?.startsWith( 'vitrin/' ) ? 'Vitrin' : path?.startsWith( 'ayarlar/otomasyon/' ) ? 'Otomasyonlar' : 'Ayarlar' ),
 	tabs: { cargo: [ 'siparisler', 'hesabim' ], products: [ 'urunler', 'hesabim' ], support: [ 'mesajlar', 'siparisler', 'musteriler' ] }[ boot.duty ] || [ '', boot.stage > 1 ? 'siparisler' : 'vitrin', 'urunler' ],
 	/** Two icons on every main page: Brain, then the page's own filter or the bell. */
-	corner: ( here, _, inner ) => inner || narrow ? '' : [
+	corner: ( here, data, inner ) => inner || narrow ? '' : here.path === 'ayarlar' ?
+		tap( { to: 'ayarlar/profil', cls: 'v5profile' }, '<i>' + esc( ( data?.settings?.user?.name || boot.store ).slice( 0, 1 ).toLocaleUpperCase( 'tr' ) ) + '</i>Profil' ) : [
 		tap( { to: 'brain', cls: 'sf-ui-icon-button ask', extra: { 'aria-label': 'Brain ile konuş' } }, icon( 'mic', 22 ) ),
 		! here.page.menu && tap( { to: 'bildirimler', cls: 'sf-ui-icon-button bell', extra: { 'aria-label': 'Bildirimler' + ( fresh ? `, ${ fresh } yeni` : '' ) } }, icon( 'bell', 22 ) + `<b data-fresh${ fresh ? '' : ' hidden' }>${ fresh || '' }</b>` ),
 	],

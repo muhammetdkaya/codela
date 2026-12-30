@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-95 Ayarlar v7.1
+- Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-94 · Durum: Tamam
+- İş: Ayarlar'ı onaylı v7.1 düzenine taşı. Mağazam, Özellikler, ödeme, otomasyonlar ve Vitrin yollarını sadeleştir.
+- Kabul: Eksikler tek noktada açılır. Üst sayfa adı ve kaydetmeden çıkış uyarısı görünür. Kanvas, mesaj düzenleyicisi, özel ve herkese açık adresler ile sunucu yetkileri korunur.
+
 ### P1-94 Vitrin üst görseli
 - Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-86 · Durum: Tamam
 - İş: Vitrin listesinin üstündeki kapak ve yükleme yer tutucusu kalkar.

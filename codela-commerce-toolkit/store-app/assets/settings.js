@@ -18,14 +18,7 @@ function kept( data, message = 'Kaydedildi', next = 'back' ) {
 const letter = name => ( [ ...String( name ).trim() ][ 0 ] || 'M' ).toLocaleUpperCase( 'tr' );
 const child = page => ( { tab: 'ayarlar', back: 'ayarlar', load, ghost: () => ghosts( 4 ), ...page } );
 
-export const store = child( { back: 'ayarlar/magazam',
-	view: ( { store: s, states } ) => title( 'Ad ve adres' ) + `<form data-form="store">${ group( [ field( 'name', 'Mağaza adı', s.name, { required: true, maxlength: 100 } ), field( 'email', 'E-posta', s.email, { type: 'email', required: true, inputmode: 'email', autocapitalize: 'off' } ) ] ) }
-		${ group( [ field( 'address', 'Adres', s.address, { required: true, maxlength: 200 } ), field( 'city', 'İlçe', s.city, { maxlength: 60 } ), select( 'state', 'İl', s.state, [ [ '', 'Seç' ], ...states.map( x => [ x.code, x.name ] ) ], { required: true } ), field( 'postcode', 'Posta kodu', s.postcode, { inputmode: 'numeric', maxlength: 10 } ) ] ) }
-		${ hint( 'Sipariş e-postaları bu adresten gider.' ) }${ save() }</form>`,
-	submit: ( _, data ) => post( 'settings/store', data ).then( answer => kept( answer ) ),
-} );
-
-export const status = child( {
+export const status = child( { back: 'ayarlar/magazam',
 	view: s => title( 'Mağaza durumu' ) + `<form data-form="status"><div role="radiogroup" aria-label="Mağaza durumu">${ group( [ option( 'open', '1', 'Açık', s.open ), option( 'open', '', 'Çok yakında', ! s.open ) ], 'plain' ) }</div>
 		${ hint( 'Açıkken herkes mağazanı gezer ve sipariş verir. “Çok yakında”da ziyaretçi yalnız bekleme sayfasını görür.' ) }${ save() }</form>`,
 	submit: ( _, data ) => post( 'settings/status', { open: data.open === '1' } ).then( answer => kept( answer, answer.open ? 'Mağazan açık' : 'Mağazan “Çok yakında”da' ) ),
@@ -33,19 +26,56 @@ export const status = child( {
 
 /** "+905320000000" as it is read here: "0532 000 00 00". */
 const spoken = phone => /^\+90\d{10}$/.test( phone ) ? phone.replace( /^\+90(\d{3})(\d{3})(\d{2})(\d{2})$/, '0$1 $2 $3 $4' ) : phone;
-export const contact = child( { back: 'ayarlar/magazam',
-	view: ( { contact: c } ) => title( 'İletişim bilgileri', 'Müşterin sitede bunu görür.' ) + `<form data-form="contact">${ group( [ field( 'phone', 'Telefon', spoken( c.phone ), { type: 'tel', maxlength: 24 } ), field( 'whatsapp', 'WhatsApp', spoken( c.whatsapp ), { type: 'tel', maxlength: 24 } ), field( 'email', 'E-posta', c.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ) ] ) }
-		${ group( [ field( 'district', 'İlçe', c.district, { maxlength: 80 } ), field( 'region', 'Şehir', c.region, { maxlength: 80 } ), 'address' in c && area( 'address', 'Açık adres', c.address, { maxlength: 500 } ), 'hours' in c && area( 'hours', 'Çalışma saatleri', c.hours, { maxlength: 300 } ) ] ) }${ hint( 'Boş bıraktığın sitede görünmez.' ) }${ save() }</form>`,
-	submit: ( _, data ) => post( 'settings/contact', data ).then( answer => { forget( 'storefront' ); return kept( answer ); } ),
+function publicFields( c ) {
+	if ( ! c ) return '';
+	return group( [
+		field( 'phone', 'Telefon', spoken( c.phone ), { type: 'tel', maxlength: 24 } ),
+		field( 'whatsapp', 'WhatsApp', spoken( c.whatsapp ), { type: 'tel', maxlength: 24 } ),
+		'hours' in c && area( 'hours', 'Çalışma saatleri', c.hours, { maxlength: 300 } ),
+	] ) + '<details class="gizli"><summary class="group"><span class="row">' + icon( 'eye', 21 ) + '<span class="grow">Vitrindeki e-posta ve adres</span>' + icon( 'next', 16 ) + '</span></summary>' +
+		group( [
+			field( 'publicEmail', 'E-posta', c.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ),
+			field( 'district', 'İlçe', c.district, { maxlength: 80 } ), field( 'region', 'Şehir', c.region, { maxlength: 80 } ),
+			'address' in c && area( 'publicAddress', 'Açık adres', c.address, { maxlength: 500 } ),
+		] ) + hint( 'Boş bıraktığın sitede görünmez.' ) + '</details>';
+}
+export const store = child( { back: 'ayarlar/magazam',
+	view: ( { store: s, states, contact } ) => title( 'Mağaza ve iletişim bilgileri' ) + `<form data-form="store">${ group( [ field( 'name', 'Mağaza adı', s.name, { required: true, maxlength: 100 } ), field( 'email', 'E-posta', s.email, { type: 'email', required: true, inputmode: 'email', autocapitalize: 'off' } ) ] ) }
+		${ group( [ field( 'address', 'Adres', s.address, { required: true, maxlength: 200 } ), field( 'city', 'İlçe', s.city, { maxlength: 60 } ), select( 'state', 'İl', s.state, [ [ '', 'Seç' ], ...states.map( x => [ x.code, x.name ] ) ], { required: true } ), field( 'postcode', 'Posta kodu', s.postcode, { inputmode: 'numeric', maxlength: 10 } ) ] ) }
+		${ publicFields( contact ) }${ save() }</form>`,
+	async submit( data, values, form ) {
+		// Never publish private store details or rewrite the other record for a single change.
+		const { phone, whatsapp, hours, publicEmail, district, region, publicAddress, ...store } = values;
+		const changed = key => {
+			const el = form.elements.namedItem( key );
+			return el && ( el.type === 'select-one' ? el.value !== data.store.state : el.value !== el.defaultValue );
+		};
+		let fresh = data;
+		const updateStore = Object.keys( store ).some( changed );
+		if ( updateStore ) fresh = await post( 'settings/store', store );
+		if ( data.contact && [ 'phone', 'whatsapp', 'hours', 'publicEmail', 'district', 'region', 'publicAddress' ].some( changed ) ) {
+			try {
+				fresh = await post( 'settings/contact', { phone, whatsapp, hours, email: publicEmail, district, region, address: publicAddress } );
+				forget( 'storefront' );
+			} catch ( error ) {
+				if ( updateStore ) {
+					remember( 'settings', fresh );
+					error.message = 'Mağaza kaydedildi. İletişim bilgileri kaydedilemedi. ' + error.message;
+				}
+				throw error;
+			}
+		}
+		return kept( fresh );
+	},
 } );
 
 const told = [ [ 'order', 'bag', 'Yeni sipariş' ], [ 'cancelled', 'x', 'İptal edilen sipariş' ], [ 'failed', 'card', 'Alınamayan ödeme' ], [ 'low', 'box', 'Stok azalınca' ], [ 'out', 'alert', 'Stok bitince' ] ];
 export const notices = child( {
-	view: ( { notices: n } ) => title( 'Bana gelen bildirimler' ) + group( [ phoneRow(), row( { to: 'ayarlar/bildirimler/adres' }, 'mail', 'E-postan', val( n.to ) ) ] ) + label( 'E-postana gelenler' ) + group( told.filter( ( [ key ] ) => key in n ).map( ( [ key, name, text ] ) => toggle( 'tell:' + key, name, text, n[ key ] ) ) ),
+	view: ( { notices: n } ) => title( 'Bildirimler' ) + group( [ phoneRow(), row( { to: 'ayarlar/bildirimler/adres' }, 'mail', 'E-postan', val( n.to ) ) ] ) + label( 'E-postana gelenler' ) + group( told.filter( ( [ key ] ) => key in n ).map( ( [ key, name, text ] ) => toggle( 'tell:' + key, name, text, n[ key ] ) ) ),
 	act: ( { notices: n }, name, key ) => name === 'tell' ? post( 'settings/notices', { [ key ]: ! n[ key ] } ).then( answer => kept( answer, answer.notices[ key ] ? 'E-posta gelecek' : 'E-posta gelmeyecek', 'stay' ) ) : null,
 } );
 export const mailbox = child( { back: 'ayarlar/bildirimler',
-	view: ( { notices: n } ) => title( 'E-postan', 'Bana gelen bildirimler' ) + `<form data-form="mailbox">${ group( [ field( 'to', 'E-posta', n.to, { required: true, inputmode: 'email', autocapitalize: 'off', maxlength: 254 } ) ] ) }${ hint( 'Birden çok adresi virgülle ayır.' ) }${ save() }</form>`,
+	view: ( { notices: n } ) => title( 'E-postan', 'Bildirimler' ) + `<form data-form="mailbox">${ group( [ field( 'to', 'E-posta', n.to, { required: true, inputmode: 'email', autocapitalize: 'off', maxlength: 254 } ) ] ) }${ hint( 'Birden çok adresi virgülle ayır.' ) }${ save() }</form>`,
 	submit: ( _, data ) => post( 'settings/notices', data ).then( answer => kept( answer ) ),
 } );
 
@@ -56,7 +86,7 @@ export const profile = ( looks, choose ) => child( {
 } );
 
 /** What the sales contract prints about the seller. */
-export const seller = child( {
+export const seller = child( { back: 'ayarlar/magazam',
 	view: ( { seller: x, etbis: e } ) => ! x
 		? title( 'Satıcı bilgileri', 'Bu ayar şu anda kapalı.' ) + group( [ row( { to: 'ayarlar/a/kvkk' }, 'shield', 'Yasal metinler' ), row( { to: 'ayarlar' }, 'store', 'Ayarlara dön' ) ] )
 		: title( 'Satıcı bilgileri', 'Müşterin satış sözleşmesinde bunu görür.' ) + `<form data-form="seller">${ group( [ field( 'legal_name', 'Ad veya unvan', x.legal_name, { required: true, maxlength: 200 } ), area( 'address', 'Adres', x.address, { required: true, maxlength: 500 } ), field( 'phone', 'Telefon', x.phone, { type: 'tel', maxlength: 40 } ), field( 'email', 'E-posta', x.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ) ] ) }
@@ -98,7 +128,7 @@ async function changeTechnical( d, key, value = '' ) {
 	return key === 'region' ? 'back' : 'stay';
 }
 const dashboard = technicalPage( {
-	back: boot.duty && boot.duty !== 'manager' ? 'hesabim' : 'ayarlar',
+	back: boot.duty && boot.duty !== 'manager' ? 'hesabim' : 'ayarlar/magazam',
 	view: d => title( 'Teknik ayarlar', 'Yalnız site yöneticisi görür.' ) + group( [
 		row( { to: 'ayarlar/teknik/bolge' }, 'map', 'Bölge ve hazır metinler', val( regions[ d.region ] ) ),
 		row( { to: 'ayarlar/teknik/sifreleme' }, 'lock', 'Müşteri bilgilerini şifrele', d.encrypted ? val( 'Açık' ) : val( 'Kapalı', 'warn' ) ),

@@ -2,6 +2,12 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 30 Aralık 2026 — P1-95 Ayarlar v7.1
+
+- Mağazam, Özellikler, ödeme ve otomasyonlar sadeleşti. Vitrin kapağı yalnız Ayarlar'da kaldı.
+- Yerel mağazada 320, 393, 1280 pikselde açık ve koyu Ayarlar görüntüleri incelendi. Özellik, otomasyon, ekip, yetki ve ayar testleri geçti.
+- Eklenti ve tema sürümleri değişmedi. Müşteri yayını ve gerçek mesaj gönderimi yok.
+
 ## 30 Aralık 2026 — P1-94 Vitrin üst görseli
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

@@ -41,12 +41,19 @@ const rooted = spot => tabs.includes( spot.path ) || !! spot.page.root;
 const linkTo = ( path, filter = '' ) => boot.base + ( path ? path + '/' : '' ) + ( filter && filter !== 'all' ? '?durum=' + encodeURIComponent( filter ) : '' );
 const parentOf = spot => typeof spot.page.back === 'function' ? spot.page.back( spot.params ) : spot.page.back ?? null;
 
+const settingsPage = () => /^(ayarlar|vitrin)(\/|$)/.test( here?.path );
+function parentName() {
+	if ( ! settingsPage() ) return '';
+	const parent = parentOf( here );
+	return history.state?.fromTitle || hooks.parentName?.( parent ) || '';
+}
 function drawHeader() {
 	// A page may bring a header of its own (Brain: what is being said).
 	if ( here.page.bar ) { header.innerHTML = here.page.bar(); return; }
 	const inner = ! rooted( here ), menu = data !== null && here.page.menu?.( here.filter, data, here.params ).length;
+	const previous = inner && parentName();
 	const start = inner
-		? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft" data-act="back" aria-label="Geri">${ icon( 'back', 24 ) }</button>`
+		? `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft${ previous ? ' v6back' : '' }" data-act="back" aria-label="Geri">${ icon( 'back', previous ? 21 : 24 ) }${ previous ? '<span>' + esc( previous ) + '</span>' : '' }</button>`
 		// Somebody with two pages has them both at the bottom: there is no side menu to open.
 		: ! drawer.querySelector( ':scope>.menu-line' ) ? '<span></span>' : `<button type="button" class="sf-ui-icon-button sf-ui-icon-button--soft sf-menu-trigger" data-act="menu" aria-label="Menü" aria-expanded="false" aria-controls="drawer"><span class="sf-menu-mark"><span></span><span></span></span></button>`;
 	// One glass ground for everything on the right. A page with its own “…” or filter keeps it last.
@@ -89,6 +96,7 @@ function setMenu( on ) {
 function draw( focus ) {
 	const { page, params, filter } = here;
 	screen.innerHTML = data === null && page.load ? ( page.ghost?.() ?? '' ) : page.view( data, params, filter );
+	if ( settingsPage() ) screen.querySelector( ':scope > .title > p' )?.remove();
 	document.body.classList.toggle( 'has-cta', !! screen.querySelector( '.cta.fixed' ) );
 	document.body.classList.toggle( 'has-compose', !! screen.querySelector( '.compose' ) );
 	drawHeader(); drawMenu();
@@ -135,6 +143,7 @@ async function show( slide = '', stay = false ) {
 		const fresh = await get( source );
 		if ( mine !== turn || JSON.stringify( fresh ) === old ) return;
 		// Someone is already typing: their words matter more than a redraw.
+		if ( pending() ) return;
 		if ( data !== null && screen.querySelector( 'form:focus-within' ) ) { data = fresh; return; }
 		const first = data === null, restore = unsaved();
 		// A conversation follows its last message, unless the owner is reading further up.
@@ -148,22 +157,66 @@ async function show( slide = '', stay = false ) {
 	}
 }
 const keep = () => history.replaceState( { ...history.state, y: held ?? window.scrollY }, '' );
+function pending() {
+	return settingsPage() && screen.querySelector( 'form[data-dirty]' );
+}
+function leave( resume ) {
+	if ( ! pending() ) return true;
+	if ( document.querySelector( 'dialog.ask7' ) ) return false;
+	const dialog = document.createElement( 'dialog' );
+	dialog.className = 'ask7';
+	dialog.innerHTML = '<form method="dialog"><h2>Kaydetmeden çıkılsın mı?</h2><p>Yaptığın değişiklikler kaybolacak.</p><button class="primary" value="keep">Düzenlemeye devam et</button><button class="danger" value="leave">Kaydetmeden çık</button></form>';
+	dialog.addEventListener( 'close', () => {
+		dialog.remove();
+		if ( dialog.returnValue !== 'leave' ) return;
+		screen.querySelectorAll( '[data-dirty]' ).forEach( form => delete form.dataset.dirty );
+		resume();
+	} );
+	document.body.append( dialog );
+	dialog.showModal();
+	return false;
+}
+addEventListener( 'beforeunload', event => {
+	if ( ! pending() ) return;
+	event.preventDefault();
+	event.returnValue = true;
+} );
+document.addEventListener( 'input', event => {
+	const form = event.target.form;
+	if ( ! settingsPage() || ! form || ! screen.contains( form ) || form.dataset.auto ) return;
+	if ( [ ...form.elements ].some( changedField ) ) form.dataset.dirty = '1';
+	else delete form.dataset.dirty;
+} );
+document.addEventListener( 'invalid', event => {
+	if ( settingsPage() ) event.target.closest( 'details' )?.setAttribute( 'open', '' );
+}, true );
+
 export function open( path, { filter = '', replace = false, slide } = {} ) {
 	const url = linkTo( path, filter );
 	if ( ! replace && url === location.pathname + location.search ) { setMenu( false ); release( 0 ); window.scrollTo( { top: 0, behavior: 'smooth' } ); return; }
+	if ( ! leave( () => open( path, { filter, replace, slide } ) ) ) return;
 	keep();
+	const fromTitle = replace ? ( slide === 'back' ? '' : history.state?.fromTitle ) : settingsPage() ? screen.querySelector( 'h1' )?.textContent : '';
 	const depth = ( history.state?.depth || 0 ) + ( replace ? 0 : 1 );
-	history[ replace ? 'replaceState' : 'pushState' ]( { depth, y: 0 }, '', url );
+	history[ replace ? 'replaceState' : 'pushState' ]( { depth, y: 0, fromTitle }, '', url );
 	show( slide ?? ( tabs.includes( path ) ? '' : 'forward' ) );
 }
 /** Back through the app when we came from it; otherwise up to the page this one belongs to. */
 function back() {
+	if ( ! leave( back ) ) return;
 	if ( history.state?.depth > 0 ) history.back();
 	else open( parentOf( here ) ?? '', { replace: true, slide: 'back' } );
 }
 let depthNow = 0;
 addEventListener( 'popstate', event => {
 	const depth = event.state?.depth || 0, slide = depth < depthNow ? 'back' : 'forward';
+	if ( pending() ) {
+		if ( depth !== depthNow ) {
+			history.go( depthNow - depth );
+			leave( () => history.go( depth - depthNow ) );
+		}
+		return;
+	}
 	depthNow = depth;
 	show( slide );
 } );
@@ -188,21 +241,47 @@ async function more( button ) {
 }
 
 /** What has been typed but not saved yet; a switch on the same page must not throw it away. */
-function unsaved() {
-	const changed = el => el.matches( 'select' ) ? ! el.selectedOptions[ 0 ]?.defaultSelected : ! /radio|checkbox|file/.test( el.type ) && el.value !== el.defaultValue;
-	const list = [ ...screen.querySelectorAll( 'form [name]' ) ].filter( changed ).map( el => [ el.name, el.value ] );
-	return () => list.forEach( ( [ name, value ] ) => { const el = screen.querySelector( `form [name="${ name }"]` ); if ( el ) el.value = value; } );
+const checkedField = el => /^(radio|checkbox)$/.test( el.type );
+const changedField = el => el.name && ( checkedField( el ) ? el.checked !== el.defaultChecked :
+	el.matches( 'select' ) ? el.selectedIndex !== Math.max( 0, [ ...el.options ].findIndex( o => o.defaultSelected ) ) :
+	el.matches( 'input:not([type=file]),textarea' ) && el.value !== el.defaultValue );
+function formKey( form ) {
+	return form.closest( '[data-editor]' )?.dataset.editor || form.dataset.form || '';
+}
+function unsaved( saved ) {
+	const drafts = [ ...screen.querySelectorAll( 'form' ) ].filter( form => form !== saved ).map( form => ( {
+		key: formKey( form ), dirty: form.dataset.dirty,
+		fields: [ ...form.elements ].filter( el => changedField( el ) && ( ! checkedField( el ) || form.dataset.dirty ) )
+			.map( el => ( { name: el.name, value: el.value, checked: el.checked } ) ),
+	} ) );
+	return () => screen.querySelectorAll( 'form' ).forEach( form => {
+		const draft = drafts.find( d => d.key === formKey( form ) );
+		if ( ! draft ) return;
+		if ( draft.dirty ) form.dataset.dirty = '1';
+		for ( const el of form.elements ) {
+			const field = draft.fields.find( f => f.name === el.name && ( ! checkedField( el ) || f.value === el.value ) );
+			if ( ! field ) continue;
+			if ( checkedField( el ) ) el.checked = field.checked;
+			else el.value = field.value;
+			el.closest( 'details' )?.setAttribute( 'open', '' );
+			if ( checkedField( el ) && draft.dirty ) el.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		}
+	} );
 }
 /** Carry out one action at a time and follow its answer. */
 async function run( work, button, typing = false ) {
 	if ( busy ) return;
 	busy = true; button?.setAttribute( 'aria-busy', 'true' ); if ( button?.matches( '.primary,.outline' ) ) button.disabled = true;
 	try {
+		const origin = here;
 		const answer = await work();
+		if ( here !== origin && settingsPage() ) return;
+		const saved = ! typing && button?.form;
+		if ( answer && saved ) delete saved.dataset.dirty;
 		if ( answer ) hooks.changed?.();
 		if ( answer === 'back' ) back();
 		else if ( answer === 'stay' ) {
-			const restore = typing ? unsaved() : null;
+			const restore = typing || pending() ? unsaved( saved ) : null;
 			redraw();
 			restore?.();
 			if ( here.page.end && ! typing ) window.scrollTo( 0, 1e6 );
@@ -211,7 +290,7 @@ async function run( work, button, typing = false ) {
 	} catch ( error ) {
 		// The record moved on without us: show it as it is now.
 		if ( error.code === 'changed' ) { toast( error.message, 'alert' ); if ( here.page.back && here.params.id && ! here.page.live ) back(); else show( '', true ); } else {
-			const form = screen.querySelector( 'form' );
+			const form = button?.form || screen.querySelector( 'form' );
 			form?.querySelector( '.error' )?.remove();
 			// Above a line that is being written there is no room for a sentence.
 			if ( form && ! form.matches( '.compose' ) && error.code !== 'offline' ) { ( form.querySelector( '.cta' ) || form ).insertAdjacentHTML( 'beforebegin', `<p class="error" role="alert">${ esc( error.message ) }</p>` ); form.querySelector( '.error' )?.scrollIntoView( { block: 'center', behavior: 'smooth' } ); } else complain( error );
@@ -260,6 +339,7 @@ document.addEventListener( 'click', event => {
 	}
 } );
 document.addEventListener( 'submit', event => {
+	if ( event.target.method === 'dialog' ) return;
 	event.preventDefault();
 	const form = event.target, page = here.page;
 	document.activeElement?.blur?.();
@@ -293,7 +373,7 @@ export function start( config ) {
 	if ( $( '.sf-mobile-dock' ) ) dock = createDock( $( '.sf-mobile-dock' ), { go: view => open( view ), current: () => tabs.includes( here?.path ) ? here.path : null } );
 	paint();
 	history.scrollRestoration = 'manual';
-	history.replaceState( { depth: history.state?.depth || 0, y: history.state?.y || 0 }, '' );
+	history.replaceState( { ...history.state, depth: history.state?.depth || 0, y: history.state?.y || 0 }, '' );
 	depthNow = history.state.depth;
 	const push = history.pushState.bind( history );
 	history.pushState = ( state, ...rest ) => { depthNow = state?.depth ?? depthNow; push( state, ...rest ); };

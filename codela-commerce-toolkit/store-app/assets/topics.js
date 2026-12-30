@@ -4,27 +4,40 @@ import { esc, icon, tap, val, row, toggle, group, title, label, ghosts, cover, h
 import { say, turn } from 'codela-panel/modules';
 import { parts } from 'codela-panel/parts';
 import { tune, bank } from 'codela-panel/tune';
+import { previews } from 'codela-panel/soon';
 import { payment } from 'codela-panel/money';
 
 const anlat = {
 	'accounting-export': [ 'Siparişleri Excel’e aktar', 'Muhasebecine göndereceğin siparişleri seç.' ],
-	'checkout-pro': [ 'İstenen bilgiler', 'Sipariş verirken müşteriden ne istensin?' ], 'gift-wrap': [ '', 'Müşterin öderken hediye paketi isteyebilir.' ], fraud: [ 'Şüpheli siparişi beklet', 'Sen bakana kadar kargoya verilmez.' ], taksit: [ '', 'Ürün ve ödeme sayfasında taksitler görünür.' ],
+	'checkout-pro': [ 'Ödeme sırasında istenen bilgiler', 'Sipariş verirken müşteriden ne istensin?' ], 'gift-wrap': [ '', 'Müşterin öderken hediye paketi isteyebilir.' ], fraud: [ 'Şüpheli siparişi beklet', 'Sen bakana kadar kargoya verilmez.' ], taksit: [ '', 'Ürün ve ödeme sayfasında taksitler görünür.' ],
 	'eft-notify': [ 'Müşteri ödediğini bildirsin', 'Havaleyi yapınca sana haber verir, sen onaylarsın.' ], 'payment-reminder': [ 'Ödemeyi hatırlat', 'Havalesini yapmayan müşteriye mesaj gider.' ],
 	'cargo-tracking': [ '', 'Takip numarasını yazınca müşterin kargosunu izler.' ], 'delay-monitor': [ 'Gecikeni haber ver', 'Kargo uzun süre varmazsa müşterine haber gider.' ], 'delivery-eta': [ 'Teslim günü yazısı', 'Ürün sayfasında “Cuma günü kapında” gibi yazar.' ], 'free-shipping-bar': [ 'Ücretsiz kargo çubuğu', 'Ücretsiz kargoya ne kadar kaldığını gösterir.' ],
-	kvkk: [ '', 'Ödeme sayfasında sözleşme onayı ister.' ], 'invoice-pdf': [ '', 'Müşterin faturasını kendisi indirir.' ], 'urgency-badge': [ 'Son kalan ürün yazısı', 'Stok azalınca ürünün üstünde yazar.' ], 'trust-badges': [ 'Güven yazıları', 'Müşterinin içini rahatlatan kısa yazılar.' ], 'live-visitor': [ 'Kaç kişi bakıyor', 'Ürüne o an kaç kişinin baktığı yazar.' ],
+	kvkk: [ 'Yasal metinler', 'Ödeme sayfasında sözleşme onayı ister.' ], 'invoice-pdf': [ '', 'Müşterin faturasını kendisi indirir.' ], 'urgency-badge': [ 'Son kalan ürün yazısı', 'Stok azalınca ürünün üstünde yazar.' ], 'trust-badges': [ 'Güven yazıları', 'Müşterinin içini rahatlatan kısa yazılar.' ], 'live-visitor': [ 'Kaç kişi bakıyor', 'Ürüne o an kaç kişinin baktığı yazar.' ],
 	'whatsapp-button': [ '', 'Müşterin tek dokunuşla sana yazar.' ], 'quote-pdf': [ 'Teklif isteme', 'Müşterine teklif kâğıdı hazırlarsın.' ], 'stock-alert': [ 'Stok azalınca haber ver', 'Azalan ya da biten ürün için sana haber gelir.' ], 'marketplace-sync': [ 'Tedarikçi dosyası', 'Stok ve fiyat bir dosyadan kendiliğinden yenilenir.' ],
-	helpdesk: [ 'Mesajlar', 'Müşterin siteden sana yazar, iade ister.' ], 'cart-recovery': [ 'Sepeti hatırlat', 'Sepetini yarım bırakana mesaj gider.' ], 'review-request': [ '', 'Siparişten sonra müşterinden yorum ister.' ], 'basket-rules': [ '', '3 al 2 öde gibi indirimler, kod istemez.' ], profit: [ '', 'Giderler düşünce ne kaldığını gösterir.' ],
+	helpdesk: [ 'Mesajlar', 'Müşterin siteden sana yazar, iade ister.' ], 'cart-recovery': [ 'Sepeti hatırlat', 'Sepetini yarım bırakana mesaj gider.' ], 'review-request': [ 'Yorum iste', 'Siparişten sonra müşterinden yorum ister.' ], 'basket-rules': [ '', '3 al 2 öde gibi indirimler, kod istemez.' ], profit: [ '', 'Giderler düşünce ne kaldığını gösterir.' ],
 };
 const flows = { 'cart-recovery': 'sepet', 'review-request': 'yorum', 'payment-reminder': 'odeme', 'delay-monitor': 'gecikme' };
 export const nameOf = slug => anlat[ slug ]?.[ 0 ] || say( { slug } ).name;
 const yazi = [ 'Yazılar', 'E-posta metni', 'WhatsApp metni', 'SMS metni', 'Ürün sayfasında yazan', 'Müşterinin gördüğü yazı', 'Sana gelen mesaj', 'Onay yazısı' ];
 const seyrek = [ 'Seçenekler', 'Kupon', 'Simgeler', 'Sipariş veremesin', 'Hiç incelenmesin', 'Teklif kâğıdında' ];
-function topla( html ) {
+export function topla( html, slug ) {
 	const box = document.createElement( 'template' ); box.innerHTML = html;
 	const form = box.content.querySelector( 'form' ) || box.content;
 
 	const simge = [ ...form.querySelectorAll( 'select[name^=icon]' ) ].map( x => x.closest( '.group>*' ) );
 	if ( simge.length ) { const eski = [ ...form.querySelectorAll( ':scope>.group' ) ], tek = eski[ 0 ], kutu = document.createElement( 'div' ), bas2 = document.createElement( 'h2' ); kutu.className = 'group'; bas2.className = 'list-label'; bas2.textContent = 'Simgeler'; kutu.append( ...simge ); eski.slice( 1 ).forEach( g => { tek.append( ...g.children ); g.remove(); } ); form.querySelector( ':scope>.cta' ).before( bas2, kutu ); [ ...tek.children ].forEach( ( x, i ) => { x.querySelector( 'span' ).textContent = i + 1 + '. yazı'; } ); [ ...kutu.children ].forEach( ( x, i ) => { x.querySelector( 'span' ).textContent = i + 1 + '. yazı'; } ); }
+	if ( [ 'delivery-eta', 'fraud', 'free-shipping-bar', ...Object.keys( flows ) ].includes( slug ) ) {
+		const items = [ ...form.children ];
+		const index = items.findIndex( ( item, i ) => item.matches( 'h2' ) && items.slice( 0, i ).reduce( ( n, x ) => n + x.querySelectorAll( '[name]' ).length, 0 ) >= 3 );
+		if ( index >= 0 ) {
+			const details = document.createElement( 'details' );
+			details.className = 'gizli';
+			details.innerHTML = '<summary class="group"><span class="row">' + icon( 'more', 21 ) + '<span class="grow">Gelişmiş ayarlar</span>' + icon( 'next', 16 ) + '</span></summary>';
+			items[ index ].before( details );
+			details.append( ...items.slice( index ).filter( x => ! x.matches( '.cta' ) ) );
+		}
+		return box.innerHTML;
+	}
 	for ( const [ names, text, glyph ] of [ [ seyrek, 'Diğer ayarlar', 'more' ], [ yazi, 'Yazıyı değiştir', 'edit' ] ] ) {
 		const list = [ ...form.children ], out = [];
 		list.forEach( ( el, i ) => { const has = x => x.matches?.( 'h2' ) && names.includes( x.textContent ); const inner = el.matches( '[data-when]' ) && [ ...el.children ].some( has );
@@ -43,41 +56,43 @@ const tek = { address: [ 'İl ve ilçe listeden seçilsin' ], 'back-in-stock': [
 // The inventory is also checked against ModuleRegistry on a real store.
 export const inventory = {
 	urun: [ [ 'delivery-eta', 'urgency-badge', 'trust-badges', 'live-visitor' ], [ 'whatsapp-button', 'quote-pdf' ] ],
-	odeme: [ [ 'taksit', 'free-shipping-bar', 'basket-rules', 'gift-wrap' ], [ 'checkout-pro', 'address' ], [ 'cart-recovery', 'eft-notify', 'payment-reminder' ] ],
+	odeme: [ [ 'free-shipping-bar', 'basket-rules', 'gift-wrap' ] ],
+	tahsilat: [ [ 'taksit', 'checkout-pro', 'address' ] ],
+	havale: [ [ 'eft-notify' ] ],
 	siparis: [ [ 'e-invoice', 'invoice-pdf', 'accounting-export' ], [ 'fraud', 'profit' ] ],
-	kargo: [ [ 'cargo-tracking', 'delay-monitor', 'store-pickup' ], [ 'stock-alert', 'back-in-stock', 'marketplace-sync' ] ],
-	mesaj: [ [ 'helpdesk', 'webhooks', 'review-request' ], [ 'email', 'sms', 'whatsapp' ] ],
+	kargo: [ [ 'cargo-tracking', 'store-pickup' ], [ 'stock-alert', 'back-in-stock', 'marketplace-sync' ] ],
+	mesaj: [ [ 'helpdesk', 'webhooks', 'review-request', 'delay-monitor', 'cart-recovery', 'payment-reminder' ], [ 'email', 'sms', 'whatsapp' ] ],
 	pazar: [ [ 'marketplaces' ], [ 'measurement', 'visitor-count' ] ],
 };
 const topics = {
 	urun: [ 'box', 'Ürün sayfası', 'Teslim günü, WhatsApp' ],
-	odeme: [ 'cart', 'Sepet ve ödeme', 'Taksit, hediye, hatırlatma' ],
+	odeme: [ 'cart', 'Sepet', 'Kargo çubuğu, hediye paketi' ],
 	siparis: [ 'receipt', 'Sipariş ve fatura', 'Fatura, Excel, şüpheli sipariş' ],
 	kargo: [ 'truck', 'Kargo takibi ve stok', 'Gecikme, stok uyarısı' ],
-	mesaj: [ 'message', 'Mesaj ve otomasyon', 'E-posta, SMS, WhatsApp' ],
+	mesaj: [ 'message', 'Otomasyonlar', 'E-posta, SMS, WhatsApp' ],
 	pazar: [ 'store', 'Pazaryeri ve reklam', 'Trendyol, N11, Google, Meta' ],
 };
 const section = slug => Object.keys( inventory ).find( k => inventory[ k ].flat().includes( slug ) );
-const parent = slug => section( slug ) ? 'ayarlar/ozellik/' + section( slug ) : 'ayarlar';
+const home = { tahsilat: 'ayarlar/odeme', havale: 'ayarlar/odeme/havale', mesaj: 'ayarlar/otomasyon' };
+const parent = slug => ( boot.duty && section( slug ) === 'mesaj' ? 'ayarlar/ozellik/mesaj' : home[ section( slug ) ] ) || ( section( slug ) ? 'ayarlar/ozellik/' + section( slug ) : 'ayarlar' );
 const find = ( data, slug ) => data.modules.rows.flatMap( m => [ m, ...m.kids ] ).find( m => m.slug === slug );
 const isOn = ( data, slug ) => !! find( data, slug )?.on;
 const status = on => on ? 'Açık' : 'Kapalı';
 const firms = ( data, key ) => ! data.links ? [] : parts.flatMap( part => part.joins?.[ key ]?.( data.links ) || [] )
 	.map( html => html.includes( 'class="val' ) ? html : html.replace( /(<span class="grow">[^<]*<\/span>)/, '$1' + val( 'Bağla' ) ) );
+function allFirms( data, key ) {
+	const rows = firms( data, key );
+	rows.splice( key === 'kargo' ? rows.length : 1, 0, ...previews( key ) );
+	return rows;
+}
 const connected = ( data, key ) => {
 	const n = firms( data, key ).filter( html => html.includes( '>Bağlı<' ) ).length;
 	return val( n ? n + ' bağlı' : 'Bağla' );
 };
-const total = ( data, key ) => {
-	const n = inventory[ key ].flat().filter( slug => ! [ 'marketplaces', 'measurement', 'webhooks', 'sms', 'whatsapp', 'e-invoice' ].includes( slug ) && isOn( data, slug ) ).length
-		+ ( key === 'pazar' ? [ ...firms( data, 'pazar' ), ...firms( data, 'reklam' ) ].filter( html => html.includes( '>Bağlı<' ) ).length : 0 );
-	return n ? val( n + ' açık' ) : '';
-};
-const related = ( data, key ) => label( 'İlgili özellikler' ) + group( [ row( { to: 'ayarlar/ozellik/' + key }, topics[ key ][ 0 ], topics[ key ][ 1 ], total( data, key ) ) ] );
 const source = [ 'modules', ...( boot.duty ? [] : [ 'links' ] ) ];
 const child = { tab: 'ayarlar', back: 'ayarlar', ghost: () => ghosts( 4 ) };
 const line = ( data, slug ) => {
-	if ( slug === 'marketplaces' ) return firms( data, 'pazar' ).join( '' );
+	if ( slug === 'marketplaces' ) return allFirms( data, 'pazar' ).join( '' );
 	if ( slug === 'measurement' ) return firms( data, 'reklam' ).join( '' );
 	if ( slug === 'sms' ) return ! boot.duty && row( { to: 'ayarlar/a/sms' }, 'sms', 'SMS', val( status( isOn( data, 'sms' ) ) ) );
 	if ( slug === 'webhooks' ) return ! boot.duty && row( { to: 'ayarlar/otomasyon' }, 'flow', 'Otomasyonlar' );
@@ -88,8 +103,13 @@ const line = ( data, slug ) => {
 	const to = ! boot.duty && flows[ slug ] ? 'ayarlar/otomasyon/' + flows[ slug ] : slug === 'store-pickup' ? 'ayarlar/kargo/teslim' : 'ayarlar/a/' + slug;
 	return row( { to }, say( m ).icon, nameOf( slug ), val( slug === 'whatsapp' && ! m.on ? 'Bağla' : status( m.on ) ) );
 };
-const topic = { ...child, load: source,
-	view: ( data, { slug } ) => Object.hasOwn( inventory, slug ) ? title( topics[ slug ][ 1 ] ) + inventory[ slug ].map( list => group( list.map( x => line( data, x ) ) ) ).join( '' ) +
+export const channelAction = ( ...args ) => topic.act( ...args );
+export const channels = data => group( inventory.mesaj.flat().filter( k => k !== 'webhooks' && ! flows[ k ] ).map( k => line( data, k ) ) );
+const topic = { ...child, load: source, back: 'ayarlar/ozellikler',
+	view: ( data, { slug } ) => Object.hasOwn( topics, slug ) ? title( topics[ slug ][ 1 ] ) + inventory[ slug ].map( ( list, i ) => {
+		const rows = group( list.map( x => line( data, x ) ) );
+		return rows && slug === 'pazar' ? label( i ? 'Reklam ve ölçüm' : 'Pazaryerleri' ) + rows : rows;
+	} ).join( '' ) +
 		( slug === 'urun' && isOn( data, 'growth' ) ? group( [ row( { to: 'ayarlar/yer' }, 'list', 'Ürün sayfasında yeri' ) ] ) : '' ) : title( 'Bulunamadı' ),
 	act: ( data, n, slug ) => n === 'turn' ? turn( slug, ! isOn( data, slug ), nameOf( slug ) ).then( async () => { if ( ! boot.duty ) await get( 'links' ); return 'stay'; } ) : null,
 };
@@ -97,7 +117,7 @@ const preview = m => ornek[ m.slug ] && m.values ? '<div class="group onizle" ar
 const feature = { ...child, files: tune.files, back: ( { slug } ) => parent( slug ), load: ( { slug } ) => 'modules/' + slug,
 	view( m, p ) {
 		const { slug } = m, link = yeri[ slug ];
-		const body = ! boot.duty && slug === 'helpdesk' ? group( [ row( { to: 'ayarlar/otomasyon/mesaj' }, 'inbox', 'Müşteri sana yazınca' ), row( { to: 'ayarlar/otomasyon/cevap' }, 'message', 'Sen cevap yazınca' ) ] ) : m.tune ? topla( tune.view( m, p ) ) : link ? group( [ row( { to: link[ 0 ] }, link[ 1 ], link[ 2 ] ) ] ) : '';
+		const body = ! boot.duty && slug === 'helpdesk' ? '' : m.tune ? topla( tune.view( m, p ), slug ) : link ? group( [ row( { to: link[ 0 ] }, link[ 1 ], link[ 2 ] ) ] ) : '';
 		return title( nameOf( slug ), anlat[ slug ]?.[ 1 ] || say( m ).sub ) + preview( m ) +
 			( flows[ slug ] && ! boot.duty ? '' : group( [ toggle( 'power', say( m ).icon, status( m.on ), m.on ) ] ) ) + ( m.on ? body : '' ) + ( slug === 'sms' ? group( [ row( { to: 'ayarlar/baglantilar/netgsm' }, 'sms', 'Netgsm' ) ] ) : '' );
 	},
@@ -137,7 +157,9 @@ const problems = {
 	seller: [ 'ayarlar/satici', 'receipt', 'Satıcı bilgilerini yaz', 'Satış sözleşmende adın boş kalır' ],
 };
 const tile = ( to, i, n, sub, extra = '', cls = '' ) => tap( { to, cls: 'mod on ' + cls }, '<i>' + icon( i, 22 ) + '</i><span class="grow"><b>' + esc( n ) + '</b><small>' + esc( sub ) + '</small></span>' + extra + icon( 'next', 16 ) );
-const warning = list => list.length ? '<div class="group eksik"><h2>' + icon( 'alert', 19 ) + list.length + ' eksiğin var</h2>' + list.map( k => tile( ...problems[ k ] ) ).join( '' ) + '</div>' : '';
+const warning = list => '<div class="sade-head">' + title( 'Ayarlar' ) + ( list.length ?
+	'<button class="sade-warn" aria-controls="needs" aria-expanded="false">' + icon( 'alert', 17 ) + 'Satış için ' + list.length + ' eksik' + icon( 'down', 14 ) + '</button></div>' +
+	'<div id="needs" class="group eksik" hidden>' + list.map( k => tile( ...problems[ k ] ) ).join( '' ) + '</div>' : '</div>' );
 const sablonlar = { ev: [ 'Ev ve dekorasyon', 'Doğal dokular, sade yaşam', 'Vazo, aydınlatma, sehpa', 10 ], giyim: [ 'Giyim ve aksesuar', 'Yeni sezon burada', 'Üst giyim, elbise, çanta', 6 ], kozmetik: [ 'Kozmetik ve bakım', 'Günlük bakımın burada', 'Cilt bakımı, makyaj, banyo', 6 ], genel: [ 'Genel mağaza', 'Yeni ürünler burada', 'Hediye, kutu, set', 6 ], agency: [ 'Ajans', 'Codela', '', 0 ] };
 const presetPath = 'settings/presets';
 const presetList = { ...child, load: presetPath,
@@ -172,56 +194,67 @@ const presetDetail = { ...child, back: 'ayarlar/sablon', load: presetPath,
 	},
 };
 const shop = s => '<div class="group magaza">' + cover( { ...s.cover, title: s.store.name, domain: s.domain } ) + [
-	row( { to: 'vitrin' }, 'brush', 'Vitrin', val( 'Logo, renk, ana sayfa' ) ),
+	row( { to: 'vitrin' }, 'brush', 'Vitrin' ),
 	boot.team && row( { to: 'ayarlar/sablon' }, 'template', 'Şablon', val( sablonlar[ s.preset ]?.[ 0 ] || 'Genel mağaza' ) ),
-	row( { to: 'ayarlar/magazam' }, 'store', 'Mağaza bilgileri' ),
-	row( { to: 'ayarlar/satici' }, 'receipt', 'Satıcı bilgileri', s.missing.includes( 'seller' ) ? val( 'Eksik', 'warn' ) : '' ),
-	s.closable && row( { to: 'ayarlar/durum' }, 'eye', 'Mağaza durumu', val( s.open ? 'Açık' : 'Çok yakında' ) ),
-	row( { to: 'ayarlar/profil' }, 'sun', 'Profil ve görünüm' ),
+	row( { to: 'ayarlar/magazam' }, 'store', 'Mağazam' ),
 ].filter( Boolean ).join( '' ) + '</div>';
-const settings = { root: true, load: [ 'settings', ...source ], ghost: () => title( 'Ayarlar' ) + ghosts( 5 ),
+const settings = { root: true, load: [ 'settings', 'modules' ], ghost: () => title( 'Ayarlar' ) + ghosts( 5 ),
 	view( data ) {
 		const s = data.settings;
-		return title( 'Ayarlar' ) + shop( s ) + warning( s.missing ) + label( 'Genel ayarlar' ) + group( [
+		return warning( s.missing ) + '<div class="sade-main">' + shop( s ) + group( [
+			row( { to: 'ayarlar/ozellikler' }, 'grid', 'Özellikler' ),
 			row( { to: 'ayarlar/odeme' }, 'card', 'Ödeme yöntemleri' ),
 			row( { to: 'ayarlar/teslimat' }, 'truck', 'Kargo ücreti ve firması' ),
 			line( data, 'kvkk' ),
-			row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bana gelen bildirimler' ),
-			boot.team && row( { to: 'ayarlar/ekip' }, 'people', 'Ekip ve yetkiler' ),
-			row( { to: 'ayarlar/brain' }, 'spark', 'Brain' ),
-			boot.technical && row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ),
-		] ) + label( 'Özellikler' ) + group( Object.entries( topics ).map( ( [ key, names ] ) => tile( 'ayarlar/ozellik/' + key, ...names, total( data, key ), 'konu' ) ) );
+			row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bildirimler' ),
+		], 'v2actions' ) + '</div>';
+	},
+	ready( screen ) {
+		const button = screen.querySelector( '.sade-warn' );
+		button?.addEventListener( 'click', () => {
+			const box = screen.querySelector( '#needs' );
+			box.hidden = ! box.hidden;
+			button.setAttribute( 'aria-expanded', String( ! box.hidden ) );
+		} );
 	},
 };
-const store = { ...child, load: 'settings', view: s => title( 'Mağaza bilgileri' ) + group( [
-	row( { to: 'ayarlar/magaza' }, 'store', 'Ad ve adres' ), s.contact && row( { to: 'ayarlar/iletisim' }, 'call', 'İletişim bilgileri' ),
+const features = { ...child, view: () => title( 'Özellikler' ) + group( [
+	...Object.entries( topics ).map( ( [ key, [ glyph, name ] ] ) => row( { to: key === 'mesaj' && boot.team ? home.mesaj : 'ayarlar/ozellik/' + key }, glyph, name ) ),
+	row( { to: 'ayarlar/brain' }, 'spark', 'Brain' ),
 ] ) };
+const store = { ...child, load: 'settings', view: s => title( 'Mağazam' ) + group( [
+	s.closable && row( { to: 'ayarlar/durum' }, 'eye', 'Mağaza durumu', val( s.open ? 'Açık' : 'Çok yakında' ) ),
+	row( { to: 'ayarlar/magaza' }, 'store', 'Mağaza ve iletişim bilgileri' ),
+	row( { to: 'ayarlar/satici' }, 'receipt', 'Satıcı bilgileri' ),
+	boot.team && row( { to: 'ayarlar/ekip' }, 'people', 'Ekip ve yetkiler' ),
+] ) + ( boot.technical ? group( [ row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ) ] ) : '' ) };
 const methods = { ...child, load: [ 'payment', ...source ],
 	view: data => {
 		const p = data.payment;
 		return title( 'Ödeme yöntemleri' ) + ( p.wire || p.door || [ ...p.cards, ...p.others ].some( x => x.on ) ? '' : '<p class="not">' + icon( 'alert', 18 ) + 'Müşterin ödeyebilsin diye en az birini aç.</p>' ) +
-			group( [ row( { to: 'ayarlar/odeme/kart' }, 'card', 'Kartla ödeme', connected( data, 'odeme' ) ),
+			group( [ row( { to: 'ayarlar/odeme/kart' }, 'card', 'Kredi kartı', connected( data, 'odeme' ) ),
 				p.wire !== null && row( { to: 'ayarlar/odeme/havale' }, 'bank', 'Havale / EFT', val( status( p.wire ) ) ),
 				p.door !== null && toggle( 'turn:door', 'truck', 'Kapıda ödeme', p.door ),
 				...p.others.map( x => row( { href: x.link }, 'card', x.name, val( status( x.on ) ) ) ),
-			] ) + related( data, 'odeme' );
+			] ) + group( inventory.tahsilat.flat().map( k => line( data, k ) ) );
 	},
-	act: ( data, ...args ) => payment.act( data.payment, ...args ),
+	act: ( data, ...args ) => args[ 1 ] === 'address' ? topic.act( data, ...args ) : payment.act( data.payment, ...args ),
 };
-const wire = { ...payment, back: 'ayarlar/odeme',
-	view: p => title( 'Havale / EFT', 'Müşterin hesabına gönderir.' ) + group( [ toggle( 'turn:wire', 'bank', status( p.wire ), p.wire ) ] ) +
+const wire = { ...payment, back: 'ayarlar/odeme', load: [ 'payment', 'modules' ],
+	act: ( data, ...args ) => payment.act( data.payment, ...args ),
+	view: ( { payment: p, modules } ) => title( 'Havale / EFT', 'Müşterin hesabına gönderir.' ) + group( [ toggle( 'turn:wire', 'bank', status( p.wire ), p.wire ) ] ) +
 		( ! p.wire ? '' : label( 'Hesapların' ) + group( [
 			...p.accounts.map( ( a, n ) => row( { to: 'ayarlar/odeme/hesap/' + n }, 'bank', a.bank || a.name, val( '•••• ' + a.iban.replace( /\s/g, '' ).slice( -4 ) ) ) ),
 			row( { to: 'ayarlar/odeme/hesap' }, 'plus', 'Hesap ekle' ),
-		] ) ),
+		] ) ) + group( [ line( { modules }, 'eft-notify' ) ] ),
 };
 const shipping = { ...child, load: [ 'settings', ...source ],
 	view: data => title( 'Kargo ücreti ve firması' ) + group( [
 		row( { to: 'ayarlar/kargo' }, 'truck', 'Kargo ücreti', data.settings.shipping.length ? '' : val( 'Eksik', 'warn' ) ),
 		! boot.duty && row( { to: 'ayarlar/teslimat/firma' }, 'barcode', 'Kargo firması', connected( data, 'kargo' ) ),
-	] ) + related( data, 'kargo' ),
+	] ),
 };
-const list = ( key, back, name, sub ) => ( { ...child, back, load: 'links', view: links => title( name, sub ) + group( firms( { links }, key ) ) } );
+const list = ( key, back, name, sub ) => ( { ...child, back, load: 'links', view: links => title( name, sub ) + group( allFirms( { links }, key ) ) } );
 const old = { growth: 'ozellik/urun', finance: 'ozellik/siparis', shipping: 'ozellik/kargo', checkout: 'ozellik/odeme', 'bank-transfer': 'ozellik/odeme', notifications: 'ozellik/mesaj',
 	'store-pickup': 'kargo/teslim', 'e-invoice': 'fatura/program', 'card-payment': 'odeme/kart', 'cargo-label': 'teslimat/firma', webhooks: 'otomasyon', sms: 'baglantilar/netgsm', marketplaces: 'ozellik/pazar', measurement: 'ozellik/pazar' };
 const redirect = { view: () => ghosts( 3 ), ready: ( _, d, { slug } ) => {
@@ -243,8 +276,9 @@ const placement = { ...child, back: 'ayarlar/ozellik/urun', load: 'modules/growt
 export const routes = [
 	[ 'ayarlar/yer', placement ],
 	[ 'ayarlar/moduller/taksit/ayar/:slug', bank ],
-	[ 'ayarlar', settings ], [ 'ayarlar/ozellik/:slug', topic ], [ 'ayarlar/a/:slug', feature ], [ 'ayarlar/magazam', store ],
-	[ 'ayarlar/odeme', methods ], [ 'ayarlar/odeme/kart', list( 'odeme', 'ayarlar/odeme', 'Kartla ödeme', 'Para doğrudan senin hesabına gelir.' ) ],
+	[ 'ayarlar', settings ], [ 'ayarlar/ozellikler', features ],
+	...( boot.team ? [ [ 'ayarlar/ozellik/mesaj', { view: () => ghosts( 3 ), ready: () => 'replace:' + home.mesaj } ] ] : [] ), [ 'ayarlar/ozellik/:slug', topic ], [ 'ayarlar/a/:slug', feature ], [ 'ayarlar/magazam', store ],
+	[ 'ayarlar/odeme', methods ], [ 'ayarlar/odeme/kart', list( 'odeme', 'ayarlar/odeme', 'Kredi kartı', 'Para doğrudan senin hesabına gelir.' ) ],
 	[ 'ayarlar/odeme/havale', wire ], [ 'ayarlar/teslimat', shipping ],
 	[ 'ayarlar/teslimat/firma', list( 'kargo', 'ayarlar/teslimat', 'Kargo firması', 'Bağlayınca barkod panelden çıkar.' ) ],
 	[ 'ayarlar/fatura/program', list( 'fatura', 'ayarlar/ozellik/siparis', 'Fatura programı', 'Faturan siparişten tek dokunuşla kesilir.' ) ],

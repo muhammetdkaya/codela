@@ -18,7 +18,7 @@ const alarm = text => `<p class="error" role="alert">${ esc( text ) }</p>`;
 const kept = ( answer, message ) => { remember( 'links', { ...recall( 'links' ), ...answer } ); boot.biller = !! answer.biller?.firm; forget( 'modules' ); forget( 'orders/' ); toast( message ); return 'stay'; };
 const secret = { required: true, autocapitalize: 'off', spellcheck: 'false' };
 
-const page = ( slug, promise, form, hintOn, submit, more = {} ) => ( { tab: 'ayarlar', back: 'ayarlar/baglantilar', load: 'links', ghost: () => title( firms[ slug ].name ) + ghosts( 3 ),
+const page = ( slug, promise, form, hintOn, submit, more = {} ) => ( { tab: 'ayarlar', back: 'ayarlar/fatura/program', load: 'links', ghost: () => title( firms[ slug ].name ) + ghosts( 3 ),
 	view( { biller: b } ) {
 		const f = firms[ slug ];
 		if ( b.firm === slug && ! more.asks?.( b ) ) return title( f.name, b.broken ? '' : more.unproved ? 'Kaydedildi' : 'Bağlı' ) + ( b.broken ? alarm( `${ f.name } bağlantıyı artık kabul etmiyor. Bağlantıyı kesip yeniden bağla.` ) : '' )

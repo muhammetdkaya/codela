@@ -5,7 +5,7 @@ import { esc, icon, money, tap, val, row, info, group, hint, label, title, blank
 /* ------------------------------------------------------- Connection */
 
 const kept = ( data, message, then = 'stay' ) => { remember( 'links', data ); boot.geliver = data.geliver.on; forget( 'orders/' ); forget( 'modules' ); toast( message ); return then; };
-export const geliver = { tab: 'ayarlar', back: 'ayarlar/baglantilar', load: 'links', ghost: () => title( 'Geliver' ) + ghosts( 3 ),
+export const geliver = { tab: 'ayarlar', back: 'ayarlar/teslimat/firma', load: 'links', ghost: () => title( 'Geliver' ) + ghosts( 3 ),
 	view( { geliver: g } ) {
 		if ( ! g.on ) return title( 'Geliver', 'Kargo firmalarının fiyatları yan yana, barkod tek dokunuşla.' ) + `<form>${ group( [ field( 'key', 'Anahtar', '', { type: 'password', required: true, maxlength: 2000, autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off' } ) ] ) }${ hint( 'Ücreti Geliver’e kendi bakiyenden ödersin. Alıcının adı, telefonu ve adresi Geliver’e gider.' ) }`
 			+ group( [ row( { href: 'https://app.geliver.io/apitokens', extra: { target: '_blank', rel: 'noopener' } }, 'lock', 'Anahtarını Geliver’den al' ) ] )
