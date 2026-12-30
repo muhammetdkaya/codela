@@ -2,6 +2,11 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 30 Aralık 2026 — P1-98 Telefonda kendiliğinden çıkış
+
+- Değişiklik temadadır: [codela-storefront#386](https://github.com/muhammetdkaya/codela-storefront/pull/386). Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Yönetici girişi cihaz doğrulamasıyla 14 gün saklanır, "Beni hatırla" işaretli gelir. [Dağıtım](https://github.com/muhammetdkaya/codela-storefront/actions/runs/52832347865) başarılı. Gerçek iPhone'da denenmedi; ayrıntı tema deposunun durum kaydındadır.
+
 ## 30 Aralık 2026 — P1-97 Akıcı geçişler
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-98 Telefonda kendiliğinden çıkış
+- Sahip: Claude · Durum: Tamam, tema deposunda ([#386](https://github.com/muhammetdkaya/codela-storefront/pull/386))
+- İş: Yönetici girişi, telefon tarayıcıyı arka planda kapatınca kaybolmaz. Cihaz doğrulamasıyla giriş 14 gün saklanır, "Beni hatırla" işaretli gelir (Muhammet, 30 Aralık 2026).
+- Kabul: Oturum çerezleri silinince panel açık kalır. İşareti kaldıran, tarayıcı kapanınca çıkar.
+
 ### P1-96 Girişte role göre sayfa
 - Sahip: Claude · Önkoşul: P1-95 · Durum: Tamam
 - İş: Hesabım'dan giriş yapan herkes rolüne göre doğru sayfada başlar. Kurallar [magaza-uygulamasi.md](magaza-uygulamasi.md) "Girişten sonra" başlığındadır.
