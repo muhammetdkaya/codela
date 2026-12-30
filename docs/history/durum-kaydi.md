@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 30 Aralık 2026 — P1-97 Akıcı geçişler
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Menü ve iç sayfa kayarken ekranın yeniden çizilmesi, menüden seçimde iki hareketin üst üste binmesi ve geri dönüşün hızlanarak bitmesi giderildi. Menü parmakla açılıp kapanır.
+- `tools/yerel/test-gecis.py` eski kodda düştü, yeni kodda panel ve Merkez'de 320 (koyu) ve 393 (açık) pikselde geçti. 1280 pikselde koyu görünüme bakıldı. Gerçek iPhone ve Android'de, Safari'de denenmedi.
+- `test-v71.py` yerel mağazada mesaj şablonu adımında durdu; eski kodda da aynı yerde duruyor. `test-grafik.py` ve `test-gecmis.py` yerel mağazada sipariş ve ayar geçmişi olmadığı için eski kodda da çalışmadı.
+
 ## 30 Aralık 2026 — P1-96 Girişte role göre sayfa
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

@@ -26,7 +26,8 @@ export function chooseLook( value ) { try { localStorage.setItem( THEME, value )
 
 let routes = [], tabs = [], hooks = {}, dock = { reset() {}, settle() {} };
 const lost = { back: '', view: () => title( 'Sayfa bulunamadı' ) + blank( 'question', 'Bu adreste bir şey yok.' ) };
-const $ = q => document.querySelector( q ), screen = $( '#screen' ), header = $( '.sf-header' ), drawer = $( '#drawer' );
+const $ = q => document.querySelector( q ), screen = $( '#screen' ), header = $( '.sf-header' ), drawer = $( '#drawer' ), sheet = $( '#page' ), dim = $( '#dim' );
+const phone = matchMedia( '(max-width:800px)' ), calm = matchMedia( '(prefers-reduced-motion:reduce)' );
 let here = null, data = null, turn = 0, busy = false;
 
 /** Where an address leads: the page, its parameters and the chosen filter. */
@@ -68,30 +69,103 @@ function drawMenu() {
 		on ? el.setAttribute( 'aria-current', 'page' ) : el.removeAttribute( 'aria-current' );
 	} );
 }
+/* What moves is a finished picture: nothing on the page is drawn again until it has come to rest. */
+let motion = Promise.resolve();
+async function still() { for ( let m; m !== motion; ) { m = motion; await m; } }
+const frames = () => new Promise( done => requestAnimationFrame( () => requestAnimationFrame( done ) ) );
+
 // Where the page was read when the menu opened. The page slides back first and scrolls again after.
-let held = null, releasing = 0;
-function release( y = held ) {
-	clearTimeout( releasing );
+let held = null, menuTurn = 0;
+function hold( y ) {
+	if ( held === null ) y ??= window.scrollY;
+	held = y ?? held;
+	document.body.style.setProperty( '--held', held + 'px' );
+	document.body.classList.add( 'menu-held' );
+}
+function release() {
 	if ( held === null ) return;
+	const y = held;
 	held = null;
 	document.body.classList.remove( 'menu-held' );
 	window.scrollTo( 0, y );
 	dock.settle();
 }
-function setMenu( on ) {
-	const narrow = matchMedia( '(max-width:800px)' ).matches;
-	clearTimeout( releasing );
-	if ( on && narrow && held === null ) {
-		held = window.scrollY;
-		document.body.style.setProperty( '--held', held + 'px' );
-		document.body.classList.add( 'menu-held' );
-	}
-	if ( ! on && held !== null ) releasing = setTimeout( release, 340 );
-	document.body.classList.toggle( 'menu-open', on );
-	drawer.inert = narrow && ! on; screen.inert = on;
-	$( '.sf-menu-trigger' )?.setAttribute( 'aria-expanded', String( on ) );
-	if ( on ) drawer.querySelector( 'a,button' )?.focus( { preventScroll: true } );
+/** Read the page from here: at once, or behind the open menu where it is seen as it slides back. */
+function readFrom( y ) {
+	if ( held === null ) return window.scrollTo( 0, y );
+	hold( Math.min( y, Math.max( 0, header.offsetHeight + screen.offsetHeight - innerHeight ) ) );
 }
+function setMenu( on, pulled = false ) {
+	const mine = ++menuTurn;
+	if ( on && phone.matches && held === null ) {
+		hold();
+		sheet.getBoundingClientRect(); // The page is laid out for the move before it starts.
+	}
+	document.body.classList.toggle( 'menu-open', on );
+	drawer.inert = phone.matches && ! on; screen.inert = on;
+	$( '.sf-menu-trigger' )?.setAttribute( 'aria-expanded', String( on ) );
+	// Pulled open by a finger, nothing is chosen yet: no ring around the first line.
+	if ( on && ! pulled ) drawer.querySelector( 'a,button' )?.focus( { preventScroll: true } );
+	motion = Promise.allSettled( [ sheet, drawer ].flatMap( el => el.getAnimations() ).map( move => move.finished ) )
+		.then( () => { if ( ! on && mine === menuTurn ) release(); } );
+}
+
+/* The menu follows the finger: right to open it, left to close it. CSS leaves sideways movement to us
+   (touch-action), so reading up and down never waits for this. The browser keeps its own edge for “back”. */
+const EDGE = 24, SLOP = 8;
+let drag = null;
+/** Something under the finger that uses sideways movement itself. */
+function sideways( el ) {
+	if ( el.closest( 'input,textarea,select,.sf-mobile-dock,.chart,.pop,dialog' ) ) return true;
+	for ( ; el && el !== document.body; el = el.parentElement ) {
+		if ( el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test( getComputedStyle( el ).overflowX ) ) return true;
+	}
+	return false;
+}
+function pull( x ) {
+	const share = x / drag.width;
+	sheet.style.transform = `translateX(${ x }px)`;
+	drawer.style.transform = `translateX(${ -18 * ( 1 - share ) }%)`;
+	dim.style.opacity = share;
+}
+function letGo( event ) {
+	if ( ! drag || event.pointerId !== drag.id ) return;
+	const { on, open: was, x, width, speed, at } = drag;
+	drag = null;
+	if ( ! on ) return;
+	const quick = event.timeStamp - at < 80 && Math.abs( speed ) > .3;
+	const wanted = event.type === 'pointercancel' ? was : quick ? speed > 0 : x > width / 2;
+	document.body.classList.remove( 'menu-drag' );
+	for ( const el of [ sheet, drawer ] ) el.style.transform = '';
+	dim.style.opacity = '';
+	setMenu( wanted, true );
+}
+document.addEventListener( 'pointerdown', event => {
+	if ( event.pointerType !== 'touch' || ! event.isPrimary || ! phone.matches || drag?.on ) return;
+	drag = null;
+	const was = document.body.classList.contains( 'menu-open' );
+	if ( ! was && ( held !== null || ! here || ! rooted( here ) || event.clientX < EDGE || ! $( '.sf-menu-trigger' ) || sideways( event.target ) ) ) return;
+	drag = { id: event.pointerId, open: was, from: event.clientX, top: event.clientY, last: event.clientX, at: event.timeStamp, speed: 0, x: 0 };
+} );
+document.addEventListener( 'pointermove', event => {
+	if ( ! drag || event.pointerId !== drag.id ) return;
+	const dx = event.clientX - drag.from;
+	if ( ! drag.on ) {
+		if ( Math.abs( dx ) < SLOP && Math.abs( event.clientY - drag.top ) < SLOP ) return;
+		if ( Math.abs( dx ) <= Math.abs( event.clientY - drag.top ) || dx > 0 === drag.open ) { drag = null; return; }
+		menuTurn++;
+		if ( ! drag.open ) hold();
+		document.body.classList.add( 'menu-drag' );
+		Object.assign( drag, { on: true, width: drawer.getBoundingClientRect().width, from: event.clientX } );
+		motion = new Promise( done => { for ( const name of [ 'pointerup', 'pointercancel' ] ) document.addEventListener( name, done, { once: true } ); } );
+	}
+	const time = event.timeStamp - drag.at;
+	if ( time > 0 ) drag.speed = ( event.clientX - drag.last ) / time;
+	drag.last = event.clientX; drag.at = event.timeStamp;
+	drag.x = Math.min( drag.width, Math.max( 0, ( drag.open ? drag.width : 0 ) + event.clientX - drag.from ) );
+	pull( drag.x );
+} );
+for ( const name of [ 'pointerup', 'pointercancel' ] ) document.addEventListener( name, letGo );
 
 function draw( focus ) {
 	const { page, params, filter } = here;
@@ -106,7 +180,7 @@ function draw( focus ) {
 	if ( data !== null || ! page.load ) {
 		// A page that learned something new by itself asks to be drawn again.
 		const spot = here;
-		Promise.resolve( page.ready?.( screen, data, params ) ).then( answer => { if ( here !== spot ) return; if ( answer === 'stay' ) redraw(); else if ( answer?.startsWith?.( 'replace:' ) ) open( answer.slice( 8 ), { replace: true } ); } ).catch( complain );
+		Promise.resolve( page.ready?.( screen, data, params ) ).then( answer => { if ( here !== spot ) return; if ( answer === 'stay' ) return still().then( () => here === spot && redraw() ); else if ( answer?.startsWith?.( 'replace:' ) ) open( answer.slice( 8 ), { replace: true } ); } ).catch( complain );
 	}
 	hooks.drawn?.( here, data );
 }
@@ -120,27 +194,35 @@ function redraw() {
 export const badge = ( n, name ) => document.querySelectorAll( `[data-${ name }]` ).forEach( el => { el.textContent = n || ''; el.hidden = ! n; } );
 
 /** Show the page of the current address: the last answer at once, a fresh one as soon as it is here. */
-async function show( slide = '', stay = false ) {
+async function show( slide = '', stay = false, moved = false ) {
 	const mine = ++turn, before = here, y = history.state?.y || 0;
-	if ( ! stay ) { setMenu( false ); closeTools(); }
+	const aside = ! stay && document.body.classList.contains( 'menu-open' ) && phone.matches;
+	if ( aside ) screen.inert = false;
+	else if ( ! stay ) setMenu( false );
+	if ( ! stay ) closeTools();
 	here = locate();
 	const { page, params, filter } = here, source = typeof page.load === 'function' ? page.load( params, filter ) : page.load;
 	data = source ? recall( source ) ?? null : null;
-	const put = () => { draw( !! before ); release( 0 ); window.scrollTo( 0, page.end ? 1e6 : slide === 'back' ? y : 0 ); dock.reset( ! rooted( here ) ); };
+	const put = () => { draw( !! before ); readFrom( page.end ? 1e6 : slide === 'back' ? y : 0 ); dock.reset( ! rooted( here ) ); };
 	if ( stay && data !== null ) {
 		// Only the numbers may change; a list opened further is left as it is.
 		if ( data.page > 1 ) return;
-	} else if ( slide && before && document.startViewTransition && ! matchMedia( '(prefers-reduced-motion:reduce)' ).matches ) {
+	} else if ( aside ) {
+		// Chosen from the menu: the new page is already there when it slides back.
+		put();
+		motion = frames().then( () => setMenu( false ) );
+	} else if ( slide && ! moved && before && phone.matches && document.startViewTransition && ! calm.matches ) {
 		document.documentElement.dataset.slide = slide;
 		const move = document.startViewTransition( put );
 		move.ready.catch( () => {} ); // Turning the phone mid-slide skips the slide, not the page.
-		move.finished.finally( () => { if ( mine === turn ) delete document.documentElement.dataset.slide; } );
+		motion = move.finished.catch( () => {} ).then( () => { if ( mine === turn ) delete document.documentElement.dataset.slide; } );
 		await move.updateCallbackDone.catch( () => {} );
 	} else put();
 	if ( ! source ) return;
 	const old = JSON.stringify( data );
 	try {
 		const fresh = await get( source );
+		await still();
 		if ( mine !== turn || JSON.stringify( fresh ) === old ) return;
 		// Someone is already typing: their words matter more than a redraw.
 		if ( pending() ) return;
@@ -151,6 +233,7 @@ async function show( slide = '', stay = false ) {
 		data = fresh; draw( false ); restore();
 		if ( page.end && ( first || low ) ) window.scrollTo( 0, 1e6 );
 	} catch ( error ) {
+		await still();
 		if ( mine !== turn ) return;
 		if ( data !== null ) return complain( error );
 		screen.innerHTML = title( 'Açılamadı' ) + blank( 'alert', error.message ) + '<div class="cta"><button type="button" class="outline" data-act="again">Yeniden dene</button></div>';
@@ -193,7 +276,7 @@ document.addEventListener( 'invalid', event => {
 
 export function open( path, { filter = '', replace = false, slide } = {} ) {
 	const url = linkTo( path, filter );
-	if ( ! replace && url === location.pathname + location.search ) { setMenu( false ); release( 0 ); window.scrollTo( { top: 0, behavior: 'smooth' } ); return; }
+	if ( ! replace && url === location.pathname + location.search ) { if ( held === null ) window.scrollTo( { top: 0, behavior: 'smooth' } ); else readFrom( 0 ); setMenu( false ); return; }
 	if ( ! leave( () => open( path, { filter, replace, slide } ) ) ) return;
 	keep();
 	const fromTitle = replace ? ( slide === 'back' ? '' : history.state?.fromTitle ) : settingsPage() ? screen.querySelector( 'h1' )?.textContent : '';
@@ -218,7 +301,8 @@ addEventListener( 'popstate', event => {
 		return;
 	}
 	depthNow = depth;
-	show( slide );
+	// A swipe from the edge of the phone has already moved the page.
+	show( slide, false, event.hasUAVisualTransition );
 } );
 
 /** Menu behind the header's right button. */
@@ -357,7 +441,7 @@ document.addEventListener( 'keydown', event => {
 	if ( $( '.pop' ) ) return closeTools();
 	if ( document.body.classList.contains( 'menu-open' ) ) setMenu( false );
 } );
-matchMedia( '(max-width:800px)' ).addEventListener( 'change', () => setMenu( false ) );
+phone.addEventListener( 'change', () => setMenu( false ) );
 // Coming back to the phone's browser after a while: the day may have moved on.
 let left = 0;
 document.addEventListener( 'visibilitychange', () => { if ( document.hidden ) left = Date.now(); else if ( left && Date.now() - left > 3e4 && ( here.page.live || ! screen.querySelector( 'form' ) ) ) show( '', true ); } );

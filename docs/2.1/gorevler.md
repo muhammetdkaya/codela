@@ -191,6 +191,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - İş: Hesabım'dan giriş yapan herkes rolüne göre doğru sayfada başlar. Kurallar [magaza-uygulamasi.md](magaza-uygulamasi.md) "Girişten sonra" başlığındadır.
 - Kabul: Kimse WordPress yönetimine gönderilmez. Panel açıkken yönetici ve mağaza yöneticisi panele, codela.dev'de yönetici Merkez'e gider. Ödeme sayfasından giren ödemeye döner. Panel izni kapalı kişi 403 görmez.
 
+### P1-97 Akıcı geçişler
+- Sahip: Claude · Önkoşul: yok · Durum: Tamam
+- İş: Panelde ve Merkez'de menü ile iç sayfa geçişlerindeki takılmayı gider; menü parmakla açılıp kapansın.
+- Kabul: Hareket sürerken ekran yeniden çizilmez, menüden sayfa seçince tek hareket olur, geri dönüş yavaşlayarak durur. `tools/yerel/test-gecis.py` eski kodda düşer, yeni kodda geçer.
+
 ### P1-95 Ayarlar v7.1
 - Sahip: Codex · İnceleyen: Claude · Önkoşul: P1-94 · Durum: Tamam
 - İş: Ayarlar'ı onaylı v7.1 düzenine taşı. Mağazam, Özellikler, ödeme, otomasyonlar ve Vitrin yollarını sadeleştir.
