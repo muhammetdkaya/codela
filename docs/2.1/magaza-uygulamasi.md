@@ -6,6 +6,24 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+### Girişten sonra (P1-96)
+
+Muhammet'in 30 Aralık 2026 kararı: girişten sonra kimse WordPress yönetimine gönderilmez.
+
+| Kim | Panel açık | Panel kapalı |
+|---|---|---|
+| Yönetici | Panel; codela.dev'de Merkez | Hesabım; codela.dev'de Merkez |
+| WooCommerce mağaza yöneticisi (`shop_manager`) | Panel, ekipteki "Mağaza yöneticisi" yetkisiyle | Hesabım |
+| Mağaza sahibi | Panel | wp-admin'deki Mağazam |
+| Ekip | Panelde görevinin sayfası | Hesabım |
+| Müşteri, abone, editör, yazar | Hesabım | Hesabım |
+
+- "Panele girebilsin" izni kapalı kişi Hesabım'da başlar. Ödeme sayfasından giren herkes ödemeye döner. Temanın parmak iziyle girişi de aynı kuralı kullanır.
+- Cihaz doğrulamasıyla giriş yöneticide de 14 gün saklanır; şifreyle girişte "Beni hatırla" işaretli gelir (P1-98). İşareti kaldıran, tarayıcı kapanınca çıkar.
+- `wp-login.php` üzerinden bilerek wp-admin'e giren yönetici yönlendirilmez.
+- codela.dev, adresinden değil, Merkez eklentisinin açık olmasından tanınır. Kural `codela-merkez/class-plugin.php` içindedir; müşteri mağazalarında bu eklenti yoktur.
+- Kod `includes/store-panel.php` ve `includes/store-app-team.php`, kabul `tools/test-store-panel-wordpress.php roles` ve `tools/test-store-app-team-wordpress.php`.
+
 ### Ayarlar v7.1 (P1-95)
 
 - P1-86'daki sıralamanın yerini iki grup aldı. Profil üstte. Mağazam içinde durum, mağaza ve iletişim, satıcı, ekip ve izin varsa teknik ayarlar var. Ödeme adımları Ödeme yöntemleri altında. Özellikler kendi sayfasında.

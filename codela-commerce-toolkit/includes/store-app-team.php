@@ -98,7 +98,16 @@ final class StoreAppTeam {
 	/** The duty of this person in this shop; '' for the owner, for an administrator, for an open invitation and for everybody else. */
 	public static function duty( ?\WP_User $user = null ): string {
 		$user ??= wp_get_current_user();
-		return $user->exists() && get_user_option( self::ASKED, $user->ID ) ? '' : self::given( $user );
+		if ( $user->exists() && get_user_option( self::ASKED, $user->ID ) ) {
+			return '';
+		}
+		return self::given( $user ) ?: ( self::runs_shop( $user ) ? 'manager' : '' );
+	}
+
+	/** WooCommerce's own shop manager opens the panel as a manager does; the owner's pages stay with the owner. */
+	private static function runs_shop( \WP_User $user ): bool {
+		return $user->exists() && in_array( 'shop_manager', (array) $user->roles, true )
+			&& empty( $user->allcaps[ StorePanel::CAP ] ) && empty( $user->allcaps['manage_options'] );
 	}
 
 	/** The duty this person has or is invited to. */

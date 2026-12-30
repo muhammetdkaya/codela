@@ -25,7 +25,7 @@ Güncelleme: 28 Aralık 2026. Müşterinin Codela hesabı: `codela.dev/merkez/`.
 - İki tür de sitede, aramada, REST listelerinde ve wp-admin menüsünde görünmez. Okuma yalnız `codela/v1/merkez/*` üzerinden, sahibine veya ekibe açıktır. Başkasının kaydı "bulunamadı" döner.
 - Üyeliği olmayan müşteri için ekip, adını da yazarak üyelik açar. Şifreyi kimse bilmez; WooCommerce müşteriye şifre belirleme linki gönderir.
 - Destek e-postası yalnız "yeni mesaj var" der, mesajın kendisini taşımaz.
-- Girişten sonra site her zaman Hesabım'a döndüğü için, Merkez'den gelen kişinin yolu 15 dakikalık bir çerezde tutulur ve kaldığı sayfaya dönülür.
+- Girişten sonra site her zaman Hesabım'a döndüğü için, Merkez'den gelen kişinin yolu 15 dakikalık bir çerezde tutulur ve kaldığı sayfaya dönülür. Site yöneticisi, başka bir yoldan gelmediyse girişten sonra Merkez'de başlar (P1-96).
 
 ## Mağaza durumu
 

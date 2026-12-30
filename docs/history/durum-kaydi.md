@@ -2,6 +2,17 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 30 Aralık 2026 — P1-98 Telefonda kendiliğinden çıkış
+
+- Değişiklik temadadır: [codela-storefront#386](https://github.com/muhammetdkaya/codela-storefront/pull/386). Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Yönetici girişi cihaz doğrulamasıyla 14 gün saklanır, "Beni hatırla" işaretli gelir. [Dağıtım](https://github.com/muhammetdkaya/codela-storefront/actions/runs/52832347865) başarılı. Gerçek iPhone'da denenmedi; ayrıntı tema deposunun durum kaydındadır.
+
+## 30 Aralık 2026 — P1-96 Girişte role göre sayfa
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Yönetici panelde, codela.dev'de Merkez'de başlar. WooCommerce mağaza yöneticisi panele girebilir. Ödeme sayfasından giren ödemeye döner. Panel izni kapalı kişi artık 403 yerine Hesabım'ı görür.
+- Yerel WordPress 7.1.3, WooCommerce 11.2.1 ve Storefront 0.1.467 üzerinde rol, ekip ve Merkez testleri geçti. Altı kullanıcıyla gerçek form girişi denendi; panel 320, 393 ve 1280 pikselde, Merkez 393 pikselde açıldı. Yeni testler eski kodla kırmızıydı. Parmak iziyle giriş yalnız sunucu yanıtında sınandı, gerçek cihazda denenmedi. Dağıtım sonucu GitHub Actions üzerinden izlenir.
+
 ## 30 Aralık 2026 — P1-95 Ayarlar v7.1
 
 - Mağazam, Özellikler, ödeme ve otomasyonlar sadeleşti. Vitrin kapağı yalnız Ayarlar'da kaldı.
