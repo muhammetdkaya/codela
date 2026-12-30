@@ -21,6 +21,10 @@ const firms = {
 	hepsiburada: [ 'Hepsiburada', 'pazar', [ 'Mağaza numarası', 'Servis anahtarı' ] ],
 	isbasi: [ 'Logo İşbaşı', 'fatura', [ 'Kullanıcı adı', 'Anahtar' ] ],
 };
+export function previews( key ) {
+	return boot.preview ? Object.entries( firms ).filter( ( [ , f ] ) => f[ 1 ] === key )
+		.map( ( [ id, f ] ) => row( { to: 'ayarlar/baglantilar/' + id }, groups[ key ][ 1 ], f[ 0 ], val( 'Yakında' ) ) ) : [];
+}
 const later = text => `<div class="cta fixed"><button type="button" class="primary" disabled>${ esc( text ) }</button></div>`;
 
 /** A firm is connected here, but its module was switched off under Modüller. */
@@ -30,13 +34,15 @@ export const links = { tab: 'ayarlar', back: 'ayarlar',
 	view: data => title( 'Bütün bağlantılar', 'Çalıştığın firmaları buradan bağlarsın.' ) + ( data.paused.length ? label( 'Kapalı' ) + group( data.paused.map( paused ) ) : '' ) + Object.entries( groups ).map( ( [ key, [ name, glyph ] ] ) => {
 		const list = group( [
 			...parts.flatMap( part => part.joins?.[ key ]?.( data ) || [] ),
-			...( boot.preview ? Object.entries( firms ).filter( ( [ , f ] ) => f[ 1 ] === key ).map( ( [ id, f ] ) => row( { to: 'ayarlar/baglantilar/' + id }, glyph, f[ 0 ], val( 'Yakında' ) ) ) : [] ),
+			...previews( key ),
 		] );
 		return list && label( name ) + list;
 	} ).join( '' ),
 	act: ( _, name, slug ) => name === 'wake' ? turn( slug, true, say( { slug } ).name ).then( () => get( 'links' ) ).then( () => 'stay' ) : null,
 };
-export const link = { tab: 'ayarlar', back: 'ayarlar/baglantilar',
+export const link = { tab: 'ayarlar', back: ( { slug } ) => ( {
+	kargo: 'ayarlar/teslimat/firma', fatura: 'ayarlar/fatura/program', pazar: 'ayarlar/ozellik/pazar',
+} )[ firms[ slug ]?.[ 1 ] ] || 'ayarlar/baglantilar',
 	view( _, { slug } ) {
 		const firm = firms[ slug ];
 		if ( ! firm ) return title( 'Bağlantı' ) + blank( 'link', 'Böyle bir bağlantı yok.' );

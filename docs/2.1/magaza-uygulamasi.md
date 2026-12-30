@@ -6,6 +6,13 @@ Güncelleme: 29 Aralık 2026. Mağaza sahibinin siparişlerini ve ürünlerini W
 
 ## Kararlar
 
+### Ayarlar v7.1 (P1-95)
+
+- P1-86'daki sıralamanın yerini iki grup aldı. Profil üstte. Mağazam içinde durum, mağaza ve iletişim, satıcı, ekip ve izin varsa teknik ayarlar var. Ödeme adımları Ödeme yöntemleri altında. Özellikler kendi sayfasında.
+- Mağaza ve iletişim tek form. Özel ve yayımlanan e-posta ile adres ayrı tutulur. Yalnız değişen kayıtlar ilgili uçlara gider. İkinci işlem başarısız olursa ilk kaydın sonucu belirtilir.
+- Otomasyonlar, gönderim yollarını ve olay gruplarını açılır gösterir. Akış içindeki zamanlama, şablon ve kanvas adımları mevcut kayıtları kullanır. Ayrı bir gönderici yok.
+- Tarayıcı kontrolü için yerel mağazada `python tools/yerel/test-v71.py` çalıştırılır.
+
 ### WordPress’te tek kapı (P1-93)
 
 - Yedek ekran yönetici için Eklentiler listesindeki Yedek ekran bağlantısında ve /wp-admin/admin.php?page=codela-yedek adresinde. Kayıtlı sayfalar, eski bağlantılar ve kapalı kurulum varsayılanı korunur. Merkez ayrı eklentidir.

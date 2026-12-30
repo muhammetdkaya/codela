@@ -21,7 +21,7 @@ const form = s => `<form>${ group( [
 	+ ( s.can ? save( s.on ? 'Yeniden bağla' : 'Bağla', 'link' ) : '<div class="cta fixed"><button type="button" class="primary" disabled>Satışa açılınca bağlanır</button></div>' ) + '</form>';
 const cutOff = '<button type="button" class="quiet danger" data-act="remove">Bağlantıyı kes</button>';
 
-export const netgsm = { ...base, back: 'ayarlar/baglantilar',
+export const netgsm = { ...base, back: 'ayarlar/a/sms',
 	view( s ) {
 		if ( ! s.on ) return title( 'SMS', 'Sipariş haberleri müşteriye SMS ile de gider.' ) + form( s );
 		if ( s.broken ) return title( 'SMS' ) + alarm( 'Netgsm şifreni artık kabul etmiyor. Yenisini yazıp yeniden bağla.' ) + form( s ) + cutOff;

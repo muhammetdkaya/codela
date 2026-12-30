@@ -21,7 +21,7 @@ const tell = url => label( 'Bir adım kaldı' ) + group( [
 	row( { href: 'https://www.paytr.com/magaza/ayarlar', extra: out }, 'card', 'PayTR ayarlarını aç' ),
 ] ) + hint( 'Adresi kopyala, PayTR’de Ayarlar › Bildirim URL alanına yapıştır. İlk ödeme gelince bu yazı kalkar.' );
 
-const page = slug => ( { tab: 'ayarlar', back: 'ayarlar/baglantilar', load: 'links', ghost: () => title( firms[ slug ].name ) + ghosts( 3 ),
+const page = slug => ( { tab: 'ayarlar', back: 'ayarlar/odeme/kart', load: 'links', ghost: () => title( firms[ slug ].name ) + ghosts( 3 ),
 	view( { cards } ) {
 		const f = firms[ slug ], c = cards[ slug ];
 		if ( ! c.on ) return title( f.name, `Müşterin kartla öder, para ${ f.of } hesabına geçer.` ) + `<form>${ group( [ f.fields() ] ) }${ hint( f.where ) }${ group( [ row( { href: f.web, extra: out }, 'card', f.open ), row( { href: f.join[ 0 ], extra: out }, 'plus', f.join[ 1 ] ) ] ) }`

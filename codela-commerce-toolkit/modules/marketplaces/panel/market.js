@@ -36,7 +36,7 @@ const progress = m => group( [ info( 'refresh', 'Ürünler eşleştiriliyor', m.
 const base = slug => ( { tab: 'ayarlar', back: 'ayarlar/baglantilar/' + slug, load: 'links', ghost: () => ghosts( 4 ), ready: going( slug ) } );
 const cutOff = '<button type="button" class="quiet danger" data-act="remove">Bağlantıyı kes</button>';
 
-const connection = slug => ( { ...base( slug ), back: 'ayarlar/baglantilar',
+const connection = slug => ( { ...base( slug ), back: 'ayarlar/ozellik/pazar',
 	view( { markets } ) {
 		const m = markets[ slug ], f = firms[ slug ], secret = { required: true, maxlength: 200, autocapitalize: 'off', spellcheck: 'false' };
 		if ( ! m.on || m.broken ) return title( f.name, m.broken ? '' : 'Siparişler panele düşer, stok her yerde aynı kalır.' ) + ( m.broken ? alarm( `${ f.name } anahtarları artık kabul etmiyor. Yenilerini yazıp yeniden bağla.` ) : '' )

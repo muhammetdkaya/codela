@@ -20,7 +20,7 @@ const firms = {
 		url: 'https://ads.tiktok.com/i18n/events_manager', open: 'TikTok’u aç', where: 'TikTok reklam hesabında: Araçlar › Etkinlikler.',
 	},
 };
-const base = { tab: 'ayarlar', back: 'ayarlar/baglantilar', load: 'links', ghost: () => ghosts( 4 ) };
+const base = { tab: 'ayarlar', back: 'ayarlar/ozellik/pazar', load: 'links', ghost: () => ghosts( 4 ) };
 const kept = ( answer, message ) => { remember( 'links', { ...recall( 'links' ), ...answer } ); forget( 'modules' ); toast( message ); return 'stay'; };
 const soon = '<div class="cta fixed"><button type="button" class="primary" disabled>Satışa açılınca bağlanır</button></div>';
 const cutOff = text => `<button type="button" class="quiet danger" data-act="remove">${ text }</button>`;

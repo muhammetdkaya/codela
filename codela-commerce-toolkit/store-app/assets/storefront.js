@@ -21,7 +21,7 @@ export const storefront = { tab: 'ayarlar', back: 'ayarlar',
 	} ) : null, load, ghost: () => title( 'Vitrin' ) + ghosts( 4 ),
 	view( data ) {
 		const front = home( data ), others = data.pages.filter( p => ! p.home );
-		const toPage = p => p.sections.length ? row( { to: 'vitrin/sayfa/' + p.id }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title, val( shown( p ) ) ) : row( { href: p.edit }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title );
+		const toPage = p => p.sections.length ? row( { to: 'vitrin/sayfa/' + p.id + ( p.sections.length === 1 && p.sections[ 0 ].type === 'contact' ? '/0' : '' ) }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title, val( shown( p ) ) ) : row( { href: p.edit }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title );
 		return title( 'Vitrin' ) + group( [
 			row( { to: 'vitrin/logo' }, 'image', 'Logo', val( data.logo.id ? '' : 'Yazı logo' ) ),
 			data.accent && row( { to: 'vitrin/renk' }, 'brush', data.look?.style ? 'Stil ve renk' : 'Vurgu rengi', `<span class="val">${ esc( styles.find( x => x[ 0 ] === data.look?.style )?.[ 1 ] || '' ) } <span class="dot" style="background:${ esc( data.accent ) }"></span></span>` ),
@@ -134,7 +134,7 @@ export const section = child( { back: p => 'vitrin/sayfa/' + p.id,
 		if ( ! s ) return gone;
 		const items = s.items || [], fields = sectionFields( s, data ), at = `vitrin/sayfa/${ params.id }/${ params.n }/`;
 		const list = items.map( ( x, m ) => tap( { to: at + m, cls: 'row' + ( 'image_id' in x ? ' pictured' : '' ) + ( x.enabled ? '' : ' off' ) }, ( 'image_id' in x ? picture( x.image ) : '' ) + `<span class="grow">${ esc( x.title || x.term || 'Başlıksız' ) }</span>${ val( x.enabled ? '' : 'Gizli' ) }${ icon( 'next', 16 ) }` ) );
-		return title( kind( s ) ) + group( [ toggle( 'show', 'eye', 'Sayfada göster', s.enabled ) ] ) + ( list.length ? group( list, 'plain' ) : '' ) + ( s.type === 'contact' ? group( [ row( { to: 'ayarlar/iletisim' }, 'call', 'Telefon, e-posta, adres' ) ] ) : '' ) + ( fields.length ? `<form data-form="section" class="after">${ group( fields ) }${ save() }</form>` : '' );
+		return title( s.type === 'products' && s.title ? s.title : kind( s ) ) + group( [ toggle( 'show', 'eye', 'Sayfada göster', s.enabled ) ] ) + ( list.length ? group( list, 'plain' ) : '' ) + ( s.type === 'contact' ? group( [ row( { to: 'ayarlar/magaza' }, 'call', 'Telefon, e-posta, adres' ) ] ) : '' ) + ( fields.length ? `<form data-form="section" class="after">${ group( fields ) }${ save() }</form>` : '' );
 	},
 	act: ( data, name, _, __, params ) => { const s = sectionAt( data, params ); return name === 'show' ? post( 'storefront/pages/' + params.id, { section: s.id, set: { enabled: ! s.enabled } } ).then( answer => kept( answer, s.enabled ? 'Sayfadan gizlendi' : 'Sayfada görünüyor', 'stay' ) ) : null; },
 	submit( data, values, _, params ) {
