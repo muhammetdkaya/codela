@@ -45,6 +45,8 @@ final class StorePanel {
 	private const BLOCKED_SETTINGS_TABS = [ 'advanced', 'integration' ];
 
 	private static bool $booted = false;
+	/** The checkout page this sign-in came from, before the theme sends every sign-in to My Account. */
+	private static string $checkout = '';
 
 	/** The class has no parent, so PHP declares it before this file runs; a class_exists() guard would skip boot(). */
 	public static function boot(): void {
@@ -56,7 +58,10 @@ final class StorePanel {
 		add_action( 'init', [ self::class, 'load_translations' ], 1 );
 		add_action( 'init', [ self::class, 'maybe_sync_role' ], 20 );
 		add_filter( 'login_redirect', [ self::class, 'login_redirect' ], 30, 3 );
+		add_filter( 'woocommerce_login_redirect', [ self::class, 'remember_checkout' ], 1 );
+		add_filter( 'woocommerce_login_redirect', [ self::class, 'back_to_checkout' ], 22 );
 		add_filter( 'woocommerce_login_redirect', [ self::class, 'woocommerce_login_redirect' ], 30, 2 );
+		add_filter( 'rest_request_after_callbacks', [ self::class, 'passkey_redirect' ], 10, 3 );
 		add_action( 'template_redirect', [ self::class, 'friendly_url' ], 1 );
 		foreach ( [ 'woocommerce_new_order', 'woocommerce_order_status_changed', 'woocommerce_delete_order', 'woocommerce_trash_order' ] as $hook ) {
 			add_action( $hook, [ self::class, 'flush_summary' ] );
@@ -161,23 +166,80 @@ final class StorePanel {
 	}
 
 	/**
-	 * Owners land on Mağazam after signing in, whether through wp-login.php or the
-	 * storefront's My Account form (the Storefront theme sends public logins there).
+	 * Where a day starts after signing in, by role (docs/2.1/magaza-uygulamasi.md, P1-96).
 	 * Runs after the theme's own redirects; a specific requested page is kept.
+	 * On wp-login.php administrators keep WordPress's own destination.
 	 */
 	public static function login_redirect( $redirect_to, $requested, $user ) {
 		return $user instanceof \WP_User && self::belongs( $user ) && self::is_default_destination( (string) ( $requested ?: $redirect_to ) )
-			? self::home_url() : $redirect_to;
+			? self::start_url( $user ) : $redirect_to;
 	}
 
+	/** The storefront's My Account form, where the Storefront theme sends public logins. */
 	public static function woocommerce_login_redirect( $redirect, $user ) {
-		return $user instanceof \WP_User && self::belongs( $user ) && self::is_default_destination( (string) $redirect )
-			? self::home_url() : $redirect;
+		if ( ! $user instanceof \WP_User || ! self::is_default_destination( (string) $redirect ) ) {
+			return $redirect;
+		}
+		if ( self::belongs( $user ) ) {
+			$start = self::start_url( $user );
+			// Already on the way to My Account: keep the theme's address, which passes a cached signed-out page.
+			return untrailingslashit( $start ) === untrailingslashit( remove_query_arg( 'sf_quick_auth', (string) $redirect ) ) ? $redirect : $start;
+		}
+		// Somebody who asked for wp-admin itself gets it; only the account page is replaced.
+		if ( self::is_admin_home( (string) $redirect ) ) {
+			return $redirect;
+		}
+		// Nobody is sent to wp-admin from here: with the panel off an administrator stays on My Account.
+		return StoreApp::active() && user_can( $user, 'manage_options' ) ? StoreApp::url() : $redirect;
+	}
+
+	/** Runs before the theme's redirect (5). */
+	public static function remember_checkout( $redirect ) {
+		self::$checkout = self::is_checkout_url( (string) $redirect ) ? (string) wp_validate_redirect( (string) $redirect, '' ) : '';
+		return $redirect;
+	}
+
+	/** Whoever signs in while paying goes on paying, whatever their role. Runs after the theme's redirects (5, 20). */
+	public static function back_to_checkout( $redirect ) {
+		return '' !== self::$checkout && self::is_default_destination( (string) $redirect ) ? self::$checkout : $redirect;
+	}
+
+	/** The checkout and the pages under it (paying for an order). */
+	private static function is_checkout_url( string $url ): bool {
+		$path     = static fn( string $of ) => untrailingslashit( (string) wp_parse_url( $of, PHP_URL_PATH ) );
+		$checkout = wc_get_page_id( 'checkout' ) > 0 ? $path( wc_get_checkout_url() ) : '';
+		// With plain permalinks, or the checkout on the front page, its path says nothing.
+		return '' !== $checkout && $checkout !== $path( home_url( '/' ) ) && str_starts_with( $path( $url ) . '/', $checkout . '/' );
+	}
+
+	/** The theme's passkey sign-in answers with an address instead of redirecting: the same rule decides it. */
+	public static function passkey_redirect( $response, $handler, $request ) {
+		if ( ! $response instanceof \WP_REST_Response || '/codela-storefront/v1/passkey/assert' !== $request->get_route() || ! is_user_logged_in() ) {
+			return $response;
+		}
+		$data = $response->get_data();
+		if ( is_array( $data ) && ! empty( $data['ok'] ) && is_string( $data['account_url'] ?? null ) ) {
+			$from = (string) wp_get_raw_referer();
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce-owned filter.
+			$data['account_url'] = (string) apply_filters( 'woocommerce_login_redirect', self::is_checkout_url( $from ) ? $from : $data['account_url'], wp_get_current_user() );
+			$response->set_data( $data );
+		}
+		return $response;
 	}
 
 	/** The owner, or somebody with a duty in the open panel. */
 	private static function belongs( \WP_User $user ): bool {
 		return self::is_owner( $user ) || StoreApp::active() && '' !== StoreAppTeam::duty( $user );
+	}
+
+	/** Somebody whose way into the panel is switched off starts on My Account, not on a refusal. */
+	private static function start_url( \WP_User $user ): string {
+		return StoreApp::active() && ! StoreAppTeam::access( $user )['panel']
+			? ( codela_account_url() ?: home_url( '/' ) ) : self::home_url();
+	}
+
+	private static function is_admin_home( string $url ): bool {
+		return in_array( untrailingslashit( $url ), [ untrailingslashit( admin_url() ), admin_url( 'index.php' ) ], true );
 	}
 
 	private static function is_default_destination( string $url ): bool {

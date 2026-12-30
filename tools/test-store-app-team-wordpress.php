@@ -183,6 +183,16 @@ $inner = StoreAppTeam::with( static fn() => [ current_user_can( StorePanel::CAP 
 $expect( [ true, 403, 403, 403, false, false ] === $inner, 'Ödünç yetki başka bir kapıyı açtı.', $inner );
 $expect( ! current_user_can( StorePanel::CAP ), 'Yöneticinin yetkisi istekten sonra kaldı.' );
 
+// P1-96: WooCommerce's own shop manager opens the panel as a manager does, and nothing that is the owner's.
+$chief = wp_insert_user( [ 'user_login' => "chief-$tag", 'user_email' => "chief-$tag@example.com", 'user_pass' => wp_generate_password( 20 ), 'role' => 'shop_manager' ] );
+$made[ $chief ] = $chief;
+$as( $chief );
+$expect( 'manager' === StoreAppTeam::duty() && StoreAppTeam::may_enter() && ! StoreAppTeam::technical() && 200 === $call( 'GET', 'home' )[0] && 200 === $call( 'GET', 'orders' )[0], 'WooCommerce mağaza yöneticisi panele giremiyor.' );
+foreach ( [ 'team', 'payment', 'history', 'technical' ] as $door ) { $expect( 403 === $call( 'GET', $door )[0], "WooCommerce mağaza yöneticisi sahibin sayfasını açtı: $door" ); }
+$expect( 403 === $call( 'POST', 'team', [ 'name' => 'Deneme', 'email' => "sef-$tag@example.com", 'duty' => 'manager' ] )[0] && ! current_user_can( StorePanel::CAP ), 'WooCommerce mağaza yöneticisi ekibe kişi ekledi ya da yetkisi kaldı.' );
+$as( $owner->ID );
+$expect( ! in_array( $chief, array_column( $call( 'GET', 'team' )[1]['rows'], 'id' ), true ) && 404 === $call( 'POST', "team/$chief/remove" )[0] && [ 'shop_manager' ] === array_values( get_userdata( $chief )->roles ), 'WooCommerce mağaza yöneticisi ekip kaydı sayıldı.' );
+
 /* ------------------------------------------------------------ Changing and leaving */
 
 $as( $owner->ID );

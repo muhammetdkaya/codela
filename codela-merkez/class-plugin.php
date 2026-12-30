@@ -35,6 +35,8 @@ final class Plugin {
 		add_action( 'rest_api_init', [ Api::class, 'register' ] );
 		add_action( 'parse_request', [ self::class, 'dispatch' ], 1 );
 		add_action( 'template_redirect', [ self::class, 'come_back' ], 1 );
+		// Before the store panel's own redirect (30), which keeps a page that was asked for.
+		add_filter( 'woocommerce_login_redirect', [ self::class, 'after_login' ], 25, 2 );
 		add_action( 'admin_menu', [ self::class, 'menu' ] );
 	}
 
@@ -129,14 +131,32 @@ final class Plugin {
 		}
 	}
 
-	public static function come_back(): void {
-		if ( ! isset( $_COOKIE[ self::NEXT ] ) || ! is_user_logged_in() || ! function_exists( 'is_account_page' ) || ! is_account_page() ) {
-			return;
+	/** The remembered page, once; '' when nobody was on the way here. */
+	private static function next(): string {
+		if ( ! isset( $_COOKIE[ self::NEXT ] ) ) {
+			return '';
 		}
 		$path = sanitize_text_field( wp_unslash( $_COOKIE[ self::NEXT ] ) );
 		self::remember( null );
 		// Only a page of Merkez itself: the cookie names a path, never another address.
-		wp_safe_redirect( self::url( preg_match( '#^/[a-z0-9/-]*$#', $path ) ? $path : '' ) );
-		exit;
+		return self::url( preg_match( '#^/[a-z0-9/-]*$#', $path ) ? $path : '' );
+	}
+
+	/** The team starts here, not in the site's own store panel. Only instead of My Account: a sign-in at the checkout stays there. */
+	public static function after_login( $redirect, $user = null ) {
+		$account = codela_account_url();
+		return '' !== $account && untrailingslashit( remove_query_arg( 'sf_quick_auth', (string) $redirect ) ) === untrailingslashit( $account )
+			? ( self::next() ?: ( $user instanceof \WP_User && user_can( $user, 'manage_options' ) ? self::url() : $redirect ) ) : $redirect;
+	}
+
+	public static function come_back(): void {
+		if ( ! is_user_logged_in() || ! function_exists( 'is_account_page' ) || ! is_account_page() ) {
+			return;
+		}
+		$next = self::next();
+		if ( '' !== $next ) {
+			wp_safe_redirect( $next );
+			exit;
+		}
 	}
 }
