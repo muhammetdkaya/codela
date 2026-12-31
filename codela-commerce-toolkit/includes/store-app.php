@@ -18,6 +18,10 @@ final class StoreApp {
 
 	public const SLUG    = 'panel';
 	public const SETTING = 'store_app_enabled';
+	/** What the site does: a shop sells, a `service` site is asked for offers. Only the site's administrator changes it. */
+	public const KIND    = 'store_app_kind';
+	/** The doors a service site has. Everything of the shop stays recorded, and closed. */
+	private const SERVICE = '~^(?:home|counts|notices|requests(?:/.+)?|contents(?:/.+)?|photos|storefront(?:/.+)?|settings(?:/(?:store|status|contact))?|technical|phones(?:/.+)?|team(?:/.+)?|history)$~';
 	private const STAGE = 'codela_panel_stage';
 	/** Orders after which looking back says something. */
 	private const GROWN = 10;
@@ -50,6 +54,16 @@ final class StoreApp {
 	public static function enabled(): bool {
 		$settings = get_option( 'codela_settings', [] );
 		return is_array( $settings ) && ! empty( $settings[ self::SETTING ] ) && class_exists( 'WooCommerce' );
+	}
+
+	public static function service(): bool {
+		$settings = get_option( 'codela_settings', [] );
+		return is_array( $settings ) && 'service' === ( $settings[ self::KIND ] ?? '' );
+	}
+
+	/** Whether this kind of site has that door at all, whoever knocks. */
+	public static function has( string $path ): bool {
+		return self::service() ? (bool) preg_match( self::SERVICE, $path ) : ! str_starts_with( $path, 'requests' );
 	}
 
 	/** A real page with this address always wins. */
@@ -113,7 +127,7 @@ final class StoreApp {
 			'boot'    => $boot,
 			'modules' => self::modules(),
 			'entry'   => self::asset( 'app.js' ),
-			'label'   => 'Mağaza menüsü',
+			'label'   => self::service() ? 'Site menüsü' : 'Mağaza menüsü',
 			'install' => StoreAppPhone::able(),
 		] + self::menus( $boot['stage'], (bool) $boot['support'] ) ) );
 	}
@@ -157,6 +171,12 @@ final class StoreApp {
 				return [ 'tabs' => [ 'urunler' => [ 'Ürünler', 'box' ], 'hesabim' => [ 'Profil', 'people' ] ], 'menu' => [] ];
 			case 'support':
 				return [ 'tabs' => [ 'mesajlar' => [ 'Mesajlar', 'inbox', ! $support, 'waiting' ], 'siparisler' => [ 'Siparişler', 'bag' ], 'musteriler' => [ 'Müşteriler', 'people' ] ], 'menu' => [ 'urunler/yorumlar' => [ 'Yorumlar', 'star' ] ] + $me ];
+		}
+		if ( self::service() ) {
+			return [
+				'tabs' => [ '' => [ 'Panel', 'home' ], 'talepler' => [ 'Talepler', 'inbox', false, 'asked' ], 'vitrin/icerik' => [ 'Sayfalar', 'doc' ] ],
+				'menu' => [ 'ayarlar' => [ 'Ayarlar', 'settings' ] ],
+			];
 		}
 		$orders = [ 'siparisler' => [ 'Siparişler', 'bag', false, 'ready' ] ];
 		$shop   = [ 'vitrin' => [ 'Vitrin', 'brush' ] ];
@@ -205,7 +225,7 @@ final class StoreApp {
 	/** Module name => address, for the import map: every module is versioned on its own. */
 	public static function modules(): array {
 		$map = [];
-		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'goods', 'settings', 'storefront', 'modules', 'topics', 'outbox', 'automations', 'tune', 'money', 'people', 'chart', 'reports', 'figures', 'xlsx', 'rules', 'contents', 'campaigns', 'refund', 'edit', 'bill', 'new', 'carts', 'soon', 'parts', 'team', 'reviews', 'notices', 'link', 'brain', 'history', 'ideas', 'phone', 'own' ] as $name ) {
+		foreach ( [ 'api', 'icons', 'ui', 'dock', 'machine', 'photo', 'home', 'orders', 'products', 'goods', 'settings', 'storefront', 'modules', 'topics', 'outbox', 'automations', 'tune', 'money', 'people', 'chart', 'reports', 'figures', 'xlsx', 'rules', 'contents', 'requests', 'campaigns', 'refund', 'edit', 'bill', 'new', 'carts', 'soon', 'parts', 'team', 'reviews', 'notices', 'link', 'brain', 'history', 'ideas', 'phone', 'own' ] as $name ) {
 			$map[ 'codela-panel/' . $name ] = self::asset( $name . '.js' );
 		}
 		foreach ( StoreAppConnections::scripts() as $name => $file ) {
@@ -246,6 +266,7 @@ final class StoreApp {
 			// Connections that do not work yet: a shop that sells never shows them to its owner.
 			'preview'  => current_user_can( 'manage_options' ),
 			'phone'    => StoreAppTeam::duty() ? null : StoreAppPhone::boot_data(),
+			'service'  => self::service(),
 			'stage'    => self::sold() ? max( 2, $stage['stage'] ) : 1,
 			'admin'    => current_user_can( 'manage_options' ) ? admin_url() : '',
 			'can'      => [

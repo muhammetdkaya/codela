@@ -6,6 +6,7 @@ import { parts } from 'codela-panel/parts';
 import { tune, bank } from 'codela-panel/tune';
 import { previews } from 'codela-panel/soon';
 import { payment } from 'codela-panel/money';
+import { phoneRow } from 'codela-panel/phone';
 
 const anlat = {
 	'accounting-export': [ 'Siparişleri Excel’e aktar', 'Muhasebecine göndereceğin siparişleri seç.' ],
@@ -194,12 +195,13 @@ const presetDetail = { ...child, back: 'ayarlar/sablon', load: presetPath,
 	},
 };
 const shop = s => '<div class="group magaza">' + cover( { ...s.cover, title: s.store.name, domain: s.domain } ) + [
-	row( { to: 'vitrin' }, 'brush', 'Vitrin' ),
-	boot.team && row( { to: 'ayarlar/sablon' }, 'template', 'Şablon', val( sablonlar[ s.preset ]?.[ 0 ] || 'Genel mağaza' ) ),
-	row( { to: 'ayarlar/magazam' }, 'store', 'Mağazam' ),
+	row( { to: 'vitrin' }, 'brush', boot.service ? 'Görünüm' : 'Vitrin' ),
+	boot.team && ! boot.service && row( { to: 'ayarlar/sablon' }, 'template', 'Şablon', val( sablonlar[ s.preset ]?.[ 0 ] || 'Genel mağaza' ) ),
+	row( { to: 'ayarlar/magazam' }, 'store', mine ),
 ].filter( Boolean ).join( '' ) + '</div>';
-const settings = { root: true, load: [ 'settings', 'modules' ], ghost: () => title( 'Ayarlar' ) + ghosts( 5 ),
+const settings = { root: true, load: boot.service ? 'settings' : [ 'settings', 'modules' ], ghost: () => title( 'Ayarlar' ) + ghosts( 5 ),
 	view( data ) {
+		if ( boot.service ) return title( 'Ayarlar' ) + '<div class="sade-main">' + shop( data ) + group( [ phoneRow() ] ) + '</div>';
 		const s = data.settings;
 		return warning( s.missing ) + '<div class="sade-main">' + shop( s ) + group( [
 			row( { to: 'ayarlar/ozellikler' }, 'grid', 'Özellikler' ),
@@ -222,10 +224,11 @@ const features = { ...child, view: () => title( 'Özellikler' ) + group( [
 	...Object.entries( topics ).map( ( [ key, [ glyph, name ] ] ) => row( { to: key === 'mesaj' && boot.team ? home.mesaj : 'ayarlar/ozellik/' + key }, glyph, name ) ),
 	row( { to: 'ayarlar/brain' }, 'spark', 'Brain' ),
 ] ) };
-const store = { ...child, load: 'settings', view: s => title( 'Mağazam' ) + group( [
-	s.closable && row( { to: 'ayarlar/durum' }, 'eye', 'Mağaza durumu', val( s.open ? 'Açık' : 'Çok yakında' ) ),
-	row( { to: 'ayarlar/magaza' }, 'store', 'Mağaza ve iletişim bilgileri' ),
-	row( { to: 'ayarlar/satici' }, 'receipt', 'Satıcı bilgileri' ),
+const place = boot.service ? 'Site' : 'Mağaza', mine = boot.service ? 'Sitem' : 'Mağazam';
+const store = { ...child, load: 'settings', view: s => title( mine ) + group( [
+	s.closable && row( { to: 'ayarlar/durum' }, 'eye', place + ' durumu', val( s.open ? 'Açık' : 'Çok yakında' ) ),
+	row( { to: 'ayarlar/magaza' }, 'store', place + ' ve iletişim bilgileri' ),
+	! boot.service && row( { to: 'ayarlar/satici' }, 'receipt', 'Satıcı bilgileri' ),
 	boot.team && row( { to: 'ayarlar/ekip' }, 'people', 'Ekip ve yetkiler' ),
 ] ) + ( boot.technical ? group( [ row( { to: 'ayarlar/teknik' }, 'code', 'Teknik ayarlar' ) ] ) : '' ) };
 const methods = { ...child, load: [ 'payment', ...source ],

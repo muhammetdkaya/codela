@@ -61,14 +61,14 @@ if ( able ) navigator.serviceWorker.addEventListener( 'message', event => {
 
 const step = ( n, name, text, pic ) => `<div class="row step"><i>${ n }</i><span class="grow">${ esc( name ) }${ text ? `<small>${ esc( text ) }</small>` : '' }</span>${ pic ? icon( pic, 21 ) : '' }</div>`;
 const others = phones => { const rest = phones.filter( x => x.id !== store.get( 'phone' ) ); return rest.length ? label( 'Haber giden diğer cihazlar' ) + group( rest.map( x => row( { act: 'drop:' + x.id, label: names[ x.name ] + ' bildirimini kapat' }, x.name === 'computer' ? 'monitor' : 'phone', names[ x.name ], val( 'Kapat' ) ) ) ) : ''; };
-export const phone = { tab: 'ayarlar', back: 'ayarlar/bildirimler', load: 'phones', ghost: () => title( what ) + ghosts( 2 ),
+export const phone = { tab: 'ayarlar', back: boot.service ? 'ayarlar' : 'ayarlar/bildirimler', load: 'phones', ghost: () => title( what ) + ghosts( 2 ),
 	view( { phones } ) {
-		const now = state(), top = title( what, 'Sipariş, havale ve mesaj gelince haberin olur.' );
+		const now = state(), top = title( what, boot.service ? 'Teklif isteği gelince haberin olur.' : 'Sipariş, havale ve mesaj gelince haberin olur.' );
 		if ( now === 'home' ) return top + label( 'Önce paneli ana ekranına ekle' ) + group( [ step( 1, 'Paylaş’a dokun', 'Tarayıcının çubuğunda ya da ••• menüsünde', 'share' ), step( 2, '“Ana Ekrana Ekle”yi seç', 'Listeyi biraz aşağı kaydır', 'plus' ), step( 3, 'Yeni simgeden aç', 'Bu sayfaya gelip bildirimi aç', 'store' ) ] ) + others( phones );
 		if ( now === 'no' ) return top + group( [ step( 1, apple ? 'Telefonun Ayarlar’ını aç' : 'Tarayıcının site ayarlarını aç', apple ? `Bildirimler › ${ boot.store }` : 'Adresin yanındaki simgeden' ), step( 2, 'Bildirimlere izin ver', 'Sonra bu sayfaya dön' ) ] ) + hint( 'Daha önce izin verilmediği için buradan sorulamıyor.' ) + others( phones );
 		if ( now === 'none' ) return top + hint( 'Bu tarayıcı bildirim gösteremiyor. Telefonundan aç.' ) + others( phones );
 		if ( now === 'on' ) return top + group( [ toggle( 'off', kind === 'computer' ? 'monitor' : 'phone', here, true ), row( { act: 'test' }, 'bell', 'Deneme bildirimi gönder' ) ] ) + hint( 'Kilit ekranında müşterinin adı görünmez.' ) + others( phones );
-		return top + `<div class="push-see" aria-hidden="true"><img src="${ esc( boot.phone.icon ) }" alt=""><span class="grow"><b>Yeni sipariş · ${ esc( money( 1290 ) ) }</b><small>Keten gömlek</small></span><time>şimdi</time></div>` + hint( 'Böyle görünür. Müşterinin adı yazmaz.' ) + others( phones ) + main( { act: 'on' }, 'bell', kind === 'computer' ? 'Bu bilgisayarda aç' : 'Bu telefonda aç' );
+		return top + `<div class="push-see" aria-hidden="true"><img src="${ esc( boot.phone.icon ) }" alt=""><span class="grow">${ boot.service ? '<b>Yeni teklif isteği</b><small>Panelden aç ve oku.</small>' : `<b>Yeni sipariş · ${ esc( money( 1290 ) ) }</b><small>Keten gömlek</small>` }</span><time>şimdi</time></div>` + hint( 'Böyle görünür. Müşterinin adı yazmaz.' ) + others( phones ) + main( { act: 'on' }, 'bell', kind === 'computer' ? 'Bu bilgisayarda aç' : 'Bu telefonda aç' );
 	},
 	ready() { store.set( 'phone.seen', '1' ); },
 	/** The browser asks its own question only inside the tap, so it comes before everything else. */

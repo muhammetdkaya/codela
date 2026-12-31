@@ -122,7 +122,7 @@ final class StoreAppPhone {
 	public static function test() {
 		$sent = 0;
 		foreach ( self::phones( get_current_user_id() ) as $phone ) {
-			$sent += 'sent' === self::push( $phone, [ 'title' => 'Bildirimler açık', 'body' => 'Sipariş gelince böyle haber veririz.', 'tag' => 'deneme', 'url' => StoreApp::url() ] ) ? 1 : 0;
+			$sent += 'sent' === self::push( $phone, [ 'title' => 'Bildirimler açık', 'body' => ( StoreApp::service() ? 'Teklif isteği' : 'Sipariş' ) . ' gelince böyle haber veririz.', 'tag' => 'deneme', 'url' => StoreApp::url() ] ) ? 1 : 0;
 		}
 		return $sent ? [ 'sent' => $sent ] : StoreAppApi::fail( 'phone_sent', 502 );
 	}
@@ -141,9 +141,9 @@ final class StoreAppPhone {
 		self::news( 'order', $order->get_id() );
 	}
 
-	/** Set aside until the buyer has their page; `kind` is order, transfer or message, `id` the order or the ticket. */
+	/** Set aside until the buyer has their page; `kind` is order, transfer, message or request, `id` its record. A shop is told of its orders, a service site of its requests. */
 	public static function news( $kind, $id ): void {
-		if ( ! in_array( $kind, [ 'order', 'transfer', 'message' ], true ) || (int) $id < 1 ) {
+		if ( ! in_array( $kind, StoreApp::service() ? [ 'request' ] : [ 'order', 'transfer', 'message' ], true ) || (int) $id < 1 ) {
 			return;
 		}
 		if ( ! self::$news ) {
@@ -172,6 +172,9 @@ final class StoreAppPhone {
 
 	/** What the locked screen shows; null when the record is gone. */
 	private static function words( string $kind, int $id ): ?array {
+		if ( 'request' === $kind ) {
+			return StoreAppRequests::words( $id );
+		}
 		if ( 'message' === $kind ) {
 			$ticket = StoreAppPeople::ticket_row( $id );
 			$titles = [ 'return' => 'İade isteği', 'exchange' => 'Değişim isteği', 'cancellation' => 'İptal isteği' ];

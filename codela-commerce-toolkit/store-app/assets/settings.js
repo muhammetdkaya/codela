@@ -4,6 +4,7 @@ import { esc, icon, tap, val, row, toggle, group, hint, title, ghosts, save, fie
 import { phoneRow } from 'codela-panel/phone';
 
 const load = () => 'settings';
+const place = boot.service ? 'Site' : 'Mağaza';
 function kept( data, message = 'Kaydedildi', next = 'back' ) {
 	remember( 'settings', data );
 	toast( message );
@@ -19,9 +20,9 @@ const letter = name => ( [ ...String( name ).trim() ][ 0 ] || 'M' ).toLocaleUppe
 const child = page => ( { tab: 'ayarlar', back: 'ayarlar', load, ghost: () => ghosts( 4 ), ...page } );
 
 export const status = child( { back: 'ayarlar/magazam',
-	view: s => title( 'Mağaza durumu' ) + `<form data-form="status"><div role="radiogroup" aria-label="Mağaza durumu">${ group( [ option( 'open', '1', 'Açık', s.open ), option( 'open', '', 'Çok yakında', ! s.open ) ], 'plain' ) }</div>
-		${ hint( 'Açıkken herkes mağazanı gezer ve sipariş verir. “Çok yakında”da ziyaretçi yalnız bekleme sayfasını görür.' ) }${ save() }</form>`,
-	submit: ( _, data ) => post( 'settings/status', { open: data.open === '1' } ).then( answer => kept( answer, answer.open ? 'Mağazan açık' : 'Mağazan “Çok yakında”da' ) ),
+	view: s => title( place + ' durumu' ) + `<form data-form="status"><div role="radiogroup" aria-label="${ place } durumu">${ group( [ option( 'open', '1', 'Açık', s.open ), option( 'open', '', 'Çok yakında', ! s.open ) ], 'plain' ) }</div>
+		${ hint( ( boot.service ? 'Açıkken herkes siteni gezer.' : 'Açıkken herkes mağazanı gezer ve sipariş verir.' ) + ' “Çok yakında”da ziyaretçi yalnız bekleme sayfasını görür.' ) }${ save() }</form>`,
+	submit: ( _, data ) => post( 'settings/status', { open: data.open === '1' } ).then( answer => kept( answer, ( boot.service ? 'Siten' : 'Mağazan' ) + ( answer.open ? ' açık' : ' “Çok yakında”da' ) ) ),
 } );
 
 /** "+905320000000" as it is read here: "0532 000 00 00". */
@@ -32,7 +33,7 @@ function publicFields( c ) {
 		field( 'phone', 'Telefon', spoken( c.phone ), { type: 'tel', maxlength: 24 } ),
 		field( 'whatsapp', 'WhatsApp', spoken( c.whatsapp ), { type: 'tel', maxlength: 24 } ),
 		'hours' in c && area( 'hours', 'Çalışma saatleri', c.hours, { maxlength: 300 } ),
-	] ) + '<details class="gizli"><summary class="group"><span class="row">' + icon( 'eye', 21 ) + '<span class="grow">Vitrindeki e-posta ve adres</span>' + icon( 'next', 16 ) + '</span></summary>' +
+	] ) + '<details class="gizli"><summary class="group"><span class="row">' + icon( 'eye', 21 ) + '<span class="grow">Sitedeki e-posta ve adres</span>' + icon( 'next', 16 ) + '</span></summary>' +
 		group( [
 			field( 'publicEmail', 'E-posta', c.email, { type: 'email', inputmode: 'email', autocapitalize: 'off' } ),
 			field( 'district', 'İlçe', c.district, { maxlength: 80 } ), field( 'region', 'Şehir', c.region, { maxlength: 80 } ),
@@ -40,7 +41,7 @@ function publicFields( c ) {
 		] ) + hint( 'Boş bıraktığın sitede görünmez.' ) + '</details>';
 }
 export const store = child( { back: 'ayarlar/magazam',
-	view: ( { store: s, states, contact } ) => title( 'Mağaza ve iletişim bilgileri' ) + `<form data-form="store">${ group( [ field( 'name', 'Mağaza adı', s.name, { required: true, maxlength: 100 } ), field( 'email', 'E-posta', s.email, { type: 'email', required: true, inputmode: 'email', autocapitalize: 'off' } ) ] ) }
+	view: ( { store: s, states, contact } ) => title( place + ' ve iletişim bilgileri' ) + `<form data-form="store">${ group( [ field( 'name', place + ' adı', s.name, { required: true, maxlength: 100 } ), field( 'email', 'E-posta', s.email, { type: 'email', required: true, inputmode: 'email', autocapitalize: 'off' } ) ] ) }
 		${ group( [ field( 'address', 'Adres', s.address, { required: true, maxlength: 200 } ), field( 'city', 'İlçe', s.city, { maxlength: 60 } ), select( 'state', 'İl', s.state, [ [ '', 'Seç' ], ...states.map( x => [ x.code, x.name ] ) ], { required: true } ), field( 'postcode', 'Posta kodu', s.postcode, { inputmode: 'numeric', maxlength: 10 } ) ] ) }
 		${ publicFields( contact ) }${ save() }</form>`,
 	async submit( data, values, form ) {
@@ -60,7 +61,7 @@ export const store = child( { back: 'ayarlar/magazam',
 			} catch ( error ) {
 				if ( updateStore ) {
 					remember( 'settings', fresh );
-					error.message = 'Mağaza kaydedildi. İletişim bilgileri kaydedilemedi. ' + error.message;
+					error.message = place + ' kaydedildi. İletişim bilgileri kaydedilemedi. ' + error.message;
 				}
 				throw error;
 			}
@@ -134,7 +135,7 @@ const dashboard = technicalPage( {
 		row( { to: 'ayarlar/teknik/sifreleme' }, 'lock', 'Müşteri bilgilerini şifrele', d.encrypted ? val( 'Açık' ) : val( 'Kapalı', 'warn' ) ),
 		row( { to: 'ayarlar/teknik/hatalar' }, 'alert', 'Hatalar', d.errors.length ? val( String( d.errors.length ) ) : '' ),
 		row( { to: 'ayarlar/teknik/guncelleme' }, 'refresh', 'Güncellemeler', val( d.plugin || d.theme ? 'Yeni sürüm' : 'Güncel' ) ),
-	] ) + group( [ row( { to: 'ayarlar/baglantilar' }, 'link', 'Bütün bağlantılar' ) ] ) + ( d.forms ? group( [
+	] ) + group( [ d.ajax && row( { to: 'ayarlar/teknik/tur' }, 'store', 'Site ne yapıyor', val( kinds[ d.kind ] ) ), ! boot.service && row( { to: 'ayarlar/baglantilar' }, 'link', 'Bütün bağlantılar' ) ] ) + ( d.forms ? group( [
 		...Object.keys( d.forms ).map( slug => row( { to: 'ayarlar/teknik/ayar/' + slug }, 'code', technicalNames[ slug ] ) ),
 		d.buyer && row( { to: 'ayarlar/teknik/alici' }, 'people', 'Sözleşmedeki alıcı bilgileri' ),
 		d.legacy && row( { to: 'ayarlar/teknik/arsiv' }, 'doc', 'Eski sözleşmeleri içe al' ),
@@ -149,6 +150,18 @@ const dashboard = technicalPage( {
 	async submit( d, form ) {
 		await adminCall( d, 'preset_reset', { nonce: d.reset, operation: 'execute', mode: 'assignments', signature: d.plan.signature, preset: d.preset, confirmation: form.confirmation } );
 		forget( 'settings' ); forget( 'technical' ); toast( 'Atamalar geri alındı' ); return 'back';
+	},
+} );
+const kinds = { shop: 'Ürün satıyor', service: 'Hizmet veriyor' };
+/** Which panel the owner has. Nothing is deleted: what a shop has recorded is there again when it is turned back. */
+const siteKind = technicalPage( {
+	view: d => title( 'Site ne yapıyor' ) + ( d.ajax ? '<form><div role="radiogroup" aria-label="Site ne yapıyor">' + group( Object.entries( kinds ).map( ( [ k, n ] ) => option( 'kind', k, n, d.kind === k ) ), 'plain' ) + '</div>' +
+		hint( 'Hizmet veren sitenin panelinde sipariş, ürün ve kargo yerine teklif istekleri görünür. Hiçbir kayıt silinmez.' ) + save() + '</form>' : '' ),
+	async submit( d, form ) {
+		await post( 'technical', { key: 'store_app_kind', value: form.kind } );
+		// The menus are printed with the page.
+		location.assign( boot.base );
+		return 'none';
 	},
 } );
 const region = technicalPage( {
@@ -320,5 +333,5 @@ const archive = technicalPage( {
 	},
 } );
 
-export const technical = [ [ 'ayarlar/teknik/alici', buyer ], [ 'ayarlar/teknik/ayar/:slug', technicalForm ], [ 'ayarlar/teknik/gorsel', media ], [ 'ayarlar/teknik/arsiv', archive ], [ 'ayarlar/teknik', dashboard ], [ 'ayarlar/teknik/bolge', region ], [ 'ayarlar/teknik/sifreleme', encryption ],
+export const technical = [ [ 'ayarlar/teknik/alici', buyer ], [ 'ayarlar/teknik/ayar/:slug', technicalForm ], [ 'ayarlar/teknik/gorsel', media ], [ 'ayarlar/teknik/arsiv', archive ], [ 'ayarlar/teknik', dashboard ], [ 'ayarlar/teknik/bolge', region ], [ 'ayarlar/teknik/tur', siteKind ], [ 'ayarlar/teknik/sifreleme', encryption ],
 	[ 'ayarlar/teknik/hatalar', errors ], [ 'ayarlar/teknik/guncelleme', updates ] ];

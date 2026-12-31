@@ -24,6 +24,14 @@ Muhammet'in 30 Aralık 2026 kararı: girişten sonra kimse WordPress yönetimine
 - codela.dev, adresinden değil, Merkez eklentisinin açık olmasından tanınır. Kural `codela-merkez/class-plugin.php` içindedir; müşteri mağazalarında bu eklenti yoktur.
 - Kod `includes/store-panel.php` ve `includes/store-app-team.php`, kabul `tools/test-store-panel-wordpress.php roles` ve `tools/test-store-app-team-wordpress.php`.
 
+### Hizmet veren site (P1-99)
+
+- Tür `codela_settings['store_app_kind']` içindedir: `service` ya da boş/`shop`. Ayarı olmayan site mağazadır. Yalnız yönetici, Teknik ayarlar › "Site ne yapıyor" ile değiştirir.
+- Alt menü Panel, Talepler, Sayfalar; yan menüde Ayarlar vardır. Ayarlar'da Görünüm, Sitem ve telefona bildirim kalır. Brain, sipariş, ürün, müşteri, kampanya, rapor, ödeme ve kargo görünmez.
+- Kapılar sunucuda da kapanır: `StoreApp::has()`. Yeni bir panel yolu hizmet sitesinde kendiliğinden kapalıdır; açılacaksa `StoreApp::SERVICE` listesine eklenir. Hiçbir kayıt silinmez.
+- Talepler ikinci bir kayıt açmaz; site formunun yazdığı `cdl_client_request` kaydını okur, yalnız durumunu (Yeni, Görüşülüyor, Bitti) değiştirir. Kilit ekranındaki bildirimde isteyenin adı yazmaz.
+- Panel WooCommerce ile açılır; hizmet sitesinde de kurulu kalır. Müşteri sitesinde kaydı yazan bir teklif formu henüz yalnız ajans şablonunda (codela.dev) vardır.
+
 ### Geçişler (P1-97)
 
 - Panel ve Merkez aynı kodu kullanır (`machine.js`, `app.css`). Yalnız telefon genişliğinde kayma vardır; bilgisayarda sayfa hemen değişir.

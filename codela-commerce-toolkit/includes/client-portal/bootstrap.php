@@ -204,6 +204,11 @@ function request_messages( int $id ): array {
 function request_event( string $event, int $id, array $context = [] ): void {
     // Optional integrations must not turn an already committed request into a failed submission.
     try {
+        if ( 'request_created' === $event && function_exists( 'do_action' ) ) { do_action( 'codela_store_app_news', 'request', $id ); }
+    } catch ( \Throwable $error ) {
+        error_log( '[Codela Portal] Request news failed #' . $id . ' (' . get_class( $error ) . ')' );
+    }
+    try {
         if ( function_exists( 'codela_log' ) ) {
             \codela_log( 'client-portal', $event, $id, [ 'title' => 'Proje talebi', 'status' => request_status( $id ), 'object_type' => 'client_request' ] + $context );
         }

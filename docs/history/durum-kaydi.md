@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 31 Aralık 2026 — P1-99 Kurumsal sitenin paneli
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Hizmet veren site aynı paneli Talepler, Sayfalar ve sade Ayarlar ile kullanır. Tür yalnız Teknik ayarlar'dan seçilir; var olan mağazalar değişmez.
+- `tools/test-store-app-requests-wordpress.php` ve bütün panel testleri yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde geçti. Ekranlara 320 (koyu), 393 (açık ve koyu) ve 1280 (açık) pikselde bakıldı; tür değiştirme ve talep durumu tıklanarak denendi. Gerçek telefon ve gerçek bildirim denenmedi. Dağıtım sonucu GitHub Actions üzerinden izlenir.
+- Kalan: kurumsal müşteri sitesi için teklif formu olan bir şablon yok. Sıradaki iş: codela.dev'in açılışı.
+
 ## 30 Aralık 2026 — P1-98 Telefonda kendiliğinden çıkış
 
 - Değişiklik temadadır: [codela-storefront#386](https://github.com/muhammetdkaya/codela-storefront/pull/386). Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

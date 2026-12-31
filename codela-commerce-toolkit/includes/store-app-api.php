@@ -102,6 +102,7 @@ final class StoreAppApi {
 		StoreAppFigures::register();
 		StoreAppRules::register();
 		StoreAppContents::register();
+		StoreAppRequests::register();
 		StoreAppCoupons::register();
 		StoreAppRefund::register();
 		StoreAppEdit::register();
@@ -1053,6 +1054,9 @@ final class StoreAppApi {
 
 	/** The numbers beside the menu, asked again after every change. A helper sees those of the duty. */
 	public static function counts(): array {
+		if ( StoreApp::service() ) {
+			return [ 'queues' => [], 'missingCount' => 0, 'ready' => 0, 'waiting' => 0, 'asked' => StoreAppRequests::waiting(), 'fresh' => StoreAppTeam::narrow() ? 0 : StoreAppNotices::fresh() ];
+		}
 		$narrow = StoreAppTeam::narrow();
 		return [
 			'queues'  => self::queues(),
@@ -1064,6 +1068,9 @@ final class StoreAppApi {
 	}
 
 	public static function home(): array {
+		if ( StoreApp::service() ) {
+			return StoreAppRequests::home() + self::counts();
+		}
 		$day  = self::day();
 		$jobs = [];
 		// What only the owner can say yes or no to stands on its own; the lines below do not repeat it.

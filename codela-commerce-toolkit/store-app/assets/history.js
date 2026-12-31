@@ -42,6 +42,7 @@ const lines = {
 	'look.logo': [ 'image', 'Logo değişti' ], 'look.accent': [ 'template', 'Vitrinin rengi değişti' ], 'look.look': [ 'template', 'Vitrinin görünümü değişti' ], 'look.section': [ 'template', 'Vitrinde bir bölüm değişti', name ], 'look.order': [ 'template', 'Vitrinde bölümlerin sırası değişti', name ],
 	'shop.on': [ 'store', 'Mağaza satışa açıldı' ], 'shop.off': [ 'store', 'Mağaza “Çok yakında”ya alındı' ],
 	'quote.answer': [ 'receipt', 'Teklif talebi yanıtlandı' ],
+	'request.open': [ 'inbox', 'Talep yeniden açıldı' ], 'request.review': [ 'inbox', 'Talep görüşülüyor' ], 'request.done': [ 'check', 'Talep bitti' ],
 	'outbox.retry': [ 'flow', 'Mesaj yeniden gönderildi' ],
 	'set.presets': [ 'store', 'Mağaza şablonu değişti' ],
 	'set.technical': [ 'shield', 'Teknik ayarlar değişti' ],
