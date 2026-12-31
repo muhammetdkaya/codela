@@ -71,7 +71,7 @@ final class StoreAppSettings {
 
 	/** Only facts needed to open the matching setting. Never put bank or seller data in the menu. */
 	public static function missing(): array {
-		if ( StoreAppTeam::duty() ) {
+		if ( StoreAppTeam::duty() || StoreApp::service() ) {
 			return [];
 		}
 		$seller = StoreAppMoney::seller();

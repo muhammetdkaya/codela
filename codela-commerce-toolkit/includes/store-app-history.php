@@ -68,6 +68,7 @@ final class StoreAppHistory {
 		'contents'                                                 => [ 'content.new', 'made' ],
 		'contents/(?P<id>\d+)'                                     => [ 'content.edit', 'post' ],
 		'contents/(?P<id>\d+)/remove'                              => [ 'content.remove', 'gone' ],
+		'requests/(?P<id>\d+)'                                     => [ 'request.%s', 'action', 'to' ],
 		'storefront/logo'                                          => [ 'look.logo', 'options' ],
 		'storefront/accent'                                        => [ 'look.accent', 'options' ],
 		'storefront/look'                                          => [ 'look.look', 'options' ],

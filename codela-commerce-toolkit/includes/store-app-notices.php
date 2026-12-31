@@ -33,7 +33,7 @@ final class StoreAppNotices {
 		$rows = get_transient( self::CACHE );
 		if ( ! is_array( $rows ) ) {
 			$since = time() - self::DAYS * DAY_IN_SECONDS;
-			$rows  = array_merge( self::orders( $since ), self::transfers( $since ), self::messages( $since ), self::reviews( $since ) );
+			$rows  = StoreApp::service() ? StoreAppRequests::news( $since, self::MOST ) : array_merge( self::orders( $since ), self::transfers( $since ), self::messages( $since ), self::reviews( $since ) );
 			usort( $rows, static fn( $a, $b ) => $b['at'] <=> $a['at'] );
 			$rows = array_slice( $rows, 0, self::MOST );
 			set_transient( self::CACHE, $rows, MINUTE_IN_SECONDS );

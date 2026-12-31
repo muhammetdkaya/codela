@@ -94,7 +94,7 @@ Ayarlar › Mesaj ve otomasyon › Otomasyonlar. Flowboard kanvası menüden kal
 
 ## Şablon
 
-- Site tipi seçimi kalkar, her mağaza e-ticarettir. Kayıtlı `site_experience` değeri değiştirilmez; ajans seçili sitede davranış aynı kalır.
+- Şablon sayfasında site tipi seçimi yoktur. Hizmet veren siteyi yönetici Teknik ayarlar › "Site ne yapıyor" satırından seçer (Muhammet, 31 Aralık 2026; P1-99). Kayıtlı `site_experience` değeri değiştirilmez; ajans seçili sitede davranış aynı kalır.
 - Dört şablon: Ev ve dekorasyon, Giyim ve aksesuar, Kozmetik ve bakım, Genel mağaza. Ajans yalnız codela.dev'de görünür. Son üçü bugün `codela-merkez/trial/` içindedir, eklentiye taşınır; Merkez de oradan okur, ikinci kopya kalmaz.
 - Şablon değişince ana sayfa ve kategoriler değişir. Mağaza sahibinin ürünü, siparişi, yazdığı sayfa ve değiştirdiği yazı silinmez. Örnek ürünler yalnız istenirse gelir. Önceki şablona dönünce onun sayfaları geri gelir. Geçiş ikinci kez yazılmaz, var olan kullanılır (`includes/theme-preset-activation.php`).
 - "Siteyi başa döndür" Şablon sayfasında değil, Teknik ayarlar'dadır. Bugünkü yazarak onaylama adımı kalır.

@@ -102,6 +102,8 @@ foreach ( [ 'cargo', 'products', 'support', 'manager', 'owner', 'guest' ] as $du
 				'manager' => ! preg_match( $owners, $path ),
 				default   => null === $value ? in_array( $door, $open[ $duty ], true ) : in_array( $value, $values[ $door ][2][ $duty ] ?? [], true ),
 			};
+			// A shop has no Talepler, for anybody; tools/test-store-app-requests-wordpress.php opens them on a service site.
+			$right = $right && ! preg_match( '~^requests(/|$)~', $path );
 			$expect( $right === ( true === $may( $request ) ), ( $right ? 'Açık olması gereken kapı kapalı' : 'Kapalı olması gereken kapı açık' ) . ": $duty → $door " . wp_json_encode( $value ) );
 		}
 	}

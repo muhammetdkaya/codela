@@ -172,7 +172,7 @@ final class StoreAppTeam {
 
 	/** Every door of the panel asks here. For the owner nothing changes: the shop's own right, then the one the records need. */
 	public static function may( string $path, string $method, string $cap, \WP_REST_Request $request ): bool {
-		if ( ! self::may_enter() ) { return false; }
+		if ( ! self::may_enter() || ! StoreApp::has( $path ) ) { return false; }
 		if ( 'technical' === $path || str_starts_with( $path, 'technical/' ) ) {
 			return self::technical() && ( 'GET' === $method || current_user_can( 'manage_options' ) );
 		}
@@ -291,11 +291,19 @@ final class StoreAppTeam {
 		return $user && '' !== self::given( $user ) ? $user : StoreAppApi::fail( 'missing', 404 );
 	}
 
+	/** Orders, products and their customers are not there to look after on a service site. */
+	private static function shop_only( string $duty ): bool {
+		return StoreApp::service() && 'manager' !== $duty;
+	}
+
 	public static function invite( \WP_REST_Request $request ) {
 		$name  = trim( sanitize_text_field( $request['name'] ) );
 		$email = sanitize_email( $request['email'] );
 		if ( ! self::on() ) {
 			return StoreAppApi::fail( 'forbidden', 403 );
+		}
+		if ( self::shop_only( $request['duty'] ) ) {
+			return StoreAppApi::fail( 'invalid' );
 		}
 		if ( mb_strlen( $name ) < 2 ) {
 			return StoreAppApi::fail( 'team_name' );
@@ -366,11 +374,12 @@ final class StoreAppTeam {
 	/** Everybody chooses a password here, also whoever had an account: that is what shows the letter was theirs. */
 	private static function write( \WP_User $user ): bool {
 		$shop = StoreAppApi::text( get_bloginfo( 'name' ) );
+		$site = StoreApp::service();
 		$key  = get_password_reset_key( $user );
 		return ! is_wp_error( $key ) && wp_mail(
 			$user->user_email,
 			$shop . ' seni ekibine ekledi',
-			sprintf( "Merhaba %1\$s,\n\n%2\$s mağazasının panelinde görevin: %3\$s.\n\nŞifreni koyup panele girmek için bu adresi aç, 1 gün geçerli:\n%4\$s\n\nSonra hep buradan girersin:\n%5\$s\n\nBu daveti beklemiyorsan e-postayı silebilirsin.", StoreAppApi::text( $user->display_name ), $shop, self::DUTIES[ self::given( $user ) ][0], self::door( $user, $key ), StoreApp::url() )
+			sprintf( "Merhaba %1\$s,\n\n%2\$s %6\$s panelinde görevin: %3\$s.\n\nŞifreni koyup panele girmek için bu adresi aç, 1 gün geçerli:\n%4\$s\n\nSonra hep buradan girersin:\n%5\$s\n\nBu daveti beklemiyorsan e-postayı silebilirsin.", StoreAppApi::text( $user->display_name ), $shop, $site && 'manager' === self::given( $user ) ? 'Site yöneticisi' : self::DUTIES[ self::given( $user ) ][0], self::door( $user, $key ), StoreApp::url(), $site ? 'sitesinin' : 'mağazasının' )
 		);
 	}
 
@@ -397,6 +406,9 @@ final class StoreAppTeam {
 		$user = self::helper( (int) $request['id'] );
 		if ( is_wp_error( $user ) ) {
 			return $user;
+		}
+		if ( self::shop_only( $request['duty'] ) ) {
+			return StoreAppApi::fail( 'invalid' );
 		}
 		update_user_option( $user->ID, self::DUTY, $request['duty'] );
 		return self::listing();

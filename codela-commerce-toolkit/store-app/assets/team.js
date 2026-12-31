@@ -9,14 +9,15 @@ const duties = [
 	[ 'support', 'Müşteri sorumlusu', 'Mesajları ve yorumları cevaplar. İade onaylamaz, para iade etmez.' ],
 	[ 'manager', 'Mağaza yöneticisi', 'Ekip, ödeme yöntemleri ve satıcı bilgileri dışında her şeyi yapar.' ],
 ];
-const dutyName = key => duties.find( d => d[ 0 ] === key )?.[ 1 ] || 'Mağaza sahibi';
+const offered = boot.service ? [ [ 'manager', 'Site yöneticisi', 'Ekip dışında her şeyi yapar.' ] ] : duties;
+const dutyName = key => [ ...offered, ...duties ].find( d => d[ 0 ] === key )?.[ 1 ] || ( boot.service ? 'Site sahibi' : 'Mağaza sahibi' );
 const first = name => ( [ ...String( name ).trim() ][ 0 ] || '?' ).toLocaleUpperCase( 'tr' );
 const line = p => { const inner = `<i>${ esc( first( p.name ) ) }</i><span class="grow"><b>${ esc( p.name ) }</b><small>${ esc( dutyName( p.duty ) ) }</small></span>${ p.you ? val( 'Sen' ) : p.waiting ? val( 'Davet bekliyor', 'warn' ) : '' }`;
 	return p.duty || p.access ? tap( { to: 'ayarlar/ekip/' + p.id, cls: 'who' }, inner + icon( 'next', 16 ) ) : `<div class="who">${ inner }</div>`; };
 /** The duties, and what the chosen one means. */
-const choose = now => label( 'Görevi' ) + `<div role="radiogroup" aria-label="Görevi">${ group( duties.map( ( [ key, name ] ) => option( 'duty', key, name, key === now ) ), 'plain' ) }</div><p class="hint" data-duty>${ esc( duties.find( d => d[ 0 ] === now )[ 2 ] ) }</p>`;
+const choose = ( now, pick = offered.some( d => d[ 0 ] === now ) ? now : offered[ 0 ][ 0 ] ) => label( 'Görevi' ) + `<div role="radiogroup" aria-label="Görevi">${ group( offered.map( ( [ key, name ] ) => option( 'duty', key, name, key === pick ) ), 'plain' ) }</div><p class="hint" data-duty>${ esc( offered.find( d => d[ 0 ] === pick )[ 2 ] ) }</p>`;
 function explain( screen ) {
-	screen.querySelector( 'form' )?.addEventListener( 'change', event => { const duty = duties.find( d => d[ 0 ] === event.target.value ); if ( event.target.name === 'duty' && duty ) screen.querySelector( '[data-duty]' ).textContent = duty[ 2 ]; } );
+	screen.querySelector( 'form' )?.addEventListener( 'change', event => { const duty = offered.find( d => d[ 0 ] === event.target.value ); if ( event.target.name === 'duty' && duty ) screen.querySelector( '[data-duty]' ).textContent = duty[ 2 ]; } );
 }
 const kept = ( data, message, then = 'back' ) => { forget( 'team' ); remember( 'team', data ); toast( message ); return then; };
 

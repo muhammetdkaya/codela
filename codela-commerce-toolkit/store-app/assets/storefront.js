@@ -4,7 +4,7 @@ import { boot, post, remember } from 'codela-panel/api';
 import { send, types } from 'codela-panel/photo';
 import { esc, icon, tap, val, row, picture, toggle, group, hint, label, title, blank, ghosts, save, field, area, select, option, filer, toast } from 'codela-panel/ui';
 
-const load = () => 'storefront';
+const load = () => 'storefront', name = boot.service ? 'Görünüm' : 'Vitrin';
 const kept = ( data, message = 'Kaydedildi', next = 'back' ) => { remember( 'storefront', data ); toast( message ); return next; };
 const pageOf = ( data, id ) => data.pages.find( p => p.id === +id );
 const home = data => data.pages.find( p => p.home );
@@ -18,17 +18,17 @@ const shown = p => p.sections.filter( s => s.enabled ).length + ' bölüm';
 export const storefront = { tab: 'ayarlar', back: 'ayarlar',
 	act: ( data, name ) => name === 'simple' ? turn( 'store-appearance', ! data.simple, 'Sade hesap sayfası' ).then( () => {
 		remember( 'storefront', { ...data, simple: ! data.simple } ); return 'stay';
-	} ) : null, load, ghost: () => title( 'Vitrin' ) + ghosts( 4 ),
+	} ) : null, load, ghost: () => title( name ) + ghosts( 4 ),
 	view( data ) {
 		const front = home( data ), others = data.pages.filter( p => ! p.home );
 		const toPage = p => p.sections.length ? row( { to: 'vitrin/sayfa/' + p.id + ( p.sections.length === 1 && p.sections[ 0 ].type === 'contact' ? '/0' : '' ) }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title, val( shown( p ) ) ) : row( { href: p.edit }, p.home ? 'template' : 'list', p.home ? 'Ana sayfa' : p.title );
-		return title( 'Vitrin' ) + group( [
+		return title( name ) + group( [
 			row( { to: 'vitrin/logo' }, 'image', 'Logo', val( data.logo.id ? '' : 'Yazı logo' ) ),
 			data.accent && row( { to: 'vitrin/renk' }, 'brush', data.look?.style ? 'Stil ve renk' : 'Vurgu rengi', `<span class="val">${ esc( styles.find( x => x[ 0 ] === data.look?.style )?.[ 1 ] || '' ) } <span class="dot" style="background:${ esc( data.accent ) }"></span></span>` ),
 			front && toPage( front ),
-			data.look && ! data.look.style && row( { to: 'vitrin/menu' }, 'phone', 'Menü ve ürünler' ),
-			row( { to: 'vitrin/icerik' }, 'doc', 'Sayfa ve yazılar' ),
-		] ) + ( others.length ? label( 'Sayfalar' ) + group( others.map( toPage ) ) : '' ) + group( [ data.simple != null && toggle( 'simple', 'people', 'Hesabım sayfası sade olsun', data.simple ) ] );
+			data.look && ! data.look.style && row( { to: 'vitrin/menu' }, 'phone', boot.service ? 'Menü' : 'Menü ve ürünler' ),
+			! boot.service && row( { to: 'vitrin/icerik' }, 'doc', 'Sayfa ve yazılar' ),
+		] ) + ( others.length ? label( 'Sayfalar' ) + group( others.map( toPage ) ) : '' ) + group( [ data.simple != null && ! boot.service && toggle( 'simple', 'people', 'Hesabım sayfası sade olsun', data.simple ) ] );
 	},
 };
 const child = page => ( { tab: 'vitrin', back: 'vitrin', load, ghost: () => ghosts( 4 ), ...page } );
@@ -44,9 +44,12 @@ const tones = [ [ '#d6a676', 'Bal' ], [ '#98b2a2', 'Adaçayı' ], [ '#838dad', '
 const swatch = color => `<span class="dot" style="background:${ esc( color ) }"></span>`;
 const styles = [ [ 'plain', 'Sade', 'Bugünkü görünüm' ], [ 'classic', 'Klasik', 'İnce başlık, sıcak zemin' ], [ 'modern', 'Modern', 'Kalın başlık, beyaz zemin' ] ];
 /** A small shop window: what is chosen below is seen here before it is saved. */
-const sample = ( data, style, color ) => `<div class="style-shot ${ style }" style="--tone:${ esc( color ) }" aria-hidden="true"><b>${ esc( boot.store ) }</b><div>${ ( data.shots || [] ).map( p => `<span><img src="${ esc( p.image ) }" alt=""><small>${ esc( p.name ) }</small></span>` ).join( '' ) }</div><i>Sepete ekle</i></div>`;
+const sample = ( data, style, color ) => `<div class="style-shot ${ style }" style="--tone:${ esc( color ) }" aria-hidden="true"><b>${ esc( boot.store ) }</b><div>${ ( boot.service ? [] : data.shots || [] ).map( p => `<span><img src="${ esc( p.image ) }" alt=""><small>${ esc( p.name ) }</small></span>` ).join( '' ) }</div><i>${ boot.service ? 'Teklif al' : 'Sepete ekle' }</i></div>`;
 const designs = [ [ 'standard', 'Codela Standart' ], [ 'editorial', 'Editoryal Cam' ] ];
-const appearance = l => group( [
+/** The settings of a look that only a shop shows. */
+const selling = [ 'account', 'profile', 'gallery', 'downloads', 'thumbs', 'hideout' ];
+const fit = l => boot.service ? Object.fromEntries( Object.entries( l ).filter( ( [ key ] ) => ! selling.includes( key ) ) ) : l;
+const looks = l => group( [
 	'font' in l && select( 'font', 'Yazı tipi', l.font, [ [ 'system', 'Sistem' ], [ 'arial', 'Arial / Helvetica' ] ] ),
 	'menu' in l && select( 'menu', 'Menü tasarımı', l.menu, designs ),
 	'account' in l && select( 'account', 'Hesabım tasarımı', l.account, designs ),
@@ -58,7 +61,7 @@ export const colour = child( {
 	view( data ) {
 		const now = data.accent.toLowerCase(), own = ! tones.some( t => t[ 0 ] === now ), style = data.look?.style;
 		return title( style ? 'Stil ve renk' : 'Vurgu rengi', style ? '' : 'Düğme ve rozetlerde görünür.' ) + `<form data-form="colour">${ style ? `<div data-sample>${ sample( data, style, now ) }</div>` + label( 'Stil' ) + `<div role="radiogroup" aria-label="Stil">${ group( styles.map( ( [ key, name, sub ] ) => `<label class="row option"><input type="radio" name="style" value="${ key }"${ key === style ? ' checked' : '' }><span class="grow">${ name }<small>${ sub }</small></span><span class="pick"></span></label>` ), 'plain' ) }</div>` + label( 'Vurgu rengi' ) : '' }<div role="radiogroup" aria-label="Vurgu rengi">${ group( [ ...tones.map( ( [ key, name ] ) => option( 'color', key, name, key === now, swatch( key ) ) ),
-			`<label class="row option own"><input type="radio" name="color" value="own"${ own ? ' checked' : '' }><input type="color" name="own" value="${ esc( own ? now : '#c8553d' ) }" aria-label="Kendi rengin"><span class="grow">Kendi rengin</span><span class="pick"></span></label>` ] ) }</div>${ style ? appearance( data.look ) : '' }${ save() }</form>`;
+			`<label class="row option own"><input type="radio" name="color" value="own"${ own ? ' checked' : '' }><input type="color" name="own" value="${ esc( own ? now : '#c8553d' ) }" aria-label="Kendi rengin"><span class="grow">Kendi rengin</span><span class="pick"></span></label>` ] ) }</div>${ style ? looks( fit( data.look ) ) : '' }${ save() }</form>`;
 	},
 	ready( screen, data ) {
 		const form = screen.querySelector( 'form' ), box = form?.querySelector( '[data-sample]' );
@@ -82,7 +85,7 @@ export const colour = child( {
 
 const switches = [ [ 'glass', 'brush', 'Cam görünüm' ], [ 'downloads', 'download', 'İndirmeler' ], [ 'dock', 'phone', 'Telefonda alt menü' ], [ 'thumbs', 'image', 'Üründe küçük görseller' ], [ 'hideout', 'hide', 'Tükenenleri gizle' ], [ 'nofooter', 'hide', 'Telefonda alt bilgiyi gizle' ] ];
 export const look = child( {
-	view: ( { look: l } ) => l.style ? '' : title( 'Menü ve ürünler' ) + '<form>' + appearance( l ) + save() + '</form>',
+	view: ( { look: l } ) => l.style ? '' : title( boot.service ? 'Menü' : 'Menü ve ürünler' ) + '<form>' + looks( fit( l ) ) + save() + '</form>',
 	ready: ( _, d ) => d.look.style ? 'replace:vitrin/renk' : null,
 	act: colour.act,
 	submit: ( _, data ) => post( 'storefront/look', data ).then( answer => kept( answer ) ),
@@ -145,7 +148,7 @@ export const section = child( { back: p => 'vitrin/sayfa/' + p.id,
 
 const plainUrl = url => { try { return new URL( url, boot.home ).pathname.replace( /\/$/, '' ); } catch { return url; } };
 function targets( data, now ) {
-	const list = [ [ data.shop, 'Tüm ürünler' ], ...data.categories.map( c => [ c.url, c.name ] ) ], same = list.find( x => plainUrl( x[ 0 ] ) === plainUrl( now ) );
+	const list = boot.service ? data.pages.map( p => [ p.url, p.home ? 'Ana sayfa' : p.title ] ) : [ [ data.shop, 'Tüm ürünler' ], ...data.categories.map( c => [ c.url, c.name ] ) ], same = list.find( x => plainUrl( x[ 0 ] ) === plainUrl( now ) );
 	return [ same ? same[ 0 ] : now, [ ...( now && ! same ? [ [ now, 'Şimdiki sayfa' ] ] : now ? [] : [ [ '', 'Seç' ] ] ), ...list ] ];
 }
 export const item = child( { back: p => `vitrin/sayfa/${ p.id }/${ p.n }`,

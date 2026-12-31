@@ -29,6 +29,7 @@ import * as R from 'codela-panel/reports';
 import * as F from 'codela-panel/figures';
 import * as Rules from 'codela-panel/rules';
 import * as Write from 'codela-panel/contents';
+import * as Ask from 'codela-panel/requests';
 import * as Past from 'codela-panel/history';
 import * as Idea from 'codela-panel/ideas';
 import * as G from 'codela-panel/campaigns';
@@ -39,7 +40,7 @@ parts.push( ...await Promise.all( boot.parts.map( name => import( 'codela-panel/
 
 const routes = [
 	...( boot.team ? outbox : [] ),
-	[ '', home ], [ 'bildirimler', notices ], [ 'brain', brain ], ...( own.routes || [] ),
+	[ '', boot.service ? Ask.desk : home ], [ 'talepler', Ask.requests ], [ 'talepler/:id', Ask.request ], [ 'bildirimler', notices ], [ 'brain', brain ], ...( own.routes || [] ),
 	[ 'siparisler', O.orders ], [ 'siparisler/link', payLink ], [ 'siparisler/sepetler', B.carts ], [ 'siparisler/sepet/:id', B.cart ], [ 'siparisler/yeni', newOrder ], [ 'siparisler/yeni/musteri', newBuyer ], [ 'siparisler/:id', O.order ], [ 'siparisler/:id/durum', O.status ], [ 'siparisler/:id/musteri', O.customer ],
 	[ 'siparisler/:id/teslimat', O.delivery ], [ 'siparisler/:id/odeme', O.payment ], [ 'siparisler/:id/gecmis', O.history ], [ 'siparisler/:id/not', O.note ],
 	[ 'siparisler/:id/onay', O.confirm ], [ 'siparisler/:id/inceleme', O.guard ], [ 'siparisler/:id/kargo', O.ship ], [ 'siparisler/:id/hazir', O.call ], [ 'siparisler/:id/parca', O.part ], [ 'siparisler/:id/teslim', O.finish ], [ 'siparisler/:id/iptal', O.cancel ], [ 'siparisler/:id/iade', refund ], [ 'siparisler/:id/duzenle', edit ], [ 'siparisler/:id/fatura', bill ],
@@ -64,9 +65,13 @@ const routes = [
 const seen = '(\\/:id(\\/(durum|musteri|teslimat|odeme|gecmis|not';
 const own_pages = { cargo: `siparisler${ seen }|kargo|teslim))?)?`, products: 'urunler(\\/(yeni|fikir(\\/[a-z-]+)?|:id(\\/(?!yorumlar).*)?))?', support: `mesajlar.*|musteriler.*|urunler\\/yorum.*|siparisler${ seen }))?)?` }[ boot.duty ];
 const narrow = own_pages && new RegExp( `^(${ own_pages }|hesabim)$` ), shut = /^(ayarlar\/(baglantilar|odeme|fatura|satici|bildirimler|telefon|ekip)|hesabim)/;
+const front = boot.service ? 'Görünüm' : 'Vitrin';
 const theirs = parts.flatMap( part => part.duty?.[ boot.duty ] || [] );
 const delegated = path => boot.technical && ( path.startsWith( 'ayarlar/teknik' ) || path === 'ayarlar/baglantilar' );
-const open_to = narrow ? routes.filter( ( [ path ] ) => delegated( path ) || narrow.test( path ) || theirs.includes( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => delegated( path ) || ! shut.test( path ) ) : routes;
+/** A site that offers a service has no shop pages; a shop has no Talepler. The server closes their doors too. */
+const service = /^(|bildirimler|hesabim|talepler.*|vitrin(\/.*)?|ayarlar|ayarlar\/(magazam|magaza|durum|iletisim|telefon|profil|gecmis|ekip.*|teknik.*))$/;
+const kept = ( [ path ] ) => boot.service ? service.test( path ) : ! path.startsWith( 'talepler' );
+const open_to = ( narrow ? routes.filter( ( [ path ] ) => delegated( path ) || narrow.test( path ) || theirs.includes( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => delegated( path ) || ! shut.test( path ) ) : routes ).filter( kept );
 
 const drawer = document.querySelector( '#drawer' ), work = drawer.querySelector( '.isler' );
 const urgent = [
@@ -114,6 +119,7 @@ work?.addEventListener( 'click', event => {
 function counts( day ) {
 	badge( day.ready, 'ready' );
 	badge( day.waiting, 'waiting' );
+	badge( day.asked, 'asked' );
 	badge( day.missingCount ? day.missingCount + ' eksik' : '', 'eksik' );
 	fresh = day.fresh;
 	badge( fresh, 'fresh' );
@@ -124,19 +130,19 @@ counts( boot );
 start( {
 	routes: open_to,
 	parentName: path => ( {
-		ayarlar: 'Ayarlar', vitrin: 'Vitrin', 'ayarlar/ozellikler': 'Özellikler', 'ayarlar/magazam': 'Mağazam',
+		ayarlar: 'Ayarlar', vitrin: front, 'ayarlar/ozellikler': 'Özellikler', 'ayarlar/magazam': boot.service ? 'Sitem' : 'Mağazam',
 		'ayarlar/odeme': 'Ödeme yöntemleri', 'ayarlar/odeme/kart': 'Kredi kartı', 'ayarlar/odeme/havale': 'Havale / EFT',
 		'ayarlar/otomasyon': 'Otomasyonlar', 'ayarlar/ekip': 'Ekip ve yetkiler', 'ayarlar/sablon': 'Şablon',
 		'ayarlar/teslimat': 'Kargo ücreti ve firması', 'ayarlar/teslimat/firma': 'Kargo firması', 'ayarlar/fatura/program': 'Fatura programı',
 		'ayarlar/teknik': 'Teknik ayarlar', 'ayarlar/bildirimler': 'Bildirimler', 'ayarlar/satici': 'Satıcı bilgileri',
 		'ayarlar/ozellik/urun': 'Ürün sayfası', 'ayarlar/ozellik/odeme': 'Sepet', 'ayarlar/ozellik/siparis': 'Sipariş ve fatura',
 		'ayarlar/ozellik/kargo': 'Kargo takibi ve stok', 'ayarlar/ozellik/pazar': 'Pazaryeri ve reklam', 'vitrin/icerik': 'Sayfa ve yazılar',
-	} )[ path ] || ( path?.startsWith( 'vitrin/' ) ? 'Vitrin' : path?.startsWith( 'ayarlar/otomasyon/' ) ? 'Otomasyonlar' : 'Ayarlar' ),
-	tabs: { cargo: [ 'siparisler', 'hesabim' ], products: [ 'urunler', 'hesabim' ], support: [ 'mesajlar', 'siparisler', 'musteriler' ] }[ boot.duty ] || [ '', boot.stage > 1 ? 'siparisler' : 'vitrin', 'urunler' ],
+	} )[ path ] || ( path?.startsWith( 'vitrin/' ) ? front : path?.startsWith( 'ayarlar/otomasyon/' ) ? 'Otomasyonlar' : 'Ayarlar' ),
+	tabs: { cargo: [ 'siparisler', 'hesabim' ], products: [ 'urunler', 'hesabim' ], support: [ 'mesajlar', 'siparisler', 'musteriler' ] }[ boot.duty ] || ( boot.service ? [ '', 'talepler', 'vitrin/icerik' ] : [ '', boot.stage > 1 ? 'siparisler' : 'vitrin', 'urunler' ] ),
 	/** Two icons on every main page: Brain, then the page's own filter or the bell. */
 	corner: ( here, data, inner ) => inner || narrow ? '' : here.path === 'ayarlar' ?
-		tap( { to: 'ayarlar/profil', cls: 'v5profile' }, '<i>' + esc( ( data?.settings?.user?.name || boot.store ).slice( 0, 1 ).toLocaleUpperCase( 'tr' ) ) + '</i>Profil' ) : [
-		tap( { to: 'brain', cls: 'sf-ui-icon-button ask', extra: { 'aria-label': 'Brain ile konuş' } }, icon( 'mic', 22 ) ),
+		tap( { to: 'ayarlar/profil', cls: 'v5profile' }, '<i>' + esc( ( ( data?.settings || data )?.user?.name || boot.store ).slice( 0, 1 ).toLocaleUpperCase( 'tr' ) ) + '</i>Profil' ) : [
+		! boot.service && tap( { to: 'brain', cls: 'sf-ui-icon-button ask', extra: { 'aria-label': 'Brain ile konuş' } }, icon( 'mic', 22 ) ),
 		! here.page.menu && tap( { to: 'bildirimler', cls: 'sf-ui-icon-button bell', extra: { 'aria-label': 'Bildirimler' + ( fresh ? `, ${ fresh } yeni` : '' ) } }, icon( 'bell', 22 ) + `<b data-fresh${ fresh ? '' : ' hidden' }>${ fresh || '' }</b>` ),
 	],
 	drawn( here, data ) {

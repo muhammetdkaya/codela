@@ -116,6 +116,7 @@ final class StoreAppTechnical {
 		$themes = get_site_transient( 'update_themes' );
 		$identity = \Codela\Identity\IdentitySetup::snapshot();
 		$data = [
+			'kind' => StoreApp::service() ? 'service' : 'shop',
 			'region' => codela_get_site_region(), 'errors' => $errors,
 			'mail' => ! empty( $settings['error_mail'] ), 'debug' => ! empty( $settings['debug'] ),
 			'encrypted' => ! empty( $identity['active'] ), 'pdf' => ! empty( $identity['pdf']['present'] ),
@@ -166,6 +167,9 @@ final class StoreAppTechnical {
 		}
 		if ( 'region' === $key && in_array( $value, [ 'TR', 'EU', 'US', 'global' ], true ) ) {
 			$settings['region'] = $value;
+		} elseif ( StoreApp::KIND === $key && in_array( $value, [ 'shop', 'service' ], true ) ) {
+			$settings[ $key ] = $value;
+			StoreAppNotices::flush();
 		} elseif ( in_array( $key, [ 'debug', 'error_mail' ], true ) && in_array( $value, [ '0', '1' ], true ) ) {
 			$settings[ $key ] = (int) $value;
 		} elseif ( 'seen' === $key ) {

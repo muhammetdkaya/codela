@@ -1,5 +1,5 @@
 /** Bildirimler: what happened in the shop. What to do about it is Brain's list on the first page. */
-import { post, remember, forget } from 'codela-panel/api';
+import { boot, post, remember, forget } from 'codela-panel/api';
 import { esc, icon, money, when, tap, label, title, blank, ghosts } from 'codela-panel/ui';
 import { badge } from 'codela-panel/machine';
 import { invite } from 'codela-panel/phone';
@@ -12,6 +12,7 @@ const kinds = {
 	exchange: r => [ 'undo', `${ r.name || 'Bir müşteri' } değişim istiyor`, talk( r ), 'mesajlar/' + r.id ],
 	cancellation: r => [ 'x', `${ r.name || 'Bir müşteri' } iptal istiyor`, talk( r ), 'mesajlar/' + r.id ],
 	message: r => [ 'message', `${ r.name || 'Bir müşteri' } yazdı`, talk( r ), 'mesajlar/' + r.id ],
+	request: r => [ 'inbox', `${ r.name || 'Bir müşteri' } teklif istiyor`, r.text, 'talepler/' + r.id ],
 	review: r => [ 'star', `${ r.name || 'Bir müşteri' } ${ r.stars ? r.stars + ' yıldız verdi' : 'yorum yazdı' }`, r.text, 'urunler/yorum/' + r.review ],
 };
 const day = stamp => { const text = when( stamp ); return /^\d\d:\d\d$/.test( text ) ? 'Bugün' : text.startsWith( 'Dün' ) ? 'Dün' : 'Daha önce'; };
@@ -25,7 +26,7 @@ export const notices = { tab: '', back: '', load: 'notices', ghost: () => title(
 		return title( 'Bildirimler' ) + invite() + ( rows.map( r => {
 			const [ name, head, sub, to ] = kinds[ r.kind ]( r ), group = day( r.at ), top = group === last ? '' : label( last = group );
 			return top + tap( { to, cls: 'job notice' + ( r.at > since ? ' fresh' : '' ) }, `<i>${ icon( name, 21 ) }</i><span class="grow">${ esc( head ) }<small>${ esc( sub ) }</small></span><time>${ esc( when( r.at ).replace( 'Dün ', '' ) ) }${ r.at > since ? '<i class="new"></i><span class="sr">Yeni</span>' : '' }</time>` );
-		} ).join( '' ) || blank( 'bell', 'Sipariş, mesaj ve yorum gelince burada görünür.' ) );
+		} ).join( '' ) || blank( 'bell', boot.service ? 'Teklif isteği gelince burada görünür.' : 'Sipariş, mesaj ve yorum gelince burada görünür.' ) );
 	},
 	ready( screen, data ) {
 		const newest = data.rows[ 0 ]?.at || 0;
