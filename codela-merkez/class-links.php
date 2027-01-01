@@ -141,6 +141,12 @@ final class Links {
 		} );
 	}
 
+	/** The member's own request that still waits for its site. */
+	private static function wish(): int {
+		$waiting = array_filter( Shops::all(), static fn( $shop ): bool => Care::mine( $shop->ID ) && Shops::wished( $shop->ID ) );
+		return $waiting ? end( $waiting )->ID : 0;
+	}
+
 	/** Sends the member to their own site with a key that works once. @return array|\WP_Error */
 	public static function start() {
 		$kept = self::kept();
@@ -153,7 +159,9 @@ final class Links {
 		Terms::accept();
 		$token = wp_generate_password( 48, false );
 		self::keep( [ 'token' => $token, 'sent' => time() ] + $kept );
-		return [ 'go' => add_query_arg( [ 'action' => 'codela_account', 'token' => $token ], $kept['site']['admin'] . 'admin-post.php' ) ];
+		// Someone waiting for a site that offers a service may be bringing it now; its administrator says whether this is the one.
+		$tell = ! self::mine( $kept['site']['address'] ) && self::wish() ? [ 'tur' => 'hizmet' ] : [];
+		return [ 'go' => add_query_arg( [ 'action' => 'codela_account', 'token' => $token ] + $tell, $kept['site']['admin'] . 'admin-post.php' ) ];
 	}
 
 	/** Asks the site whether its administrator said yes; only then there is a store. @return \WP_Post|\WP_Error */
@@ -171,14 +179,16 @@ final class Links {
 		$name = trim( sanitize_text_field( is_string( $data['name'] ?? null ) ? $data['name'] : '' ) );
 		$name = '' === $name ? $kept['site']['address'] : mb_substr( $name, 0, 120 );
 		$old  = self::mine( $kept['site']['address'] );
-		$id   = $old ? reset( $old )->ID : Shops::add( $name, get_current_user_id() );
-		Shops::link( $id, $kept['site']['address'] );
+		// An older Codela says nothing about the kind; then the record keeps what it knows.
+		$service = is_bool( $data['service'] ?? null ) ? $data['service'] : null;
+		$id      = $old ? reset( $old )->ID : ( ( $service ? self::wish() : 0 ) ?: Shops::add( $name, get_current_user_id() ) );
+		Shops::link( $id, $kept['site']['address'], $service );
 		self::forget( get_current_user_id() );
 		return get_post( $id );
 	}
 
-	/** Takes the site out of the account. Nothing changes on the site itself. */
+	/** Takes the site out of the account, or takes a request back before its site is begun. Nothing changes on the site itself. */
 	public static function drop( int $id ): bool {
-		return Care::mine( $id ) && Shops::data( $id )['linked'] && ! Trials::of( $id ) && wp_trash_post( $id );
+		return Care::mine( $id ) && ( Shops::data( $id )['linked'] || Shops::wished( $id ) ) && ! Trials::of( $id ) && wp_trash_post( $id );
 	}
 }

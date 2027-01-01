@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-100 Üye ne yapıyor: ürün mü, hizmet mi
+- Sahip: Claude · Önkoşul: P1-99 · Durum: Tamam
+- İş: Merkez'de ad yazılan ekranda üye "Ürün satıyorum" ya da "Hizmet veriyorum" der (Muhammet, 31 Aralık 2026). Ürün satan denemeye, hizmet veren teklif istemeye gider. Kurallar [merkez.md](merkez.md) "Ürün mü, hizmet mi" başlığındadır.
+- Kabul: Tür kişide değil site kaydında durur. Hizmet isteğine deneme mağazası açılmaz. Site hesaba eklenirken yöneticisi türü onaylar, panel ona göre açılır. Var olan kayıtlar mağaza kalır.
+
 ### P1-99 Kurumsal sitenin paneli
 - Sahip: Claude · Önkoşul: P1-95 · Durum: Tamam
 - İş: Hizmet veren site aynı paneli kullanır; sipariş, ürün ve kargo yerine teklif isteklerini görür (Muhammet, 31 Aralık 2026). Kurallar [magaza-uygulamasi.md](magaza-uygulamasi.md) "Hizmet veren site" başlığındadır.

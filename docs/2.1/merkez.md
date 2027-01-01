@@ -93,6 +93,14 @@ Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme da
 - Yeni kurulan Codela'da bütün modüller kapalı gelir; sitedeki eklentilerle iki kez aynı iş yapılmaz.
 - Yalnız alan adının ana adresindeki siteler eklenir; `site.com/magaza` gibi klasördekiler eklenmez.
 
+## Ürün mü, hizmet mi (P1-100)
+
+- Adın yazıldığı ekranda iki seçenek vardır; "Ürün satıyorum" seçili gelir ve deneme akışı değişmez. "Hizmet veriyorum" seçilince aynı tabelaya işletmenin adı yazılır, deneme yerine teklif istenir (`merkez/ask`, `Shops::ask()`).
+- İstek bir site kaydıdır: `service` işaretli, hazırlanıyor, adresi yok. Ekibe destek konuşması olarak da düşer, cevap oradan verilir. Deneme açabilen herkes isteyebilir; üyelik metni aynı biçimde kabul edilir.
+- Tür kişide değil sitededir, çünkü bir kişinin ikisi de olabilir. Ekip Bilgiler sayfasından değiştirir. Eski kayıtlarda işaret yoktur, mağaza sayılır.
+- Üye, hazırlık başlamadan (adres ya da firma yazılmadan) isteğini geri alabilir ve yeniden seçer (`Shops::wished()`).
+- **Siteye geçişi:** isteği bekleyen üye sitesini "WordPress sitem var" ile eklerken tür linkle gider (`tur=hizmet`). Sitenin yöneticisi onay sayfasında "Hizmet veriyor" ya da "Ürün satıyor" der; panel ancak bu onayla Talepler görünümüne geçer. Site hizmet veriyorsa bekleyen istek kaydına bağlanır. Başka yoldan kurulan sitede tür hâlâ Teknik ayarlar › "Site ne yapıyor" ile seçilir.
+
 ## Nasıl başlamak istersin? (P1-63)
 
 - Vitrin seçilip "Mağazamı aç"a basılınca mağaza hemen kurulmaya başlar, o sırada bu soru gelir. Cevap (`yeni`, `getir`) geçiş linkine `ac` diye eklenir; kapı (`trial/rules.php`) yalnız bu iki sayfayı tanır.
