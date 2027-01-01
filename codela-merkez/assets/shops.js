@@ -19,13 +19,17 @@ const due = r => r.days < 0 ? `${ what[ r.what ] } süresi doldu` : r.days === 0
 
 const say = ( mine, team ) => boot.team ? team : mine;
 
+/** Asked for and not begun: what the server calls wished (class-shops.php). */
+export const wished = s => s.service && s.stage === 'building' && ! s.trial && ! s.address && ! s.hosting?.firm && ! s.domain?.firm;
+
 /** One card says whether the store is open; it leads to what was measured. */
 function health( s ) {
 	const c = s.check;
-	const card = s.stage === 'building' ? [ '', 'clock', say( 'Mağazan hazırlanıyor', 'Mağaza hazırlanıyor' ), say( 'Bitince burada görürsün', 'Bitince durumunu Açık yap' ) ]
-		: s.stage === 'resting' ? [ '', 'store', say( 'Mağazan kapalı', 'Mağaza kapalı' ), 'Ürünler ve siparişler duruyor' ]
-		: ! s.address ? null : ! c ? [ '', 'refresh', say( 'Mağazana bakılıyor', 'Mağazaya bakılıyor' ), 'Birkaç saniye sürer' ]
-		: c.ok ? [ 'good', 'check', say( 'Mağazan açık', 'Mağaza açık' ), 'Son kontrol ' + when( c.at ) ] : [ 'bad', 'alert', say( 'Mağazan açılmıyor', 'Mağaza açılmıyor' ), 'Son kontrol ' + when( c.at ) ];
+	const site = say( s.service ? 'Siten' : 'Mağazan', s.service ? 'Site' : 'Mağaza' );
+	const card = wished( s ) ? [ '', 'clock', say( 'Teklifin hazırlanıyor', 'Teklif bekliyor' ), say( 'Cevabımızı Destek’te görürsün', 'Cevabı Destek’ten yaz' ) ] : s.stage === 'building' ? [ '', 'clock', site + ' hazırlanıyor', say( 'Bitince burada görürsün', 'Bitince durumunu Açık yap' ) ]
+		: s.stage === 'resting' ? [ '', 'store', site + ' kapalı', s.service ? 'İçindekiler duruyor' : 'Ürünler ve siparişler duruyor' ]
+		: ! s.address ? null : ! c ? [ '', 'refresh', s.service ? 'Siteye bakılıyor' : say( 'Mağazana bakılıyor', 'Mağazaya bakılıyor' ), 'Birkaç saniye sürer' ]
+		: c.ok ? [ 'good', 'check', site + ' açık', 'Son kontrol ' + when( c.at ) ] : [ 'bad', 'alert', site + ' açılmıyor', 'Son kontrol ' + when( c.at ) ];
 	if ( ! card ) return '';
 	const [ tone, name, head, sub ] = card, inside = `<i class="ring ${ tone }">${ icon( name, 22 ) }</i><span class="grow"><b>${ head }</b><small>${ sub }</small></span>`;
 	return tone ? tap( { to: at( s, 'durum' ), cls: 'group health' }, inside + icon( 'next', 16 ) ) : `<div class="group health">${ inside }</div>`;
@@ -36,8 +40,9 @@ function overview( s ) {
 	return ( place ? `<p class="over">${ esc( place ) }</p>` : '' ) + title( s.name )
 		+ ( s.trial ? trialCard( s ) : health( s ) )
 		+ ( s.renew ? tap( { to: at( s, s.renew.what === 'hosting' ? 'hosting' : 'alanadi' ), cls: 'job' }, `<i>${ icon( 'calendar', 22 ) }</i><span class="grow">${ due( s.renew ) }<small>${ s[ s.renew.what ].firm ? `Ödeme ${ esc( s[ s.renew.what ].firm ) } hesabında` : 'Ödeme firmanın kendi sayfasında' }</small></span><span>Bak</span>` ) : '' )
-		+ ( s.linked && s.owner?.email === boot.email ? `<div class="cta">${ tap( { href: panelOf( s ), cls: 'primary' }, 'Mağaza paneline gir' ) }</div>` : '' )
-		+ ( s.trial || s.linked ? '' : group( [ row( { to: at( s, 'hosting' ) }, 'cloud', 'Hosting', val( s.hosting.plan || s.hosting.firm ) ), row( { to: at( s, 'alanadi' ) }, 'link', 'Alan adı', val( s.address && s.domain.firm ? s.domain.firm : '' ) ) ] ) )
+		+ ( s.linked && s.owner?.email === boot.email ? `<div class="cta">${ tap( { href: panelOf( s ), cls: 'primary' }, s.service ? 'Panele gir' : 'Mağaza paneline gir' ) }</div>` : '' )
+		+ ( s.trial || s.linked || ! boot.team && wished( s ) ? '' : group( [ row( { to: at( s, 'hosting' ) }, 'cloud', 'Hosting', val( s.hosting.plan || s.hosting.firm ) ), row( { to: at( s, 'alanadi' ) }, 'link', 'Alan adı', val( s.address && s.domain.firm ? s.domain.firm : '' ) ) ] ) )
+		+ ( ! boot.team && wished( s ) ? tap( { to: at( s, 'kapat' ), cls: 'quiet' }, 'İsteğimi geri al' ) : '' )
 		+ ( s.talks.length ? `<div class="group">${ s.talks.map( talkRow ).join( '' ) }</div>` : '' )
 		+ ( boot.team && ! s.trial?.mine ? group( [ s.owner && `<div class="row stack">${ icon( 'people', 21 ) }<span class="grow"><small>Müşteri</small>${ esc( s.owner.name ) }<br>${ esc( s.owner.email ) }</span></div>`, s.access > 0 && info( 'lock', 'Giriş izni', until( s.access ) + ' gününe kadar' ), row( { to: 'destek/yeni/' + s.id }, 'message', 'Müşteriye yaz' ) ] ) : '' );
 }
@@ -52,11 +57,11 @@ const check = s => post( path( s.id ) + '/check', {} ).then( fresh => { const ho
 
 /* ---------------------------------------------------------- First page */
 
-const state = s => s.trial ? [ s.trial.left ? `Deneme, ${ s.trial.left } gün` : 'Deneme bitti', s.trial.left ? '' : 'amber' ] : s.stage === 'building' ? [ 'Hazırlanıyor', 'amber' ] : s.stage === 'resting' ? [ 'Kapalı', '' ] : s.renew ? [ s.renew.days < 0 ? 'Süresi doldu' : s.renew.days + ' gün', s.renew.days < 8 ? 'red' : 'amber' ] : s.check && ! s.check.ok ? [ 'Açılmıyor', 'red' ] : [ 'Açık', '' ];
+const state = s => s.trial ? [ s.trial.left ? `Deneme, ${ s.trial.left } gün` : 'Deneme bitti', s.trial.left ? '' : 'amber' ] : s.stage === 'building' ? [ s.service && ! s.address ? 'Teklif' : 'Hazırlanıyor', 'amber' ] : s.stage === 'resting' ? [ 'Kapalı', '' ] : s.renew ? [ s.renew.days < 0 ? 'Süresi doldu' : s.renew.days + ' gün', s.renew.days < 8 ? 'red' : 'amber' ] : s.check && ! s.check.ok ? [ 'Açılmıyor', 'red' ] : [ 'Açık', '' ];
 // What needs the team stands on top; the rest keeps its order.
 const rank = s => [ 'red', 'amber', '' ].indexOf( state( s )[ 1 ] ) + ( s.stage === 'resting' ? 1 : 0 );
 const letters = name => ( name.trim().split( /\s+/ ).map( w => [ ...w ][ 0 ] ).slice( 0, 2 ).join( '' ) || '?' ).toLocaleUpperCase( 'tr' );
-const line = s => { const [ text, tone ] = state( s ); return tap( { to: at( s ), cls: 'item' }, `<span class="face" aria-hidden="true">${ esc( letters( s.name ) ) }</span><span class="grow"><b>${ esc( s.name ) }</b><small>${ esc( s.trial?.address || s.address || 'Adresi yok' ) }</small></span><span class="end"><small class="${ tone }">${ text }</small></span>` ); };
+const line = s => { const [ text, tone ] = state( s ); return tap( { to: at( s ), cls: 'item' }, `<span class="face" aria-hidden="true">${ esc( letters( s.name ) ) }</span><span class="grow"><b>${ esc( s.name ) }</b><small>${ esc( s.trial?.address || s.address || ( s.service ? 'Hizmet veren site' : 'Adresi yok' ) ) }</small></span><span class="end"><small class="${ tone }">${ text }</small></span>` ); };
 
 const into = ( s, name ) => name === 'enter' ? enter( s.shop || s ) : name === 'reopen' ? reopen( s.shop || s ) : null;
 export const home = { root: true, load: 'home', act: into, submit: openStore, ghost: () => '<div class="ghost-big" aria-hidden="true"></div>' + ghosts( 3 ), ready: ( screen, d ) => look( screen, d ) || openReady(),
@@ -100,6 +105,7 @@ export const domain = inner( { view: s => service( s, 'domain', [ s.address && i
 /* ---------------------------------------------------------- Forms of the team */
 
 const stages = [ [ 'building', 'Hazırlanıyor' ], [ 'open', 'Açık' ], [ 'resting', 'Kapalı' ] ];
+const kinds = [ [ 'false', 'Ürün satıyor' ], [ 'true', 'Hizmet veriyor' ] ];
 const mail = { type: 'email', inputmode: 'email', autocapitalize: 'off', required: true, maxlength: 200, placeholder: 'ayse@ornek.com' };
 const place = { inputmode: 'url', autocapitalize: 'off', spellcheck: 'false', maxlength: 300, placeholder: 'aysebutik.com' };
 const person = `<div data-person hidden>${ group( [ field( 'person', 'Müşterinin adı', '', { maxlength: 120, autocapitalize: 'words' } ) ] ) }${ hint( 'Üyelik açılınca müşteriye şifre belirleme e-postası gider.' ) }</div>`;
@@ -114,11 +120,11 @@ async function send( to, data, form ) {
 	}
 }
 export const fresh = { tab: '', back: '',
-	view: () => title( 'Yeni mağaza' ) + `<form>${ group( [ field( 'name', 'Mağaza adı', '', { required: true, maxlength: 120 } ), field( 'address', 'Adresi', '', { ...place, placeholder: 'Sonra da yazılır' } ), select( 'stage', 'Durumu', 'building', stages ) ] ) }${ label( 'Müşteri' ) }${ group( [ field( 'email', 'E-posta', '', mail ) ] ) }${ person }${ save( 'Mağazayı ekle' ) }</form>`,
+	view: () => title( 'Yeni mağaza' ) + `<form>${ group( [ field( 'name', 'Mağaza adı', '', { required: true, maxlength: 120 } ), field( 'address', 'Adresi', '', { ...place, placeholder: 'Sonra da yazılır' } ), select( 'service', 'Ne yapıyor', 'false', kinds ), select( 'stage', 'Durumu', 'building', stages ) ] ) }${ label( 'Müşteri' ) }${ group( [ field( 'email', 'E-posta', '', mail ) ] ) }${ person }${ save( 'Mağazayı ekle' ) }</form>`,
 	async submit( _, data, form ) { const made = await send( 'shops', data, form ); kept( made, 'Mağaza eklendi' ); return 'replace:magaza/' + made.id; },
 };
 export const editShop = inner( {
-	view: s => title( 'Bilgiler', s.name ) + `<form>${ group( [ field( 'name', 'Mağaza adı', s.name, { required: true, maxlength: 120 } ), field( 'address', 'Adresi', s.address, place ), select( 'stage', 'Durumu', s.stage, stages ) ] ) }${ label( 'Müşteri' ) }${ group( [ field( 'email', 'E-posta', s.owner?.email || '', mail ) ] ) }${ person }${ save() }</form>` + ( s.trial ? '' : '<button type="button" class="quiet danger" data-act="remove">Mağazayı listeden sil</button>' ),
+	view: s => title( 'Bilgiler', s.name ) + `<form>${ group( [ field( 'name', 'Mağaza adı', s.name, { required: true, maxlength: 120 } ), field( 'address', 'Adresi', s.address, place ), select( 'service', 'Ne yapıyor', String( !! s.service ), kinds ), select( 'stage', 'Durumu', s.stage, stages ) ] ) }${ label( 'Müşteri' ) }${ group( [ field( 'email', 'E-posta', s.owner?.email || '', mail ) ] ) }${ person }${ save() }</form>` + ( s.trial ? '' : '<button type="button" class="quiet danger" data-act="remove">Mağazayı listeden sil</button>' ),
 	submit: async ( s, data, form ) => kept( await send( path( s.id ), data, form ), 'Kaydedildi' ),
 	async act( s, name, _, screen ) {
 		if ( name !== 'remove' ) return null;

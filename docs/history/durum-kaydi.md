@@ -2,6 +2,14 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 1 Ocak 2027 — P1-100 Ürün mü, hizmet mi
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.
+- Merkez'de ad yazılan ekranda üye ürün sattığını ya da hizmet verdiğini söyler. Hizmet veren teklif ister; tür site kaydında durur ve site hesaba eklenirken yöneticinin onayıyla panele geçer. codela.dev'in ana sayfası değişmedi.
+- Merkez ve panel testleri yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde çalıştı. `test-store-app-history-wordpress.php` yerelde düştü; kayıtlar günlük satırlara bölündüğü ve test tek satır beklediği için, günlerdir kullanılan yerel sitede sayı tutmadığı düşünülüyor. Bu işle değişen kod değildir, sonuç CI'ın temiz sitesinden izlenir.
+- Ekranlara 320, 393 ve 1280 pikselde bakıldı; istek gönderme, geri alma, seçim değiştirme ve ekibin kaydı düzenlemesi tıklanarak denendi. Gerçek telefon denenmedi.
+- Kalan: hizmet veren müşteri için teklif formlu şablon ve deneme yok. Sıradaki iş: codela.dev'in açılışı, Muhammet'in kararını bekliyor.
+
 ## 31 Aralık 2026 — P1-99 Kurumsal sitenin paneli
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

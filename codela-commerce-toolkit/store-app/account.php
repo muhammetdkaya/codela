@@ -4,7 +4,7 @@
  *
  * Printed by StoreAppAccount::page(). A document of its own, like shell.php, and it works without a script.
  *
- * @var array $codela_ask { site, host, token, nonce, door, back, wrong, other }
+ * @var array $codela_ask { site, host, token, nonce, door, kind, back, wrong, other }
  */
 
 namespace Codela\Includes;
@@ -48,7 +48,7 @@ wp_print_inline_script_tag( "if(matchMedia('(prefers-color-scheme:dark)').matche
 	<div class="title"><h1><?php echo esc_html( $codela_ask['site'] ); ?> Codela hesabına eklensin mi?</h1></div>
 	<div class="group">
 		<?php
-		$codela_line( 'M3 10v10q0 1 1 1h16q1 0 1-1V10M8 21v-6h5v6M4 3h16l2 5a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0L4 3Z', 'Mağaza panelin açılır', $codela_ask['host'] . '/panel' );
+		$codela_line( 'M3 10v10q0 1 1 1h16q1 0 1-1V10M8 21v-6h5v6M4 3h16l2 5a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0a2.5 3 0 0 1-5 0L4 3Z', $codela_ask['kind'] ? 'Panelin açılır' : 'Mağaza panelin açılır', $codela_ask['host'] . '/panel' );
 		$codela_line( 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M7.5 12.5l3 3 6-7', 'Codela hesabında yalnız adı ve adresi görünür', 'Siparişlerin ve müşterilerin sitende kalır' );
 		?>
 	</div>
@@ -57,6 +57,13 @@ wp_print_inline_script_tag( "if(matchMedia('(prefers-color-scheme:dark)').matche
 		<input type="hidden" name="action" value="<?php echo esc_attr( $codela_ask['door'] ); ?>">
 		<input type="hidden" name="token" value="<?php echo esc_attr( $codela_ask['token'] ); ?>">
 		<?php wp_nonce_field( $codela_ask['nonce'] ); ?>
+		<?php if ( $codela_ask['kind'] ) : ?>
+		<h2 class="list-label" id="tur">Bu site ne yapıyor?</h2>
+		<div class="group" role="radiogroup" aria-labelledby="tur">
+			<label class="row option"><input type="radio" name="tur" value="hizmet" checked><span class="grow">Hizmet veriyor<br><small>Panelde teklif istekleri görünür</small></span><span class="pick"></span></label>
+			<label class="row option"><input type="radio" name="tur" value="satis"><span class="grow">Ürün satıyor<br><small>Panelde siparişler ve ürünler görünür</small></span><span class="pick"></span></label>
+		</div>
+		<?php endif; ?>
 		<div class="cta"><button class="primary" type="submit">Ekle</button></div>
 		<a class="quiet" href="<?php echo esc_url( $codela_ask['back'] ); ?>">Vazgeç</a>
 	</form>

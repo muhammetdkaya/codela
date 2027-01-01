@@ -188,6 +188,40 @@ $gone = apply_filters( 'wp_privacy_personal_data_erasers', [] )['codela-merkez']
 $expect( ! is_file( $file ), 'Silinen konuşmanın fotoğrafı duruyor.' );
 $expect( $gone['items_removed'] && $gone['items_retained'] && null === get_post( $talk['id'] ) && get_post( $made['id'] ), 'Silme isteği konuşmayı bıraktı ya da mağaza kaydını sildi.' );
 
+// Hizmet veren müşteri deneme açmaz, teklif ister; tür kişide değil, açılan site kaydında durur.
+$trials = get_option( 'codela_merkez_trials' );
+$terms  = get_option( 'codela_merkez_terms' );
+$as( 0 );
+$expect( 401 === $call( 'POST', 'ask', [ 'name' => 'Ada Mimarlık' ] )[0], 'Üye olmayan teklif istedi.' );
+update_option( 'codela_merkez_trials', [ 'who' => 'team' ] + (array) $trials );
+$as( $other );
+$expect( 409 === $call( 'POST', 'ask', [ 'name' => 'Ada Mimarlık' ] )[0], 'Üyelere kapalıyken teklif istendi.' );
+$pages = array_map( static fn( $name ) => wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $name, 'post_content' => 'metin' ] ), [ 'member' => 'Sözleşme', 'notice' => 'Aydınlatma' ] );
+update_option( 'codela_merkez_terms', $pages );
+update_option( 'codela_merkez_trials', [ 'who' => 'members', 'samples' => [ 'ev' => 'ready' ] ] + (array) $trials );
+$expect( 400 === $call( 'POST', 'ask', [ 'name' => '  ' ] )[0], 'Adsız teklif istendi.' );
+$before = count( $mails );
+[ $status, $wish ] = $call( 'POST', 'ask', [ 'name' => 'Ada & Mimarlık' ] );
+$expect( 201 === $status && 'Ada & Mimarlık' === $wish['name'] && true === $wish['service'] && 'building' === $wish['stage'] && null === $wish['trial'], 'Teklif isteği kaydedilmedi.' );
+$expect( $before + 1 === count( $mails ) && end( $mails )['to'] === get_option( 'admin_email' ) && ! str_contains( end( $mails )['message'], 'Mimarlık' ), 'Ekibe haber gitmedi ya da isteğin kendisi yazıldı.' );
+$expect( 409 === $call( 'POST', 'ask', [ 'name' => 'İkinci' ] )[0] && 1 === count( $call( 'GET', 'home' )[1]['shops'] ), 'İki kez dokununca iki kayıt açıldı.' );
+$expect( '' !== \Codela\Merkez\Terms::accepted( $other ), 'Sözleşme kabulü saklanmadı.' );
+$expect( 403 === $call( 'POST', 'shops/' . $wish['id'], [ 'service' => false ] )[0], 'Üye site türünü değiştirdi.' );
+$as( $owner->ID );
+$expect( 404 === $call( 'POST', 'shops/' . $wish['id'] . '/drop' )[0] && false === $call( 'GET', $path )[1]['service'], 'Başkasının isteği geri alındı ya da mağaza hizmet sitesi sayıldı.' );
+$as( $admin->ID );
+$expect( str_contains( wp_json_encode( $call( 'GET', 'talks' )[1], JSON_UNESCAPED_UNICODE ), 'Hizmet veren bir site istiyorum' ), 'İstek ekibin listesinde yok.' );
+$expect( true === $call( 'POST', 'shops/' . $wish['id'], [ 'name' => 'Ada' ] )[1]['service'] && false === $call( 'POST', 'shops/' . $wish['id'], [ 'service' => false ] )[1]['service'] && true === $call( 'POST', 'shops/' . $wish['id'], [ 'service' => true ] )[1]['service'], 'Ekip türü düzeltemedi ya da başka alan türü sildi.' );
+$as( $other );
+$expect( 200 === $call( 'POST', 'shops/' . $wish['id'] . '/drop' )[0] && true === $call( 'GET', 'home' )[1]['open'], 'İstek geri alınmadı; üye yeniden seçemiyor.' );
+[ , $wish2 ] = $call( 'POST', 'ask', [ 'name' => 'Ada' ] );
+$as( $admin->ID );
+$call( 'POST', 'shops/' . $wish2['id'], [ 'address' => 'ada-' . $tag . '.com' ] );
+$as( $other );
+$expect( 404 === $call( 'POST', 'shops/' . $wish2['id'] . '/drop' )[0], 'Kurulan site müşteri tarafından silindi.' );
+foreach ( [ ...$pages, $wish['id'], $wish2['id'], ...get_posts( [ 'post_type' => Talks::TYPE, 'author' => $other, 'fields' => 'ids', 'numberposts' => -1 ] ) ] as $id ) { wp_delete_post( $id, true ); }
+foreach ( [ 'codela_merkez_trials' => $trials, 'codela_merkez_terms' => $terms ] as $name => $value ) { false === $value ? delete_option( $name ) : update_option( $name, $value ); }
+
 // Kayıtlar sitenin geri kalanından okunamaz.
 $as( 0 );
 $expect( ! get_post_type_object( 'cdl_shop' )->public && ! get_post_type_object( 'cdl_shop_talk' )->show_in_rest && [] === get_posts( [ 's' => 'Deneme & Mağaza', 'post_type' => 'any' ] ), 'Kayıtlar siteye açık.' );

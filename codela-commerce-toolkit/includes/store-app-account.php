@@ -73,7 +73,7 @@ final class StoreAppAccount {
 			return StoreAppApi::fail( 'missing', 404 );
 		}
 		update_option( self::KEPT, [ 'since' => time() ], false );
-		return new \WP_REST_Response( [ 'name' => StoreAppApi::text( get_bloginfo( 'name' ) ), 'panel' => StoreApp::url() ], 200, [ 'Cache-Control' => 'no-store' ] );
+		return new \WP_REST_Response( [ 'name' => StoreAppApi::text( get_bloginfo( 'name' ) ), 'panel' => StoreApp::url(), 'service' => StoreApp::service() ], 200, [ 'Cache-Control' => 'no-store' ] );
 	}
 
 	/** The panel of a store that is in an account shows the way there; a helper has nothing to do in it. */
@@ -90,10 +90,21 @@ final class StoreAppAccount {
 		return preg_match( '/^[A-Za-z0-9]{40,64}$/D', $token ) ? $token : '';
 	}
 
+	/** What the account says this site is for: 'hizmet' when its owner asked for a site that offers a service, '' when nothing was said. */
+	private static function kind(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- Compared only; the yes itself carries a nonce.
+		return 'hizmet' === ( $_REQUEST['tur'] ?? '' ) ? 'hizmet' : '';
+	}
+
+	/** The address of the question, for after a sign-in. */
+	private static function again( string $token ): string {
+		return add_query_arg( [ 'action' => self::DOOR, 'token' => $token ] + array_filter( [ 'tur' => self::kind() ] ), admin_url( 'admin-post.php' ) );
+	}
+
 	/** Signing in ends back on the question. */
 	public static function sign_in(): void {
 		nocache_headers();
-		wp_safe_redirect( wp_login_url( add_query_arg( [ 'action' => self::DOOR, 'token' => self::token() ], admin_url( 'admin-post.php' ) ) ) );
+		wp_safe_redirect( wp_login_url( self::again( self::token() ) ) );
 		exit;
 	}
 
@@ -116,9 +127,10 @@ final class StoreAppAccount {
 			'token' => $token,
 			'nonce' => self::DOOR . $token,
 			'door'  => self::DOOR,
+			'kind'  => 'hizmet' === self::kind() && ! StoreApp::service(),
 			'back'  => self::home( 'magaza/bagla/' ),
 			'wrong' => '' === $token ? 'link' : ( $may ? $lacks : 'who' ),
-			'other' => wp_login_url( add_query_arg( [ 'action' => self::DOOR, 'token' => $token ], admin_url( 'admin-post.php' ) ), true ),
+			'other' => wp_login_url( self::again( $token ), true ),
 		];
 		nocache_headers();
 		status_header( 200 );
@@ -133,8 +145,9 @@ final class StoreAppAccount {
 	private static function accept( string $token ): void {
 		$settings = get_option( 'codela_settings', [] );
 		$settings = is_array( $settings ) ? $settings : [];
-		if ( empty( $settings[ StoreApp::SETTING ] ) ) {
-			update_option( 'codela_settings', [ StoreApp::SETTING => 1 ] + $settings );
+		$change   = ( empty( $settings[ StoreApp::SETTING ] ) ? [ StoreApp::SETTING => 1 ] : [] ) + ( 'hizmet' === self::kind() && ! StoreApp::service() ? [ StoreApp::KIND => 'service' ] : [] );
+		if ( $change ) {
+			update_option( 'codela_settings', $change + $settings );
 		}
 		$kept = (array) get_option( self::KEPT, [] );
 		update_option( self::KEPT, [ 'hash' => hash( 'sha256', $token ), 'until' => time() + self::WAIT ] + array_intersect_key( $kept, [ 'since' => 0 ] ), false );

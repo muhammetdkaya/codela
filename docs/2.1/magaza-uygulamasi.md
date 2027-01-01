@@ -26,7 +26,7 @@ Muhammet'in 30 Aralık 2026 kararı: girişten sonra kimse WordPress yönetimine
 
 ### Hizmet veren site (P1-99)
 
-- Tür `codela_settings['store_app_kind']` içindedir: `service` ya da boş/`shop`. Ayarı olmayan site mağazadır. Yalnız yönetici, Teknik ayarlar › "Site ne yapıyor" ile değiştirir.
+- Tür `codela_settings['store_app_kind']` içindedir: `service` ya da boş/`shop`. Ayarı olmayan site mağazadır. Yalnız yönetici değiştirir: Teknik ayarlar › "Site ne yapıyor" ile ya da site Codela hesabına eklenirken onay sayfasında (P1-100, [merkez.md](merkez.md)).
 - Alt menü Panel, Talepler, Sayfalar; yan menüde Ayarlar vardır. Ayarlar'da Görünüm, Sitem ve telefona bildirim kalır. Brain, sipariş, ürün, müşteri, kampanya, rapor, ödeme ve kargo görünmez.
 - Kapılar sunucuda da kapanır: `StoreApp::has()`. Yeni bir panel yolu hizmet sitesinde kendiliğinden kapalıdır; açılacaksa `StoreApp::SERVICE` listesine eklenir. Hiçbir kayıt silinmez.
 - Talepler ikinci bir kayıt açmaz; site formunun yazdığı `cdl_client_request` kaydını okur, yalnız durumunu (Yeni, Görüşülüyor, Bitti) değiştirir. Kilit ekranındaki bildirimde isteyenin adı yazmaz.

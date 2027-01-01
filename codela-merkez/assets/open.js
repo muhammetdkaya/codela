@@ -2,10 +2,11 @@
  * Mağazanı aç: the scene in which a member's store is opened. The name is written on a sign,
  * the shop comes down below it, what is sold is put in its window, and while the store is really
  * being made its door opens and the walk in ends in the store's own panel. The scene stays on the
- * page; only its step changes: name, kind, how, work, in.
+ * page; only its step changes: name, kind, how, work, in. Who offers a service has nothing to try:
+ * the same sign takes the name of the business and an offer is asked for.
  */
-import { boot, post, forget } from 'codela-panel/api';
-import { esc, icon, tap } from 'codela-panel/ui';
+import { boot, post, forget, remember } from 'codela-panel/api';
+import { esc, icon, tap, toast } from 'codela-panel/ui';
 
 const $ = q => document.querySelector( q ), scene = () => $( '.open' );
 const calm = () => matchMedia( '(prefers-reduced-motion:reduce)' ).matches;
@@ -13,7 +14,13 @@ const wait = ms => new Promise( done => setTimeout( done, calm() ? 0 : ms ) );
 
 /** The address as the server will make it; a name that is taken gets a number there. */
 const slug = name => name.toLocaleLowerCase( 'tr' ).replace( /['’]/g, '' ).replace( /[çğıöşüâîû]/g, c => ( { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }[ c ] ) ).normalize( 'NFD' ).replace( /[^a-z0-9]+/g, '-' ).slice( 0, 30 ).replace( /^-+|-+$/g, '' );
-const address = name => name.trim() ? `Adresin: <b>${ esc( boot.trials ) }${ slug( name ).length > 1 ? slug( name ) : 'magaza' }</b>` : 'Dokun, mağazanın adını yaz';
+/** What is asked first: whether the member sells goods or offers a service. The words on the screen follow it. */
+const sides = {
+	shop: { name: 'Ürün satıyorum', head: [ 'Mağazanı aç', '14 gün ücretsiz' ], sign: 'Mağazanın adı', tap: 'Dokun, mağazanın adını yaz', samples: [ 'Luna', 'Mavi Atölye', 'Ada Butik', 'Çınar Ev' ] },
+	service: { name: 'Hizmet veriyorum', head: [ 'Siten için', 'teklif iste' ], sign: 'İşletmenin adı', tap: 'Dokun, işletmenin adını yaz', samples: [ 'Ada Mimarlık', 'Mavi Klinik', 'Çınar Hukuk', 'Luna Stüdyo' ] },
+};
+const side = () => scene()?.dataset.side || 'shop', serves = () => side() === 'service';
+const address = name => serves() || ! name.trim() ? ( name.trim() ? 'Teklifi bu adla hazırlarız' : sides[ side() ].tap ) : `Adresin: <b>${ esc( boot.trials ) }${ slug( name ).length > 1 ? slug( name ) : 'magaza' }</b>`;
 
 /** What the window can be filled with; each is a sample store of its own on the server (class-trials.php). */
 const kinds = {
@@ -27,18 +34,19 @@ const asks = () => choices().length > 1;
 
 /** Said beside the button that opens the store. */
 export const terms = cls => { const { member, notice } = boot.terms, link = ( one, text ) => `<a href="${ esc( one.url ) }" target="_blank" rel="noopener">${ text }</a>`; return member ? `<p class="${ cls }">Devam edersen ${ link( member, 'üyelik sözleşmesini' ) } kabul etmiş olursun.${ notice ? ' ' + link( notice, 'Aydınlatma metni' ) : '' }</p>` : ''; };
-const firstPanel = () => `<h1 tabindex="-1">Mağazanı aç, 14 gün ücretsiz</h1><button class="primary" type="submit" aria-disabled="true">${ asks() ? 'İleri' : 'Mağazamı aç' }</button>${ asks() ? '' : terms( 'oa-terms' ) }${ tap( { to: 'magaza/bagla', cls: 'oa-alt' }, 'WordPress sitem var' ) }`;
+const firstPanel = () => `<h1 tabindex="-1">${ sides[ side() ].head.join( ', ' ) }</h1><div class="oa-sides" role="group" aria-label="Ne yapıyorsun?">${ Object.entries( sides ).map( ( [ key, one ] ) => `<button type="button" data-side="${ key }" aria-pressed="${ key === side() }">${ one.name }</button>` ).join( '' ) }</div><button class="primary" type="submit" aria-disabled="true">${ serves() ? 'Teklif iste' : asks() ? 'İleri' : 'Mağazamı aç' }</button>${ asks() && ! serves() ? '' : terms( 'oa-terms' ) }${ tap( { to: 'magaza/bagla', cls: 'oa-alt' }, 'WordPress sitem var' ) }`;
 const kindPanel = () => `<h1 tabindex="-1">Vitrinine ne koyalım?</h1><div class="oa-kinds" role="group" aria-label="Ne satıyorsun?">${ choices().map( kind => `<button type="button" class="oa-kind" data-kind="${ kind }" aria-pressed="false" aria-label="${ kinds[ kind ][ 1 ] }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ kinds[ kind ][ 2 ] }"/></svg>${ kinds[ kind ][ 0 ] }</button>` ).join( '' ) }</div><button class="primary" type="submit" aria-disabled="true">Mağazamı aç</button>${ terms( 'oa-terms' ) }`;
 /** Asked while the store is being made: where the panel opens. The door knows these words (trial/rules.php). */
 const ways = [ [ 'yeni', 'camera', 'İlk ürünümü ekleyeyim' ], [ 'getir', 'box', 'Ürünlerimi getireyim', 'Shopier ya da Excel’den' ], [ 'fikir', 'spark', 'Ne satacağımı bulalım', 'Elinden geleni söyle, fikir getirelim' ], [ '', 'eye', 'Önce bir bakayım' ] ];
 const howPanel = () => `<h1 tabindex="-1">Nasıl başlamak istersin?</h1><div class="oa-ways">${ ways.map( ( [ way, name, text, sub ] ) => `<button type="button" data-way="${ way }">${ icon( name, 22 ) }<span>${ text }${ sub ? `<small>${ sub }</small>` : '' }</span></button>` ).join( '' ) }</div><p class="oa-note" role="status">Mağazan hazırlanıyor</p>`;
-export const view = () => `<form class="open" data-scene="name">
+const heading = key => `${ sides[ key ].head[ 0 ] }${ key === 'shop' ? ',' : '' }<b>${ sides[ key ].head[ 1 ] }</b>`;
+export const view = () => `<form class="open" data-scene="name" data-side="shop">
 	<div class="oa-scene"><div class="oa-floor"></div><div class="oa-spill"></div>
 		<div class="oa-door"><i class="oa-way"></i><i class="oa-leaf"></i></div>
 		<div class="oa-body"><i class="oa-dark"></i><i class="oa-lit"></i>${ [ 'ev', 'kozmetik', 'genel' ].map( kind => `<i class="oa-win is-${ kind }"></i>` ).join( '' ) }</div>
 		<div class="oa-board"><i class="oa-dark"></i><i class="oa-lit"></i></div>
-		<div class="oa-sign"><input name="name" aria-label="Mağazanın adı" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Mağazanın adı"><span class="oa-sample" aria-hidden="true"></span></div></div>
-	<div class="oa-col"><p class="oa-title" aria-hidden="true">Mağazanı aç,<b>14 gün ücretsiz</b></p><p class="oa-addr" role="status">${ address( '' ) }</p><div class="oa-panel">${ firstPanel() }</div></div></form>`;
+		<div class="oa-sign"><input name="name" aria-label="${ sides.shop.sign }" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="${ sides.shop.sign }"><span class="oa-sample" aria-hidden="true"></span></div></div>
+	<div class="oa-col"><p class="oa-title" aria-hidden="true">${ heading( 'shop' ) }</p><p class="oa-addr" role="status">${ address( '' ) }</p><div class="oa-panel">${ firstPanel() }</div></div></form>`;
 
 /* ---------------------------------------------------------- Where things stand */
 
@@ -109,10 +117,10 @@ function write( input ) {
 	fit();
 }
 /** Until the owner writes, the sign shows how it will look: a few names are written and wiped. */
-const samples = [ 'Luna', 'Mavi Atölye', 'Ada Butik', 'Çınar Ev' ];
 let timer = 0;
 function show() {
 	clearTimeout( timer );
+	const { samples } = sides[ side() ];
 	let word = 0, n = 0, wipe = false;
 	const next = () => {
 		const box = scene()?.querySelector( '.oa-sample' );
@@ -126,6 +134,19 @@ function show() {
 		timer = setTimeout( next, pause );
 	};
 	next();
+}
+/** The other side is chosen: same sign, other words. What was written on it stays. */
+function turn( key ) {
+	const el = scene(), input = el.querySelector( 'input' ), box = el.querySelector( '.oa-panel' );
+	if ( key === side() ) return;
+	el.dataset.side = key;
+	input.placeholder = sides[ key ].sign;
+	input.setAttribute( 'aria-label', sides[ key ].sign );
+	el.querySelector( '.oa-title' ).innerHTML = heading( key );
+	box.classList.remove( 'is-new' );
+	box.innerHTML = firstPanel();
+	box.querySelector( `[data-side=${ key }]` ).focus( { preventScroll: true } );
+	write( input ); place(); show();
 }
 /** What is chosen is seen at once: its light goes on in the window. */
 function fill( kind ) {
@@ -142,7 +163,8 @@ export function ready() {
 	if ( ! el || el.dataset.ready ) return;
 	el.dataset.ready = '1';
 	el.addEventListener( 'click', event => {
-		const kind = event.target.closest( '.oa-kind' )?.dataset.kind, way = event.target.closest( '[data-way]' );
+		const kind = event.target.closest( '.oa-kind' )?.dataset.kind, way = event.target.closest( '[data-way]' ), key = event.target.closest( '[data-side]' );
+		if ( key?.matches( 'button' ) ) return turn( key.dataset.side );
 		if ( way ) return chosen?.( way.dataset.way );
 		if ( kind ) fill( kind );
 		// The name is still on the sign: a tap there goes back to writing it.
@@ -198,6 +220,7 @@ let chosen = null;
 export async function submit( _, data, form ) {
 	const input = form.querySelector( 'input' ), name = data.name.trim();
 	if ( ! name ) { input.focus(); return; }
+	if ( serves() ) return post( 'ask', { name } ).then( made => { forget( 'home' ); remember( 'shops/' + made.id, made ); toast( 'İsteğin bize ulaştı' ); return 'replace:magaza/' + made.id; } );
 	if ( asks() ) {
 		if ( scene().dataset.scene === 'name' ) return void ask();
 		if ( ! scene().dataset.kind ) return;

@@ -75,6 +75,8 @@ final class Shops {
 			'stage'   => in_array( $data['stage'] ?? '', self::STAGES, true ) ? $data['stage'] : 'building',
 			'hosting' => (array) ( $data['hosting'] ?? [] ) + $none + [ 'plan' => '', 'backup' => '' ],
 			'domain'  => (array) ( $data['domain'] ?? [] ) + $none + [ 'holder' => '' ],
+			// It offers a service and sells nothing. Of the site, not of its owner: one person may have both.
+			'service' => ! empty( $data['service'] ),
 			// When the owner brought it here themselves (class-links.php). Once we look after its hosting it is a store like the others.
 			'linked'  => '' === (string) ( $data['hosting']['firm'] ?? '' ) ? (int) ( $data['linked'] ?? 0 ) : 0,
 		];
@@ -89,6 +91,7 @@ final class Shops {
 			'address' => $data['address'],
 			'stage'   => $data['stage'],
 			'linked'  => (bool) $data['linked'],
+			'service' => $data['service'],
 			'renew'   => self::soon( $data ),
 			'check'   => self::last_check( $shop->ID, $data['address'] ),
 			'trial'   => Trials::row( $shop->ID ),
@@ -156,6 +159,9 @@ final class Shops {
 		if ( null !== $request['stage'] ) {
 			$data['stage'] = (string) $request['stage'];
 		}
+		if ( null !== $request['service'] ) {
+			$data['service'] = (bool) $request['service'];
+		}
 		foreach ( [ 'hosting' => 'plan', 'domain' => 'holder' ] as $part => $own ) {
 			$sent = $request[ $part ];
 			if ( ! is_array( $sent ) ) {
@@ -222,19 +228,60 @@ final class Shops {
 	}
 
 	/** A member's new store, without an address or a hosting of its own yet. */
-	public static function add( string $name, int $owner ): int {
+	public static function add( string $name, int $owner, bool $service = false ): int {
 		$id = wp_insert_post( wp_slash( [ 'post_type' => self::TYPE, 'post_status' => 'publish', 'post_title' => $name ] ), true );
 		if ( is_wp_error( $id ) ) {
 			throw new \RuntimeException( $id->get_error_message() );
 		}
-		update_post_meta( $id, self::DATA, wp_slash( self::data( 0 ) ) );
+		update_post_meta( $id, self::DATA, wp_slash( [ 'service' => $service ] + self::data( 0 ) ) );
 		update_post_meta( $id, self::OWNER, $owner );
 		return $id;
 	}
 
+	/** Asked for by its owner and not begun yet: no address, nobody looking after it. */
+	public static function wished( int $id ): bool {
+		$data = self::data( $id );
+		return $data['service'] && 'building' === $data['stage'] && '' === $data['address'] . $data['hosting']['firm'] . $data['domain']['firm'] && ! Trials::of( $id );
+	}
+
+	/**
+	 * A member who offers a service has nothing to try: the team is asked for an offer, and the record waits for the site.
+	 *
+	 * @return \WP_Post|\WP_Error
+	 */
+	public static function ask( string $name ) {
+		global $wpdb;
+		$name = trim( mb_substr( sanitize_text_field( $name ), 0, 60 ) );
+		if ( '' === $name ) {
+			return StoreAppApi::fail( 'store' );
+		}
+		$lock = $wpdb->prefix . 'codela_trial';
+		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 25)', $lock ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			return StoreAppApi::fail( 'busy', 409 );
+		}
+		try {
+			if ( ! Trials::may_open() ) {
+				return StoreAppApi::fail( 'closed', 409 );
+			}
+			Terms::accept();
+			$shop = get_post( self::add( $name, get_current_user_id(), true ) );
+			$talk = Talks::open( $shop, get_current_user_id(), 'other', 'Hizmet veren bir site istiyorum: ' . $name );
+			if ( is_wp_error( $talk ) ) {
+				wp_delete_post( $shop->ID, true );
+				return $talk;
+			}
+			return $shop;
+		} catch ( \RuntimeException $error ) {
+			codela_log( 'merkez', 'ask_failed', null, [ 'what' => 'teklif isteği kaydedilemedi', 'error' => $error->getMessage() ] );
+			return StoreAppApi::fail( 'failed', 500 );
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+	}
+
 	/** A site its owner proved to be theirs: open, at that address. */
-	public static function link( int $id, string $address ): void {
-		update_post_meta( $id, self::DATA, wp_slash( [ 'address' => $address, 'stage' => 'open', 'linked' => time() ] + self::data( $id ) ) );
+	public static function link( int $id, string $address, ?bool $service = null ): void {
+		update_post_meta( $id, self::DATA, wp_slash( ( null === $service ? [] : [ 'service' => $service ] ) + [ 'address' => $address, 'stage' => 'open', 'linked' => time() ] + self::data( $id ) ) );
 	}
 
 	/** @return \WP_Post|\WP_Error */

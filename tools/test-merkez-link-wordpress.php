@@ -209,6 +209,33 @@ $let( $yes(), -1 );
 $expect( 'panel_noyes' === $call( 'POST', 'link/finish' )[2], 'Süresi geçen onay geçti.' );
 update_user_meta( $ada, '_cdl_merkez_link', [ 'sent' => time() - HOUR_IN_SECONDS ] + get_user_meta( $ada, '_cdl_merkez_link', true ) );
 $expect( 404 === $call( 'POST', 'link/finish' )[0] && false === $call( 'GET', 'link' )[1]['waiting'], 'Eski gidiş hâlâ bekliyor.' );
+
+/* A member who asked for a site that offers a service brings that site: the kind goes with the key, and the site's administrator confirms it. */
+$wish = Shops::add( 'Ada Mimarlık', $ada, true );
+$made[] = $wish;
+parse_str( (string) wp_parse_url( $see() ? $call( 'POST', 'link/start' )[1]['go'] : '', PHP_URL_QUERY ), $sent );
+$expect( ! isset( $sent['tur'] ), 'Hesapta duran mağazaya tür soruldu.' );
+wp_trash_post( $shop['id'] );
+$see();
+parse_str( (string) wp_parse_url( $call( 'POST', 'link/start' )[1]['go'], PHP_URL_QUERY ), $sent );
+$expect( 'hizmet' === ( $sent['tur'] ?? '' ), 'Site türü bağlantıyla gitmedi.' );
+$expect( ! str_contains( $door( $admin->ID, $sent['token'] )[1], 'name="tur"' ), 'Türü bilinmeyen siteye soruldu.' );
+$ask  = add_query_arg( [ 'action' => 'codela_account', 'token' => $sent['token'], 'tur' => 'hizmet' ], admin_url( 'admin-post.php' ) );
+$html = wp_remote_retrieve_body( wp_remote_get( $ask, $with ) );
+$expect( 2 === substr_count( $html, 'name="tur"' ) && preg_match( '/name="_wpnonce" value="([a-f0-9]+)"/', $html, $nonce ), 'Site yöneticisine tür sorulmadı.' );
+$fresh_kind = static function (): bool { foreach ( [ 'alloptions', 'notoptions', 'codela_settings', 'codela_account' ] as $name ) { wp_cache_delete( $name, 'options' ); } return StoreApp::service(); };
+$expect( ! $fresh_kind(), 'Sormak site türünü değiştirdi.' );
+$say_yes = static fn( string $kind ) => wp_remote_post( admin_url( 'admin-post.php' ), $with + [ 'body' => [ 'action' => 'codela_account', 'token' => $sent['token'], 'tur' => $kind, '_wpnonce' => $nonce[1] ] ] );
+$expect( 303 === wp_remote_retrieve_response_code( $say_yes( 'satis' ) ) && ! $fresh_kind(), 'Satış seçilince panel hizmete döndü.' );
+$expect( 303 === wp_remote_retrieve_response_code( $say_yes( 'hizmet' ) ) && $fresh_kind(), 'Hizmet seçilince panel değişmedi.' );
+[ $status, $site_row ] = $call( 'POST', 'link/finish' );
+$expect( 201 === $status && $wish === $site_row['id'] && true === $site_row['service'] && $host === $site_row['address'] && true === $site_row['linked'], 'Site, bekleyen isteğin kaydına bağlanmadı.' );
+update_option( 'codela_settings', [ StoreApp::KIND => 'shop' ] + (array) get_option( 'codela_settings' ) );
+wp_delete_post( $wish, true );
+wp_untrash_post( $shop['id'] );
+wp_publish_post( $shop['id'] );
+$see();
+
 $others = [];
 for ( $n = 0; $n < 4; $n++ ) { $made[] = $others[] = $id = Shops::add( 'Site ' . $n, $ada ); Shops::link( $id, "site$n-$tag.example.com" ); }
 $expect( 200 === $call( 'POST', 'link/start' )[0], 'Kendi sitesini yenileyemedi.' );

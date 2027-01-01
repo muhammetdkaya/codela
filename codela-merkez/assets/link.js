@@ -75,5 +75,5 @@ export const linkRow = () => recall( 'home' )?.link && row( { to: linkPage }, 'l
 
 /** The site leaves the account; on the site nothing changes. */
 export const dropView = s => title( 'Hesabımdan çıkar', `${ s.name } bu hesapta görünmez olur. Siten ve panelin olduğu gibi kalır.` ) + `<div class="cta">${ tap( { act: 'drop', cls: 'primary danger' }, 'Hesabımdan çıkar' ) }</div>`;
-export const drop = s => post( `shops/${ s.id }/drop`, {} ).then( () => { forget( 'home' ); forget( 'shops' ); forget( 'notices' ); toast( 'Hesabından çıktı' ); return 'replace:'; } );
+export const drop = s => post( `shops/${ s.id }/drop`, {} ).then( () => { forget( 'home' ); forget( 'shops' ); forget( 'notices' ); toast( s.linked ? 'Hesabından çıktı' : 'İsteğin geri alındı' ); return 'replace:'; } );
 export const panelOf = s => `https://${ s.address }/panel/`;

@@ -21,6 +21,7 @@ final class Api {
 			'email'   => [ 'type' => 'string', 'maxLength' => 200 ],
 			'person'  => [ 'type' => 'string', 'maxLength' => 120 ],
 			'open'    => [ 'type' => 'boolean', 'default' => false ],
+			'service' => [ 'type' => 'boolean' ],
 			'hosting' => [ 'type' => 'object' ],
 			'domain'  => [ 'type' => 'object' ],
 		];
@@ -43,6 +44,7 @@ final class Api {
 		self::route( 'notices', 'POST', 'notices_seen', [ 'at' => [ 'type' => 'integer', 'minimum' => 0, 'required' => true ] ] );
 		self::route( 'me', 'POST', 'me', [ 'letters' => [ 'type' => 'boolean', 'required' => true ] ] );
 		self::route( 'open', 'POST', 'trial_open', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ], 'kind' => $kind ] );
+		self::route( 'ask', 'POST', 'ask', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ] ] );
 		self::route( 'trials', 'GET', 'trials', [], true );
 		self::route( 'trials', 'POST', 'trials_choose', [ 'who' => [ 'type' => 'string', 'enum' => [ 'team', 'members' ] ], 'limit' => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 200 ] ], true );
 		self::route( 'terms', 'GET', 'terms', [], true );
@@ -124,6 +126,12 @@ final class Api {
 
 	public static function trial_open( \WP_REST_Request $request ) {
 		return Trials::open( (string) $request['name'], (string) $request['kind'] );
+	}
+
+	/** "Hizmet veriyorum": no trial, an offer. */
+	public static function ask( \WP_REST_Request $request ) {
+		$shop = Shops::ask( (string) $request['name'] );
+		return is_wp_error( $shop ) ? $shop : new \WP_REST_Response( Shops::detail( $shop ), 201 );
 	}
 
 	/** The owner's own word, never the team's: whether Codela may come in. */
