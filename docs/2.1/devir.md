@@ -12,7 +12,7 @@
 
 ## 28 Aralık 2026 · Devir anındaki durum
 
-- **Yapıldı ve codela.dev'de:** mağaza sahibinin paneli (`/panel/`), Codela Merkez (`/merkez/`, kendi eklentisi), 14 günlük deneme mağazaları (`/deneme/<mağaza>/`), temanın buna uyan parçaları.
+- **Yapıldı ve codela.dev'de:** mağaza sahibinin paneli (`/panel/`), Codela Nokta (`/nokta/`, kendi eklentisi), 14 günlük deneme mağazaları (`/deneme/<mağaza>/`), temanın buna uyan parçaları.
 - **Müşteride yok:** son müşteri sürümü eklenti 1.2.67 ve tema 0.1.467 (4-5 Aralık 2026). main'de sürüm numarası hâlâ 1.2.67'dir; ilk müşteri sürümünde yükseltilir. Panel müşteri mağazasında kapalı gelir.
 - **Devir tarihinde bağımsız inceleme yapılmamıştı.** İki günde yaklaşık 60 PR birleşti; hepsini yazan ajan kendisi denetledi. Aşağıdaki denetim bunun içindir.
 - **Gerçek hesapla denenmedi:** iyzico, PayTR, Shopier, Trendyol, N11, Geliver, KolayBi, Bizim Hesap, Paraşüt, Netgsm, Google, Meta, TikTok. Testler `tools/fake-*.php` taklitleriyle geçer. Bağlantılar firmaların belgelerine göre yazıldı.
@@ -37,7 +37,7 @@ Muhammet telefondan, kısa ve Türkçe yazar. Ona kısa, sade cevap ver: ne bitt
 
 ```
 tools/yerel/kur.sh                 # WordPress, WooCommerce, eklenti, tema; yarım dakika
-tools/yerel/testler.sh             # bütün panel ve Merkez testleri; üç dakika
+tools/yerel/testler.sh             # bütün panel ve Nokta testleri; üç dakika
 tools/yerel/testler.sh history     # yalnız biri
 python3 tools/yerel/foto.py e.png light 393 magaza go:/panel/ shot "click:text=Ayarlar" shot
 SITE=/tmp/codela-yerel/site SITE_URL=http://127.0.0.1:8899 ADMIN=yonetici WP=/tmp/codela-yerel/wp python3 tools/test-merkez-trials.py
@@ -54,7 +54,7 @@ Eklenti ve tema bağla gelir, dosyayı kaydedince değişiklik görünür. CI'da
 - **Siparişi değiştiren iş `StoreAppApi::alone` kilidinin içinde yapılır** ve ekranın gördüğü durumu (`from`) karşılaştırır.
 - **Deneme mağazasında** gerçek ödeme, kargo, pazaryeri ve müşteriye e-posta kapalıdır (`codela-merkez/trial/rules.php`). Yeni bir gönderim eklenince orada da kapanmalıdır.
 - **Tema stilleri** kaynakta düzenlenir, `python3 scripts/build-assets.py` ile paketlenir (`--check` denetler). Temanın ödeme sayfasındaki adımlar ile eklentinin `modules/checkout` kodu birlikte çalışır; birini değiştiren ötekini dener.
-- **Merkez** codela.dev'de `companions/codela-merkez/` altında gider; `plugins/codela-merkez/` yalnız tek satırlık bağdır.
+- **Nokta** codela.dev'de `companions/codela-merkez/` altında gider; `plugins/codela-merkez/` yalnız tek satırlık bağdır.
 
 ## İlk denetim planı
 
@@ -88,7 +88,7 @@ Denetim bitince Muhammet'e tek kısa liste ver: bulunan ve düzeltilen hatalar, 
 ## Muhammet'te bekleyenler
 
 - Firma hesapları: anahtarları hesap sahibi panele kendisi girer. Ajan istemez, yazmaz, depoya koymaz.
-- Üyelik sözleşmesi ve aydınlatma metni (Merkez › Ayarlar › Deneme mağazaları › Üyelik metinleri). P1-60 "hukukçu yazacak" der, P2-1'deki 18 Aralık kararı avukatsız ilerlemeyi seçer; hangisinin geçerli olduğunu Muhammet söyler. Hizmet ve dosya satışındaki cayma hakkı cümlesi de buna bağlıdır.
+- Üyelik sözleşmesi ve aydınlatma metni (Nokta › Ayarlar › Deneme mağazaları › Üyelik metinleri). P1-60 "hukukçu yazacak" der, P2-1'deki 18 Aralık kararı avukatsız ilerlemeyi seçer; hangisinin geçerli olduğunu Muhammet söyler. Hizmet ve dosya satışındaki cayma hakkı cümlesi de buna bağlıdır.
 - Hepsiburada başvurusu (P1-46).
 - Eski açık PR'lar kapatılsın mı: codela 14, 27, 56, 86; codela-storefront 81, 84, 125, 304. Ajan kendiliğinden kapatmaz.
 

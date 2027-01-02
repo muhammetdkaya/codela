@@ -1,4 +1,4 @@
-/** Codela Merkez: its pages, and the number beside Destek. */
+/** Codela Nokta: its pages, and the number beside Destek. */
 import { boot, get, recall, words } from 'codela-panel/api';
 import { esc, icon, tap, row, title, group } from 'codela-panel/ui';
 import { start, badge, looks, chooseLook } from 'codela-panel/machine';
@@ -27,6 +27,7 @@ Object.assign( words, {
 	late: 'Deneme günlerin bitti. Devam etmek için bize yaz.',
 	photos: 'Bu konuşmaya daha fazla fotoğraf sığmıyor.',
 	texts: 'Önce üyelik sözleşmesini ve aydınlatma metnini ekle.',
+	front: 'Önce üyelerin mağaza açabilmesi gerekiyor: Ayarlar › Deneme mağazaları.',
 	same: 'İki metin için ayrı sayfalar seç.',
 	looks: 'Çok sık baktın. On dakika sonra yeniden dene.',
 	most: 'Hesabında yeterince site var. Daha fazlası için bize yaz.',
@@ -37,7 +38,7 @@ Object.assign( words, {
 const letter = boot.name.trim().charAt( 0 ).toLocaleUpperCase( 'tr' );
 const settings = { root: true, ready: C.known,
 	view: () => title( 'Ayarlar' ) + `<div class="group who"><i>${ esc( letter ) }</i><span class="grow"><b>${ esc( boot.name ) }</b><small>${ esc( boot.email ) }</small></span></div><h2 class="list-label">Görünüm</h2>` + looks()
-		+ ( boot.team ? '' : C.ownSettings().join( '' ) ) + ( boot.team ? group( [ row( { to: 'ayarlar/deneme' }, 'store', 'Deneme mağazaları' ) ] ) : '' )
+		+ ( boot.team ? '' : C.ownSettings().join( '' ) ) + ( boot.team ? group( [ row( { to: 'ayarlar/acilis' }, 'template', 'Açılış sayfası' ), row( { to: 'ayarlar/deneme' }, 'store', 'Deneme mağazaları' ) ] ) : '' )
 		+ group( [ tap( { href: boot.logout, cls: 'row' }, icon( 'logout', 21 ) + '<span class="grow">Çıkış yap</span>' ) ] ),
 	act: ( _, name, value ) => { if ( name === 'theme' ) { chooseLook( value ); return 'stay'; } if ( name === 'letters' ) return C.letters(); },
 };
@@ -45,11 +46,11 @@ const settings = { root: true, ready: C.known,
 const count = home => { badge( home.talks, 'talks' ); C.count( home.fresh ); };
 start( {
 	routes: [
-		[ '', M.home ], [ 'magaza/ac', T.opening ], [ 'magaza/yeni', M.fresh ], [ 'magaza/bagla', linking ], [ 'gir/:id', T.entering ], [ 'magaza/:id', M.shop ], [ 'magaza/:id/durum', M.status ], [ 'magaza/:id/izin', C.access ], [ 'magaza/:id/kapat', C.closing ], [ 'bildirimler', C.notices ], [ 'magaza/:id/sil', T.removing ],
+		[ '', M.home ], [ 'magaza/ac', T.opening ], [ 'ac/:slug', T.begin ], [ 'magaza/yeni', M.fresh ], [ 'magaza/bagla', linking ], [ 'gir/:id', T.entering ], [ 'magaza/:id', M.shop ], [ 'magaza/:id/durum', M.status ], [ 'magaza/:id/izin', C.access ], [ 'magaza/:id/kapat', C.closing ], [ 'bildirimler', C.notices ], [ 'magaza/:id/sil', T.removing ],
 		[ 'magaza/:id/hosting', M.hosting ], [ 'magaza/:id/alanadi', M.domain ], [ 'magaza/:id/hosting/tasi', C.moving ], [ 'magaza/:id/alanadi/tasi', C.leaving ],
 		[ 'magaza/:id/bilgi', M.editShop ], [ 'magaza/:id/hosting/bilgi', M.editHosting ], [ 'magaza/:id/alanadi/bilgi', M.editDomain ],
 		[ 'destek', D.talks ], [ 'destek/yeni', D.ask ], [ 'destek/yeni/:id', D.ask ], [ 'destek/:id', D.talk ],
-		[ 'ayarlar', settings ], [ 'ayarlar/deneme', T.manage ], [ 'ayarlar/deneme/metinler', T.texts ],
+		[ 'ayarlar', settings ], [ 'ayarlar/deneme', T.manage ], [ 'ayarlar/deneme/metinler', T.texts ], [ 'ayarlar/acilis', T.front ],
 	],
 	corner: ( here, data, inner ) => inner ? '' : M.corner( here.path === '' ? data : null ),
 	drawn: ( here, data ) => { bar(); if ( here.path === '' && data ) count( data ); },

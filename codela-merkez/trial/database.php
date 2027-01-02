@@ -1,5 +1,5 @@
 <?php
-/** What Merkez and the door both read: a store's record and the site's database constants. */
+/** What Nokta and the door both read: a store's record and the site's database constants. */
 
 if ( ! defined( 'ABSPATH' ) && ! defined( 'CODELA_TRIAL_DOOR' ) ) {
 	exit;

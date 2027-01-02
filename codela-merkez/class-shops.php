@@ -246,10 +246,11 @@ final class Shops {
 
 	/**
 	 * A member who offers a service has nothing to try: the team is asked for an offer, and the record waits for the site.
+	 * $like names the example they chose on the way in.
 	 *
 	 * @return \WP_Post|\WP_Error
 	 */
-	public static function ask( string $name ) {
+	public static function ask( string $name, string $like = '' ) {
 		global $wpdb;
 		$name = trim( mb_substr( sanitize_text_field( $name ), 0, 60 ) );
 		if ( '' === $name ) {
@@ -265,7 +266,7 @@ final class Shops {
 			}
 			Terms::accept();
 			$shop = get_post( self::add( $name, get_current_user_id(), true ) );
-			$talk = Talks::open( $shop, get_current_user_id(), 'other', 'Hizmet veren bir site istiyorum: ' . $name );
+			$talk = Talks::open( $shop, get_current_user_id(), 'other', 'Hizmet veren bir site istiyorum: ' . $name . ( '' === $like ? '' : "\nBeğendiğim örnek: " . $like ) );
 			if ( is_wp_error( $talk ) ) {
 				wp_delete_post( $shop->ID, true );
 				return $talk;
@@ -331,7 +332,7 @@ final class Shops {
 			return $last;
 		}
 		$start  = microtime( true );
-		$answer = wp_safe_remote_get( 'https://' . $address . '/', [ 'timeout' => 10, 'redirection' => 3, 'limit_response_size' => 65536, 'user-agent' => 'Codela Merkez; ' . home_url( '/' ) ] );
+		$answer = wp_safe_remote_get( 'https://' . $address . '/', [ 'timeout' => 10, 'redirection' => 3, 'limit_response_size' => 65536, 'user-agent' => Plugin::NAME . '; ' . home_url( '/' ) ] );
 		$code   = is_wp_error( $answer ) ? 0 : (int) wp_remote_retrieve_response_code( $answer );
 		$check  = [
 			'address' => $address,

@@ -158,7 +158,7 @@ STORE, OTHER, ID = shop['go'].split('/?')[0], other['go'].split('/?')[0], shop['
 for path in ('/', '/wp-json/codela/v1/panel/home', '/?rest_route=/wc/store/v1/products', '/?wc-ajax=get_refreshed_fragments', '/feed/'):
     status, text, headers = visitor.go(STORE + path)
     expect(status == 401 and 'Işık' not in text and 'noindex' in headers.get('X-Robots-Tag', ''), 'ziyaretçi girdi: ' + path, (status, text[:200]))
-expect(visitor.go(STORE + '/panel/')[2].get('Location') == f'{URL}/merkez/gir/{ID}/', 'panel girişe yollamadı')
+expect(visitor.go(STORE + '/panel/')[2].get('Location') == f'{URL}/nokta/gir/{ID}/', 'panel girişe yollamadı')
 until, once, sign = shop['go'].split('?gir=')[1].split('.')
 for name, ticket in {'uzatılmış': f'{int(until) + 30}.{once}.{sign}', 'başka mağazanın': other['go'].split('?gir=')[1], 'imzasız': f'{until}.{once}.'}.items():
     visitor.go(f'{STORE}/?gir={ticket}')
@@ -270,7 +270,7 @@ if status == 301:
     status, page, _ = guest.go(_['Location'])
 expect(status == 200 and 'Ben alırım' in page and 'name="add-to-cart"' not in page, 'ürün sayfasında “Ben alırım” yok', (status, page[:200]))
 expect(MEMBER not in page and 'Deneme Üye' not in page, 'sahibinin bilgisi ziyaretçiye göründü')
-expect(guest.go(STORE + '/panel/')[2].get('Location') == f'{URL}/merkez/gir/{ID}/', 'linki açan panele girdi')
+expect(guest.go(STORE + '/panel/')[2].get('Location') == f'{URL}/nokta/gir/{ID}/', 'linki açan panele girdi')
 form = {'Content-Type': 'application/x-www-form-urlencoded'}
 for name, answer in {
     'sepete ekleme': guest.go(f'{STORE}/?add-to-cart={product}'),

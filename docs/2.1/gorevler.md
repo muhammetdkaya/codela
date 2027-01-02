@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-101 codela.dev'in açılışı ve Codela Nokta adı
+- Sahip: Claude · Önkoşul: P1-100 · Durum: Tamam, herkese açmak Muhammet'in kararını bekliyor
+- İş: Muhammet'in onayladığı koyu açılış gerçeğe taşınır ve tabelalı mağaza kurulumuna bağlanır. Ajans şablonu ayrıca kalır; açılış şablonlarda görünmez, kodu müşterilere gitmez. Codela Merkez'in adı Codela Nokta olur (Muhammet, 2 Ocak 2027). Kurallar [merkez.md](merkez.md) "Açılış" ve "Adı" başlıklarındadır.
+- Kabul: Seçilen tasarım açılan mağazada birebir durur. Üyeler mağaza açamıyorken ziyaretçi açılışı görmez. Giriş WooCommerce'in kendisidir. Eski adresler çalışır. `tools/test-merkez-front.py` geçer.
+
 ### P1-100 Üye ne yapıyor: ürün mü, hizmet mi
 - Sahip: Claude · Önkoşul: P1-99 · Durum: Tamam
 - İş: Merkez'de ad yazılan ekranda üye "Ürün satıyorum" ya da "Hizmet veriyorum" der (Muhammet, 31 Aralık 2026). Ürün satan denemeye, hizmet veren teklif istemeye gider. Kurallar [merkez.md](merkez.md) "Ürün mü, hizmet mi" başlığındadır.

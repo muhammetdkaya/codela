@@ -1,7 +1,7 @@
 /**
  * The panel's pages that exist only in a trial store, in place of store-app/assets/own.js:
  * Deneme (how long it runs, who sees the shop) and Mağazamı aç (the domain, the hosting, the price, the way there).
- * Merkez writes this copy to <site>/deneme/rules/panel.js (class-trials.php).
+ * Nokta writes this copy to <site>/deneme/rules/panel.js (class-trials.php).
  */
 import { boot, post, remember, forget, words } from 'codela-panel/api';
 import { others } from 'codela-panel/products';

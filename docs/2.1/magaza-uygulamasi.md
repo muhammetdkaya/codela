@@ -12,7 +12,7 @@ Muhammet'in 30 Aralık 2026 kararı: girişten sonra kimse WordPress yönetimine
 
 | Kim | Panel açık | Panel kapalı |
 |---|---|---|
-| Yönetici | Panel; codela.dev'de Merkez | Hesabım; codela.dev'de Merkez |
+| Yönetici | Panel; codela.dev'de Nokta | Hesabım; codela.dev'de Nokta |
 | WooCommerce mağaza yöneticisi (`shop_manager`) | Panel, ekipteki "Mağaza yöneticisi" yetkisiyle | Hesabım |
 | Mağaza sahibi | Panel | wp-admin'deki Mağazam |
 | Ekip | Panelde görevinin sayfası | Hesabım |
@@ -21,7 +21,7 @@ Muhammet'in 30 Aralık 2026 kararı: girişten sonra kimse WordPress yönetimine
 - "Panele girebilsin" izni kapalı kişi Hesabım'da başlar. Ödeme sayfasından giren herkes ödemeye döner. Temanın parmak iziyle girişi de aynı kuralı kullanır.
 - Cihaz doğrulamasıyla giriş yöneticide de 14 gün saklanır; şifreyle girişte "Beni hatırla" işaretli gelir (P1-98). İşareti kaldıran, tarayıcı kapanınca çıkar.
 - `wp-login.php` üzerinden bilerek wp-admin'e giren yönetici yönlendirilmez.
-- codela.dev, adresinden değil, Merkez eklentisinin açık olmasından tanınır. Kural `codela-merkez/class-plugin.php` içindedir; müşteri mağazalarında bu eklenti yoktur.
+- codela.dev, adresinden değil, Nokta eklentisinin açık olmasından tanınır. Kural `codela-merkez/class-plugin.php` içindedir; müşteri mağazalarında bu eklenti yoktur.
 - Kod `includes/store-panel.php` ve `includes/store-app-team.php`, kabul `tools/test-store-panel-wordpress.php roles` ve `tools/test-store-app-team-wordpress.php`.
 
 ### Hizmet veren site (P1-99)
@@ -34,7 +34,7 @@ Muhammet'in 30 Aralık 2026 kararı: girişten sonra kimse WordPress yönetimine
 
 ### Geçişler (P1-97)
 
-- Panel ve Merkez aynı kodu kullanır (`machine.js`, `app.css`). Yalnız telefon genişliğinde kayma vardır; bilgisayarda sayfa hemen değişir.
+- Panel ve Nokta aynı kodu kullanır (`machine.js`, `app.css`). Yalnız telefon genişliğinde kayma vardır; bilgisayarda sayfa hemen değişir.
 - Hareket sürerken ekran yeniden çizilmez. Sunucudan gelen yeni cevap hareket bitince ekrana geçer. Yeni bir geçiş eklenirse `motion` sözüne bağlanır.
 - Menüden seçilen sayfa menünün arkasında hazırlanır, sonra tek hareketle yerine gelir. Yalnız yer ve saydamlık hareket eder; köşe, gölge ve parlaklık canlandırılmaz.
 - Menü parmağı izler: ana sayfalarda sağa kaydırmak açar, sola kaydırmak kapatır. Ekranın ilk 24 pikseli telefonun geri hareketine kalır. Grafik, alt menü, yazı alanı ve yana kayan listeler kendi hareketini korur.
@@ -50,7 +50,7 @@ Muhammet'in 30 Aralık 2026 kararı: girişten sonra kimse WordPress yönetimine
 
 ### WordPress’te tek kapı (P1-93)
 
-- Yedek ekran yönetici için Eklentiler listesindeki Yedek ekran bağlantısında ve /wp-admin/admin.php?page=codela-yedek adresinde. Kayıtlı sayfalar, eski bağlantılar ve kapalı kurulum varsayılanı korunur. Merkez ayrı eklentidir.
+- Yedek ekran yönetici için Eklentiler listesindeki Yedek ekran bağlantısında ve /wp-admin/admin.php?page=codela-yedek adresinde. Kayıtlı sayfalar, eski bağlantılar ve kapalı kurulum varsayılanı korunur. Nokta ayrı eklentidir.
 
 ### Panelde olmayan ayarlar (P1-92)
 
@@ -64,7 +64,7 @@ Muhammet'in 30 Aralık 2026 kararı: girişten sonra kimse WordPress yönetimine
 
 ### Şablon seçimi (P1-90)
 
-- Merkez ve mağaza `data/presets` dosyalarını paylaşır. Mevcut kurulum kimlikleri, geçiş kilidi ve geri alınabilir sayfa ataması kullanılır. Ürün getirme açıkça seçilir. Kayıtlı site deneyimi korunur. Ajans seçimi sadece codela.dev yöneticisine açıktır.
+- Nokta ve mağaza `data/presets` dosyalarını paylaşır. Mevcut kurulum kimlikleri, geçiş kilidi ve geri alınabilir sayfa ataması kullanılır. Ürün getirme açıkça seçilir. Kayıtlı site deneyimi korunur. Ajans seçimi sadece codela.dev yöneticisine açıktır.
 
 ### Teklif isteyenler ve Gönderilenler (P1-89)
 
@@ -547,7 +547,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `includes/store-app-link.php` | Ödeme linki: ürün listesi ve linkin mağazada açılması |
 | `includes/store-app-people.php` | Mesajlar (destek modülünün talepleri) ve Müşteriler |
 | `includes/store-app-money.php` | Ödeme yöntemleri, havale hesapları, kargo ücreti, satıcı bilgileri |
-| `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin. Codela Merkez ile ortak |
+| `store-app/shell.php` | Sayfanın kendisi: header, menüler, zemin. Codela Nokta ile ortak |
 | `includes/store-app-reviews.php`, `store-app/assets/reviews.js` | Yorumlar |
 | `includes/store-app-new.php`, `store-app/assets/new.js` | Yeni sipariş |
 | `includes/store-app-carts.php`, `store-app/assets/carts.js` | Sepette kalanlar |
@@ -563,7 +563,7 @@ Karar (Muhammet, 28 Aralık 2026): eklenti modül bazlı kalır, panel ayrı bir
 | `store-app/assets/soon.js` | Bağlantılar listesi ve henüz çalışmayanların sayfaları |
 | `includes/store-app-bill.php`, `store-app/assets/bill.js` | Fatura bilgileri ve PDF |
 | `includes/store-app-edit.php`, `store-app/assets/edit.js` | Siparişi düzenle |
-| `store-app/assets/machine.js` | Adresler, geçişler, dokunuşlar, görünüm. Codela Merkez ile ortak |
+| `store-app/assets/machine.js` | Adresler, geçişler, dokunuşlar, görünüm. Codela Nokta ile ortak |
 | `store-app/assets/app.js` | Mağaza panelinin sayfaları ve menüdeki sayılar |
 | `store-app/assets/{home,orders,products,settings,storefront,modules,money,people,reports,campaigns}.js` | Ekranlar |
 | `includes/store-app-reports.php` | Raporlar: satış, en çok satanlar, satışın geldiği yer |
@@ -589,7 +589,7 @@ Her veri kapısı önce `codela_manage_store`, sonra kaydın kendi WooCommerce y
 | 2d | Mesajlar, Müşteriler (P1-13) | codela.dev'de |
 | 2e | Raporlar (P1-14) | codela.dev'de |
 | 2f | Kampanyalar: kuponlar (P1-15) | codela.dev'de |
-| 3 | Codela Merkez paneli (P1-16) | codela.dev'de, kapalı gelir; ayrı belge: [merkez.md](merkez.md) |
+| 3 | Codela Nokta paneli (P1-16) | codela.dev'de, kapalı gelir; ayrı belge: [merkez.md](merkez.md) |
 | 4 | Üyelik ve deneme mağazası, hosting ve alan adı bağlantısı | Sırada, tek tek |
 
 Henüz olmayanlar: otomatik e-Fatura, kargo barkodu. "Brain önerileri" şimdilik kurallıdır: hazırlanacak ve ödeme bekleyen siparişler, azalan ve tükenen stok.

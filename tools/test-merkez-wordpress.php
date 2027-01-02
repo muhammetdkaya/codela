@@ -18,7 +18,7 @@ $expect = static function ( bool $ok, string $text ): void {
 $admin = get_user_by( 'login', $args[0] ?? '' );
 $expect( $admin && user_can( $admin, 'manage_options' ), 'Yönetici hesabı bulunamadı.' );
 $expect( class_exists( Plugin::class ), 'Codela Merkez eklentisi kapalı; önce açın.' );
-$expect( str_contains( Plugin::url( 'destek' ), '/merkez/destek/' ) && ! is_subclass_of( Plugin::class, 'Codela\Core\ModuleBase' ), 'Merkez hâlâ Codela’nın modülü.' );
+$expect( str_contains( Plugin::url( 'destek' ), '/nokta/destek/' ) && ! is_subclass_of( Plugin::class, 'Codela\Core\ModuleBase' ), 'Merkez hâlâ Codela’nın modülü.' );
 $mails = [];
 add_filter( 'pre_wp_mail', static function ( $done, $mail ) use ( &$mails ) { $mails[] = $mail; return true; }, 10, 2 );
 $call = static function ( string $method, string $path, array $body = [] ): array {

@@ -1,6 +1,6 @@
 <?php
 /**
- * What Merkez does for a store's owner without being asked: looks whether the store is open,
+ * What Nokta does for a store's owner without being asked: looks whether the store is open,
  * writes before a renewal, keeps the list of news; and what only the owner decides: letting the
  * team in, closing the store, taking their data with them.
  */
@@ -33,8 +33,8 @@ final class Care {
 		} );
 		add_action( self::HOURLY, [ self::class, 'watch' ] );
 		add_action( self::HOURLY, [ self::class, 'letters' ] );
-		add_filter( 'wp_privacy_personal_data_exporters', static fn( $list ) => [ 'codela-merkez' => [ 'exporter_friendly_name' => 'Codela Merkez', 'callback' => [ self::class, 'export' ] ] ] + (array) $list );
-		add_filter( 'wp_privacy_personal_data_erasers', static fn( $list ) => [ 'codela-merkez' => [ 'eraser_friendly_name' => 'Codela Merkez', 'callback' => [ self::class, 'forget' ] ] ] + (array) $list );
+		add_filter( 'wp_privacy_personal_data_exporters', static fn( $list ) => [ 'codela-merkez' => [ 'exporter_friendly_name' => Plugin::NAME, 'callback' => [ self::class, 'export' ] ] ] + (array) $list );
+		add_filter( 'wp_privacy_personal_data_erasers', static fn( $list ) => [ 'codela-merkez' => [ 'eraser_friendly_name' => Plugin::NAME, 'callback' => [ self::class, 'forget' ] ] ] + (array) $list );
 	}
 
 	private static function every_shop(): array {
@@ -225,7 +225,7 @@ final class Care {
 
 	/* ------------------------------------------------------------ Their data */
 
-	/** Everything Merkez keeps about a person, in sections of [ name, value ] lines. */
+	/** Everything Nokta keeps about a person, in sections of [ name, value ] lines. */
 	private static function about( \WP_User $user ): array {
 		$stages = [ 'building' => 'Hazırlanıyor', 'open' => 'Açık', 'resting' => 'Kapalı' ];
 		$out    = [ [ 'id' => 'hesap-' . $user->ID, 'head' => 'Hesabın', 'lines' => [ [ 'Ad', $user->display_name ], [ 'E-posta', $user->user_email ], [ 'Üyelik', wp_date( 'j F Y', strtotime( $user->user_registered . ' UTC' ) ) ], [ 'Üyelik sözleşmesini kabul', Terms::accepted( $user->ID ) ], [ 'E-posta hatırlatmaları', self::quiet( $user->ID ) ? 'Kapalı' : 'Açık' ] ] ] ];
@@ -274,7 +274,7 @@ final class Care {
 	/** The same for WordPress's own "export personal data". */
 	public static function export( string $email ): array {
 		$user = get_user_by( 'email', $email );
-		$data = array_map( static fn( $part ) => [ 'group_id' => 'codela-merkez', 'group_label' => 'Codela Merkez', 'item_id' => $part['id'], 'data' => array_map( static fn( $line ) => [ 'name' => $line[0], 'value' => $line[1] ], $part['lines'] ) ], $user ? self::about( $user ) : [] );
+		$data = array_map( static fn( $part ) => [ 'group_id' => 'codela-merkez', 'group_label' => Plugin::NAME, 'item_id' => $part['id'], 'data' => array_map( static fn( $line ) => [ 'name' => $line[0], 'value' => $line[1] ], $part['lines'] ) ], $user ? self::about( $user ) : [] );
 		return [ 'data' => $data, 'done' => true ];
 	}
 
@@ -291,7 +291,7 @@ final class Care {
 				if ( Shops::data( $shop->ID )['linked'] || Trials::of( $shop->ID ) && Trials::remove( $shop->ID ) ) {
 					$gone += wp_delete_post( $shop->ID, true ) ? 1 : 0;
 				} else {
-					$kept[] = StoreAppApi::text( $shop->post_title ) . ' mağazasının kaydı duruyor. Mağaza kapanınca Codela Merkez’den silin.';
+					$kept[] = StoreAppApi::text( $shop->post_title ) . ' mağazasının kaydı duruyor. Mağaza kapanınca ' . Plugin::NAME . ' sayfasından silin.';
 				}
 			}
 			delete_user_meta( $user->ID, self::SEEN );

@@ -151,7 +151,7 @@ with sync_playwright() as p:
         if sys.argv[1:] != ['merkez']:
             panel(browser, 'magaza', '/panel/', os.getenv('SAYFA', 'raporlar'), ('ayarlar/', '#screen [data-to="ayarlar/magazam"]'), size, look)
         if sys.argv[1:] != ['panel']:
-            panel(browser, 'yonetici', '/merkez/', 'destek', None, size, look)
+            panel(browser, 'yonetici', '/nokta/', 'destek', None, size, look)
     browser.close()
 print(f'Kalan: {len(wrong)}')
 raise SystemExit(bool(wrong))

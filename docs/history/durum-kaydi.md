@@ -2,6 +2,15 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 2 Ocak 2027 — P1-101 codela.dev'in açılışı ve Codela Nokta adı
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.2.0 → 0.3.0. Müşteri yayını yok.
+- Yeni açılış `codela-merkez/` içindedir: e-ticaret ya da kurumsal, tasarım, üyelik, tabela, panel. Sekiz mağaza tasarımı tür ve stil olarak açılan mağazaya geçer. Kurumsal örnek teklif isteğine yazılır. Ajans şablonu değişmedi.
+- Codela Merkez'in görünen adı ve adresi Codela Nokta, `/nokta/` oldu; eski adresler yönlenir. Klasör, REST yolları ve kayıt adları aynıdır.
+- Açılışı şimdilik yalnız ekip görür. Herkese açmak için üyelik sözleşmesi, aydınlatma metni ve "Üye olan herkes" seçimi gerekir.
+- Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde `tools/test-merkez-front.py`, `tools/test-merkez-trials.py`, bütün panel testleri ve `test-gecis.py` geçti. Açılış 320, 393 ve 1280 pikselde baştan sona yürütüldü: yeni üye, var olan üye, yanlış şifre, geri tuşu, yenileme, mağaza açma ve teklif isteme. Dört kat yavaşlatılmış tarayıcıda 34 ms'yi geçen kare yok. Gerçek telefon, gerçek klavye, Safari ve Google ile giriş denenmedi.
+- Kalan: herkese açma kararı. Sıradaki iş: kurumsal site şablonu.
+
 ## 1 Ocak 2027 — P1-100 Ürün mü, hizmet mi
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi. Müşteri yayını yok.

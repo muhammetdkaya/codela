@@ -3,7 +3,8 @@
  * the shop comes down below it, what is sold is put in its window, and while the store is really
  * being made its door opens and the walk in ends in the store's own panel. The scene stays on the
  * page; only its step changes: name, kind, how, work, in. Who offers a service has nothing to try:
- * the same sign takes the name of the business and an offer is asked for.
+ * the same sign takes the name of the business and an offer is asked for. Who comes from the opening
+ * (front.js) has chosen a design there, so nothing is asked twice: the name is written and the lights go on.
  */
 import { boot, post, forget, remember } from 'codela-panel/api';
 import { esc, icon, tap, toast } from 'codela-panel/ui';
@@ -19,7 +20,7 @@ const sides = {
 	shop: { name: 'Ürün satıyorum', head: [ 'Mağazanı aç', '14 gün ücretsiz' ], sign: 'Mağazanın adı', tap: 'Dokun, mağazanın adını yaz', samples: [ 'Luna', 'Mavi Atölye', 'Ada Butik', 'Çınar Ev' ] },
 	service: { name: 'Hizmet veriyorum', head: [ 'Siten için', 'teklif iste' ], sign: 'İşletmenin adı', tap: 'Dokun, işletmenin adını yaz', samples: [ 'Ada Mimarlık', 'Mavi Klinik', 'Çınar Hukuk', 'Luna Stüdyo' ] },
 };
-const side = () => scene()?.dataset.side || 'shop', serves = () => side() === 'service';
+const side = () => scene()?.dataset.side || ( pick?.firm ? 'service' : 'shop' ), serves = () => side() === 'service';
 const address = name => serves() || ! name.trim() ? ( name.trim() ? 'Teklifi bu adla hazırlarız' : sides[ side() ].tap ) : `Adresin: <b>${ esc( boot.trials ) }${ slug( name ).length > 1 ? slug( name ) : 'magaza' }</b>`;
 
 /** What the window can be filled with; each is a sample store of its own on the server (class-trials.php). */
@@ -30,23 +31,27 @@ const kinds = {
 	genel: [ 'Diğer', 'Diğer', 'M12 3.5l7.5 4v9l-7.5 4-7.5-4v-9zM4.5 7.5l7.5 4 7.5-4M12 11.5v9' ],
 };
 const choices = () => Object.keys( kinds ).filter( kind => boot.kinds.includes( kind ) );
-const asks = () => choices().length > 1;
+/** The design chosen in the opening: its id, and the kind of shop or the example it stands for. */
+let pick = null;
+const asks = () => ! pick && choices().length > 1;
 
 /** Said beside the button that opens the store. */
 export const terms = cls => { const { member, notice } = boot.terms, link = ( one, text ) => `<a href="${ esc( one.url ) }" target="_blank" rel="noopener">${ text }</a>`; return member ? `<p class="${ cls }">Devam edersen ${ link( member, 'üyelik sözleşmesini' ) } kabul etmiş olursun.${ notice ? ' ' + link( notice, 'Aydınlatma metni' ) : '' }</p>` : ''; };
-const firstPanel = () => `<h1 tabindex="-1">${ sides[ side() ].head.join( ', ' ) }</h1><div class="oa-sides" role="group" aria-label="Ne yapıyorsun?">${ Object.entries( sides ).map( ( [ key, one ] ) => `<button type="button" data-side="${ key }" aria-pressed="${ key === side() }">${ one.name }</button>` ).join( '' ) }</div><button class="primary" type="submit" aria-disabled="true">${ serves() ? 'Teklif iste' : asks() ? 'İleri' : 'Mağazamı aç' }</button>${ asks() && ! serves() ? '' : terms( 'oa-terms' ) }${ tap( { to: 'magaza/bagla', cls: 'oa-alt' }, 'WordPress sitem var' ) }`;
+const firstPanel = () => `<h1 tabindex="-1">${ sides[ side() ].head.join( ', ' ) }</h1>${ pick ? '' : `<div class="oa-sides" role="group" aria-label="Ne yapıyorsun?">${ Object.entries( sides ).map( ( [ key, one ] ) => `<button type="button" data-side="${ key }" aria-pressed="${ key === side() }">${ one.name }</button>` ).join( '' ) }</div>` }<button class="primary" type="submit" aria-disabled="true">${ serves() ? 'Teklif iste' : asks() ? 'İleri' : 'Mağazamı aç' }</button>${ asks() && ! serves() ? '' : terms( 'oa-terms' ) }${ pick ? '' : tap( { to: 'magaza/bagla', cls: 'oa-alt' }, 'WordPress sitem var' ) }`;
 const kindPanel = () => `<h1 tabindex="-1">Vitrinine ne koyalım?</h1><div class="oa-kinds" role="group" aria-label="Ne satıyorsun?">${ choices().map( kind => `<button type="button" class="oa-kind" data-kind="${ kind }" aria-pressed="false" aria-label="${ kinds[ kind ][ 1 ] }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ kinds[ kind ][ 2 ] }"/></svg>${ kinds[ kind ][ 0 ] }</button>` ).join( '' ) }</div><button class="primary" type="submit" aria-disabled="true">Mağazamı aç</button>${ terms( 'oa-terms' ) }`;
 /** Asked while the store is being made: where the panel opens. The door knows these words (trial/rules.php). */
 const ways = [ [ 'yeni', 'camera', 'İlk ürünümü ekleyeyim' ], [ 'getir', 'box', 'Ürünlerimi getireyim', 'Shopier ya da Excel’den' ], [ 'fikir', 'spark', 'Ne satacağımı bulalım', 'Elinden geleni söyle, fikir getirelim' ], [ '', 'eye', 'Önce bir bakayım' ] ];
 const howPanel = () => `<h1 tabindex="-1">Nasıl başlamak istersin?</h1><div class="oa-ways">${ ways.map( ( [ way, name, text, sub ] ) => `<button type="button" data-way="${ way }">${ icon( name, 22 ) }<span>${ text }${ sub ? `<small>${ sub }</small>` : '' }</span></button>` ).join( '' ) }</div><p class="oa-note" role="status">Mağazan hazırlanıyor</p>`;
 const heading = key => `${ sides[ key ].head[ 0 ] }${ key === 'shop' ? ',' : '' }<b>${ sides[ key ].head[ 1 ] }</b>`;
-export const view = () => `<form class="open" data-scene="name" data-side="shop">
+const start = () => pick?.firm ? 'service' : 'shop';
+export const view = ( design = '' ) => { pick = boot.designs[ design ] ? { id: design, ...boot.designs[ design ] } : null; return `<form class="open" data-scene="name" data-side="${ start() }"${ pick ? ' data-picked' : '' }${ pick?.kind ? ` data-kind="${ pick.kind }"` : '' }>
+	<svg class="oa-mark" viewBox="170 170 680 680" aria-hidden="true"><path d="M705 359 A246 246 0 1 0 705 665" fill="none" stroke="#d9d3c8" stroke-width="102" stroke-linecap="round"/><circle cx="756" cy="512" r="58" fill="#f59e0b"/></svg>
 	<div class="oa-scene"><div class="oa-floor"></div><div class="oa-spill"></div>
 		<div class="oa-door"><i class="oa-way"></i><i class="oa-leaf"></i></div>
 		<div class="oa-body"><i class="oa-dark"></i><i class="oa-lit"></i>${ [ 'ev', 'kozmetik', 'genel' ].map( kind => `<i class="oa-win is-${ kind }"></i>` ).join( '' ) }</div>
 		<div class="oa-board"><i class="oa-dark"></i><i class="oa-lit"></i></div>
-		<div class="oa-sign"><input name="name" aria-label="${ sides.shop.sign }" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="${ sides.shop.sign }"><span class="oa-sample" aria-hidden="true"></span></div></div>
-	<div class="oa-col"><p class="oa-title" aria-hidden="true">${ heading( 'shop' ) }</p><p class="oa-addr" role="status">${ address( '' ) }</p><div class="oa-panel">${ firstPanel() }</div></div></form>`;
+		<div class="oa-sign"><input name="name" aria-label="${ sides[ start() ].sign }" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="${ sides[ start() ].sign }"><span class="oa-sample" aria-hidden="true"></span></div></div>
+	<div class="oa-col"><p class="oa-title" aria-hidden="true">${ heading( start() ) }</p><p class="oa-addr" role="status">${ address( '' ) }</p><div class="oa-panel">${ firstPanel() }</div></div></form>`; };
 
 /* ---------------------------------------------------------- Where things stand */
 
@@ -154,7 +159,7 @@ function fill( kind ) {
 	el.dataset.kind = kind;
 	el.toggleAttribute( 'data-lit', true );
 	for ( const button of el.querySelectorAll( '.oa-kind' ) ) button.setAttribute( 'aria-pressed', String( button.dataset.kind === kind ) );
-	el.querySelector( '.primary' ).setAttribute( 'aria-disabled', 'false' );
+	el.querySelector( '.primary' )?.setAttribute( 'aria-disabled', 'false' );
 }
 const ask = () => { go( 'kind', kindPanel() ); if ( scene().dataset.kind ) fill( scene().dataset.kind ); };
 
@@ -178,8 +183,9 @@ export function ready() {
 /** The phone's own bar follows the scene while it is on the page. */
 export function bar() {
 	const meta = $( 'meta[name=theme-color]' );
-	if ( scene() ) meta.content = '#101113';
-	else if ( meta.content === '#101113' ) meta.content = document.documentElement.dataset.theme === 'dark' ? '#101113' : '#f8f8f8';
+	if ( scene() ) { meta.content = '#0b0a09'; return; }
+	$( 'style[data-ground]' )?.remove(); // The dark ground the opening left behind.
+	if ( meta.content === '#0b0a09' ) meta.content = document.documentElement.dataset.theme === 'dark' ? '#101113' : '#f8f8f8';
 }
 
 /* ---------------------------------------------------------- The sample every store is copied from */
@@ -207,10 +213,10 @@ export async function prepare( kind, say ) {
 	return post( 'trials/sample', { kind, done: true } );
 }
 /** The very first store of a kind waits for its sample; the ones after it do not. */
-const make = ( name, kind ) => post( 'open', { name, kind } ).catch( error => {
+const make = ( name, kind, design = pick?.id || '' ) => post( 'open', { name, kind, design } ).catch( error => {
 	if ( error.code !== 'unready' ) throw error;
 	const note = text => { const el = scene()?.querySelector( '.oa-note' ); if ( el ) el.textContent = text; };
-	return prepare( kind, note ).then( () => { note( 'Mağazan kopyalanıyor' ); return post( 'open', { name, kind } ); } );
+	return prepare( kind, note ).then( () => { note( 'Mağazan kopyalanıyor' ); return post( 'open', { name, kind, design } ); } );
 } );
 
 /* ---------------------------------------------------------- Opening it */
@@ -220,11 +226,11 @@ let chosen = null;
 export async function submit( _, data, form ) {
 	const input = form.querySelector( 'input' ), name = data.name.trim();
 	if ( ! name ) { input.focus(); return; }
-	if ( serves() ) return post( 'ask', { name } ).then( made => { forget( 'home' ); remember( 'shops/' + made.id, made ); toast( 'İsteğin bize ulaştı' ); return 'replace:magaza/' + made.id; } );
+	if ( serves() ) return post( 'ask', { name, design: pick?.id || '' } ).then( made => { forget( 'home' ); remember( 'shops/' + made.id, made ); toast( 'İsteğin bize ulaştı' ); return 'replace:magaza/' + made.id; } );
 	if ( asks() ) {
 		if ( scene().dataset.scene === 'name' ) return void ask();
 		if ( ! scene().dataset.kind ) return;
-	} else fill( choices()[ 0 ] );
+	} else fill( pick?.kind || choices()[ 0 ] );
 	const kind = scene().dataset.kind;
 	go( 'how', howPanel() );
 	try {

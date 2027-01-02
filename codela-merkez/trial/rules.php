@@ -1,7 +1,7 @@
 <?php
 /**
  * What holds in every trial store, whatever its plugins do: <site>/deneme/rules/trial.php,
- * loaded by WordPress before any plugin. Merkez writes this copy (class-trials.php).
+ * loaded by WordPress before any plugin. Nokta writes this copy (class-trials.php).
  *
  * Only the owner comes in, and only through their Codela account; someone with the owner's link
  * may look around (visitor.php). Nothing leaves the store but e-mail to the owner and the requests
@@ -26,7 +26,7 @@ function codela_trial_over(): bool {
 
 /** The person's Codela account; with $enter it brings them straight back into this store. */
 function codela_trial_account( bool $enter = false ): string {
-	return CODELA_TRIAL_STORE['site'] . '/merkez/' . ( $enter ? 'gir/' . (int) CODELA_TRIAL_STORE['id'] . '/' : '' );
+	return CODELA_TRIAL_STORE['site'] . '/nokta/' . ( $enter ? 'gir/' . (int) CODELA_TRIAL_STORE['id'] . '/' : '' );
 }
 
 /* ------------------------------------------------------------ The site around it stays untouched */
@@ -70,7 +70,7 @@ function codela_trial_helper(): bool {
 	return ! empty( $session['codela'] );
 }
 
-/** One pass, made by Merkez for the owner or for the team, good for a minute and for one use. */
+/** One pass, made by Nokta for the owner or for the team, good for a minute and for one use. */
 function codela_trial_enter( string $pass ): void {
 	$parts = explode( '.', $pass );
 	$right = 3 === count( $parts ) && preg_match( '/^\d{10}$/', $parts[0] ) && preg_match( '/^[a-f0-9]{32}$/', $parts[1] );

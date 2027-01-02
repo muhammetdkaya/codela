@@ -267,6 +267,7 @@ jobs:
           pkill -f '127.0.0.1:8896' || true; sleep 1
           php -S 127.0.0.1:8896 -t "$SITE" "$GITHUB_WORKSPACE/tools/fixtures/deneme-router.php" >> "$RUNNER_TEMP/kurulum-server.log" 2>&1 & sleep 2
           SITE="$SITE" SITE_URL="$SITE_URL" ADMIN=ci-admin python3 tools/test-merkez-trials.py 2>&1 | tee "$REPORT/6-deneme.log"
+          SITE="$SITE" SITE_URL="$SITE_URL" ADMIN=ci-admin python3 tools/test-merkez-front.py 2>&1 | tee "$REPORT/6-acilis.log"
           wp plugin deactivate codela-merkez --path="$SITE"
           rm -r "$SITE/wp-content/plugins/codela-merkez"
           prep=$(wp eval-file tools/test-store-panel-wordpress.php prepare --path="$SITE" 2>/dev/null | tail -n 1)

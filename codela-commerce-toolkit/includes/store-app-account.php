@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class StoreAppAccount {
 
-	private const HOME = 'https://codela.dev/merkez/';
+	private const HOME = 'https://codela.dev/nokta/';
 	private const KEPT = 'codela_account';
 	private const DOOR = 'codela_account';
 	/** How long the yes may wait for its question. */

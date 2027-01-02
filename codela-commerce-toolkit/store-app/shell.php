@@ -3,12 +3,14 @@
  * The one document of a panel. The header, the menus and the ground are printed
  * here, so the first paint already looks like the app; its script fills the page.
  *
- * Printed by StoreApp::page() for the store app and for Codela Merkez.
+ * Printed by StoreApp::page() for the store app and for Codela Nokta.
  *
  * @var array $codela_app {
  *   boot: first data (store, user, base …), modules: name => address for the import map,
  *   entry: the script that starts it, styles: more style sheets, label: name of the side menu,
  *   install: whether it may be put on the home screen,
+ *   ground: a colour for a page that opens on a dark scene of its own; the page is that colour from the first paint
+ *           and the header and the menus wait. Whoever asked for it takes away style[data-ground] with the scene,
  *   tabs and menu: path => [ label, icon, hidden, name of the number beside it ].
  * }
  */
@@ -57,7 +59,7 @@ $codela_link = static function ( string $path, array $item, string $class, bool 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="theme-color" content="#f8f8f8">
+<meta name="theme-color" content="<?php echo esc_attr( $codela_app['ground'] ?: '#f8f8f8' ); ?>">
 <meta name="format-detection" content="telephone=no">
 <title><?php echo esc_html( $codela_name ); ?></title>
 <?php if ( $codela_app['install'] ) : ?>
@@ -72,6 +74,9 @@ wp_print_inline_script_tag( "try{var t=localStorage.getItem('codela.panel.theme'
 wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => $codela_app['modules'] ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ), [ 'type' => 'importmap' ] );
 // phpcs:disable WordPress.WP.EnqueuedResources -- A document of its own without wp_head(): the theme and other plugins stay out of the owner's panel.
 ?>
+<?php if ( '' !== $codela_app['ground'] ) : ?>
+<style data-ground>@view-transition{navigation:auto}html,body,body #page{background:<?php echo esc_attr( $codela_app['ground'] ); ?>!important}body:not(:has(.open)) :is(.sf-header,#drawer,#screen,.sf-mobile-dock){visibility:hidden}</style>
+<?php endif; ?>
 <link rel="preload" href="<?php echo esc_url( CODELA_PLUGIN_URL . 'store-app/assets/fonts/inter-latin-wght-normal.woff2' ); ?>" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?php echo esc_url( StoreApp::asset( 'app.css' ) ); ?>">
 <link rel="stylesheet" href="<?php echo esc_url( StoreApp::asset( 'shell.css' ) ); ?>">

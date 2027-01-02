@@ -1,5 +1,5 @@
 <?php
-/** Data for Codela Merkez. Every route needs a member; the team's own ask for the site administrator. */
+/** Data for Codela Nokta. Every route needs a member; the team's own ask for the site administrator. */
 
 namespace Codela\Merkez;
 
@@ -25,7 +25,8 @@ final class Api {
 			'hosting' => [ 'type' => 'object' ],
 			'domain'  => [ 'type' => 'object' ],
 		];
-		$kind = [ 'type' => 'string', 'enum' => Trials::KINDS, 'default' => 'ev' ];
+		$kind   = [ 'type' => 'string', 'enum' => Trials::KINDS, 'default' => 'ev' ];
+		$design = [ 'type' => 'string', 'enum' => [ '', ...array_keys( Designs::index() ) ], 'default' => '' ];
 		self::route( 'home', 'GET', 'home' );
 		self::route( 'shops', 'POST', 'shop_create', $fields, true );
 		self::route( 'shops/(?P<id>\d+)', 'GET', 'shop', $id );
@@ -43,10 +44,12 @@ final class Api {
 		self::route( 'notices', 'GET', 'notices' );
 		self::route( 'notices', 'POST', 'notices_seen', [ 'at' => [ 'type' => 'integer', 'minimum' => 0, 'required' => true ] ] );
 		self::route( 'me', 'POST', 'me', [ 'letters' => [ 'type' => 'boolean', 'required' => true ] ] );
-		self::route( 'open', 'POST', 'trial_open', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ], 'kind' => $kind ] );
-		self::route( 'ask', 'POST', 'ask', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ] ] );
+		self::route( 'open', 'POST', 'trial_open', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ], 'kind' => $kind, 'design' => $design ] );
+		self::route( 'ask', 'POST', 'ask', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ], 'design' => $design ] );
 		self::route( 'trials', 'GET', 'trials', [], true );
 		self::route( 'trials', 'POST', 'trials_choose', [ 'who' => [ 'type' => 'string', 'enum' => [ 'team', 'members' ] ], 'limit' => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 200 ] ], true );
+		self::route( 'front', 'GET', 'front', [], true );
+		self::route( 'front', 'POST', 'front_choose', [ 'who' => [ 'type' => 'string', 'enum' => [ 'team', 'all' ], 'required' => true ] ], true );
 		self::route( 'terms', 'GET', 'terms', [], true );
 		self::route( 'terms', 'POST', 'terms_choose', array_fill_keys( [ 'member', 'notice' ], [ 'type' => 'integer', 'default' => 0, 'minimum' => 0 ] ), true );
 		self::route( 'trials/sample', 'POST', 'trials_sample', [ 'done' => [ 'type' => 'boolean', 'default' => false ], 'kind' => $kind ], true );
@@ -125,12 +128,12 @@ final class Api {
 	/* ------------------------------------------------------------ Trial stores */
 
 	public static function trial_open( \WP_REST_Request $request ) {
-		return Trials::open( (string) $request['name'], (string) $request['kind'] );
+		return Trials::open( (string) $request['name'], (string) $request['kind'], (string) $request['design'] );
 	}
 
 	/** "Hizmet veriyorum": no trial, an offer. */
 	public static function ask( \WP_REST_Request $request ) {
-		$shop = Shops::ask( (string) $request['name'] );
+		$shop = Shops::ask( (string) $request['name'], Designs::firm( (string) $request['design'] ) );
 		return is_wp_error( $shop ) ? $shop : new \WP_REST_Response( Shops::detail( $shop ), 201 );
 	}
 
@@ -207,6 +210,14 @@ final class Api {
 	public static function trials_choose( \WP_REST_Request $request ) {
 		$done = Trials::choose( $request );
 		return is_wp_error( $done ) ? $done : Trials::status();
+	}
+
+	public static function front(): array {
+		return Front::status();
+	}
+
+	public static function front_choose( \WP_REST_Request $request ) {
+		return Front::choose( $request );
 	}
 
 	public static function terms(): array {

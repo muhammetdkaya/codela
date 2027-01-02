@@ -1,7 +1,7 @@
 <?php
 /**
  * The link that shows a trial store to someone: <site>/deneme/rules/visitor.php, loaded by
- * WordPress beside trial.php. Merkez writes this copy (class-trials.php).
+ * WordPress beside trial.php. Nokta writes this copy (class-trials.php).
  *
  * The owner makes the link in the panel and closes it there. Whoever has it looks around the shop
  * and may say "Ben alırım" on a product: no order, no money, no name. They sign in nowhere and

@@ -1,4 +1,4 @@
-/* Codela Merkez: the few things the store app does not have. Colours and everything else: store-app/assets/app.css. */
+/* Codela Nokta: the few things the store app does not have. Colours and everything else: store-app/assets/app.css. */
 .over{margin:8px 0 -3px;color:var(--sub);font-size:15px}
 .health,.firm-row{display:flex;align-items:center;gap:14px;min-height:78px;padding:14px 16px;color:var(--ink);text-decoration:none}
 .health .grow,.firm-row .grow{flex:1;min-width:0}
