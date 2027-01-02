@@ -51,7 +51,7 @@ final class Links {
 	/* ------------------------------------------------------------ Looking from outside */
 
 	private static function ask( string $url, array $more = [] ) {
-		return wp_safe_remote_request( $url, $more + [ 'method' => 'GET', 'timeout' => 12, 'redirection' => 3, 'limit_response_size' => 262144, 'user-agent' => 'Codela Merkez; ' . home_url( '/' ) ] );
+		return wp_safe_remote_request( $url, $more + [ 'method' => 'GET', 'timeout' => 12, 'redirection' => 3, 'limit_response_size' => 262144, 'user-agent' => Plugin::NAME . '; ' . home_url( '/' ) ] );
 	}
 
 	/** An address the site gave about itself, taken only when it is that site's own. */

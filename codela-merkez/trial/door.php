@@ -5,7 +5,7 @@
  * Every trial store runs on this site's own WordPress, plugins and theme; only its
  * tables, its files and its keys are its own. So this file does what wp-config.php
  * does for the site: it says which store is asked for, then WordPress loads as usual.
- * Merkez writes this copy (class-trials.php); a change made here is overwritten.
+ * Nokta writes this copy (class-trials.php); a change made here is overwritten.
  */
 
 if ( 'index.php' !== basename( __FILE__ ) ) {
@@ -22,7 +22,7 @@ function codela_trial_answer( int $code, string $text ): void {
 	exit;
 }
 
-header( 'X-Codela-Door: 1' ); // Merkez looks for this: an answer without it did not come from here.
+header( 'X-Codela-Door: 1' ); // Nokta looks for this: an answer without it did not come from here.
 define( 'CODELA_TRIAL_DOOR', true );
 require __DIR__ . '/database.php';
 

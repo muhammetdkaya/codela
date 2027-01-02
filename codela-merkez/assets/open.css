@@ -1,9 +1,13 @@
 /* Mağazanı aç: a lone sign on an empty page. The owner writes on it, it lights up, and the shop comes down below it.
-   Drawn at 130 px per metre and scaled as a whole by open.js. The page is dark in both themes: the light going on is the point. */
+   Drawn at 130 px per metre and scaled as a whole by open.js. The page is dark in both themes: the light going on is the point.
+   The ground and the C are those of the opening (front.css). */
 body:has(.open){overflow:hidden}
-body:has(.open) #page{background:#101113}
-@media(min-width:801px){.open{left:var(--rail)!important}}
-.open{--dark:url(magaza-kapali.webp);--lit:url(magaza-acik.webp);--glow:#f3b774;--soft:#b9b6b2;--e:cubic-bezier(.3,.75,.2,1);position:fixed;inset:0;z-index:1;margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;background:#101113;color:#f7f5f2;isolation:isolate}
+body:has(.open) #page{background:#0b0a09}
+@media(min-width:801px){.open:not([data-picked]){left:var(--rail)!important}body:has(.open[data-picked]) #drawer{display:none}}
+.open{--dark:url(magaza-kapali.webp);--lit:url(magaza-acik.webp);--glow:#f3b774;--soft:#b9b6b2;--e:cubic-bezier(.3,.75,.2,1);position:fixed;inset:0;z-index:1;margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;background:#0b0a09;color:#f7f5f2;isolation:isolate}
+.oa-mark{position:absolute;z-index:2;left:50%;top:calc(env(safe-area-inset-top) + 13px);width:38px;height:38px;margin-left:-19px;overflow:visible;transform:rotate(90deg);transition:opacity .25s}
+[data-picked] .oa-mark{view-transition-name:codela}
+.open:is(.is-typing,[data-scene=in]) .oa-mark{opacity:0}
 .oa-scene,.oa-col{transition:none}
 .oa-scene{position:absolute;left:0;top:var(--y,0);width:405.6px;height:444.6px;transform-origin:0 0}
 .oa-scene.is-moving{transition:transform 1.1s cubic-bezier(.4,.05,.15,1)}
@@ -28,7 +32,7 @@ body:has(.open) #page{background:#101113}
 .oa-floor{position:absolute;left:-10px;right:-10px;top:425px;height:90px;background:radial-gradient(50% 100% at 50% 8%,#f0b06a4d,#f0b06a00);opacity:0;transition:opacity .7s}
 .open[data-lit]:not([data-scene=name]) .oa-floor{opacity:1}
 /* The sign is off until the first letter; it flickers twice and stays on, and goes out when the name is wiped. */
-.oa-board::after{content:"";position:absolute;inset:0;background:#101113;opacity:.46;transition:opacity .35s}
+.oa-board::after{content:"";position:absolute;inset:0;background:#0b0a09;opacity:.46;transition:opacity .35s}
 .open[data-named] .oa-board::after{opacity:0;animation:oa-dim .9s}
 .open[data-named] .oa-board .oa-lit{opacity:1;animation:oa-on .9s}
 .oa-spill{position:absolute;left:5.6px;right:5.6px;top:110px;height:84px;background:linear-gradient(#fff8ee2e,#fff8ee0d 45%,#fff8ee00);clip-path:polygon(3% 0,97% 0,100% 100%,0 100%);-webkit-mask:linear-gradient(90deg,#0000,#000 16% 84%,#0000);mask:linear-gradient(90deg,#0000,#000 16% 84%,#0000);opacity:0;transition:opacity .35s}
@@ -55,8 +59,8 @@ body:has(.open) #page{background:#101113}
 .oa-panel{position:absolute;left:20px;right:20px;bottom:var(--low,20px);display:grid;gap:9px;pointer-events:auto}
 .open .oa-panel h1{margin:0 0 7px;outline:0;text-align:center;font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.02em;color:#f7f5f2}
 .open[data-scene=name] .oa-panel h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.open .primary{width:100%;height:56px;min-height:0;padding:0 20px;border-radius:28px;background:var(--glow);color:#231403;font-size:17px;box-shadow:none;transition:transform .2s,background .35s,color .35s}
-.open .primary[aria-disabled=true]{background:#24252a;color:#a9aab1}
+.open .primary{width:100%;height:56px;min-height:0;padding:0 20px;border-radius:28px;background:#f2eee6;color:#0b0a09;font-size:17px;box-shadow:none;transition:transform .2s,background .35s,color .35s}
+.open .primary[aria-disabled=true]{background:#26221d;color:#a39c90}
 .open .primary:active{transform:scale(.975)}
 .oa-door{position:absolute;z-index:2;left:264.6px;top:118.3px;width:116.4px;height:289.9px;perspective:520px;opacity:0;pointer-events:none}
 .oa-door i{position:absolute;inset:0;width:100%;height:100%;background:center/cover no-repeat}
@@ -67,9 +71,9 @@ body:has(.open) #page{background:#101113}
 .open[data-scene=in] .oa-scene.is-moving{transition:transform 1.25s cubic-bezier(.6,.02,.25,1) .2s}
 .open[data-scene=in] .oa-panel{opacity:0;transition:opacity .2s}
 .oa-kinds{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:7px}
-.oa-kind{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;height:78px;min-width:0;padding:0;border:0;border-radius:20px;background:#1b1c20;box-shadow:inset 0 0 0 1px #ffffff17;color:#dcdcdf;font-family:inherit;font-size:13px;line-height:1.2;transition:transform .2s,background .3s,color .3s,box-shadow .3s}
+.oa-kind{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;height:78px;min-width:0;padding:0;border:0;border-radius:20px;background:#151311;box-shadow:inset 0 0 0 1px #ffffff17;color:#dcdcdf;font-family:inherit;font-size:13px;line-height:1.2;transition:transform .2s,background .3s,color .3s,box-shadow .3s}
 .oa-kind svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.oa-kind[aria-pressed=true]{background:#33281a;color:#ffd6a3;box-shadow:inset 0 0 0 1.5px var(--glow)}
+.oa-kind[aria-pressed=true]{background:#2c2116;color:#ffd6a3;box-shadow:inset 0 0 0 1.5px var(--glow)}
 .oa-kind:active{transform:scale(.975)}
 .oa-sign[data-back] input{cursor:pointer}
 @media(max-height:620px){.oa-kind{height:62px;gap:4px;border-radius:17px}}
@@ -80,9 +84,9 @@ body:has(.open) #page{background:#101113}
 .open :is(button,input):focus-visible{outline:0}
 .open button:focus-visible{outline:2px solid #ffd79a;outline-offset:3px}
 /* Goods or a service: two halves of one switch, above the button. */
-.oa-sides{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:5px;border-radius:28px;background:#1b1c20;box-shadow:inset 0 0 0 1px #ffffff17}
+.oa-sides{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:5px;border-radius:28px;background:#151311;box-shadow:inset 0 0 0 1px #ffffff17}
 .oa-sides button{min-width:0;min-height:46px;padding:0 6px;border:0;border-radius:24px;background:none;color:#dcdcdf;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:-.02em;transition:background .3s,color .3s}
-.oa-sides button[aria-pressed=true]{background:#33281a;color:#ffd6a3;box-shadow:inset 0 0 0 1.5px var(--glow)}
+.oa-sides button[aria-pressed=true]{background:#2c2116;color:#ffd6a3;box-shadow:inset 0 0 0 1.5px var(--glow)}
 @media(max-width:359px){.oa-sides{grid-template-columns:auto auto}.oa-sides button{font-size:14px;white-space:nowrap}}
 /* What opening the store says yes to. */
 .oa-terms{margin:2px 0 -4px;text-align:center;font-size:13px;line-height:1.45;color:var(--soft)}
@@ -93,8 +97,10 @@ body:has(.open) #page{background:#101113}
 .open .oa-alt:focus-visible{outline:2px solid #ffd79a;outline-offset:-3px;border-radius:23px}
 /* The header's one button stays, so Destek and Çıkış are always a tap away. */
 body:has(.open) .sf-header::before{display:none}
+body:has(.open) .sf-actions{display:none}
+body:has(.open) .sf-header .sf-ui-icon-button{background:none;box-shadow:none;border:0;color:#b9b2a6;-webkit-backdrop-filter:none;backdrop-filter:none}
 @media(prefers-reduced-motion:reduce){.open *,.open *::after{animation:none!important;transition:none!important}}
-.oa-ways{overflow:hidden;border-radius:24px;background:#1b1c20;box-shadow:inset 0 0 0 1px #ffffff17}
+.oa-ways{overflow:hidden;border-radius:24px;background:#151311;box-shadow:inset 0 0 0 1px #ffffff17}
 .oa-ways button{position:relative;display:flex;align-items:center;gap:15px;width:100%;min-height:60px;padding:9px 18px;border:0;background:none;color:#f7f5f2;font:600 16.5px/1.25 inherit;font-family:inherit;letter-spacing:-.02em;text-align:left;cursor:pointer}
 .oa-ways button+button::before{content:'';position:absolute;top:0;left:55px;right:0;border-top:1px solid #ffffff17}
 .oa-ways .icon{flex:none;color:var(--glow)}

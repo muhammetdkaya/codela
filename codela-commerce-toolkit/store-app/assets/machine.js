@@ -1,6 +1,6 @@
 /**
  * The machine under the panels: which page answers which address, how one moves
- * between them, and what a tap or a form does. The store app and Codela Merkez
+ * between them, and what a tap or a form does. The store app and Codela Nokta
  * both run on it; each brings its own pages.
  *
  * A page is a plain object: `load` names its request, `view` returns its markup,

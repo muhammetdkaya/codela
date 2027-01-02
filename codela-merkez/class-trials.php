@@ -188,7 +188,7 @@ final class Trials {
 		return [
 			// The store's own pictures and styles are files; every other address is the door's.
 			'.htaccess'         => implode( "\n", [
-				'# Codela Merkez writes this file. No <IfModule>: LiteSpeed carries out both sides of it.',
+				'# Codela Nokta writes this file. No <IfModule>: LiteSpeed carries out both sides of it.',
 				'RewriteEngine On',
 				'RewriteBase /' . self::DIR . '/',
 				'RewriteRule ^(?:index\.php|rules/panel\.(?:js|css))$ - [L]',
@@ -298,7 +298,7 @@ final class Trials {
 	}
 
 	/** @return array|\WP_Error The new store's record id and the way into its panel. */
-	public static function open( string $name, string $kind = 'ev' ) {
+	public static function open( string $name, string $kind = 'ev', string $design = '' ) {
 		global $wpdb;
 		$name = trim( mb_substr( sanitize_text_field( $name ), 0, 60 ) );
 		if ( '' === $name ) {
@@ -324,6 +324,7 @@ final class Trials {
 			$ends = time() + self::DAYS * DAY_IN_SECONDS;
 			self::copy_tables( $kind, $id, $slug );
 			self::hand_over( $id, $slug, $name, $user );
+			Designs::apply( $design, $kind, self::prefix( $id ) );
 			self::copy_files( self::root( self::SAMPLES[ $kind ][0] . '/files' ), self::root( $slug . '/files' ) );
 			update_post_meta( $id, self::META, [ 'slug' => $slug, 'ends' => $ends, 'told' => [] ] );
 			// The door knows the store only now that everything is in place.
@@ -441,7 +442,7 @@ final class Trials {
 	private static function hand_over( int $id, string $slug, string $name, \WP_User $user ): void {
 		global $wpdb;
 		$to = self::prefix( $id );
-		// The account of a trial has no password anyone knows; the way in is Merkez.
+		// The account of a trial has no password anyone knows; the way in is Nokta.
 		$wpdb->update( $to . 'users', [ 'user_login' => 'magaza-' . $id, 'user_nicename' => 'magaza-' . $id, 'user_email' => $user->user_email, 'display_name' => $user->display_name, 'user_pass' => wp_hash_password( wp_generate_password( 48 ) ), 'user_registered' => gmdate( 'Y-m-d H:i:s' ) ], [ 'ID' => 1 ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$meta = [ $to . 'capabilities' => serialize( [ StorePanel::ROLE => true ] ), $to . 'user_level' => '0', 'first_name' => $user->first_name ?: $user->display_name, 'last_name' => $user->last_name, 'nickname' => $user->display_name, 'session_tokens' => '' ]; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- The form WordPress stores.
 		foreach ( $meta as $key => $value ) {

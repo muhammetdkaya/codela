@@ -1,7 +1,7 @@
 <?php
 /**
  * "Mağazamı aç": how a trial store leaves for its own address: <site>/deneme/rules/plan.php,
- * loaded by WordPress beside trial.php. Merkez writes this copy (class-trials.php).
+ * loaded by WordPress beside trial.php. Nokta writes this copy (class-trials.php).
  *
  * The owner chooses a domain and where the shop will live, and sees what it costs. Codela takes no
  * money: the hosting company does, on its own page. The choice and the four things a shop needs
@@ -23,7 +23,7 @@ const CODELA_TRIAL_PACKS  = [
 	'pro'   => [ 'name' => 'Profesyonel', 'text' => 'Her gün satan için', 'gets' => '50 GB, anlık yedek', 'first' => 15440, 'next' => 17290 ],
 ];
 
-/** Merkez marks the stores of the Codela team when it lets their owner in. */
+/** Nokta marks the stores of the Codela team when it lets their owner in. */
 function codela_trial_plan_shown(): bool {
 	return ! empty( CODELA_TRIAL_STORE['team'] );
 }

@@ -1,6 +1,7 @@
 <?php
 /**
- * Codela Merkez: the customer's Codela account on codela.dev, at /merkez/.
+ * Codela Nokta: the customer's Codela account on codela.dev, at /nokta/. It was called Merkez until January 2027; its
+ * folder, its namespace and what it keeps in the database still are, because the site is wired to them.
  *
  * It runs on the store app's page and machine (store-app/), with pages of its own.
  * What it shows is written by the Codela team by hand until a hosting company is connected.
@@ -16,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/class-shops.php';
 require_once __DIR__ . '/class-talks.php';
 require_once __DIR__ . '/class-trials.php';
+require_once __DIR__ . '/class-designs.php';
+require_once __DIR__ . '/class-front.php';
 require_once __DIR__ . '/class-photos.php';
 require_once __DIR__ . '/class-care.php';
 require_once __DIR__ . '/class-links.php';
@@ -24,7 +27,10 @@ require_once __DIR__ . '/class-api.php';
 
 final class Plugin {
 
-	public const SLUG = 'merkez';
+	public const NAME = 'Codela Nokta';
+	public const SLUG = 'nokta';
+	/** The address it had before; links that were sent out still name it. */
+	private const OLD  = 'merkez';
 	private const NEXT = 'codela_merkez_next';
 
 	public static function start(): void {
@@ -32,21 +38,44 @@ final class Plugin {
 		add_action( 'init', [ Talks::class, 'register' ] );
 		Trials::register();
 		Care::register();
+		Front::register();
 		add_action( 'rest_api_init', [ Api::class, 'register' ] );
+		add_action( 'parse_request', [ self::class, 'moved' ], 1 );
 		add_action( 'parse_request', [ self::class, 'dispatch' ], 1 );
 		add_action( 'template_redirect', [ self::class, 'come_back' ], 1 );
 		// Before the store panel's own redirect (30), which keeps a page that was asked for.
 		add_filter( 'woocommerce_login_redirect', [ self::class, 'after_login' ], 25, 2 );
 		add_action( 'admin_menu', [ self::class, 'menu' ] );
+		add_filter( 'all_plugins', [ self::class, 'named' ] );
 	}
 
-	/** One line in WordPress that leads to Merkez itself. */
+	/** One line in WordPress that leads to Nokta itself. */
 	public static function menu(): void {
-		$hook = add_menu_page( 'Codela Merkez', 'Codela Merkez', 'manage_options', 'codela-merkez', '__return_null', 'dashicons-store', 59 );
+		$hook = add_menu_page( self::NAME, self::NAME, 'manage_options', 'codela-merkez', '__return_null', 'dashicons-store', 59 );
 		add_action( 'load-' . $hook, static function (): void {
 			wp_safe_redirect( self::url() );
 			exit;
 		} );
+	}
+
+	/** The file WordPress reads its name from stands on the site by hand and is never written by a deployment. */
+	public static function named( $plugins ): array {
+		$plugins = (array) $plugins;
+		foreach ( preg_grep( '#^codela-merkez/#', array_keys( $plugins ) ) as $file ) {
+			$plugins[ $file ]['Name'] = $plugins[ $file ]['Title'] = self::NAME;
+		}
+		return $plugins;
+	}
+
+	/** An address from before the new name leads to the same page. */
+	public static function moved(): void {
+		$path = StoreApp::requested_path( home_url( '/' . self::OLD . '/' ) );
+		if ( null === $path || ! preg_match( '#^[a-z0-9/-]*$#', $path ) || get_page_by_path( self::OLD, OBJECT, [ 'page', 'post' ] ) ) {
+			return;
+		}
+		nocache_headers();
+		wp_safe_redirect( self::url( $path ), 302 );
+		exit;
 	}
 
 	public static function url( string $path = '' ): string {
@@ -88,7 +117,7 @@ final class Plugin {
 				'root'     => esc_url_raw( rest_url( Api::NS . '/merkez/' ) ),
 				'nonce'    => wp_create_nonce( 'wp_rest' ),
 				'base'     => (string) wp_parse_url( self::url(), PHP_URL_PATH ),
-				'store'    => 'Codela Merkez',
+				'store'    => self::NAME,
 				'user'     => $team ? 'Codela ekibi' : $user->display_name,
 				'name'     => $user->display_name,
 				'email'    => $user->user_email,
@@ -97,6 +126,7 @@ final class Plugin {
 				'letters'  => ! Care::quiet( $user->ID ),
 				'trials'   => wp_parse_url( site_url(), PHP_URL_HOST ) . '/' . Trials::DIR . '/',
 				'kinds'    => Trials::kinds(),
+				'designs'  => Designs::index(),
 				'terms'    => Terms::links(),
 				'currency' => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES ),
 				'decimals' => wc_get_price_decimals(),
@@ -104,11 +134,12 @@ final class Plugin {
 				'timezone' => wp_timezone_string(),
 				'logout'   => html_entity_decode( wp_logout_url( home_url( '/' ) ) ),
 			],
-			'modules' => array_intersect_key( StoreApp::modules(), array_flip( [ 'codela-panel/api', 'codela-panel/icons', 'codela-panel/ui', 'codela-panel/dock', 'codela-panel/machine', 'codela-panel/photo' ] ) )
-				+ [ 'codela-merkez/shops' => self::asset( 'shops.js' ), 'codela-merkez/trials' => self::asset( 'trials.js' ), 'codela-merkez/link' => self::asset( 'link.js' ), 'codela-merkez/open' => self::asset( 'open.js' ), 'codela-merkez/support' => self::asset( 'support.js' ), 'codela-merkez/care' => self::asset( 'care.js' ) ],
+			'modules' => self::modules(),
 			'entry'   => self::asset( 'app.js' ),
 			'styles'  => [ self::asset( 'merkez.css' ), self::asset( 'open.css' ) ],
-			'label'   => 'Codela Merkez menüsü',
+			// The sign of a new store stands on the dark ground of the opening, from the first paint.
+			'ground'  => str_starts_with( $path, 'ac/' ) || '' === $path && ! $team && Trials::may_open() ? '#0b0a09' : '',
+			'label'   => self::NAME . ' menüsü',
 			'menu'    => [
 				''        => $team ? [ 'Mağazalar', 'store' ] : [ 'Genel bakış', 'home' ],
 				'destek'  => [ 'Destek', 'question', false, 'talks' ],
@@ -117,11 +148,22 @@ final class Plugin {
 		] );
 	}
 
-	private static function asset( string $file ): string {
+	public static function asset( string $file ): string {
 		$full = __DIR__ . '/assets/' . $file;
 		return add_query_arg( 'v', VERSION . '-' . ( is_file( $full ) ? (string) filemtime( $full ) : '0' ), plugins_url( 'assets/' . $file, FILE ) );
 	}
 
+	/** Module name => address, for the import map. */
+	private static function modules(): array {
+		$own = [ 'shops', 'trials', 'link', 'open', 'support', 'care' ];
+		return array_intersect_key( StoreApp::modules(), array_flip( [ 'codela-panel/api', 'codela-panel/icons', 'codela-panel/ui', 'codela-panel/dock', 'codela-panel/machine', 'codela-panel/photo' ] ) )
+			+ array_combine( array_map( static fn( $name ) => 'codela-merkez/' . $name, $own ), array_map( static fn( $name ) => self::asset( $name . '.js' ), $own ) );
+	}
+
+	/** What the sign's page is made of, for the opening to fetch beforehand. */
+	public static function ahead(): array {
+		return [ ...array_values( self::modules() ), StoreApp::asset( 'app.css' ), StoreApp::asset( 'shell.css' ), ...array_map( [ self::class, 'asset' ], [ 'app.js', 'merkez.css', 'open.css' ] ), plugins_url( 'assets/magaza-kapali.webp', FILE ), plugins_url( 'assets/magaza-acik.webp', FILE ) ];
+	}
 
 	/* ------------------------------------------------------------ Coming back after the sign-in */
 
@@ -138,7 +180,7 @@ final class Plugin {
 		}
 		$path = sanitize_text_field( wp_unslash( $_COOKIE[ self::NEXT ] ) );
 		self::remember( null );
-		// Only a page of Merkez itself: the cookie names a path, never another address.
+		// Only a page of Nokta itself: the cookie names a path, never another address.
 		return self::url( preg_match( '#^/[a-z0-9/-]*$#', $path ) ? $path : '' );
 	}
 

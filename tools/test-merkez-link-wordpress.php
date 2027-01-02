@@ -176,7 +176,7 @@ $expect( ! $on() && ! get_option( 'codela_account' ), 'Sormak bir şeyi değişt
 $expect( 403 === $door( $admin->ID, $sent['token'], [ '_wpnonce' => 'yanlis' ] )[0] && 403 === $door( $ada, $sent['token'], [ '_wpnonce' => $nonce[1] ] )[0] && ! $on(), 'Onay sayfasız verilebildi.' );
 
 // The page and the answer to it belong to one sign-in.
-$home = apply_filters( 'codela_account_home', 'https://codela.dev/merkez/' );
+$home = apply_filters( 'codela_account_home', 'https://codela.dev/nokta/' );
 $with    = [ 'redirection' => 0, 'timeout' => 30, 'sslverify' => false, 'cookies' => $cookie( $admin->ID ) ];
 $html    = wp_remote_retrieve_body( wp_remote_get( add_query_arg( [ 'action' => 'codela_account', 'token' => $sent['token'] ], admin_url( 'admin-post.php' ) ), $with ) );
 preg_match( '/name="_wpnonce" value="([a-f0-9]+)"/', $html, $nonce );
