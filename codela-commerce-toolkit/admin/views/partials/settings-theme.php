@@ -121,7 +121,7 @@ $can_update = $newer && ! $requirements;
               $preset_id = sanitize_html_class( $preset['id'] );
               $preset_state = function_exists( 'codela_theme_preset_activation_state' ) ? codela_theme_preset_activation_state( $preset_id ) : [];
               $preset_installed = ! empty( $preset_state['done'] );
-              $preset_active = $preset_installed && function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( $preset_id );
+              $preset_active = '' === codela_site_template() && $preset_installed && function_exists( 'codela_theme_preset_is_active' ) && codela_theme_preset_is_active( $preset_id );
           ?>
             <article class="cdl-theme-template-card<?php echo $preset_active ? ' is-active' : ''; ?>" data-template-preset="<?php echo esc_attr( $preset_id ); ?>" data-installed="<?php echo $preset_installed ? '1' : '0'; ?>" data-active="<?php echo $preset_active ? '1' : '0'; ?>">
               <div class="cdl-theme-template-preview">
@@ -147,6 +147,24 @@ $can_update = $newer && ! $requirements;
                   <?php endif; ?>
                   <button type="button" class="cdl-btn-secondary cdl-theme-preset-reset" data-preset-reset="<?php echo esc_attr( $preset_id ); ?>">Her şeyi başa döndür</button>
                   <button class="codela-btn" type="button" data-template-choice data-preset="<?php echo esc_attr( $preset_id ); ?>" aria-controls="cdl-theme-install-panel" <?php if ( $preset_active ) { echo 'hidden'; } ?>><?php echo esc_html( $preset_installed ? 'Uygula' : 'İçeriği yükle' ); ?></button>
+                </div>
+              </div>
+            </article>
+          <?php endforeach; ?>
+          <?php /* Another plugin of this site brings these; there is nothing to install or to reset. */ ?>
+          <?php foreach ( codela_site_templates() as $preset_id => $preset ) : ?>
+            <article class="cdl-theme-template-card<?php echo $preset['on'] ? ' is-active' : ''; ?>" data-template-preset="<?php echo esc_attr( $preset_id ); ?>" data-installed="1" data-active="<?php echo $preset['on'] ? '1' : '0'; ?>">
+              <div class="cdl-theme-template-preview">
+                <img src="<?php echo esc_url( $preset['image'] ); ?>" alt="<?php echo esc_attr( $preset['name'] . ' sayfa önizlemesi' ); ?>" loading="lazy" decoding="async" width="760" height="456">
+                <span class="cdl-theme-template-status" data-template-state><?php echo esc_html( $preset['on'] ? 'Kullanımda' : 'Kuruldu' ); ?></span>
+              </div>
+              <div class="cdl-theme-template-copy">
+                <h4><?php echo esc_html( $preset['name'] ); ?></h4>
+                <p><?php echo esc_html( trim( $preset['text'] . ' ' . $preset['note'] ) ); ?></p>
+                <div class="cdl-theme-template-action">
+                  <a class="cdl-btn-secondary" href="<?php echo esc_url( home_url( '/' ) ); ?>" data-template-visit <?php if ( ! $preset['on'] ) { echo 'hidden'; } ?>>Siteyi aç</a>
+                  <a class="cdl-btn-secondary" href="<?php echo esc_url( $preset['preview'] ); ?>" data-template-preview target="_blank" rel="noopener noreferrer">Önizle</a>
+                  <button class="codela-btn" type="button" data-template-choice data-preset="<?php echo esc_attr( $preset_id ); ?>" <?php if ( $preset['on'] ) { echo 'hidden'; } ?>>Uygula</button>
                 </div>
               </div>
             </article>

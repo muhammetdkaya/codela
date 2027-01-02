@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""codela.dev'in açılışı: kim görür, herkese ne zaman açılır, seçilen tasarım açılan mağazaya geçer mi, eski adres nereye gider.
+"""codela.dev'in açılışı: şablon olarak seçilince kim görür, düğmesi ne zaman mağaza açar, seçilen tasarım açılan mağazaya geçer mi, eski adres nereye gider.
 
 SITE (klasör), SITE_URL ve ADMIN (yönetici adı) ister; WP ile wp-cli komutu verilebilir. tools/test-merkez-trials.py'den
 sonra çalışır: onun hazırladığı “ev” örneğini kullanır. Yalnız deneme sitesinde çalıştırın: üye ve mağaza açar, sonunda siler.
@@ -65,33 +65,33 @@ wp(f'wp_insert_user(["user_login"=>"{MEMBER}","user_pass"=>wp_generate_password(
 wp(CHOOSE % ('team', 'Trials'))
 team, member = session(ADMIN), session(MEMBER)
 
-# Ekip görür; ziyaretçinin ve üyenin ana sayfası değişmez.
-status, page, head = go('/', team)
-data = front(page)
-expect(status == 200 and data and data['signed'] is True, 'ekip açılışı görmüyor', status)
-expect('noindex' in page and 'no-store' in (head.get('Cache-Control') or ''), 'ekibin sayfası aranabiliyor ya da saklanıyor')
-expect(front(go('/')[1]) is None and front(go('/', member)[1]) is None, 'kapalıyken başkası gördü')
-expect(front(go('/?onizleme=1', team)[1]) is None and front(go('/?utm_source=bulten', team)[1]) is not None, 'adrese eklenen şey yanlış okunuyor')
-expect(front(go('/hesabim-yok/', team)[1]) is None, 'başka bir adreste açıldı')
-
-# Deneme linki: anahtarı bilen görür, arama motoru görmez; ekip ajans sayfasına da bakabilir.
-links = wp('return Front::status();')
-expect(links['who'] == 'team' and links['ready'] is False, 'ilk durum yanlış', links)
-tried = go(links['link'].replace(wp('return home_url("/");'), URL + '/'))
-expect(front(tried[1]) is not None and 'noindex' in tried[1] and 'no-store' in (tried[2].get('Cache-Control') or ''), 'deneme linki çalışmıyor')
+# Seçilmemiş şablonu kimse görmez, ekip de; önizleme linki olan bakabilir.
+template = lambda: wp('$t = Front::template([])["nokta"]; unset($t["set"]); return $t;')
+link = template()['preview'].replace(wp('return home_url("/");'), URL + '/')
+expect(template()['on'] is False, 'ilk durumda seçili')
+expect(front(go('/')[1]) is None and front(go('/', member)[1]) is None and front(go('/', team)[1]) is None, 'seçilmemişken görüldü')
+tried = go(link)
+expect(front(tried[1]) is not None and 'noindex' in tried[1] and 'no-store' in (tried[2].get('Cache-Control') or ''), 'önizleme linki çalışmıyor')
 expect(front(go('/?acilis=yanlis')[1]) is None and front(go('/?acilis=')[1]) is None, 'yanlış anahtar açtı')
-expect(front(go('/?acilis=kapali', team)[1]) is None, 'ajans sayfasına bakılamıyor')
 
-# Üye mağaza açamıyorken herkese açılamaz.
-expect(wp(CHOOSE % ('all', 'Front')) == 'panel_front', 'üyelere kapalıyken herkese açıldı')
-wp('foreach ([ "member", "notice" ] as $k) { $ids[$k] = wp_insert_post([ "post_type" => "page", "post_status" => "publish", "post_title" => "Açılış " . $k, "post_content" => "Deneme metni" ]); } update_option("codela_merkez_terms", $ids); return true;')
-wp(CHOOSE % ('members', 'Trials'))
-expect(front(go('/')[1]) is None, 'ekip açmadan ziyaretçi gördü')
-expect(wp(CHOOSE % ('all', 'Front')) is True, 'herkese açılamadı')
+# Seçilince herkes görür. Üye henüz mağaza açamıyorsa düğme iletişime götürür, deneme sözü verilmez; ekip yine açabilir.
+wp('Front::use(true); return true;')
 status, page, head = go('/')
 data = front(page)
-expect(data and data['signed'] is False and 'content="index,follow' in page and 'rel="canonical"' in page, 'ziyaretçi açılışı görmüyor ya da sayfa aranamıyor')
+expect(status == 200 and data and data['signed'] is False and 'content="index,follow' in page and 'rel="canonical"' in page, 'ziyaretçi açılışı görmüyor ya da sayfa aranamıyor')
+expect(data['contact'] and 'ücretsiz' not in page and template()['note'], 'açılamayan deneme söz veriliyor', data['contact'])
 expect(not re.search(r'nonce', json.dumps(data)), 'saklanabilen sayfada form anahtarı var')
+status, page, head = go('/', team)
+expect(front(page)['signed'] is True and front(page)['contact'] == '' and 'no-store' in (head.get('Cache-Control') or ''), 'ekip açamıyor ya da sayfası saklanıyor')
+expect(front(go('/?onizleme=1')[1]) is None and front(go('/?utm_source=bulten')[1]) is not None, 'adrese eklenen şey yanlış okunuyor')
+expect(front(go('/hesabim-yok/')[1]) is None and front(go('/?acilis=kapali')[1]) is None, 'başka bir adreste açıldı')
+
+# Metinler ve üyelik hazır olunca aynı düğme mağaza açar.
+wp('foreach ([ "member", "notice" ] as $k) { $ids[$k] = wp_insert_post([ "post_type" => "page", "post_status" => "publish", "post_title" => "Açılış " . $k, "post_content" => "Deneme metni" ]); } update_option("codela_merkez_terms", $ids); return true;')
+wp(CHOOSE % ('members', 'Trials'))
+page = go('/')[1]
+data = front(page)
+expect(data['contact'] == '' and 'ücretsiz' in page and template()['note'] == '', 'üyelere açılınca düğme değişmedi')
 ready = wp('return array_keys(array_filter(Trials::settings()["samples"], static fn($s) => $s === "ready"));')
 expect({d['kind'] for d in data['shops']} == set(ready) and len(data['firms']) == 4, 'açılamayan bir tür gösteriliyor', data['shops'])
 for design in data['shops'] + data['firms']:
@@ -100,15 +100,21 @@ for kind, sample in data['samples'].items():
     expect(len(sample['categories']) == 4 and len(sample['products']) == 6, 'örneğin ürünleri okunamadı', kind)
     for name in {row[-1] for row in sample['categories'] + sample['products']}:
         expect(os.path.isfile(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'codela-merkez/assets/front', name + '.webp')), 'ürünün görseli yok', name)
-wp(CHOOSE % ('team', 'Trials'))
-expect(front(go('/')[1]) is None, 'üyelere kapanınca ziyaretçi açılışta kaldı')
-wp(CHOOSE % ('members', 'Trials'))
 
-# Ayar yalnız ekibindir.
+# Temanın bir şablonu seçilince açılış kalkar; panelde ikisi aynı listededir.
+wp('codela_site_template_use(""); return true;')
+expect(front(go('/')[1]) is None and template()['on'] is False, 'başka şablon seçilince açılış kaldı')
+pick = '$q = new WP_REST_Request("%s", "/codela/v1/panel/settings/presets"); $q->set_param("slug", "nokta"); $r = rest_do_request($q); return [ $r->get_status(), json_decode(wp_json_encode($r->get_data()), true) ];'
+wp('update_option("codela_settings", [ Codela\\Includes\\StoreApp::SETTING => 1 ] + (array) get_option("codela_settings")); return true;')
+listed = wp(pick % 'GET')
+expect(listed[0] == 200 and 'nokta' in listed[1]['choices'] and listed[1]['current'] != 'nokta' and listed[1]['more']['nokta']['name'] == 'Codela açılışı' and 'set' not in listed[1]['more']['nokta'], 'panelin şablonlarında yok', listed)
+expect(wp(pick % 'POST', MEMBER)[0] == 403 and front(go('/')[1]) is None, 'üye şablon seçti')
+chosen = wp(pick % 'POST')
+expect(chosen[0] == 200 and chosen[1]['current'] == 'nokta' and front(go('/')[1]) is not None, 'panelden seçilemedi', chosen)
+
+# Üyenin e-postası doğrulanmış sayılır; kodun kendisi tools/test-merkez-wordpress.php'dedir.
 wp('return update_user_meta(get_current_user_id(), "_cdl_mail_known", wp_get_current_user()->user_email);', MEMBER)
 ask = '$q = new WP_REST_Request("%s", "/codela/v1/merkez/%s"); foreach (%s as $k => $v) { $q->set_param($k, $v); } $r = rest_do_request($q); return [ $r->get_status(), $r->get_data() ];'
-expect(wp(ask % ('GET', 'front', '[]'), MEMBER)[0] == 403 and wp(ask % ('POST', 'front', '["who"=>"team"]'), MEMBER)[0] == 403, 'üye ayara erişti')
-expect(wp(ask % ('POST', 'front', '["who"=>"herkes"]'))[0] == 400, 'bilinmeyen seçim kabul edildi')
 
 # Seçilen tasarım mağazaya geçer: stil ve ilk görsel. Bilinmeyen tasarım kabul edilmez.
 expect(wp(ask % ('POST', 'open', '["name"=>"Açılış","kind"=>"ev","design"=>"yok"]'), MEMBER)[0] == 400, 'bilinmeyen tasarım kabul edildi')

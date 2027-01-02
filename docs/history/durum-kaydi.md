@@ -2,13 +2,21 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 2 Ocak 2027 — P1-103 Açılış bir şablon olur
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.3.1 → 0.3.2. Müşteri yayını yok.
+- “Codela açılışı” panelde Ayarlar › Şablon'da ve WordPress'teki Şablonlar sayfasında seçilir. Seçilen şablonu herkes görür. Nokta › Ayarlar › Açılış sayfası kalktı.
+- Üyeler mağaza açamıyorken ziyaretçinin düğmesi İletişim sayfasına gider.
+- Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde bütün panel ve Nokta testleri geçti. Seçim 393 pikselde panelden (mağaza ve hizmet sitesi), 1280 pikselde WordPress'ten tıklanarak denendi. Ajans şablonuna dönüş yerelde tıklanmadı, çünkü ajans içeriği yalnız codela.dev'de kurulu; aynı kod e-ticaret şablonuyla denendi.
+- Kalan: canlıda seçimi Muhammet yapar. Sıradaki iş: açılış yolunun Safari motorunda denenmesi.
+
 ## 2 Ocak 2027 — P1-102 E-posta doğrulaması
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.3.0 → 0.3.1. Müşteri yayını yok.
 - Üye ilk mağazasını açarken, teklif isterken ya da site eklerken e-postasına gelen kodu yazar. Kural sunucudadır.
 - Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde `test-merkez-wordpress.php`, `test-merkez-link-wordpress.php`, `test-merkez-trials.py` ve `test-merkez-front.py` geçti. Kod adımı 320, 393 ve 1280 pikselde, benzetilen klavyeyle yürütüldü: yanlış kod, doğru kod, tabelaya dönme. İkinci okumada bulunan iki açık kapatıldı ve teste yazıldı: doğrulayan üyenin günlük sınırı sıfırlanıyordu, üyenin adı yabancıya giden e-postaya giriyordu. E-postanın gerçek bir posta kutusuna ulaştığı ve telefonun kodu kendiliğinden önerdiği denenmedi.
 - main: PR #316 (`32eee7e`). codela.dev'e dağıtıldı ([koşu](https://github.com/muhammetdkaya/codela/actions/runs/53270863727)); doğrulama yollarının canlıda açıldığı görüldü. Canlıda kodla üyelik denenmedi, açılış hâlâ yalnız ekibe açık.
-- Kalan: üyelik metinleri unvan, adres ve hosting bilgisini bekliyor. Sıradaki iş: kurumsal site şablonu.
+- Kalan: üyelik metinleri unvan, adres ve hosting bilgisini bekliyor. Sıradaki iş o gün kurumsal site şablonu yazılmıştı; Muhammet bunun şimdinin işi olmadığını söyledi.
 
 ## 2 Ocak 2027 — P1-101 codela.dev'in açılışı ve Codela Nokta adı
 

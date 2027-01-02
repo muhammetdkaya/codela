@@ -50,8 +50,6 @@ final class Api {
 		self::route( 'ask', 'POST', 'ask', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ], 'design' => $design ] );
 		self::route( 'trials', 'GET', 'trials', [], true );
 		self::route( 'trials', 'POST', 'trials_choose', [ 'who' => [ 'type' => 'string', 'enum' => [ 'team', 'members' ] ], 'limit' => [ 'type' => 'integer', 'minimum' => 1, 'maximum' => 200 ] ], true );
-		self::route( 'front', 'GET', 'front', [], true );
-		self::route( 'front', 'POST', 'front_choose', [ 'who' => [ 'type' => 'string', 'enum' => [ 'team', 'all' ], 'required' => true ] ], true );
 		self::route( 'terms', 'GET', 'terms', [], true );
 		self::route( 'terms', 'POST', 'terms_choose', array_fill_keys( [ 'member', 'notice' ], [ 'type' => 'integer', 'default' => 0, 'minimum' => 0 ] ), true );
 		self::route( 'trials/sample', 'POST', 'trials_sample', [ 'done' => [ 'type' => 'boolean', 'default' => false ], 'kind' => $kind ], true );
@@ -221,14 +219,6 @@ final class Api {
 	public static function trials_choose( \WP_REST_Request $request ) {
 		$done = Trials::choose( $request );
 		return is_wp_error( $done ) ? $done : Trials::status();
-	}
-
-	public static function front(): array {
-		return Front::status();
-	}
-
-	public static function front_choose( \WP_REST_Request $request ) {
-		return Front::choose( $request );
 	}
 
 	public static function terms(): array {

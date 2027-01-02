@@ -16,14 +16,15 @@ Eklentinin adı 2 Ocak 2027'de Codela Merkez'den **Codela Nokta**'ya döndü; ad
 
 ## Açılış (P1-101)
 
-codela.dev'in ana sayfası. Yalnız bu eklentidedir: temada, şablon listesinde ve müşteri paketlerinde yoktur. Ajans şablonu ve ana sayfanın kendisi olduğu gibi durur; açılış kapanınca geri gelir.
+codela.dev'in ana sayfası. Kodu yalnız bu eklentidedir: temada ve müşteri paketlerinde yoktur. Ajans şablonu ve ana sayfanın kendisi olduğu gibi durur; başka şablon seçilince geri gelir.
 
 1. **Sıra:** e-ticaret mi kurumsal mı → tasarım → üyelik ya da giriş → tabela (`/nokta/ac/<tasarım>/`) → panel. Hiçbir ekran kendiliğinden ilerlemez. C logosu hiç kaybolmaz; ışığı yalnız karar anında artar. Telefonun geri hareketi bir adım geri götürür.
 2. **Tasarımlar gerçektir.** Sekiz mağaza tasarımı; her biri tür, temanın stili (Klasik ya da Modern) ve mağazanın ilk görselidir (`class-designs.php`). Ön izlemedeki kategori, ürün ve fiyat, örnek mağazanın kurulduğu dosyalardan okunur. Seçilen neyse açılan mağaza odur. Yalnız gerçekten açılabilen türler gösterilir.
-3. **Kurumsal örnekler** konuşmaya başlamak içindir. Seçen, teklif ister; seçtiği örneğin adı ekibe giden istekte yazar.
+3. **Kurumsal örnekler** şimdilik konuşmaya başlamak içindir. Kurumsalın da mağaza gibi gerçek şablonları ve denemesi olacak: ajans şablonu bunlardan biri, kategoriye göre yenileri ileride eklenir (Muhammet, 2 Ocak 2027). Seçen, teklif ister; seçtiği örneğin adı ekibe giden istekte yazar.
 4. **Giriş WooCommerce'indir.** Sayfa yalnız onun giriş ve kayıt formlarını gönderir, kendi üyelik kodu yoktur. Form anahtarları sayfada durmaz, gerektiğinde alınır. Google ve öteki giriş yolları Hesabım'dadır; oradan giren de seçtiği tasarıma döner.
-5. **Kim görür:** Nokta › Ayarlar › Açılış sayfası. İlk hali yalnız ekip. “Herkes” ancak üyeler mağaza açabiliyorken seçilir (üyelik metinleri + “Üye olan herkes”); bu sonradan kapanırsa ziyaretçi kendiliğinden ajans sayfasını görür. Deneme linki, ekipten olmayan birine açılışı gösterir; aramaya kapalıdır.
-6. Dosyalar: `class-front.php`, `front/page.php`, `assets/front.js`, `assets/front.css`, `assets/front/` (Codela'nın kendi görselleri, küçük ve sakin renkte).
+5. **Bir şablondur (P1-103).** Ayarlar › Şablon listesinde ajans şablonunun yanında “Codela açılışı” adıyla durur; WordPress'teki Şablonlar sayfasında da vardır. Seçilince ana sayfayı herkes açılış olarak görür, seçilmeyince kimse görmez, ekip de. Başka şablon seçilince kalkar. Hiçbir sayfaya ve menüye dokunmaz. Seçmeden bakmak için şablonun “Önizle” linki vardır; linki olan herkes bakar, aramaya kapalıdır.
+6. **Açılmayan kapı söz verilmez.** Üyeler henüz mağaza açamıyorsa (üyelik metinleri + “Üye olan herkes”) ziyaretçi tasarımlara bakar, düğme “Bu tasarımı konuşalım” olur ve İletişim sayfasına gider. Hazır olunca aynı düğme kendiliğinden mağaza açar. Ekip her zaman açabilir.
+7. Dosyalar: `class-front.php`, `front/page.php`, `assets/front.js`, `assets/front.css`, `assets/front/` (Codela'nın kendi görselleri, küçük ve sakin renkte).
 
 ## Ayrı eklenti (P1-62)
 

@@ -4,15 +4,15 @@
  * to the sign of the store (assets/open.js). It stands on the front page's own address and prints a page of its own:
  * the theme and the page under it stay as they are and come back the moment it is turned off.
  *
- * Until the team opens it to everyone it is seen by the team, and by whoever has the link to try it. A visitor is only
- * shown it while a member can really open a store; otherwise the promise on it would end at a closed door.
+ * It is one of the templates of the site (codela_site_templates(), Ayarlar › Şablon): chosen, everyone sees it; not
+ * chosen, nobody does, except whoever has the link to look at it. While members cannot open a store yet, it shows the
+ * designs and leads to the contact page, so it never promises a door that is closed.
  * Design: docs/2.1/merkez.md.
  */
 
 namespace Codela\Merkez;
 
 use Codela\Includes\StoreApp;
-use Codela\Includes\StoreAppApi;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,43 +24,49 @@ final class Front {
 
 	public static function register(): void {
 		add_action( 'template_redirect', [ self::class, 'dispatch' ], 1 );
+		add_filter( 'codela_site_templates', [ self::class, 'template' ] );
 	}
 
 	/* ------------------------------------------------------------ Settings */
 
 	private static function settings(): array {
 		$saved = (array) get_option( self::OPTION, [] );
-		return [ 'who' => 'all' === ( $saved['who'] ?? '' ) ? 'all' : 'team', 'key' => (string) ( $saved['key'] ?? '' ) ];
+		return [ 'who' => 'all' === ( $saved['who'] ?? '' ) ? 'all' : '', 'key' => (string) ( $saved['key'] ?? '' ) ];
 	}
 
-	/** May a visitor really do what the page says? */
+	/** May a visitor really open what the page shows? */
 	private static function ready(): bool {
 		return Trials::for_members() && in_array( 'ready', Trials::settings()['samples'], true );
 	}
 
-	/** What the team sees about it, with two links: to try it without signing in, and to the page below. */
-	public static function status(): array {
+	/** The opening among the templates of the site. */
+	public static function template( $all ): array {
 		$now = self::settings();
 		if ( '' === $now['key'] ) {
 			$now['key'] = wp_generate_password( 24, false );
 			update_option( self::OPTION, $now, true );
 		}
-		return [ 'who' => $now['who'], 'ready' => self::ready(), 'link' => add_query_arg( 'acilis', $now['key'], home_url( '/' ) ), 'below' => add_query_arg( 'acilis', 'kapali', home_url( '/' ) ) ];
+		return (array) $all + [
+			'nokta' => [
+				'name'    => 'Codela açılışı',
+				'text'    => 'Ziyaretçi e-ticaret ya da kurumsalı seçer, tasarımlara bakar, sitesini açar. Yalnız ana sayfanın yerine geçer; ajans sayfaların durur.',
+				'note'    => self::ready() ? '' : 'Üyelik metinleri hazır olana kadar ziyaretçi yalnız tasarımlara bakar, düğme onu İletişim sayfasına götürür.',
+				'image'   => Plugin::asset( 'front/sablon.webp' ),
+				'preview' => add_query_arg( 'acilis', $now['key'], home_url( '/' ) ),
+				'on'      => 'all' === $now['who'],
+				'set'     => [ self::class, 'use' ],
+			],
+		];
 	}
 
-	/** @return array|\WP_Error */
-	public static function choose( \WP_REST_Request $request ) {
-		if ( 'all' === $request['who'] && ! self::ready() ) {
-			return StoreAppApi::fail( 'front', 409 );
-		}
-		self::status(); // Makes the key if there is none yet.
-		update_option( self::OPTION, [ 'who' => (string) $request['who'] ] + self::settings(), true );
-		return self::status();
+	public static function use( bool $on ): void {
+		update_option( self::OPTION, [ 'who' => $on ? 'all' : '' ] + self::settings(), true );
+		clean_post_cache( (int) get_option( 'page_on_front' ) ); // Whoever keeps copies of pages lets go of this one.
 	}
 
 	/* ------------------------------------------------------------ The page */
 
-	/** Who is shown the opening: 'all', 'try' (the link to try it), or '' for the page below. */
+	/** Who is shown the opening: 'all', 'try' (the link to look at it), or '' for the page below. */
 	private static function shown(): string {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only says which page is drawn.
 		$now   = self::settings();
@@ -74,7 +80,7 @@ final class Front {
 			}
 		}
 		// phpcs:enable
-		return Plugin::team() || 'all' === $now['who'] && self::ready() ? 'all' : '';
+		return $now['who'];
 	}
 
 	public static function dispatch(): void {
@@ -85,7 +91,7 @@ final class Front {
 		if ( '' === $shown ) {
 			return;
 		}
-		$open = 'all' === self::settings()['who'] && 'all' === $shown;
+		$open = 'all' === $shown;
 		// A visitor's page is the same for everyone and holds no key of a form, so it may be kept by a cache.
 		if ( is_user_logged_in() || ! $open ) {
 			StoreApp::mark_private();
@@ -97,9 +103,15 @@ final class Front {
 		if ( 'HEAD' !== $_SERVER['REQUEST_METHOD'] ) {
 			$codela_front = self::data();
 			$codela_index = $open;
+			$codela_soon  = self::soon();
 			require __DIR__ . '/front/page.php';
 		}
 		exit;
+	}
+
+	/** Members cannot open anything yet; the team always can. */
+	private static function soon(): bool {
+		return ! Plugin::team() && ! self::ready();
 	}
 
 	/** What assets/front.js works with. */
@@ -111,6 +123,7 @@ final class Front {
 			'next'     => Plugin::url(),
 			'ahead'    => Plugin::ahead(),
 			'signed'   => is_user_logged_in(),
+			'contact'  => self::soon() ? self::links()['İletişim'] ?? $account : '',
 			'account'  => $account,
 			// The theme tells whether an address has a membership and hands out the keys of WooCommerce's own forms.
 			'ask'      => '' !== $account && has_action( 'wp_ajax_nopriv_codela_sf_auth_lookup' ) && has_action( 'wp_ajax_nopriv_codela_sf_account_form_state' ) ? admin_url( 'admin-ajax.php' ) : '',

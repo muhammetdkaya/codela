@@ -27,7 +27,6 @@ Object.assign( words, {
 	late: 'Deneme günlerin bitti. Devam etmek için bize yaz.',
 	photos: 'Bu konuşmaya daha fazla fotoğraf sığmıyor.',
 	texts: 'Önce üyelik sözleşmesini ve aydınlatma metnini ekle.',
-	front: 'Önce üyelerin mağaza açabilmesi gerekiyor: Ayarlar › Deneme mağazaları.',
 	same: 'İki metin için ayrı sayfalar seç.',
 	looks: 'Çok sık baktın. On dakika sonra yeniden dene.',
 	most: 'Hesabında yeterince site var. Daha fazlası için bize yaz.',
@@ -44,7 +43,7 @@ Object.assign( words, {
 const letter = boot.name.trim().charAt( 0 ).toLocaleUpperCase( 'tr' );
 const settings = { root: true, ready: C.known,
 	view: () => title( 'Ayarlar' ) + `<div class="group who"><i>${ esc( letter ) }</i><span class="grow"><b>${ esc( boot.name ) }</b><small>${ esc( boot.email ) }</small></span></div><h2 class="list-label">Görünüm</h2>` + looks()
-		+ ( boot.team ? '' : C.ownSettings().join( '' ) ) + ( boot.team ? group( [ row( { to: 'ayarlar/acilis' }, 'template', 'Açılış sayfası' ), row( { to: 'ayarlar/deneme' }, 'store', 'Deneme mağazaları' ) ] ) : '' )
+		+ ( boot.team ? '' : C.ownSettings().join( '' ) ) + ( boot.team ? group( [ row( { to: 'ayarlar/deneme' }, 'store', 'Deneme mağazaları' ) ] ) : '' )
 		+ group( [ tap( { href: boot.logout, cls: 'row' }, icon( 'logout', 21 ) + '<span class="grow">Çıkış yap</span>' ) ] ),
 	act: ( _, name, value ) => { if ( name === 'theme' ) { chooseLook( value ); return 'stay'; } if ( name === 'letters' ) return C.letters(); },
 };
@@ -56,7 +55,7 @@ start( {
 		[ 'magaza/:id/hosting', M.hosting ], [ 'magaza/:id/alanadi', M.domain ], [ 'magaza/:id/hosting/tasi', C.moving ], [ 'magaza/:id/alanadi/tasi', C.leaving ],
 		[ 'magaza/:id/bilgi', M.editShop ], [ 'magaza/:id/hosting/bilgi', M.editHosting ], [ 'magaza/:id/alanadi/bilgi', M.editDomain ],
 		[ 'destek', D.talks ], [ 'destek/yeni', D.ask ], [ 'destek/yeni/:id', D.ask ], [ 'destek/:id', D.talk ],
-		[ 'ayarlar', settings ], [ 'ayarlar/deneme', T.manage ], [ 'ayarlar/deneme/metinler', T.texts ], [ 'ayarlar/acilis', T.front ],
+		[ 'ayarlar', settings ], [ 'ayarlar/deneme', T.manage ], [ 'ayarlar/deneme/metinler', T.texts ],
 	],
 	corner: ( here, data, inner ) => inner ? '' : M.corner( here.path === '' ? data : null ),
 	drawn: ( here, data ) => { bar(); if ( here.path === '' && data ) count( data ); },

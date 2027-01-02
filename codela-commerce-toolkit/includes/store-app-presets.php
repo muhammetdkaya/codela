@@ -23,7 +23,19 @@ final class StoreAppPresets {
 		return ! defined( 'CODELA_TRIAL' ) && 'codela.dev' === wp_parse_url( home_url(), PHP_URL_HOST ) && current_user_can( 'manage_options' );
 	}
 
+	/** Templates another plugin of this site brings (site-templates.php); only for the site's administrator. */
+	private static function more(): array {
+		return current_user_can( 'manage_options' ) ? codela_site_templates() : [];
+	}
+
+	/** Their names, for the row that tells which template is used. */
+	public static function names(): array {
+		return array_map( static fn( $one ) => (string) $one['name'], self::more() );
+	}
+
 	public static function current(): string {
+		$over = codela_site_template();
+		if ( '' !== $over ) { return isset( self::more()[ $over ] ) ? $over : ''; }
 		if ( codela_theme_preset_is_active( 'agency' ) ) { return self::agency() ? 'agency' : ''; }
 		$state = get_option( 'codela_storefront_demo', [] );
 		return codela_theme_preset_is_active( 'commerce' ) ? ( self::IDS[ $state['id'] ?? '' ] ?? '' ) : '';
@@ -31,18 +43,28 @@ final class StoreAppPresets {
 
 	public static function choices(): array {
 		$choices = [];
-		foreach ( self::FILES as $key => $name ) {
+		// A site that gives a service has no store to furnish.
+		foreach ( StoreApp::service() ? [] : self::FILES as $key => $name ) {
 			$choices[ $key ] = CODELA_PLUGIN_URL . 'data/presets/pictures/codela-' . $name . '.webp';
 		}
 		if ( self::agency() ) {
-			$choices['agency'] = StoreAppSettings::cover()['image'] ?? '';
+			$choices['agency'] = ( StoreAppSettings::cover()['image'] ?? '' ) ?: CODELA_PLUGIN_URL . 'admin/assets/images/starter-agency.svg';
 		}
-		return [ 'current' => self::current(), 'choices' => $choices ];
+		$more = [];
+		foreach ( self::more() as $key => $one ) {
+			$choices[ $key ] = (string) $one['image'];
+			$more[ $key ]    = array_intersect_key( $one, array_flip( [ 'name', 'text', 'note', 'preview' ] ) );
+		}
+		return [ 'current' => self::current(), 'choices' => $choices, 'more' => (object) $more ];
 	}
 
 	public static function change( $request ) {
 		$slug = $request['slug'];
 		if ( ! isset( self::choices()['choices'][ $slug ] ) ) { return StoreAppApi::fail( 'forbidden', 403 ); }
+		if ( isset( self::more()[ $slug ] ) ) {
+			codela_site_template_use( $slug );
+			return self::choices();
+		}
 		if ( 'codela-storefront' !== get_template() ) { return StoreAppApi::fail( 'preset', 409 ); }
 		require_once __DIR__ . '/theme-demo.php';
 		try {

@@ -105,6 +105,7 @@ final class StoreAppSettings {
 			'missing'  => self::missing(),
 			'cover'    => self::cover(),
 			'preset'   => StoreAppPresets::current(),
+			'presets'  => (object) StoreAppPresets::names(),
 			'domain'   => (string) wp_parse_url( home_url(), PHP_URL_HOST ),
 			'open'     => StorePanel::is_launched(),
 			'closable' => StorePanel::coming_soon_supported(),
