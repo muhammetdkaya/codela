@@ -23,6 +23,7 @@ require_once __DIR__ . '/class-photos.php';
 require_once __DIR__ . '/class-care.php';
 require_once __DIR__ . '/class-links.php';
 require_once __DIR__ . '/class-terms.php';
+require_once __DIR__ . '/class-mail.php';
 require_once __DIR__ . '/class-api.php';
 
 final class Plugin {
@@ -39,6 +40,7 @@ final class Plugin {
 		Trials::register();
 		Care::register();
 		Front::register();
+		Mail::register();
 		add_action( 'rest_api_init', [ Api::class, 'register' ] );
 		add_action( 'parse_request', [ self::class, 'moved' ], 1 );
 		add_action( 'parse_request', [ self::class, 'dispatch' ], 1 );
@@ -121,6 +123,9 @@ final class Plugin {
 				'user'     => $team ? 'Codela ekibi' : $user->display_name,
 				'name'     => $user->display_name,
 				'email'    => $user->user_email,
+				// Whether the address is proved to be theirs, and where a wrong one is changed.
+				'known'    => Mail::known(),
+				'account'  => esc_url_raw( wc_get_account_endpoint_url( 'edit-account' ) ),
 				'home'     => esc_url_raw( home_url( '/' ) ),
 				'team'     => $team,
 				'letters'  => ! Care::quiet( $user->ID ),

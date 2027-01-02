@@ -127,6 +127,8 @@ if wp('return \\Codela\\Merkez\\Terms::ready();') is not True:
     expect(wp(closed) == 'panel_texts', 'sözleşme olmadan herkese açıldı')
 expect(wp(TEXTS) is True, 'üyelik metinleri seçilemedi')
 wp(choose % '["who"=>"members"]')
+expect(wp(opened % 'Işık Butik', MEMBER) == 'panel_mail', 'e-postası doğrulanmayan üye mağaza açtı')
+wp('return update_user_meta(get_current_user_id(), "_cdl_mail_known", wp_get_current_user()->user_email);', MEMBER)
 shop = wp(opened % 'Işık Butik', MEMBER)
 expect(isinstance(shop, dict) and '/deneme/isik-butik' in shop['go'], 'üye mağaza açamadı', shop)
 expect('metnin tarihi' in wp('return \\Codela\\Merkez\\Terms::accepted(get_current_user_id());', MEMBER), 'sözleşme kabulü saklanmadı')

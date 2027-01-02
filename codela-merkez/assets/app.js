@@ -6,7 +6,7 @@ import * as M from 'codela-merkez/shops';
 import * as D from 'codela-merkez/support';
 import * as T from 'codela-merkez/trials';
 import * as C from 'codela-merkez/care';
-import { linking } from 'codela-merkez/link';
+import { linking, proving } from 'codela-merkez/link';
 import { bar } from 'codela-merkez/open';
 
 Object.assign( words, {
@@ -31,6 +31,12 @@ Object.assign( words, {
 	same: 'İki metin için ayrı sayfalar seç.',
 	looks: 'Çok sık baktın. On dakika sonra yeniden dene.',
 	most: 'Hesabında yeterince site var. Daha fazlası için bize yaz.',
+	mail: 'Önce e-postanı doğrula.',
+	mail_code: 'Kod doğru değil.',
+	mail_old: 'Bu kod artık geçmiyor. Yenisini iste.',
+	mail_wait: 'Bir saniye sonra yeniden dene.',
+	mail_most: 'Bugün yeterince kod gönderdik. Yarın yeniden dene ya da bize yaz.',
+	mail_send: 'E-posta gönderilemedi. Biraz sonra yeniden dene.',
 	silent: 'Siten cevap vermedi. Yeniden dene.',
 	slow: 'Az önce yazdın. Yarım dakika sonra yeniden dene.',
 } );
@@ -46,7 +52,7 @@ const settings = { root: true, ready: C.known,
 const count = home => { badge( home.talks, 'talks' ); C.count( home.fresh ); };
 start( {
 	routes: [
-		[ '', M.home ], [ 'magaza/ac', T.opening ], [ 'ac/:slug', T.begin ], [ 'magaza/yeni', M.fresh ], [ 'magaza/bagla', linking ], [ 'gir/:id', T.entering ], [ 'magaza/:id', M.shop ], [ 'magaza/:id/durum', M.status ], [ 'magaza/:id/izin', C.access ], [ 'magaza/:id/kapat', C.closing ], [ 'bildirimler', C.notices ], [ 'magaza/:id/sil', T.removing ],
+		[ '', M.home ], [ 'magaza/ac', T.opening ], [ 'ac/:slug', T.begin ], [ 'magaza/yeni', M.fresh ], [ 'magaza/bagla', linking ], [ 'magaza/bagla/eposta', proving ], [ 'gir/:id', T.entering ], [ 'magaza/:id', M.shop ], [ 'magaza/:id/durum', M.status ], [ 'magaza/:id/izin', C.access ], [ 'magaza/:id/kapat', C.closing ], [ 'bildirimler', C.notices ], [ 'magaza/:id/sil', T.removing ],
 		[ 'magaza/:id/hosting', M.hosting ], [ 'magaza/:id/alanadi', M.domain ], [ 'magaza/:id/hosting/tasi', C.moving ], [ 'magaza/:id/alanadi/tasi', C.leaving ],
 		[ 'magaza/:id/bilgi', M.editShop ], [ 'magaza/:id/hosting/bilgi', M.editHosting ], [ 'magaza/:id/alanadi/bilgi', M.editDomain ],
 		[ 'destek', D.talks ], [ 'destek/yeni', D.ask ], [ 'destek/yeni/:id', D.ask ], [ 'destek/:id', D.talk ],

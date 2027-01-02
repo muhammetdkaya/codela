@@ -200,6 +200,50 @@ $pages = array_map( static fn( $name ) => wp_insert_post( [ 'post_type' => 'page
 update_option( 'codela_merkez_terms', $pages );
 update_option( 'codela_merkez_trials', [ 'who' => 'members', 'samples' => [ 'ev' => 'ready' ] ] + (array) $trials );
 $expect( 400 === $call( 'POST', 'ask', [ 'name' => '  ' ] )[0], 'Adsız teklif istendi.' );
+
+// Kimse başkasının e-postasıyla iş yapmaz: adrese bir kod gider, doğru kod bir kez yeter.
+$ask = static fn() => $call( 'POST', 'ask', [ 'name' => 'Ada & Mimarlık' ] );
+$try = static fn( string $code ) => $call( 'POST', 'mail/confirm', [ 'code' => $code ] );
+$age = static function ( int $seconds, string $key = 'sent' ) use ( &$other ): void { $kept = get_user_meta( $other, '_cdl_mail_code', true ); $kept[ $key ] = is_array( $kept[ $key ] ) ? array_map( static fn( $at ) => $at - $seconds, $kept[ $key ] ) : $kept[ $key ] - $seconds; update_user_meta( $other, '_cdl_mail_code', $kept ); };
+$sent = static function () use ( &$mails ): string { foreach ( array_reverse( $mails ) as $mail ) { if ( preg_match( '/^(\d{6}) Codela/', $mail['subject'], $found ) ) { return str_contains( $mail['message'], $found[1] ) ? $found[1] : ''; } } return ''; };
+$as( 0 );
+$expect( 401 === $call( 'POST', 'mail' )[0] && 401 === $try( '123456' )[0], 'Ziyaretçi kod istedi.' );
+$as( $other );
+$expect( 'panel_mail' === $ask()[1]['code'], 'Doğrulanmamış adresle teklif istendi.' );
+$expect( 'panel_mail_old' === $try( '123456' )[1]['code'], 'Kod istenmeden doğrulandı.' );
+$expect( [ 'known' => false, 'again' => 60 ] === $call( 'POST', 'mail' )[1] && '' !== $sent() && end( $mails )['to'] === get_userdata( $other )->user_email, 'Kod üyenin adresine gitmedi.' );
+$count = count( $mails );
+$expect( $call( 'POST', 'mail' )[1]['again'] > 0 && count( $mails ) === $count, 'Bir dakika dolmadan ikinci kod gitti.' );
+$expect( ! str_contains( wp_json_encode( get_user_meta( $other, '_cdl_mail_code', true ) ), $sent() ), 'Kod açık saklanıyor.' );
+$code  = $sent();
+$false = $code === '000000' ? '111111' : '000000';
+$expect( 400 === $try( '12345' )[0] && 400 === $try( 'abcdef' )[0], 'Biçimsiz kod okundu.' );
+foreach ( [ 1, 2, 3, 4 ] as $n ) { $expect( 'panel_mail_code' === $try( $false )[1]['code'], $n . '. yanlış kod yanlış cevaplandı.' ); }
+$expect( 'panel_mail_old' === $try( $false )[1]['code'] && 'panel_mail_old' === $try( $code )[1]['code'], 'Beş yanlıştan sonra kod hâlâ geçiyor.' );
+$age( 61 );
+$call( 'POST', 'mail' );
+$age( 601, 'until' );
+$expect( 'panel_mail_old' === $try( $sent() )[1]['code'], 'Süresi dolan kod geçti.' );
+foreach ( [ 3, 4, 5, 6 ] as $n ) { $age( 61 ); $expect( 200 === $call( 'POST', 'mail' )[0], $n . '. kod gönderilmedi.' ); }
+$age( 61 );
+$expect( 'panel_mail_most' === $call( 'POST', 'mail' )[1]['code'], 'Bir günde sınırsız kod gidiyor.' );
+$old = get_userdata( $other )->user_email;
+wp_update_user( [ 'ID' => $other, 'user_email' => 'yeni-' . $old ] );
+$expect( 'panel_mail_code' === $try( $sent() )[1]['code'], 'Eski adrese giden kod yeni adresi doğruladı.' );
+wp_update_user( [ 'ID' => $other, 'user_email' => $old ] );
+$expect( [ 'known' => true ] === $try( $sent() )[1] && [ 'known' => true, 'again' => 0 ] === $call( 'POST', 'mail' )[1], 'Doğru kod kabul edilmedi.' );
+wp_update_user( [ 'ID' => $other, 'user_email' => 'yeni-' . $old ] );
+$expect( 'panel_mail' === $ask()[1]['code'], 'Adres değişince doğrulama sürdü.' );
+do_action( 'password_reset', get_userdata( $other ), 'x' );
+$expect( [ 'known' => true, 'again' => 0 ] === $call( 'POST', 'mail' )[1], 'E-postadaki linkle şifre belirleyen doğrulanmadı.' );
+// Kendi adresini doğrulamak başkalarına gidecek kodları çoğaltmaz; kodun e-postasında üyenin seçtiği bir söz yoktur.
+wp_update_user( [ 'ID' => $other, 'user_email' => 'uye-' . $old, 'display_name' => 'Hediye: kotu.example' ] );
+$age( 61 );
+$expect( 'panel_mail_most' === $call( 'POST', 'mail' )[1]['code'], 'Doğrulayan üyenin günlük sınırı sıfırlandı.' );
+$age( DAY_IN_SECONDS );
+$expect( 200 === $call( 'POST', 'mail' )[0] && '' !== $sent() && ! str_contains( wp_json_encode( array_slice( $mails, -1 ), JSON_UNESCAPED_UNICODE ), 'Hediye' ), 'Üyenin adı yabancıya giden e-postada.' );
+wp_update_user( [ 'ID' => $other, 'user_email' => $old, 'display_name' => 'baska-' . $tag ] );
+do_action( 'woocommerce_customer_email_verified', $other );
 $before = count( $mails );
 [ $status, $wish ] = $call( 'POST', 'ask', [ 'name' => 'Ada & Mimarlık' ] );
 $expect( 201 === $status && 'Ada & Mimarlık' === $wish['name'] && true === $wish['service'] && 'building' === $wish['stage'] && null === $wish['trial'], 'Teklif isteği kaydedilmedi.' );
@@ -233,4 +277,11 @@ wp_delete_post( $talk['id'], true );
 require_once ABSPATH . 'wp-admin/includes/user.php';
 wp_delete_user( $owner->ID );
 wp_delete_user( $other );
+
+// Google'la açılan üyeliğin adresini Google doğrulamıştır.
+do_action( 'login_form_googlesitekit_auth' );
+$google = wp_create_user( 'google-' . $tag, wp_generate_password(), 'google-' . $tag . '@example.com' );
+$as( $google );
+$expect( [ 'known' => true, 'again' => 0 ] === $call( 'POST', 'mail' )[1], 'Google ile gelen üyeye kod soruldu.' );
+wp_delete_user( $google );
 WP_CLI::success( 'Codela Merkez: mağaza kaydı, üyelik, yetki, destek konuşması ve fotoğrafı, bildirim, hatırlatma ve kişisel bilgiler doğru.' );

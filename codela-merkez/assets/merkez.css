@@ -22,6 +22,7 @@
 .primary.danger{color:#fff;background:var(--red);box-shadow:none}
 .job.hot i{background:var(--red-tint);color:var(--red)}
 .hint+.group{margin-top:18px}
+.hint a{color:var(--ink)}
 .item+.group,.blank+.group{margin-top:22px}
 :root[data-theme=dark] .primary.danger{color:#2a0c0c}
 .compose .attach{position:relative;flex:none;display:grid;place-items:center;width:44px;height:50px;margin-left:-6px;color:var(--sub);cursor:pointer}
