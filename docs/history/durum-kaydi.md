@@ -2,12 +2,19 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 2 Ocak 2027 — P1-106 Üst menü, çıkış ve iki panel
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.3.3 → 0.3.4. Müşteri yayını yok.
+- Açılışın sağ üstünde telefon, giriş ve menü simgeleri var. Çıkan kişi giriş ekranına düşer. Nokta ile codela.dev panelinin sol menüsü aynı geçişle başlar.
+- Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde `test-merkez-front.py` geçti. 320, 393 ve 1280 pikselde tıklanarak yürütüldü: menü aç kapat (düğme, geri tuşu, Esc), giriş, Nokta'dan panele ve geri, çıkış. Gerçek telefon, Safari ve Google ile giriş denenmedi.
+- Sıradaki iş: açılış yolunun Safari motorunda denenmesi (P1-105).
+
 ## 2 Ocak 2027 — P1-104 Ana sayfa giriş yapanı paneline götürür
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.3.2 → 0.3.3. Müşteri yayını yok.
 - Ekip ve sitesi olan üye ana sayfayı açınca Nokta'ya geçer. Paneldeki “Sitemi gör” yöneticiye önizlemeyi açar.
 - Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde `test-merkez-front.py` ve `test-store-app-presets-wordpress.php` geçti; yönetici girişiyle 393 pikselde tıklanarak denendi. Gerçek telefon denenmedi.
-- Sıradaki iş: açılış yolunun Safari motorunda denenmesi.
+- main: PR #321 (`8d9a1f4`). Dağıtım sonucu GitHub Actions üzerinden izlenir.
 
 ## 2 Ocak 2027 — P1-103 Açılış bir şablon olur
 

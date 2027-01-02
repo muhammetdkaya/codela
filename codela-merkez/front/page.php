@@ -45,20 +45,27 @@ $codela_arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7
 <main id="stage">
 	<div id="mark"><img class="beam" src="<?php echo esc_url( Plugin::asset( 'front/isik.webp' ) ); ?>" alt=""><div class="halo"></div><div class="letter"><svg viewBox="170 170 680 680" role="img" aria-label="Codela"><defs><linearGradient id="metal" x1="700" y1="300" x2="260" y2="640" gradientUnits="userSpaceOnUse"><stop stop-color="#f7f3eb"/><stop offset=".48" stop-color="#c6bfb3"/><stop offset="1" stop-color="#595249"/></linearGradient></defs><path d="M705 359 A246 246 0 1 0 705 665" fill="none" stroke="url(#metal)" stroke-width="102" stroke-linecap="round"/><circle cx="756" cy="512" r="58" fill="#f59e0b"/></svg></div></div>
 	<div class="col">
-		<section class="scene hello on">
+		<section class="scene hello<?php echo isset( $_GET['giris'] ) && ! is_user_logged_in() ? '' : ' on'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only says which screen comes first. ?>">
 			<div class="words"><h1 class="in">Codela ile siteni kur</h1><p class="in" style="--i:1"><?php echo $codela_soon ? 'Tasarımını seç, birlikte kuralım.' : 'Tasarımını seç, ücretsiz başla.'; ?></p></div>
 			<div class="foot">
 				<div class="pick">
 					<button type="button" class="in" data-side="shops" style="--i:2"><span><b>E-ticaret</b><small>Ürün satmak için</small></span><?php echo $codela_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static drawing. ?></button>
 					<button type="button" class="in" data-side="firms" style="--i:3"><span><b>Kurumsal</b><small>Firmanı tanıtmak için</small></span><?php echo $codela_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static drawing. ?></button>
 				</div>
-				<nav class="about in" style="--i:4" aria-label="Codela"><?php foreach ( Front::links() as $codela_name => $codela_url ) : ?><a href="<?php echo esc_url( $codela_url ); ?>"><?php echo esc_html( $codela_name ); ?></a><?php endforeach; ?></nav>
 			</div>
 		</section>
 	</div>
 	<button type="button" class="round off" id="back" aria-label="Geri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-	<a class="round" id="me" href="<?php echo esc_url( Plugin::url() ); ?>" aria-label="<?php echo is_user_logged_in() ? 'Hesabım' : 'Giriş yap'; ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></svg></a>
+	<nav id="tools" aria-label="Codela">
+		<?php if ( '' !== Front::phone() ) : ?><a class="round" href="<?php echo esc_url( 'tel:' . Front::phone() ); ?>" aria-label="Telefonla ara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 3.500h3.200l1.800 4.600-2.300 1.700a12.500 12.500 0 0 0 6 6l1.700-2.300 4.600 1.800v3.200a2 2 0 0 1-2.200 2A17 17 0 0 1 3.500 5.700a2 2 0 0 1 2-2.200z"/></svg></a><?php endif; ?>
+		<a class="round" id="me" href="<?php echo esc_url( Plugin::url() ); ?>" aria-label="<?php echo is_user_logged_in() ? 'Hesabım' : 'Giriş yap'; ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></svg></a>
+		<button type="button" class="round" id="more" aria-label="Menü" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16"/></svg></button>
+	</nav>
 </main>
+<dialog id="menu" aria-label="Menü">
+	<button type="button" class="round" id="shut" aria-label="Menüyü kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+	<nav><?php foreach ( Front::menu() as $codela_name => $codela_url ) : ?><a href="<?php echo esc_url( $codela_url ); ?>"><?php echo esc_html( $codela_name ); ?></a><?php endforeach; ?></nav>
+</dialog>
 <?php
 wp_print_inline_script_tag( (string) wp_json_encode( $codela_front, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ), [ 'type' => 'application/json', 'id' => 'codela-front-data' ] );
 wp_print_script_tag( [ 'type' => 'module', 'src' => Plugin::asset( 'front.js' ) ] );

@@ -20,12 +20,13 @@ defined( 'ABSPATH' ) || exit;
 final class Front {
 
 	private const OPTION = 'codela_merkez_front';
-	/** What links from elsewhere add to the address; anything else in it asks for the page below. */
-	private const MARKS  = '/^(utm_[a-z]+|gclid|fbclid|ref)$/';
+	/** What links from elsewhere add to the address, and the way out; anything else in it asks for the page below. */
+	private const MARKS  = '/^(utm_[a-z]+|gclid|fbclid|ref|giris)$/';
 
 	public static function register(): void {
 		add_action( 'template_redirect', [ self::class, 'dispatch' ], 1 );
 		add_filter( 'codela_site_templates', [ self::class, 'template' ] );
+		add_filter( 'logout_redirect', [ self::class, 'after_logout' ] );
 	}
 
 	/* ------------------------------------------------------------ Settings */
@@ -60,6 +61,11 @@ final class Front {
 		];
 	}
 
+	/** Who signs out stands at the sign-in, one step from being back. */
+	public static function after_logout( $to ) {
+		return 'all' === self::settings()['who'] && untrailingslashit( (string) $to ) === untrailingslashit( home_url() ) ? add_query_arg( 'giris', '1', home_url( '/' ) ) : $to;
+	}
+
 	public static function use( bool $on ): void {
 		update_option( self::OPTION, [ 'who' => $on ? 'all' : '' ] + self::settings(), true );
 		clean_post_cache( (int) get_option( 'page_on_front' ) ); // Whoever keeps copies of pages lets go of this one.
@@ -92,7 +98,8 @@ final class Front {
 		if ( '' === $shown ) {
 			return;
 		}
-		if ( 'all' === $shown && self::at_home() ) {
+		// A member without a site has nothing to see in Nokta yet and still chooses a design.
+		if ( 'all' === $shown && Shops::at_home( wp_get_current_user() ) ) {
 			StoreApp::mark_private();
 			wp_safe_redirect( Plugin::url() );
 			exit;
@@ -113,11 +120,6 @@ final class Front {
 			require __DIR__ . '/front/page.php';
 		}
 		exit;
-	}
-
-	/** The team, and a member with a site. A member without one has nothing to see in Nokta yet and still chooses a design. */
-	private static function at_home(): bool {
-		return Plugin::team() || is_user_logged_in() && Shops::all();
 	}
 
 	/** Members cannot open anything yet; the team always can. */
@@ -142,6 +144,24 @@ final class Front {
 			'lost'     => wp_lostpassword_url(),
 			'google'   => function_exists( 'codela_sf_google_enabled' ) && codela_sf_google_enabled(),
 		];
+	}
+
+	/** The telephone of the site, as its header shows it; '' when none is written. */
+	public static function phone(): string {
+		return (string) ( codela_public_contact()['phone'] ?? '' );
+	}
+
+	/** The menu of the site itself, so the opening says the same as every other page. @return array<string,string> */
+	public static function menu(): array {
+		$out  = [];
+		$home = untrailingslashit( home_url() );
+		foreach ( (array) wp_get_nav_menu_items( (int) ( get_nav_menu_locations()['primary'] ?? 0 ) ) as $item ) {
+			if ( is_object( $item ) && ! (int) $item->menu_item_parent && '' !== $item->title && '' !== $item->url && untrailingslashit( $item->url ) !== $home ) {
+				$out[ wp_strip_all_tags( $item->title ) ] = (string) $item->url;
+			}
+		}
+		$links = self::links();
+		return $out ? $out + array_intersect_key( $links, [ 'Gizlilik' => 1 ] ) : $links;
 	}
 
 	/** The pages a visitor may want to read before trusting us; only those that are there. */

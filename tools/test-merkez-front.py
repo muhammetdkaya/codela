@@ -4,6 +4,7 @@
 SITE (klasör), SITE_URL ve ADMIN (yönetici adı) ister; WP ile wp-cli komutu verilebilir. tools/test-merkez-trials.py'den
 sonra çalışır: onun hazırladığı “ev” örneğini kullanır. Yalnız deneme sitesinde çalıştırın: üye ve mağaza açar, sonunda siler.
 """
+import html
 import json
 import os
 import re
@@ -58,6 +59,7 @@ def session(user):
     return wp('$id = get_current_user_id(); $end = time() + 3600; $t = WP_Session_Tokens::get_instance($id)->create($end); return LOGGED_IN_COOKIE . "=" . wp_generate_auth_cookie($id, $end, "logged_in", $t);', user)
 
 
+esc = html.escape
 CHOOSE = '$q = new WP_REST_Request; $q->set_param("who", "%s"); $r = %s::choose($q); return is_wp_error($r) ? $r->get_error_code() : true;'
 before = wp('return [ get_option("codela_merkez_front"), get_option("codela_merkez_terms"), get_option("codela_merkez_trials") ];')
 expect(wp('return Trials::settings()["samples"]["ev"];') == 'ready', 'önce tools/test-merkez-trials.py çalışmalı: “ev” örneği hazır değil')
@@ -83,6 +85,13 @@ expect(data['contact'] and 'ücretsiz' not in page and template()['note'], 'aç�
 expect(not re.search(r'nonce', json.dumps(data)), 'saklanabilen sayfada form anahtarı var')
 page = go(link, team)[1]
 expect(front(page)['signed'] is True and front(page)['contact'] == '', 'ekip önizlemeden açamıyor')
+# Üst simgeler ve menü sitenin kendi bilgisinden gelir; çıkan, giriş ekranına düşer, girişten sonra herkes doğru yerde başlar.
+told = wp('return [ Front::phone(), array_keys(Front::menu()), apply_filters("logout_redirect", home_url("/"), "", null), apply_filters("logout_redirect", "https://baska.example/", "", null), codela_account_url() ];')
+page = go('/')[1]
+expect(('href="tel:' in page) == bool(told[0]) and 'id="me"' in page and 'id="more"' in page and all('>' + esc(name) + '</a>' in page for name in told[1]), 'üst simgeler ya da menü eksik', told)
+expect(told[2].endswith('/?giris=1') and told[3] == 'https://baska.example/' and front(go('/?giris=1')[1]) is not None, 'çıkıştan sonra giriş ekranı yok', told)
+start = lambda user: wp('return apply_filters("woocommerce_login_redirect", codela_account_url(), wp_get_current_user());', user)
+expect(start(ADMIN) == wp('return Plugin::url();') and start(MEMBER).startswith(told[4]), 'girişten sonra yanlış sayfa', [start(ADMIN), start(MEMBER)])
 # Ekip ana sayfadan kendi sayfasına geçer; sitesi olmayan üye tasarım seçer, sitesi olunca o da geçer.
 moved = lambda cookie: (lambda a: a[0] == 302 and a[2].get('Location') == wp('return Plugin::url();') and 'no-store' in (a[2].get('Cache-Control') or ''))(go('/', cookie))
 expect(moved(team) and front(go('/', member)[1])['signed'] is True, 'giriş yapan yanlış sayfada')
@@ -114,6 +123,11 @@ shut = panel(1)
 listed = wp(pick % 'GET')
 expect(listed[0] == 200 and 'nokta' in listed[1]['choices'] and listed[1]['current'] != 'nokta' and listed[1]['more']['nokta']['name'] == 'Codela açılışı' and 'set' not in listed[1]['more']['nokta'], 'panelin şablonlarında yok', listed)
 expect(wp(pick % 'POST', MEMBER)[0] == 403 and front(go('/')[1]) is None, 'üye şablon seçti')
+# İki paneli olan ekip, ikisinin menüsünde de aynı geçişi görür; üye görmez.
+both = 'return array_map(static fn($p) => [ $p[0], $p[4] ], apply_filters("codela_store_app_page", [])["places"] ?? []);'
+expect(wp(both) == [['Codela Nokta', False], [wp('return wp_parse_url(home_url(), PHP_URL_HOST);'), True]] and wp(both, MEMBER) == [], 'paneller arası geçiş yanlış')
+inside = go('/nokta/', team)[1]
+expect(('class="places"' in inside) and 'class="places"' not in go('/nokta/', member)[1], 'Nokta menüsünde geçiş yanlış')
 chosen = wp(pick % 'POST')
 panel(shut)
 expect(chosen[0] == 200 and chosen[1]['current'] == 'nokta' and front(go('/')[1]) is not None, 'panelden seçilemedi', chosen)
@@ -128,6 +142,7 @@ look = '$p = "cdt%d_"; $read = static fn($o) => maybe_unserialize($wpdb->get_var
 made = wp(ask % ('POST', 'open', '["name"=>"Açılış Luna","kind"=>"ev","design"=>"luna"]'), MEMBER)
 expect(made[0] == 200, 'tasarımla mağaza açılmadı', made)
 expect(moved(member) and front(go('/')[1]) is not None, 'sitesi olan üye ana sayfada yeniden site kurmaya çağrılıyor')
+expect(start(MEMBER) == wp('return Plugin::url();'), 'sitesi olan üye girişten sonra Nokta\'da başlamıyor')
 style, items = wp(look % made[1]['id'])
 expect(style == 'modern' and [row[0] for row in items] == ['item-luna-abajur', 'item-terra-vazo'] and items[0][1] == 'Evinize sıcak bir dokunuş' and items[0][2] == 'luna-masa-lambasi' and all(row[3] for row in items), 'Luna olduğu gibi açılmadı', (style, items))
 plain = wp(ask % ('POST', 'open', '["name"=>"Açılış Terra","kind"=>"ev","design"=>"terra"]'))

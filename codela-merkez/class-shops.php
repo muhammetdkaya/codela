@@ -66,6 +66,11 @@ final class Shops {
 		return get_posts( $query );
 	}
 
+	/** Has this person something to see in Nokta: the team, and whoever has a site. */
+	public static function at_home( \WP_User $user ): bool {
+		return user_can( $user, 'manage_options' ) || $user->ID && get_posts( [ 'post_type' => self::TYPE, 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids', 'meta_query' => [ [ 'key' => self::OWNER, 'value' => $user->ID, 'type' => 'NUMERIC' ] ] ] ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+	}
+
 	public static function data( int $id ): array {
 		$data = get_post_meta( $id, self::DATA, true );
 		$data = is_array( $data ) ? $data : [];

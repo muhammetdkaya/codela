@@ -24,7 +24,7 @@ const page = d => `<article class="page is-${ d.style }${ d.ground ? ' on-' + d.
 
 const field = ( name, label, more ) => `<input class="field" name="${ name }" placeholder="${ label }" aria-label="${ label }" ${ more }>`;
 $( '.col' ).insertAdjacentHTML( 'beforeend', `<section class="scene join"><div class="kept"></div><div class="words"><h1 class="in" style="--i:3"></h1><p class="in" style="--i:4"></p></div><div class="foot"><div class="in" style="--i:5"><button type="button" class="main" data-go="mail">E-posta ile başla</button>${ boot.google ? '<button type="button" class="main second" data-go="google">Google ile devam et</button>' : '' }</div><div class="in" style="--i:6"><button type="button" class="also" data-go="mail">Hesabın var mı? <b>Giriş yap</b></button></div></div></section>
-	<section class="scene mail"><div class="words"><h1 class="in">E-postanı yaz</h1><p class="in" style="--i:1">Hesabın yoksa şimdi açarız</p></div><form class="foot" novalidate><p class="wrong" role="alert"></p><div class="in" style="--i:2">${ field( 'email', 'E-posta adresin', 'type="email" inputmode="email" autocomplete="username email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="next"' ) }</div><div class="in" style="--i:3"><button class="main"><span>Devam et</span></button></div></form></section>
+	<section class="scene mail"><div class="words"><h1 class="in">E-postanı yaz</h1><p class="in" style="--i:1">Hesabın yoksa şimdi açarız</p></div><form class="foot" novalidate><p class="wrong" role="alert"></p><div class="in" style="--i:2">${ field( 'email', 'E-posta adresin', 'type="email" inputmode="email" autocomplete="username email" autocapitalize="off" spellcheck="false" maxlength="254" enterkeyhint="next"' ) }</div><div class="in" style="--i:3"><button class="main"><span>Devam et</span></button></div>${ boot.google ? '<div class="in" style="--i:4"><button type="button" class="also" data-go="google">Google ile devam et</button></div>' : '' }</form></section>
 	<section class="scene pass"><div class="words"><h1 class="in"></h1><p class="in" style="--i:1"></p></div><form class="foot" novalidate></form></section>
 	<section class="scene arrive"><div class="words"><h1 class="in"></h1></div></section>` );
 stage.insertAdjacentHTML( 'beforeend', `<section class="scene list"><div class="head"><h1 class="in"></h1><div class="chips in" style="--i:1" role="group" aria-label="Ne satıyorsun?"></div></div><div class="grid in" style="--i:2"></div></section>
@@ -33,7 +33,7 @@ stage.insertAdjacentHTML( 'beforeend', `<section class="scene list"><div class="
 stage.insertBefore( $( '.scene.list' ), $( '.col' ) );
 
 const order = [ 'hello', 'list', 'join', 'mail', 'pass', 'arrive' ], scene = Object.fromEntries( order.map( name => [ name, $( '.scene.' + name ) ] ) );
-const mark = $( '#mark' ), letter = $( '.letter' ), halo = $( '.halo' ), beam = $( '.beam' ), back = $( '#back' ), me = $( '#me' );
+const mark = $( '#mark' ), letter = $( '.letter' ), halo = $( '.halo' ), beam = $( '.beam' ), back = $( '#back' ), me = $( '#me' ), tools = $( '#tools' ), menu = $( '#menu' );
 let W = 0, H = 0, at = 'hello', lit = false, side = '', sector = '', shown = [], current = 0, touring = false, chosen = null, full = false, keys = false;
 
 /** x and y are shares of the screen, s the size of the logo, turn where its dot looks (90 is down); then the glow, and the length, width and strength of the light. */
@@ -57,12 +57,12 @@ function show( name ) {
 	document.activeElement?.blur?.();
 	at = name;
 	if ( name === 'hello' ) { lit = false; hello.classList.remove( 'chosen' ); $$( '.lit' ).forEach( el => el.classList.remove( 'lit' ) ); }
-	if ( name === 'mail' ) { full = right.email( scene.mail.querySelector( 'form' ) ); say( scene.mail, '' ); fresh(); }
+	if ( name === 'mail' ) { const line = scene.mail.querySelector( '.field' ); line.value ||= last(); scene.mail.querySelector( '.main' ).classList.toggle( 'ready', right.email( line.form ) ); full = right.email( scene.mail.querySelector( 'form' ) ); say( scene.mail, '' ); fresh(); }
 	if ( name === 'join' ) ahead();
 	const n = order.indexOf( name );
 	order.forEach( ( one, i ) => { scene[ one ].classList.toggle( 'on', i === n ); scene[ one ].classList.toggle( 'later', i > n ); } );
 	back.classList.toggle( 'off', name === 'hello' || name === 'arrive' );
-	me.classList.toggle( 'off', name !== 'hello' && name !== 'list' );
+	tools.classList.toggle( 'off', name !== 'hello' && name !== 'list' );
 	places[ name ]();
 }
 
@@ -73,6 +73,7 @@ const run = work => { moving = moving.then( work, work ); return moving; };
 function forward( name, instead = false ) { history[ instead ? 'replaceState' : 'pushState' ]( { at: name }, '' ); show( name ); }
 history.replaceState( { at: 'hello' }, '' );
 addEventListener( 'popstate', event => run( async () => {
+	if ( menu.open ) return menu.close();
 	let to = event.state?.at || 'hello';
 	if ( to === 'tour' ) to = 'list';
 	// What a page that was read again no longer knows is asked from the start.
@@ -81,6 +82,10 @@ addEventListener( 'popstate', event => run( async () => {
 	if ( to !== at ) show( to );
 } ) );
 back.onclick = () => history.back();
+// The menu is a step of its own, so the phone's back closes it.
+$( '#more' ).onclick = () => { tick(); history.pushState( { at }, '' ); menu.showModal(); };
+menu.onclick = event => { if ( event.target === menu || event.target.closest( '#shut' ) ) history.back(); };
+menu.oncancel = event => { event.preventDefault(); history.back(); };
 
 /* ---------------------------------------------------------- What is wanted */
 
@@ -136,7 +141,7 @@ async function enter( i ) {
 	history.pushState( { at: 'tour' }, '' );
 	pages.innerHTML = shown.map( page ).join( '' ); pages.scrollLeft = reach( i ); told();
 	const card = $( '.face', grid.children[ i ] ), from = box( card );
-	card.style.visibility = 'hidden'; scene.list.classList.add( 'inside' ); me.classList.add( 'off' ); places.list(); tour.classList.add( 'coming' );
+	card.style.visibility = 'hidden'; scene.list.classList.add( 'inside' ); tools.classList.add( 'off' ); places.list(); tour.classList.add( 'coming' );
 	const el = await fly( from, 20, box( pages.children[ current ] ), ROUND, 520 );
 	tour.classList.remove( 'coming' ); tour.classList.add( 'on' ); el.remove(); card.style.visibility = '';
 }
@@ -154,7 +159,7 @@ async function leave( to, round, ms ) {
 async function close() {
 	const card = $( '.face', grid.children[ current ] );
 	grid.children[ current ].scrollIntoView( { block: 'nearest' } ); card.style.visibility = 'hidden';
-	const el = await leave( () => { scene.list.classList.remove( 'inside' ); me.classList.remove( 'off' ); places.list(); return box( card ); }, 20, 440 );
+	const el = await leave( () => { scene.list.classList.remove( 'inside' ); tools.classList.remove( 'off' ); places.list(); return box( card ); }, 20, 440 );
 	card.style.visibility = ''; el.remove();
 }
 /** Chosen: who is signed in goes on to the sign at once, everyone else signs in first. */
@@ -182,6 +187,8 @@ addEventListener( 'keydown', event => { if ( ! touring ) return; if ( event.key 
 
 /* ---------------------------------------------------------- The sign-in */
 
+/** The address that signed in here last, kept in this browser alone: who signed out writes only the password. */
+const last = address => { try { return address ? localStorage.setItem( 'codela.mail', address ) : localStorage.getItem( 'codela.mail' ) || ''; } catch { return ''; } };
 const target = () => boot.next + ( chosen ? `ac/${ chosen.id }/` : '' );
 /** The site's own account page knows every way in; it brings the person back to the same place. */
 const elsewhere = () => location.assign( target() );
@@ -246,7 +253,7 @@ async function signed( form ) {
 	const fields = member ? { username: mail, password: value( 'password' ), rememberme: 'forever', 'woocommerce-login-nonce': keys.login_nonce, login: '1' }
 		: { first_name: names.slice( 0, -1 ).join( ' ' ), last_name: names.at( -1 ), email: mail, ...( boot.password ? { password: value( 'password' ) } : {} ), 'woocommerce-register-nonce': keys.register_nonce, register: '1' };
 	const answer = keys.authenticated ? null : await send( boot.account, fields, { redirect: 'manual' } );
-	if ( keys.authenticated || ( await fresh() ).authenticated ) return arrive();
+	if ( keys.authenticated || ( await fresh() ).authenticated ) { last( mail ); return arrive(); }
 	// Something else answered, like the host's own check of the browser: the account page goes on from there.
 	const html = answer?.ok ? await answer.text() : '';
 	if ( ! html.includes( 'woocommerce' ) ) return elsewhere();
@@ -295,6 +302,11 @@ document.addEventListener( 'touchstart', () => {}, { passive: true } ); // :acti
 addEventListener( 'pageshow', event => { if ( event.persisted ) location.reload(); } );
 W = Math.min( innerWidth, 440 ); H = stage.clientHeight;
 put( .5, .29, .9, -40, .4 ); mark.getBoundingClientRect();
-requestAnimationFrame( () => show( 'hello' ) );
+// Who signed out comes to the sign-in; the first screen is one step back.
+if ( new URLSearchParams( location.search ).has( 'giris' ) && ! boot.signed && boot.ask ) {
+	history.replaceState( { at: 'hello' }, '', location.pathname );
+	$( '.words p', scene.mail ).textContent = 'Çıkış yapıldı. Buradan yeniden girebilirsin.';
+	requestAnimationFrame( () => forward( 'mail' ) );
+} else requestAnimationFrame( () => show( 'hello' ) );
 // The faces of the designs are there before the list is asked for.
 ( window.requestIdleCallback || setTimeout )( () => [ ...boot.shops, ...boot.firms ].forEach( d => { new Image().src = picture( d.picture ); } ) );

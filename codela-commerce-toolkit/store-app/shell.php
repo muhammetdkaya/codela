@@ -11,6 +11,8 @@
  *   install: whether it may be put on the home screen,
  *   ground: a colour for a page that opens on a dark scene of its own; the page is that colour from the first paint
  *           and the header and the menus wait. Whoever asked for it takes away style[data-ground] with the scene,
+ *   places: when the same person has two panels on this site, both, at the top of the side menu of each:
+ *           [ name, text, url, icon, whether this is it ]; it takes the place of the store's name,
  *   tabs and menu: path => [ label, icon, hidden, name of the number beside it ].
  * }
  */
@@ -76,6 +78,8 @@ wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => $codela_app[
 ?>
 <?php if ( '' !== $codela_app['ground'] ) : ?>
 <style data-ground>@view-transition{navigation:auto}html,body,body #page{background:<?php echo esc_attr( $codela_app['ground'] ); ?>!important}body:not(:has(.open)) :is(.sf-header,#drawer,#screen,.sf-mobile-dock){visibility:hidden}</style>
+<?php elseif ( $codela_app['places'] ) : ?>
+<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}::view-transition-group(*){animation-duration:.2s}</style>
 <?php endif; ?>
 <link rel="preload" href="<?php echo esc_url( CODELA_PLUGIN_URL . 'store-app/assets/fonts/inter-latin-wght-normal.woff2' ); ?>" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?php echo esc_url( StoreApp::asset( 'app.css' ) ); ?>">
@@ -89,7 +93,15 @@ wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => $codela_app[
 </head>
 <body class="sf-shell">
 <nav id="drawer"<?php if ( isset( $codela_boot['queues'] ) ) { echo ' data-store-menu'; } ?> aria-label="<?php echo esc_attr( $codela_app['label'] ); ?>">
+	<?php if ( $codela_app['places'] ) : ?>
+	<div class="places" role="group" aria-label="Panel seç">
+		<?php foreach ( $codela_app['places'] as [ $codela_label, $codela_text, $codela_url, $codela_glyph, $codela_here ] ) : ?>
+		<a href="<?php echo esc_url( $codela_url ); ?>"<?php echo $codela_here ? ' aria-current="true"' : ''; ?>><?php echo $codela_icon( $codela_paths[ $codela_glyph ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static path. ?><span><b><?php echo esc_html( $codela_label ); ?></b><small><?php echo esc_html( $codela_text ); ?></small></span></a>
+		<?php endforeach; ?>
+	</div>
+	<?php else : ?>
 	<div class="menu-head"><i aria-hidden="true"><?php echo esc_html( $codela_first ); ?></i><span><b><?php echo esc_html( $codela_name ); ?></b><small><?php echo esc_html( $codela_boot['user'] ); ?></small></span></div>
+	<?php endif; ?>
 	<?php if ( $codela_app['tabs'] ) : ?>
 	<div class="wide">
 		<?php foreach ( $codela_app['tabs'] as $codela_path => $codela_item ) { echo $codela_link( $codela_path, $codela_item, 'menu-line' ); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where the link is built. ?>
