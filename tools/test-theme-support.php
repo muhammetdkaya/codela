@@ -24,6 +24,7 @@ function expect($v,$message){if(!$v)throw new RuntimeException($message);}
 function wp_parse_url($v,$part=-1){return parse_url($v,$part);} function sanitize_email($v){return filter_var($v,FILTER_SANITIZE_EMAIL);}
 require CODELA_PLUGIN_DIR.'includes/public-contact.php';
 require CODELA_PLUGIN_DIR.'includes/theme-support.php';
+require CODELA_PLUGIN_DIR.'includes/site-templates.php';
 // Theme discovery requires a real, local installation (active is not required).
 expect(codela_theme_is_installed(),'Installed Storefront is discoverable');
 $theme_installed=false;
