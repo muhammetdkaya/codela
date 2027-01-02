@@ -2,12 +2,22 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 2 Ocak 2027 — P1-107 ve P1-108 Açılış sitenin sayfası, gerçek ön izleme
+
+- Eklenti 1.2.67 değişmedi; Codela Nokta 0.3.4 → 0.3.5. Müşteri yayını yok.
+- Açılış artık temanın sayfasında durur: başlık, menü, giriş ve geçişler sitenin hazır parçalarıdır. Renkler başlığın antrasitidir. Nokta ve codela.dev'in paneli, başka görünüm seçilmediyse koyu açılır.
+- Tasarımlar tek kelimeyle listelenir; büyüyünce yalnız kapak, “Ön izle” ve “Bu tasarımı seç” vardır. “Ön izle” her mağaza tasarımını gerçek mağaza olarak açar. Kurumsala gerçek “Ajans” tasarımı eklendi; öteki dört örneğin ön izlemesi yoktur.
+- Üyeler mağaza açamazken seçen kişi İletişim'e gitmez: girer, adını yazar, isteği tasarımın adıyla ekibe gelir.
+- Panelde çıkış sol menünün altında ve Ayarlar'ın sonundadır; Ayarlar'ın sağ üstündeki “Profil” yazısı simge oldu.
+- Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde `test-merkez-front.py` (156), `test-merkez-trials.py` (740), `test-merkez-wordpress.php`, `test-merkez-link-wordpress.php` ve panelin dört testi geçti. Yol Chrome motoruyla 375, 393 ve 1280 pikselde yüründü. Ön izlemede gezmeden önce ve sonra hazır mağazanın tablolarının özeti aynı kaldı. Yavaşlatılmış bağlantıda sayfa geçişi kare kare bakıldı, açık renkli kare yok. Safari motoru yalnız bulutta çalışır. Gerçek telefon, Google ve yüz tanıma ile giriş denenmedi.
+
 ## 2 Ocak 2027 — P1-105 Açılış yolu gerçek tarayıcıda
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.3.4. Müşteri yayını yok.
 - `tools/test-merkez-yol.cjs` açılıştan mağazanın paneline, çıkışa ve yeniden girişe kadar yolu bulut testinde yürür: Chrome motoru iki WordPress sürümünde, Safari motoru en yenisinde.
 - Testin bulduğu hata düzeldi: çıkarken geciken bir istek sayfayı yeniliyor, kişi giriş ekranı yerine Hesabım'a düşüyordu.
-- Yerelde Chrome motoruyla 375, 393 ve 1280 pikselde geçti. Safari motoru yalnız bulutta çalışır; sonucu birleşmeden önce GitHub Actions'ta aranır. Gerçek iPhone denenmedi.
+- Yerelde Chrome motoruyla 375, 393 ve 1280 pikselde geçti. Safari motoru yalnız bulutta çalışır; sonucu birleşmeden önce GitHub Actions'ta arandı ve geçti. Gerçek iPhone denenmedi.
+- main: PR #322 (`02cd15a`), codela.dev'e dağıtıldı ([koşu](https://github.com/muhammetdkaya/codela/actions/runs/53292690513)).
 
 ## 2 Ocak 2027 — P1-106 Üst menü, çıkış ve iki panel
 

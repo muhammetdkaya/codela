@@ -201,9 +201,10 @@ const shop = s => '<div class="group magaza">' + cover( { ...s.cover, title: s.s
 	boot.team && ( ! boot.service || Object.keys( s.presets ).length > 0 ) && row( { to: 'ayarlar/sablon' }, 'template', 'Şablon', val( sablonlar[ s.preset ]?.[ 0 ] || s.presets[ s.preset ] || ( boot.service ? '' : 'Genel mağaza' ) ) ),
 	row( { to: 'ayarlar/magazam' }, 'store', mine ),
 ].filter( Boolean ).join( '' ) + '</div>';
+const out = () => group( [ tap( { href: boot.logout, cls: 'row' }, icon( 'logout', 21 ) + '<span class="grow">Çıkış yap</span>' ) ] );
 const settings = { root: true, load: boot.service ? 'settings' : [ 'settings', 'modules' ], ghost: () => title( 'Ayarlar' ) + ghosts( 5 ),
 	view( data ) {
-		if ( boot.service ) return title( 'Ayarlar' ) + '<div class="sade-main">' + shop( data ) + group( [ phoneRow() ] ) + '</div>';
+		if ( boot.service ) return title( 'Ayarlar' ) + '<div class="sade-main">' + shop( data ) + group( [ phoneRow() ] ) + out() + '</div>';
 		const s = data.settings;
 		return warning( s.missing ) + '<div class="sade-main">' + shop( s ) + group( [
 			row( { to: 'ayarlar/ozellikler' }, 'grid', 'Özellikler' ),
@@ -211,7 +212,7 @@ const settings = { root: true, load: boot.service ? 'settings' : [ 'settings', '
 			row( { to: 'ayarlar/teslimat' }, 'truck', 'Kargo ücreti ve firması' ),
 			line( data, 'kvkk' ),
 			row( { to: 'ayarlar/bildirimler' }, 'bell', 'Bildirimler' ),
-		], 'v2actions' ) + '</div>';
+		], 'v2actions' ) + out() + '</div>';
 	},
 	ready( screen ) {
 		const button = screen.querySelector( '.sade-warn' );

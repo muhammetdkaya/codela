@@ -75,7 +75,7 @@ export const leaving = { ...base, back: p => `magaza/${ p.id }/alanadi`,
 export const closing = { ...base, back: 'ayarlar', tab: 'ayarlar',
 	view( s ) {
 		if ( s.linked ) return dropView( s );
-		if ( wished( s ) ) return title( 'Teklif isteğini geri al', `${ s.name } için hazırlık durur. Sonra yeniden isteyebilirsin.` ) + `<div class="cta">${ tap( { act: 'drop', cls: 'primary danger' }, 'İsteğimi geri al' ) }</div>`;
+		if ( wished( s ) ) return title( 'İsteğini geri al', `${ s.name } için hazırlık durur. Sonra yeniden isteyebilirsin.` ) + `<div class="cta">${ tap( { act: 'drop', cls: 'primary danger' }, 'İsteğimi geri al' ) }</div>`;
 		if ( s.trial ) return title( 'Mağazamı kapat', s.trial.left ? `${ s.name } kapanır. Deneme günlerin bitene kadar yeniden açabilirsin.` : 'Deneme süren zaten doldu.' )
 			+ group( [ stack( 'box', 'Ürünlerin', [ '30 gün durur, sonra silinir' ] ), stack( 'image', 'Fotoğrafların', [ 'Onlar da silinir, sende yoksa önce kaydet' ] ) ] )
 			+ ( s.trial.left ? `<div class="cta">${ tap( { act: 'rest', cls: 'primary danger' }, 'Mağazamı kapat' ) }</div>` : '' );

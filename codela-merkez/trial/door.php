@@ -37,7 +37,7 @@ if ( ! isset( $codela_trial_match[2] ) ) {
 	exit;
 }
 define( 'CODELA_TRIAL_STORE', $codela_trial_store );
-if ( ! in_array( $codela_trial_store['state'], [ 'open', 'building' ], true ) ) {
+if ( ! in_array( $codela_trial_store['state'], [ 'open', 'building', 'show' ], true ) ) {
 	codela_trial_answer( 404, 'Bu adreste bir mağaza yok.' ); // The sample itself, or a store being removed.
 }
 $codela_trial_building = 'building' === $codela_trial_store['state'];
@@ -66,7 +66,8 @@ foreach ( [
 	'SITECOOKIEPATH'             => $codela_trial_home . '/',
 	'ADMIN_COOKIE_PATH'          => $codela_trial_home . '/',
 	'PLUGINS_COOKIE_PATH'        => $codela_trial_home . '/',
-	'UPLOADS'                    => ltrim( $codela_trial_home, '/' ) . '/files',
+	// A design that is only looked at shows the pictures of the ready store it is drawn from.
+	'UPLOADS'                    => basename( __DIR__ ) . '/' . ( $codela_trial_store['from'] ?? CODELA_TRIAL ) . '/files',
 	'WPMU_PLUGIN_DIR'            => __DIR__ . '/rules',
 	'WP_CACHE'                   => false,
 	'DONOTCACHEPAGE'             => true,
@@ -77,6 +78,7 @@ foreach ( [
 	'DISALLOW_FILE_EDIT'         => true,
 	'DISALLOW_FILE_MODS'         => true,
 	'AUTOMATIC_UPDATER_DISABLED' => true,
+	'DISABLE_WP_CRON'            => 'show' === $codela_trial_store['state'],
 	// Every trial store shares the site's address, so nobody in it may save a script.
 	'DISALLOW_UNFILTERED_HTML'   => true,
 ] + ( $codela_trial_building ? [

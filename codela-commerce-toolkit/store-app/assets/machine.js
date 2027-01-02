@@ -13,7 +13,7 @@ import { esc, icon, tap, title, group, choice, blank, complain, toast, keepTo } 
 import { createDock } from 'codela-panel/dock';
 
 const THEME = 'codela.panel.theme', dark = matchMedia( '(prefers-color-scheme: dark)' );
-const readTheme = () => { try { return localStorage.getItem( THEME ) || 'system'; } catch { return 'system'; } };
+const shade = boot.shade || 'system', readTheme = () => { try { return localStorage.getItem( THEME ) || shade; } catch { return shade; } };
 function paint() {
 	const mode = readTheme(), on = mode === 'dark' || mode === 'system' && dark.matches;
 	document.documentElement.dataset.theme = on ? 'dark' : 'light';

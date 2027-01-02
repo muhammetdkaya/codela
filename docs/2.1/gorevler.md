@@ -186,6 +186,16 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-107 Açılış sitenin kendi sayfası olur
+- Sahip: Claude · Önkoşul: P1-106 · Durum: Tamam
+- İş: Muhammet, 2 Ocak 2027: başlık düğmeleri, menü ve giriş için hazır olanlar kullanılsın, yenisi uydurulmasın; ajans sayfalarından ana sayfaya geçişte beyaz ekran gelmesin; kutular başlığın antrasitiyle aynı tonda olsun; çıkış kolay bulunsun, Ayarlar'ın sağ üstünde “Profil” yazmasın.
+- Kabul: Açılış temanın belgesi içinde çizilir; başlık, menü ve giriş öteki sayfalarla aynıdır. Giriş pencere değil sayfanın parçasıdır. İletişim ya da Hakkımızda'dan ana sayfaya geçişte açık renkli kare çıkmaz. Seçim girişte ve üyeler mağaza açamazken de kaybolmaz. Çıkış sol menünün altında ve Ayarlar'ın sonundadır.
+
+### P1-108 Gerçek ön izleme
+- Sahip: Claude · Önkoşul: P1-107 · Durum: Tamam
+- İş: Muhammet, 2 Ocak 2027: tasarım kartında tek yazı olsun; büyüyen kart kaydırılan sayfa değil kapak olsun; “Bu tasarımı seç” ve yanında gerçek şablonu yeni sekmede açan “Ön izle” olsun.
+- Kabul: Her mağaza tasarımı kendi adresinde gerçek mağaza olarak gezilir. Gezmek hiçbir şey yazmaz; giriş, sipariş ve panel kapalıdır. Gerçek şablonu olmayan örnekte düğme görünmez.
+
 ### P1-105 Açılış yolu gerçek tarayıcıda yürünür
 - Sahip: Claude · Önkoşul: P1-103 · Durum: Tamam
 - İş: Açılıştan mağazanın paneline kadar bütün yol, bulut testinde Chrome'un ve Safari'nin motoruyla üç ekran boyutunda baştan sona yürünür.

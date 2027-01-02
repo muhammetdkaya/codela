@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""codela.dev'in açılışı: şablon olarak seçilince kim görür, düğmesi ne zaman mağaza açar, seçilen tasarım açılan mağazaya geçer mi, eski adres nereye gider.
+"""codela.dev'in açılışı: şablon olarak seçilince kim görür, temanın sayfası içinde mi durur, “Ön izle” gerçek mağazayı gösterir ve hiçbir şey yazmaz mı,
+seçilen tasarım açılan mağazaya ya da isteğe geçer mi, eski adres nereye gider.
 
 SITE (klasör), SITE_URL ve ADMIN (yönetici adı) ister; WP ile wp-cli komutu verilebilir. tools/test-merkez-trials.py'den
 sonra çalışır: onun hazırladığı “ev” örneğini kullanır. Yalnız deneme sitesinde çalıştırın: üye ve mağaza açar, sonunda siler.
@@ -55,6 +56,12 @@ def front(page):
     return json.loads(found.group(1)) if found else None
 
 
+def stage(page):
+    """Başlıkla sayfa sonu arasında açılışın kendi parçası."""
+    found = re.search(r'<main id="sf-content" class="cf-stage".*?</main>', page, re.S)
+    return found.group(0) if found else ''
+
+
 def session(user):
     return wp('$id = get_current_user_id(); $end = time() + 3600; $t = WP_Session_Tokens::get_instance($id)->create($end); return LOGGED_IN_COOKIE . "=" . wp_generate_auth_cookie($id, $end, "logged_in", $t);', user)
 
@@ -80,18 +87,27 @@ expect(front(go('/?acilis=yanlis')[1]) is None and front(go('/?acilis=')[1]) is 
 wp('Front::use(true); return true;')
 status, page, head = go('/')
 data = front(page)
-expect(status == 200 and data and data['signed'] is False and 'content="index,follow' in page and 'rel="canonical"' in page, 'ziyaretçi açılışı görmüyor ya da sayfa aranamıyor')
-expect(data['contact'] and 'ücretsiz' not in page and template()['note'], 'açılamayan deneme söz veriliyor', data['contact'])
+expect(status == 200 and data and data['signed'] is False and 'rel="canonical"' in page, 'ziyaretçi açılışı görmüyor')
+expect(('noindex' in re.findall(r"<meta name='robots'[^>]*>", page)[0]) != bool(int(wp('return get_option("blog_public");'))), 'sayfanın aranabilirliği sitenin ayarından ayrıldı')
+expect(stage(page) and 'ücretsiz' not in stage(page) and template()['note'], 'açılamayan deneme söz veriliyor')
 expect(not re.search(r'nonce', json.dumps(data)), 'saklanabilen sayfada form anahtarı var')
+# Başlık, menü ve giriş temanındır; altındaki sayfadan ve onun tanıtım yazısından bir şey kalmaz.
+expect(all(part in page for part in ('class="sf-header', 'id="sf-panel"', 'data-panel="menu"', 'id="sf-account"', 'codela-opening')) and page.count('<main') == 1 and 'class="sf-footer' not in page, 'açılış temanın sayfası içinde değil')
+expect(page.count('property="og:title"') == 1 and page.count('name="description"') == 1, 'sayfa kendini iki kez tanıtıyor')
 page = go(link, team)[1]
-expect(front(page)['signed'] is True and front(page)['contact'] == '', 'ekip önizlemeden açamıyor')
-# Üst simgeler ve menü sitenin kendi bilgisinden gelir; çıkan, giriş ekranına düşer, girişten sonra herkes doğru yerde başlar.
-told = wp('return [ Front::phone(), array_keys(Front::menu()), apply_filters("logout_redirect", home_url("/"), "", null), apply_filters("logout_redirect", "https://baska.example/", "", null), codela_account_url() ];')
-page = go('/')[1]
-expect(('href="tel:' in page) == bool(told[0]) and 'id="me"' in page and 'id="more"' in page and all('>' + esc(name) + '</a>' in page for name in told[1]), 'üst simgeler ya da menü eksik', told)
-expect(told[2].endswith('/?giris=1') and told[3] == 'https://baska.example/' and front(go('/?giris=1')[1]) is not None, 'çıkıştan sonra giriş ekranı yok', told)
+expect(front(page)['signed'] is True and 'ücretsiz' in stage(page), 'ekip önizlemeden açamıyor')
+# Çıkan, giriş ekranına düşer; girişten sonra herkes doğru yerde başlar.
+told = wp('return [ 0, 0, apply_filters("logout_redirect", home_url("/"), "", null), apply_filters("logout_redirect", "https://baska.example/", "", null), codela_account_url() ];')
+expect(told[2].endswith('/?giris=1') and told[3] == 'https://baska.example/' and 'cf-hello is-on' not in stage(go('/?giris=1')[1]) and 'cf-hello is-on' in stage(go('/')[1]), 'çıkıştan sonra giriş ekranı yok', told)
 start = lambda user: wp('return apply_filters("woocommerce_login_redirect", codela_account_url(), wp_get_current_user());', user)
 expect(start(ADMIN) == wp('return Plugin::url();') and start(MEMBER).startswith(told[4]), 'girişten sonra yanlış sayfa', [start(ADMIN), start(MEMBER)])
+# Seçim sunucuda kalır: girişe giderken bırakılan iz, girişten sonra aynı tasarıma götürür.
+status, _, head = go('/nokta/ac/luna/')
+mark = next((c.split(';')[0] for c in head.get_all('Set-Cookie') or [] if c.startswith('codela_merkez_next=')), '')
+expect(status == 302 and mark, 'giderken nereye gidildiği unutuldu', head)
+for address in ('/', wp('return codela_account_url();').replace(wp('return home_url();'), '')):
+    expect(go(address, member + '; ' + mark)[2].get('Location') == wp('return Plugin::url("ac/luna");'), 'girişten sonra seçilen tasarıma dönülmedi', address)
+expect(go('/?tasarim=luna', team)[2].get('Location') == wp('return Plugin::url("ac/luna");') and go('/?tasarim=baska', team)[2].get('Location') == wp('return Plugin::url();'), 'ön izlemede seçilen tasarım ekipte kayboldu')
 # Ekip ana sayfadan kendi sayfasına geçer; sitesi olmayan üye tasarım seçer, sitesi olunca o da geçer.
 moved = lambda cookie: (lambda a: a[0] == 302 and a[2].get('Location') == wp('return Plugin::url();') and 'no-store' in (a[2].get('Cache-Control') or ''))(go('/', cookie))
 expect(moved(team) and front(go('/', member)[1])['signed'] is True, 'giriş yapan yanlış sayfada')
@@ -103,15 +119,43 @@ wp('foreach ([ "member", "notice" ] as $k) { $ids[$k] = wp_insert_post([ "post_t
 wp(CHOOSE % ('members', 'Trials'))
 page = go('/')[1]
 data = front(page)
-expect(data['contact'] == '' and 'ücretsiz' in page and template()['note'] == '', 'üyelere açılınca düğme değişmedi')
+expect('ücretsiz' in stage(page) and template()['note'] == '', 'üyelere açılınca söz değişmedi')
 ready = wp('return array_keys(array_filter(Trials::settings()["samples"], static fn($s) => $s === "ready"));')
-expect({d['kind'] for d in data['shops']} == set(ready) and len(data['firms']) == 4, 'açılamayan bir tür gösteriliyor', data['shops'])
+kinds = wp('return array_map(static fn($d) => $d["kind"] ?? "", Designs::index());')
+expect({kinds[d['id']] for d in data['shops']} == set(ready) and {d['id'] for d in data['firms']} >= {'kemer', 'koru', 'denge', 'nabiz'}, 'açılamayan bir tür gösteriliyor', data['shops'])
 for design in data['shops'] + data['firms']:
     expect(go(f"{data['pictures']}{design['picture']}.webp".replace(wp('return home_url();'), URL))[0] == 200, 'tasarımın görseli yok', design['picture'])
-for kind, sample in data['samples'].items():
-    expect(len(sample['categories']) == 4 and len(sample['products']) == 6, 'örneğin ürünleri okunamadı', kind)
-    for name in {row[-1] for row in sample['categories'] + sample['products']}:
-        expect(os.path.isfile(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'codela-merkez/assets/front', name + '.webp')), 'ürünün görseli yok', name)
+
+# “Ön izle”: her tasarım gerçek mağazadır, tasarımıyla açılır, herkes gezer, hiçbir şey yazılmaz.
+total = 'foreach ($wpdb->get_col("SHOW TABLES LIKE \'cdt0\\_%\'") as $t) { $sum[$t] = $wpdb->get_row("CHECKSUM TABLE `$t`")->Checksum; } return $sum;'
+sums = wp(total)
+expect(len(sums) > 20 and all(d['look'] for d in data['shops']), 'ön izleme adresi yok', data['shops'])
+for design in data['shops']:
+    look_at = design['look'].replace(wp('return home_url();'), URL)
+    status, page, head = go(look_at)
+    expect(status == 200 and f"<title>{design['name']}" in page and f"sf-style-{design['style']}" in page and 'noindex' in (head.get('X-Robots-Tag') or ''), 'tasarım gerçek mağazada görünmüyor', [design['id'], look_at, status, re.findall(r'<title>.*?</title>', page), re.findall(r'sf-style-\w+', page)[:1], head.get('X-Robots-Tag'), head.get('Location'), page[:120] if status != 200 else ''])
+    hero = re.search(r'<main.*?</h[12]>', page, re.S).group(0)
+    expect(esc(design['words']) in hero and f"/?tasarim={design['id']}" in page, 'ön izleme kapaktaki sözle açılmıyor ya da seçilemiyor', design['id'])
+    links = set(re.findall(r'href="([^"]*/deneme/[^"]*)"', page))
+    expect(len(links) > 4 and all(look_at.split('/deneme/')[1] in one or '/files/' in one for one in links), 'ön izlemede başka mağazaya giden bağ var', [one for one in links if look_at.split('/deneme/')[1] not in one][:5])
+product = next(one for one in links if re.search(r'/(product|urun)/', one)).replace(wp('return home_url();'), URL)
+expect(go(product)[0] == 200 and 'single_add_to_cart_button' in go(product)[1], 'ön izlemede ürün açılmıyor')
+post = lambda address, body=b'a=1': urllib.request.build_opener(Stay).open(urllib.request.Request(address, data=body), timeout=60).status
+
+
+def refused(ask):
+    try:
+        return ask()
+    except urllib.error.HTTPError as error:
+        return error.code
+
+
+expect([refused(lambda: post(product)), refused(lambda: post(look_at + 'wp-json/wc/store/v1/cart/add-item')), go(look_at + 'wp-admin/admin-ajax.php?action=x')[0], go(look_at + '?wc-ajax=get_refreshed_fragments')[0], go(look_at + 'wp-json/wp/v2/users')[0], go(look_at + 'wp-json/codela/v1/panel/home')[0]] == [403] * 6, 'ön izlemede bir kapı açık')
+expect(go(look_at + 'wp-json/wc/store/v1/cart')[0] == 200 and go(look_at + 'panel/')[0] == 302 and go(product + '?add-to-cart=1')[0] == 302 and go('/deneme/ornek/')[0] == 404, 'ön izlemenin sayfaları yanlış')
+expect(wp(total) == sums, 'bakan biri hazır mağazaya yazdı', [t for t, n in wp(total).items() if sums.get(t) != n])
+again = '(new ReflectionMethod(Trials::class, "shows"))->invoke(null);'
+gone = wp('$o = get_option("codela_merkez_trials"); $samples = $o["samples"]; $o["samples"]["ev"] = ""; update_option("codela_merkez_trials", $o); ' + again + ' $gone = Trials::look("luna"); $o["samples"] = $samples; update_option("codela_merkez_trials", $o); ' + again + ' return [ $gone, Trials::look("luna") !== "" ];')
+expect(gone == ['', True], 'hazır olmayan mağazanın ön izlemesi duruyor', gone)
 
 # Temanın bir şablonu seçilince açılış kalkar; panelde ikisi aynı listededir.
 wp('codela_site_template_use(""); return true;')
@@ -135,6 +179,16 @@ expect(chosen[0] == 200 and chosen[1]['current'] == 'nokta' and front(go('/')[1]
 # Üyenin e-postası doğrulanmış sayılır; kodun kendisi tools/test-merkez-wordpress.php'dedir.
 wp('return update_user_meta(get_current_user_id(), "_cdl_mail_known", wp_get_current_user()->user_email);', MEMBER)
 ask = '$q = new WP_REST_Request("%s", "/codela/v1/merkez/%s"); foreach (%s as $k => $v) { $q->set_param($k, $v); } $r = rest_do_request($q); return [ $r->get_status(), $r->get_data() ];'
+
+# Üye kendisi açamazken seçtiği tasarım ekibe istek olarak gelir; açabilirken de sitesi olan yeniden isteyemez.
+wp(CHOOSE % ('team', 'Trials'))
+expect(wp(ask % ('POST', 'open', '["name"=>"Açılış","kind"=>"ev","design"=>"luna"]'), MEMBER)[0] == 409, 'kapalıyken üye mağaza açtı')
+wanted = wp(ask % ('POST', 'ask', '["name"=>"Açılış İstek","design"=>"luna"]'), MEMBER)
+said = wp('$t = get_posts(["post_type"=>"cdl_shop_talk","numberposts"=>1,"orderby"=>"ID","order"=>"DESC"])[0]; return [ $t->ID, get_post_meta($t->ID) ];')
+expect(wanted[0] == 201 and wanted[1]['asked'] and not wanted[1]['service'] and wanted[1]['trial'] is None and 'Luna (Ev)' in json.dumps(said[1], ensure_ascii=False), 'seçim ekibe istek olarak gitmedi', wanted)
+expect(wp(ask % ('POST', 'ask', '["name"=>"Açılış İki","design"=>"luna"]'), MEMBER)[0] == 409, 'üye ikinci kez istedi')
+wp(f'wp_delete_post({wanted[1]["id"]}, true); wp_delete_post({said[0]}, true); return true;')
+wp(CHOOSE % ('members', 'Trials'))
 
 # Seçilen tasarım mağazaya geçer: stil ve ilk görsel. Bilinmeyen tasarım kabul edilmez.
 expect(wp(ask % ('POST', 'open', '["name"=>"Açılış","kind"=>"ev","design"=>"yok"]'), MEMBER)[0] == 400, 'bilinmeyen tasarım kabul edildi')

@@ -82,6 +82,8 @@ final class Shops {
 			'domain'  => (array) ( $data['domain'] ?? [] ) + $none + [ 'holder' => '' ],
 			// It offers a service and sells nothing. Of the site, not of its owner: one person may have both.
 			'service' => ! empty( $data['service'] ),
+			// A shop its owner asked us for (Trials::may_ask()).
+			'asked'   => ! empty( $data['asked'] ),
 			// When the owner brought it here themselves (class-links.php). Once we look after its hosting it is a store like the others.
 			'linked'  => '' === (string) ( $data['hosting']['firm'] ?? '' ) ? (int) ( $data['linked'] ?? 0 ) : 0,
 		];
@@ -97,6 +99,7 @@ final class Shops {
 			'stage'   => $data['stage'],
 			'linked'  => (bool) $data['linked'],
 			'service' => $data['service'],
+			'asked'   => $data['asked'],
 			'renew'   => self::soon( $data ),
 			'check'   => self::last_check( $shop->ID, $data['address'] ),
 			'trial'   => Trials::row( $shop->ID ),
@@ -233,12 +236,12 @@ final class Shops {
 	}
 
 	/** A member's new store, without an address or a hosting of its own yet. */
-	public static function add( string $name, int $owner, bool $service = false ): int {
+	public static function add( string $name, int $owner, array $data = [] ): int {
 		$id = wp_insert_post( wp_slash( [ 'post_type' => self::TYPE, 'post_status' => 'publish', 'post_title' => $name ] ), true );
 		if ( is_wp_error( $id ) ) {
 			throw new \RuntimeException( $id->get_error_message() );
 		}
-		update_post_meta( $id, self::DATA, wp_slash( [ 'service' => $service ] + self::data( 0 ) ) );
+		update_post_meta( $id, self::DATA, wp_slash( $data + self::data( 0 ) ) );
 		update_post_meta( $id, self::OWNER, $owner );
 		return $id;
 	}
@@ -246,16 +249,16 @@ final class Shops {
 	/** Asked for by its owner and not begun yet: no address, nobody looking after it. */
 	public static function wished( int $id ): bool {
 		$data = self::data( $id );
-		return $data['service'] && 'building' === $data['stage'] && '' === $data['address'] . $data['hosting']['firm'] . $data['domain']['firm'] && ! Trials::of( $id );
+		return ( $data['service'] || $data['asked'] ) && 'building' === $data['stage'] && '' === $data['address'] . $data['hosting']['firm'] . $data['domain']['firm'] && ! Trials::of( $id );
 	}
 
 	/**
 	 * A member who offers a service has nothing to try: the team is asked for an offer, and the record waits for the site.
-	 * $like names the example they chose on the way in.
+	 * While members cannot open a store, a shop is asked for in the same way. $design is what they chose on the way in.
 	 *
 	 * @return \WP_Post|\WP_Error
 	 */
-	public static function ask( string $name, string $like = '' ) {
+	public static function ask( string $name, string $design = '' ) {
 		global $wpdb;
 		$name = trim( mb_substr( sanitize_text_field( $name ), 0, 60 ) );
 		if ( '' === $name ) {
@@ -266,12 +269,14 @@ final class Shops {
 			return StoreAppApi::fail( 'busy', 409 );
 		}
 		try {
-			if ( ! Trials::may_open() || ! Mail::known() ) {
-				return StoreAppApi::fail( Trials::may_open() ? 'mail' : 'closed', 409 );
+			if ( ! Trials::may_ask() || ! Mail::known() ) {
+				return StoreAppApi::fail( Trials::may_ask() ? 'mail' : 'closed', 409 );
 			}
 			Terms::accept();
-			$shop = get_post( self::add( $name, get_current_user_id(), true ) );
-			$talk = Talks::open( $shop, get_current_user_id(), 'other', 'Hizmet veren bir site istiyorum: ' . $name . ( '' === $like ? '' : "\nBeğendiğim örnek: " . $like ) );
+			$like  = Designs::named( $design );
+			$goods = isset( Designs::index()[ $design ]['kind'] );
+			$shop = get_post( self::add( $name, get_current_user_id(), $goods ? [ 'asked' => true ] : [ 'service' => true ] ) );
+			$talk = Talks::open( $shop, get_current_user_id(), 'other', ( $goods ? 'Mağaza istiyorum: ' : 'Hizmet veren bir site istiyorum: ' ) . $name . ( '' === $like ? '' : "\nSeçtiğim tasarım: " . $like ) );
 			if ( is_wp_error( $talk ) ) {
 				wp_delete_post( $shop->ID, true );
 				return $talk;

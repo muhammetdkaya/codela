@@ -196,7 +196,8 @@ final class StoreApp {
 
 	/** Print a panel's document and stop. The parts are described in store-app/shell.php. */
 	public static function page( array $codela_app ): void {
-		$codela_app += [ 'styles' => [], 'tabs' => [], 'menu' => [], 'install' => false, 'ground' => '', 'places' => [] ];
+		$codela_app += [ 'styles' => [], 'tabs' => [], 'menu' => [], 'install' => false, 'ground' => '', 'places' => [], 'shade' => 'system' ];
+		$codela_app['boot']['shade'] = $codela_app['shade'];
 		status_header( 200 );
 		header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
 		if ( 'HEAD' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {

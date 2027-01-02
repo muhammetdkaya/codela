@@ -30,6 +30,8 @@ final class Plugin {
 
 	public const NAME = 'Codela Nokta';
 	public const SLUG = 'nokta';
+	/** The dark ground of the site itself (theme), of its opening and of the sign of a new store. */
+	public const GROUND = '#09090c';
 	/** The address it had before; links that were sent out still name it. */
 	private const OLD  = 'merkez';
 	private const NEXT = 'codela_merkez_next';
@@ -44,7 +46,7 @@ final class Plugin {
 		add_action( 'rest_api_init', [ Api::class, 'register' ] );
 		add_action( 'parse_request', [ self::class, 'moved' ], 1 );
 		add_action( 'parse_request', [ self::class, 'dispatch' ], 1 );
-		add_action( 'template_redirect', [ self::class, 'come_back' ], 1 );
+		add_action( 'template_redirect', [ self::class, 'come_back' ], 0 );
 		// Before the store panel's own redirect (30), which keeps a page that was asked for.
 		add_filter( 'woocommerce_login_redirect', [ self::class, 'after_login' ], 25, 2 );
 		add_filter( 'codela_store_app_page', [ self::class, 'beside' ] );
@@ -60,8 +62,9 @@ final class Plugin {
 		] : [];
 	}
 
+	/** The site's own panel stands beside this one and looks the same: dark like the site, until the person chooses otherwise. */
 	public static function beside( $page ): array {
-		return [ 'places' => self::places( false ) ] + (array) $page;
+		return [ 'places' => self::places( false ), 'shade' => 'dark' ] + (array) $page;
 	}
 
 	/** One line in WordPress that leads to Nokta itself. */
@@ -94,7 +97,8 @@ final class Plugin {
 	}
 
 	public static function url( string $path = '' ): string {
-		return home_url( '/' . self::SLUG . '/' . ( '' === $path ? '' : trim( $path, '/' ) . '/' ) );
+		$path = trim( $path, '/' );
+		return home_url( '/' . self::SLUG . '/' . ( '' === $path ? '' : $path . '/' ) );
 	}
 
 	/** The Codela team looks after every store; everyone else sees only their own. */
@@ -145,6 +149,7 @@ final class Plugin {
 				'trials'   => wp_parse_url( site_url(), PHP_URL_HOST ) . '/' . Trials::DIR . '/',
 				'kinds'    => Trials::kinds(),
 				'designs'  => Designs::index(),
+				'wish'     => ! $team && ! Trials::for_members(),
 				'terms'    => Terms::links(),
 				'currency' => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES ),
 				'decimals' => wc_get_price_decimals(),
@@ -156,7 +161,8 @@ final class Plugin {
 			'entry'   => self::asset( 'app.js' ),
 			'styles'  => [ self::asset( 'merkez.css' ), self::asset( 'open.css' ) ],
 			// The sign of a new store stands on the dark ground of the opening, from the first paint.
-			'ground'  => str_starts_with( $path, 'ac/' ) || '' === $path && ! $team && Trials::may_open() ? '#0b0a09' : '',
+			'ground'  => str_starts_with( $path, 'ac/' ) || '' === $path && ! $team && Trials::may_ask() ? self::GROUND : '',
+			'shade'   => 'dark',
 			'label'   => self::NAME . ' menüsü',
 			'places'  => self::places( true ),
 			'menu'    => [
@@ -211,7 +217,7 @@ final class Plugin {
 	}
 
 	public static function come_back(): void {
-		if ( ! is_user_logged_in() || ! function_exists( 'is_account_page' ) || ! is_account_page() ) {
+		if ( ! is_user_logged_in() || ! is_front_page() && ! is_account_page() ) {
 			return;
 		}
 		$next = self::next();
