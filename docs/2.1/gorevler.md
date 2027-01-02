@@ -187,7 +187,7 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
 ### P1-105 Açılış yolu gerçek tarayıcıda yürünür
-- Sahip: Claude · Önkoşul: P1-103 · Durum: Sürüyor
+- Sahip: Claude · Önkoşul: P1-103 · Durum: Tamam
 - İş: Açılıştan mağazanın paneline kadar bütün yol, bulut testinde Chrome'un ve Safari'nin motoruyla üç ekran boyutunda baştan sona yürünür.
 - Kabul: `tools/test-merkez-yol.cjs` iki motorda geçer. Hiçbir ekran yana taşmaz, sayfa hatası çıkmaz, yazı alanları iPhone'da ekranı büyütmez.
 

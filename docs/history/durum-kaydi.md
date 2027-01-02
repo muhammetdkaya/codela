@@ -2,12 +2,19 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 2 Ocak 2027 — P1-105 Açılış yolu gerçek tarayıcıda
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.3.4. Müşteri yayını yok.
+- `tools/test-merkez-yol.cjs` açılıştan mağazanın paneline, çıkışa ve yeniden girişe kadar yolu bulut testinde yürür: Chrome motoru iki WordPress sürümünde, Safari motoru en yenisinde.
+- Testin bulduğu hata düzeldi: çıkarken geciken bir istek sayfayı yeniliyor, kişi giriş ekranı yerine Hesabım'a düşüyordu.
+- Yerelde Chrome motoruyla 375, 393 ve 1280 pikselde geçti. Safari motoru yalnız bulutta çalışır; sonucu birleşmeden önce GitHub Actions'ta aranır. Gerçek iPhone denenmedi.
+
 ## 2 Ocak 2027 — P1-106 Üst menü, çıkış ve iki panel
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.3.3 → 0.3.4. Müşteri yayını yok.
 - Açılışın sağ üstünde telefon, giriş ve menü simgeleri var. Çıkan kişi giriş ekranına düşer. Nokta ile codela.dev panelinin sol menüsü aynı geçişle başlar.
 - Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde `test-merkez-front.py` geçti. 320, 393 ve 1280 pikselde tıklanarak yürütüldü: menü aç kapat (düğme, geri tuşu, Esc), giriş, Nokta'dan panele ve geri, çıkış. Gerçek telefon, Safari ve Google ile giriş denenmedi.
-- Sıradaki iş: açılış yolunun Safari motorunda denenmesi (P1-105).
+- main: PR #324 (`855835f`), codela.dev'e dağıtıldı ([koşu](https://github.com/muhammetdkaya/codela/actions/runs/53289873142)). Ziyaretçi olarak üst simgeler, menü ve çıkış sonrası giriş ekranı canlıda görüldü. Ekip oturumuyla paneller arası geçiş canlıda denenmedi.
 
 ## 2 Ocak 2027 — P1-104 Ana sayfa giriş yapanı paneline götürür
 

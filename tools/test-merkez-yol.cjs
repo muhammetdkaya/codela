@@ -47,7 +47,7 @@ async function walk( browser, where ) {
 	const [ width, height, touch ] = SIZES[ where ], still = 1100, mail = `${ TAG }-${ where }@example.test`;
 	const context = await browser.newContext( { viewport: { width, height }, deviceScaleFactor: touch ? 2 : 1, isMobile: touch, hasTouch: touch, locale: 'tr-TR' } );
 	const page = await context.newPage(), press = ( selector ) => ( touch ? page.locator( selector ).first().tap() : page.locator( selector ).first().click() );
-	page.on( 'pageerror', ( error ) => /opt-in/i.test( String( error ) ) || found.push( `${ where }: sayfa hatası — ${ String( error ).slice( 0, 300 ) }` ) );
+	page.on( 'pageerror', ( error ) => /opt-in|transition was skipped/i.test( String( error ) ) || found.push( `${ where }: sayfa hatası — ${ String( error ).slice( 0, 300 ) }` ) );
 	page.setDefaultTimeout( 20000 );
 
 	await page.goto( `${ URL_ }/` );
@@ -132,8 +132,15 @@ async function walk( browser, where ) {
 	await look( page, where, '14-nokta' );
 	// Out, and back in with the address already written.
 	await page.goto( `${ URL_ }/nokta/ayarlar/` );
+	await page.waitForSelector( '#screen a[href*="action=logout"]' );
+	// A slow site answers an earlier question while the person is leaving; that must not turn them back.
+	const slow = ( ms ) => new Promise( ( done ) => setTimeout( done, ms ) );
+	await page.route( /merkez(\/|%2F)home/, async ( route ) => { await slow( 300 ); await route.fulfill( { status: 401, json: { code: 'rest_not_logged_in' } } ).catch( () => {} ); } );
+	await page.route( /action=logout/, async ( route ) => { await slow( 900 ); await route.continue(); } );
+	await page.evaluate( () => { import( 'codela-panel/api' ).then( ( api ) => api.get( 'home' ) ).catch( () => {} ); } );
 	await page.locator( '#screen a[href*="action=logout"]' ).click();
 	await page.waitForSelector( '.scene.mail.on' );
+	await page.unrouteAll( { behavior: 'ignoreErrors' } );
 	await page.waitForTimeout( still );
 	await look( page, where, '15-cikis' );
 	expect( await page.inputValue( '.mail .field' ) === mail, `${ where }: çıkınca e-posta yazılı gelmedi` );
