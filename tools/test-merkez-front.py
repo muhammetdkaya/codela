@@ -133,7 +133,7 @@ expect(len(sums) > 20 and all(d['look'] for d in data['shops']), 'ön izleme adr
 for design in data['shops']:
     look_at = design['look'].replace(wp('return home_url();'), URL)
     status, page, head = go(look_at)
-    expect(status == 200 and f"<title>{design['name']}" in page and f"sf-style-{design['style']}" in page and 'noindex' in (head.get('X-Robots-Tag') or ''), 'tasarım gerçek mağazada görünmüyor', design['id'])
+    expect(status == 200 and f"<title>{design['name']}" in page and f"sf-style-{design['style']}" in page and 'noindex' in (head.get('X-Robots-Tag') or ''), 'tasarım gerçek mağazada görünmüyor', [design['id'], look_at, status, re.findall(r'<title>.*?</title>', page), re.findall(r'sf-style-\w+', page)[:1], head.get('X-Robots-Tag'), head.get('Location'), page[:120] if status != 200 else ''])
     hero = re.search(r'<main.*?</h[12]>', page, re.S).group(0)
     expect(esc(design['words']) in hero and f"/?tasarim={design['id']}" in page, 'ön izleme kapaktaki sözle açılmıyor ya da seçilemiyor', design['id'])
     links = set(re.findall(r'href="([^"]*/deneme/[^"]*)"', page))
