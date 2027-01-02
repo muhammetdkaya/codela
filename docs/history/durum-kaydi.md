@@ -2,6 +2,13 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 2 Ocak 2027 — P1-102 E-posta doğrulaması
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.3.0 → 0.3.1. Müşteri yayını yok.
+- Üye ilk mağazasını açarken, teklif isterken ya da site eklerken e-postasına gelen kodu yazar. Kural sunucudadır.
+- Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde `test-merkez-wordpress.php`, `test-merkez-link-wordpress.php`, `test-merkez-trials.py` ve `test-merkez-front.py` geçti. Kod adımı 320 ve 393 pikselde, benzetilen klavyeyle yürütüldü: yanlış kod, doğru kod, tabelaya dönme. E-postanın gerçek bir posta kutusuna ulaştığı ve telefonun kodu kendiliğinden önerdiği denenmedi.
+- Kalan: üyelik metinleri unvan, adres ve hosting bilgisini bekliyor. Sıradaki iş: kurumsal site şablonu.
+
 ## 2 Ocak 2027 — P1-101 codela.dev'in açılışı ve Codela Nokta adı
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.2.0 → 0.3.0. Müşteri yayını yok.

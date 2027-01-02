@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Codela Nokta
  * Description: codela.dev’in açılışı ve müşterilerin Codela hesabı: mağazaları, hosting ve alan adı bilgileri, destek yazışması ve deneme mağazaları. Yalnız codela.dev içindir.
- * Version: 0.3.0
+ * Version: 0.3.1
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Requires Plugins: codela-commerce-toolkit
@@ -22,7 +22,7 @@ if ( defined( __NAMESPACE__ . '\FILE' ) ) {
 	return;
 }
 const FILE    = __FILE__;
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 
 function start(): void {
 	// A trial store shares the plugins of the site; Nokta belongs to the site only.

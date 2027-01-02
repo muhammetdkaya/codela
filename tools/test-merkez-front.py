@@ -105,6 +105,7 @@ expect(front(go('/')[1]) is None, 'üyelere kapanınca ziyaretçi açılışta k
 wp(CHOOSE % ('members', 'Trials'))
 
 # Ayar yalnız ekibindir.
+wp('return update_user_meta(get_current_user_id(), "_cdl_mail_known", wp_get_current_user()->user_email);', MEMBER)
 ask = '$q = new WP_REST_Request("%s", "/codela/v1/merkez/%s"); foreach (%s as $k => $v) { $q->set_param($k, $v); } $r = rest_do_request($q); return [ $r->get_status(), $r->get_data() ];'
 expect(wp(ask % ('GET', 'front', '[]'), MEMBER)[0] == 403 and wp(ask % ('POST', 'front', '["who"=>"team"]'), MEMBER)[0] == 403, 'üye ayara erişti')
 expect(wp(ask % ('POST', 'front', '["who"=>"herkes"]'))[0] == 400, 'bilinmeyen seçim kabul edildi')

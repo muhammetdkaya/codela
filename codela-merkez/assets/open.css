@@ -77,6 +77,13 @@ body:has(.open) #page{background:#0b0a09}
 .oa-kind:active{transform:scale(.975)}
 .oa-sign[data-back] input{cursor:pointer}
 @media(max-height:620px){.oa-kind{height:62px;gap:4px;border-radius:17px}}
+.oa-code{width:100%;height:56px;margin:0;padding:0 20px;border:1px solid #ffffff24;border-radius:28px;background:#151311;color:#f7f5f2;font:600 20px/1 inherit;font-family:inherit;letter-spacing:.16em;text-align:center;outline:0;box-shadow:none;appearance:none}
+.oa-code:focus{border-color:#ffffff61}
+.oa-code::placeholder{color:#968f83;font-weight:400;font-size:16px;letter-spacing:-.02em;opacity:1}
+.open button.oa-alt{width:100%;padding:0;border:0;background:none;color:var(--soft);font-family:inherit}
+.open.is-typing[data-asking] .oa-terms{display:none}
+.open[data-asking] .oa-addr b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-height:620px){.open[data-asking] .oa-mark{opacity:0}}
 .oa-note{margin:0;text-align:center;font-size:15px;line-height:1.4;color:var(--soft)}
 .oa-note.is-wrong{color:#ffb4a6}
 .oa-panel.is-new>*{animation:oa-in .5s var(--e) .25s both}

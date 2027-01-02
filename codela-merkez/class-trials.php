@@ -313,7 +313,7 @@ final class Trials {
 		$id   = 0;
 		$slug = '';
 		try {
-			$place = ! self::may_open() ? 'closed' : ( 'ready' !== ( self::settings()['samples'][ $kind ] ?? '' ) ? 'unready' : ( count( self::shops() ) < self::settings()['limit'] ? '' : 'full' ) );
+			$place = ! self::may_open() ? 'closed' : ( ! Mail::known() ? 'mail' : ( 'ready' !== ( self::settings()['samples'][ $kind ] ?? '' ) ? 'unready' : ( count( self::shops() ) < self::settings()['limit'] ? '' : 'full' ) ) );
 			if ( '' !== $place ) {
 				return StoreAppApi::fail( $place, 409 );
 			}

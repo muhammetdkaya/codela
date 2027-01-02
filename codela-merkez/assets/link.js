@@ -1,7 +1,7 @@
 /** "WordPress sitem var": the member's own site is looked at, what is missing is added there, and the site's yes brings it here. */
 import { boot, post, remember, recall, forget } from 'codela-panel/api';
 import { icon, tap, val, row, info, group, field, hint, title, ghosts, save, toast } from 'codela-panel/ui';
-import { terms } from 'codela-merkez/open';
+import { terms, prove, resend, codeInput, wrongMail } from 'codela-merkez/open';
 
 export const linkPage = 'magaza/bagla';
 const again = `<div class="cta">${ tap( { act: 'look', cls: 'outline' }, icon( 'refresh', 19 ) + 'Yeniden bak' ) }</div>`;
@@ -51,6 +51,7 @@ export const linking = { tab: '', back: '', load: 'link', ghost: () => ghosts( 3
 	act( { site }, name, value ) {
 		if ( name === 'look' ) return look( value || site.address );
 		if ( name === 'other' ) { typing = true; return 'stay'; }
+		if ( name === 'go' && ! boot.known ) return 'open:magaza/bagla/eposta';
 		if ( name === 'go' ) return post( 'link/start', {} ).then( ( { go } ) => { location.assign( go ); return new Promise( () => {} ); } );
 	},
 	/** Back from the site: it is asked whether its administrator said yes. Someone who came back without an answer sees the button again. */
@@ -69,6 +70,14 @@ export const linking = { tab: '', back: '', load: 'link', ghost: () => ghosts( 3
 };
 // The browser's own back button would show the page as it was left: busy, on its way to the site.
 addEventListener( 'pageshow', event => { if ( event.persisted && location.pathname.includes( linkPage ) ) location.reload(); } );
+
+/** Asked once, before the first site is added. */
+export const proving = { tab: '', back: linkPage,
+	view: () => title( 'E-postanı doğrula', `${ boot.email } adresine gelen kodu yaz.` ) + `<form>${ group( [ `<label class="field"><span>Kod</span>${ codeInput( 'placeholder="6 rakam"' ) }</label>` ] ) }<button type="button" class="quiet" data-act="again" data-again>Kodu yeniden gönder</button><p class="hint">${ wrongMail() }</p>${ save( 'Doğrula' ) }</form>`,
+	ready: () => resend().then( answer => boot.known ? 'replace:' + linkPage : answer ),
+	act: ( _, name ) => name === 'again' ? resend( true ) : null,
+	submit: ( _, data ) => prove( data.code ).then( () => { toast( 'E-postan doğrulandı' ); return 'back'; } ),
+};
 
 /** On Ayarlar, for someone who has a store already; a first store starts from "Mağazanı aç". */
 export const linkRow = () => recall( 'home' )?.link && row( { to: linkPage }, 'link', 'WordPress sitemi ekle' );

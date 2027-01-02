@@ -261,8 +261,8 @@ final class Shops {
 			return StoreAppApi::fail( 'busy', 409 );
 		}
 		try {
-			if ( ! Trials::may_open() ) {
-				return StoreAppApi::fail( 'closed', 409 );
+			if ( ! Trials::may_open() || ! Mail::known() ) {
+				return StoreAppApi::fail( Trials::may_open() ? 'mail' : 'closed', 409 );
 			}
 			Terms::accept();
 			$shop = get_post( self::add( $name, get_current_user_id(), true ) );

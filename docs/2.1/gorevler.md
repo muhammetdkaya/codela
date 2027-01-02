@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-102 E-posta doğrulaması
+- Sahip: Claude · Önkoşul: P1-101 · Durum: Tamam
+- İş: Üyelik herkese açılmadan önce, kimse başkasının e-postasıyla mağaza açamasın. Kurallar [merkez.md](merkez.md) "E-posta doğrulaması" başlığındadır.
+- Kabul: Doğrulanmamış adresle mağaza, teklif ve site ekleme sunucuda kapalıdır. Kod bir üyeye, bir adrese ve bir süreye bağlıdır; deneme yanılmayla bulunamaz. Google ile gelen ve şifresini e-postadan belirleyen ikinci kez doğrulamaz.
+
 ### P1-101 codela.dev'in açılışı ve Codela Nokta adı
 - Sahip: Claude · Önkoşul: P1-100 · Durum: Tamam, herkese açmak Muhammet'in kararını bekliyor
 - İş: Muhammet'in onayladığı koyu açılış gerçeğe taşınır ve tabelalı mağaza kurulumuna bağlanır. Ajans şablonu ayrıca kalır; açılış şablonlarda görünmez, kodu müşterilere gitmez. Codela Merkez'in adı Codela Nokta olur (Muhammet, 2 Ocak 2027). Kurallar [merkez.md](merkez.md) "Açılış" ve "Adı" başlıklarındadır.

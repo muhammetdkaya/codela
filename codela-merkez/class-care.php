@@ -297,6 +297,7 @@ final class Care {
 			delete_user_meta( $user->ID, self::SEEN );
 			delete_user_meta( $user->ID, self::QUIET );
 			Links::forget( $user->ID );
+			Mail::forget( $user->ID );
 		}
 		return [ 'items_removed' => $gone > 0, 'items_retained' => (bool) $kept, 'messages' => $kept, 'done' => true ];
 	}

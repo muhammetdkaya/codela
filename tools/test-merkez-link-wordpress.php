@@ -144,6 +144,8 @@ $expect( [ 'lacks' => '' ] === $call( 'GET', 'account', [], '' )[1], 'Hazır sit
 
 /* The yes: without it nothing is made. */
 $see();
+$expect( 'panel_mail' === $call( 'POST', 'link/start' )[2], 'E-postası doğrulanmayan üye site ekledi.' );
+foreach ( $people as $id ) { update_user_meta( $id, '_cdl_mail_known', get_userdata( $id )->user_email ); }
 [ $status, $data ] = $call( 'POST', 'link/start' );
 parse_str( (string) wp_parse_url( $data['go'] ?? '', PHP_URL_QUERY ), $sent );
 $expect( 200 === $status && str_starts_with( $data['go'], "https://www.$host/wp-admin/admin-post.php?" ) && 'codela_account' === $sent['action'] && 48 === strlen( $sent['token'] ), 'Onay adresi yanlış.' );

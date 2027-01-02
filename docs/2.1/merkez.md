@@ -96,7 +96,7 @@ Açık mağazalara ayrıca saatte bir bakılır (`Care::watch`). Açılmazsa iki
 
 Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme dahil).
 
-**Herkese açmadan önce:** sahte üyeliğe karşı e-posta doğrulaması, aydınlatma metni ve yer sağlayıcı bildirimi (hukukçu).
+**Herkese açmadan önce:** üyelik sözleşmesi ve aydınlatma metni yayınlanır, yer sağlayıcı bildirimi gerekip gerekmediği öğrenilir.
 
 ## WordPress sitem var (P1-55)
 
@@ -121,11 +121,17 @@ Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme da
 - Vitrin seçilip "Mağazamı aç"a basılınca mağaza hemen kurulmaya başlar, o sırada bu soru gelir. Cevap (`yeni`, `getir`) geçiş linkine `ac` diye eklenir; kapı (`trial/rules.php`) yalnız bu iki sayfayı tanır.
 - Geçiş linki bir dakikalıktır. Üye daha uzun düşünürse yenisi istenir.
 
+## E-posta doğrulaması (P1-102)
+
+- Üye ilk kez mağaza açarken, teklif isterken ya da sitesini eklerken e-postasına gelen altı rakamlı kodu yazar. Tabelada ad dururken sorulur; hangi yoldan üye olunursa olunsun yer aynıdır. Kural sunucudadır (`class-mail.php`): doğrulanmamış adresle bu üç iş yapılmaz.
+- Saklanan, doğrulanan adresin kendisidir; adres değişince yeniden sorulur. Google ile açılan üyelik, e-postadaki linkle belirlenen şifre ve WooCommerce'in kendi doğrulama linki de sayılır. Ekibe sorulmaz.
+- Kod 10 dakika geçerlidir, 5 yanlıştan sonra geçmez. Bir dakikada bir, günde en çok 6 kod gider. Kodun kendisi değil özeti saklanır.
+
 ## Üyelik metinleri (P1-60)
 
 - Ayarlar › Deneme mağazaları › Üyelik metinleri. Üyelik sözleşmesi ve aydınlatma metni sitede birer sayfadır, ekip burada seçer. **İkisi de yayında olmadan mağazayı yalnız ekip açar**; biri yayından kalkarsa üyelere yeniden kapanır (`Trials::for_members()`).
 - Üye mağaza açarken ya da sitesini eklerken düğmenin altında metinlerin linkini görür. O anda sözleşmenin hangi hâlini kabul ettiği (sayfa, değişme tarihi, saat) üyede saklanır ve "Bilgilerimi indir"de yazar.
-- Metinleri hukukçu yazar; sessiz kabul yerine işaretli kutu isterse `open.js` içindeki `terms()` değişir.
+- İki metnin taslağı Muhammet'in özel Claude belgesindedir (2 Ocak 2027); unvan, adres ve hosting bilgisi belli olunca tamamlanır. Hukukçu sessiz kabul yerine işaretli kutu isterse `open.js` içindeki `terms()` değişir.
 
 ## Henüz olmayanlar
 

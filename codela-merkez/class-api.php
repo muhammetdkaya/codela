@@ -44,6 +44,8 @@ final class Api {
 		self::route( 'notices', 'GET', 'notices' );
 		self::route( 'notices', 'POST', 'notices_seen', [ 'at' => [ 'type' => 'integer', 'minimum' => 0, 'required' => true ] ] );
 		self::route( 'me', 'POST', 'me', [ 'letters' => [ 'type' => 'boolean', 'required' => true ] ] );
+		self::route( 'mail', 'POST', 'mail' );
+		self::route( 'mail/confirm', 'POST', 'mail_confirm', [ 'code' => [ 'type' => 'string', 'required' => true, 'pattern' => '^[0-9]{6}$' ] ] );
 		self::route( 'open', 'POST', 'trial_open', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ], 'kind' => $kind, 'design' => $design ] );
 		self::route( 'ask', 'POST', 'ask', [ 'name' => [ 'type' => 'string', 'required' => true, 'maxLength' => 120 ], 'design' => $design ] );
 		self::route( 'trials', 'GET', 'trials', [], true );
@@ -126,6 +128,15 @@ final class Api {
 	}
 
 	/* ------------------------------------------------------------ Trial stores */
+
+	/** The code that proves the address, and the answer to it. */
+	public static function mail() {
+		return Mail::send();
+	}
+
+	public static function mail_confirm( \WP_REST_Request $request ) {
+		return Mail::confirm( (string) $request['code'] );
+	}
 
 	public static function trial_open( \WP_REST_Request $request ) {
 		return Trials::open( (string) $request['name'], (string) $request['kind'], (string) $request['design'] );

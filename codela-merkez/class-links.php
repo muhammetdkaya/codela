@@ -156,6 +156,9 @@ final class Links {
 		if ( ! self::mine( $kept['site']['address'] ) && count( self::mine() ) >= self::MOST ) {
 			return StoreAppApi::fail( 'most', 409 );
 		}
+		if ( ! Mail::known() ) {
+			return StoreAppApi::fail( 'mail', 409 );
+		}
 		Terms::accept();
 		$token = wp_generate_password( 48, false );
 		self::keep( [ 'token' => $token, 'sent' => time() ] + $kept );

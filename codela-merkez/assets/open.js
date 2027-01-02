@@ -5,6 +5,7 @@
  * page; only its step changes: name, kind, how, work, in. Who offers a service has nothing to try:
  * the same sign takes the name of the business and an offer is asked for. Who comes from the opening
  * (front.js) has chosen a design there, so nothing is asked twice: the name is written and the lights go on.
+ * The first time, a code sent to the member's address is asked under the sign before anything is made.
  */
 import { boot, post, forget, remember } from 'codela-panel/api';
 import { esc, icon, tap, toast } from 'codela-panel/ui';
@@ -112,6 +113,41 @@ function go( step, panel ) {
 	fit(); place();
 }
 
+/* ---------------------------------------------------------- The address is theirs */
+
+export const codeInput = more => `<input name="code" aria-label="E-postana gelen kod" required inputmode="numeric" autocomplete="one-time-code" maxlength="7" enterkeyhint="go" ${ more }>`;
+export const wrongMail = () => `Adres yanlışsa <a href="${ esc( boot.account ) }">Hesabım sayfasından</a> değiştir.`;
+let free = 0, clock = 0;
+/** The button that sends another code counts down until it may. */
+function count() {
+	const button = $( '[data-again]' ), left = Math.max( 0, Math.ceil( ( free - Date.now() ) / 1000 ) );
+	if ( ! left ) clearInterval( clock );
+	if ( button ) { button.textContent = left ? `Kodu yeniden gönder · ${ left }` : 'Kodu yeniden gönder'; button.setAttribute( 'aria-disabled', String( left > 0 ) ); }
+}
+/** A code goes to the address; the one that went a moment ago still holds. `asked`: by a tap on that button. */
+export const resend = ( asked = false ) => asked && Date.now() < free ? Promise.resolve( 'none' ) : post( 'mail', {} ).then( answer => {
+	if ( answer.known ) { boot.known = true; return 'stay'; }
+	free = Date.now() + answer.again * 1000;
+	clearInterval( clock ); clock = setInterval( count, 1000 ); count();
+	if ( asked ) toast( 'Yeni kod gönderildi' );
+	return 'none';
+} );
+export const prove = code => post( 'mail/confirm', { code: String( code ).replace( /\D/g, '' ).padStart( 6, '0' ).slice( 0, 6 ) } ).then( () => { boot.known = true; } );
+const codePanel = () => `<h1 tabindex="-1">E-postana gelen kodu yaz</h1>${ codeInput( 'class="oa-code" placeholder="6 rakamlı kod"' ) }<button class="primary" type="submit" aria-disabled="true">Devam et</button><button type="button" class="oa-alt" data-again>Kodu yeniden gönder</button><p class="oa-terms">${ wrongMail() }</p>`;
+/** The sign stays lit with its name while the code is asked below it; a tap on the sign goes back to writing. */
+function asking( on ) {
+	const el = scene(), input = el.querySelector( '.oa-sign input' );
+	el.toggleAttribute( 'data-asking', on );
+	go( 'name', on ? codePanel() : firstPanel() );
+	input.readOnly = on;
+	el.querySelector( '.oa-sign' ).toggleAttribute( 'data-back', on );
+	el.querySelector( '.oa-title' ).innerHTML = on ? 'E-postana bak,<b>kodu yaz</b>' : heading( side() );
+	if ( on ) { input.blur(); count(); el.querySelector( '.oa-addr' ).innerHTML = `<b>${ esc( boot.email ) }</b>`; }
+	else write( input );
+	place();
+}
+const wrong = text => { const box = scene().querySelector( '.oa-panel' ); box.querySelector( '.is-wrong' )?.remove(); if ( text ) box.querySelector( 'h1' ).insertAdjacentHTML( 'afterend', `<p class="oa-note is-wrong" role="alert">${ esc( text ) }</p>` ); place(); };
+
 /* ---------------------------------------------------------- The sign */
 
 function write( input ) {
@@ -169,13 +205,19 @@ export function ready() {
 	el.dataset.ready = '1';
 	el.addEventListener( 'click', event => {
 		const kind = event.target.closest( '.oa-kind' )?.dataset.kind, way = event.target.closest( '[data-way]' ), key = event.target.closest( '[data-side]' );
+		if ( event.target.closest( '[data-again]' ) ) return resend( true ).then( () => wrong( '' ), error => wrong( error.message ) );
+		if ( el.hasAttribute( 'data-asking' ) ) { if ( event.target.closest( '.oa-sign' ) ) { asking( false ); el.querySelector( 'input' ).focus(); } return; }
 		if ( key?.matches( 'button' ) ) return turn( key.dataset.side );
 		if ( way ) return chosen?.( way.dataset.way );
 		if ( kind ) fill( kind );
 		// The name is still on the sign: a tap there goes back to writing it.
 		else if ( el.dataset.scene === 'kind' && event.target.closest( '.oa-sign' ) ) { go( 'name', firstPanel() ); const input = el.querySelector( 'input' ); write( input ); input.focus(); }
 	} );
-	el.querySelector( 'input' ).addEventListener( 'input', event => write( event.target ) );
+	el.addEventListener( 'input', event => {
+		if ( event.target.name !== 'code' ) return write( event.target );
+		el.querySelector( '.primary' ).setAttribute( 'aria-disabled', String( event.target.value.replace( /\D/g, '' ).length !== 6 ) );
+		if ( el.querySelector( '.is-wrong' ) ) wrong( '' );
+	} );
 	place(); show();
 	document.fonts?.ready?.then( fit );
 }
@@ -226,6 +268,13 @@ let chosen = null;
 export async function submit( _, data, form ) {
 	const input = form.querySelector( 'input' ), name = data.name.trim();
 	if ( ! name ) { input.focus(); return; }
+	if ( ! boot.known ) {
+		try {
+			if ( ! scene().hasAttribute( 'data-asking' ) ) { await resend(); if ( ! boot.known ) return void asking( true ); }
+			else if ( String( data.code ).replace( /\D/g, '' ).length !== 6 ) return void form.querySelector( '.oa-code' ).focus();
+			else { await prove( data.code ); asking( false ); }
+		} catch ( error ) { return void wrong( error.message ); }
+	}
 	if ( serves() ) return post( 'ask', { name, design: pick?.id || '' } ).then( made => { forget( 'home' ); remember( 'shops/' + made.id, made ); toast( 'İsteğin bize ulaştı' ); return 'replace:magaza/' + made.id; } );
 	if ( asks() ) {
 		if ( scene().dataset.scene === 'name' ) return void ask();
