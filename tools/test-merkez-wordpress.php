@@ -236,7 +236,13 @@ wp_update_user( [ 'ID' => $other, 'user_email' => 'yeni-' . $old ] );
 $expect( 'panel_mail' === $ask()[1]['code'], 'Adres değişince doğrulama sürdü.' );
 do_action( 'password_reset', get_userdata( $other ), 'x' );
 $expect( [ 'known' => true, 'again' => 0 ] === $call( 'POST', 'mail' )[1], 'E-postadaki linkle şifre belirleyen doğrulanmadı.' );
-wp_update_user( [ 'ID' => $other, 'user_email' => $old ] );
+// Kendi adresini doğrulamak başkalarına gidecek kodları çoğaltmaz; kodun e-postasında üyenin seçtiği bir söz yoktur.
+wp_update_user( [ 'ID' => $other, 'user_email' => 'uye-' . $old, 'display_name' => 'Hediye: kotu.example' ] );
+$age( 61 );
+$expect( 'panel_mail_most' === $call( 'POST', 'mail' )[1]['code'], 'Doğrulayan üyenin günlük sınırı sıfırlandı.' );
+$age( DAY_IN_SECONDS );
+$expect( 200 === $call( 'POST', 'mail' )[0] && '' !== $sent() && ! str_contains( wp_json_encode( array_slice( $mails, -1 ), JSON_UNESCAPED_UNICODE ), 'Hediye' ), 'Üyenin adı yabancıya giden e-postada.' );
+wp_update_user( [ 'ID' => $other, 'user_email' => $old, 'display_name' => 'baska-' . $tag ] );
 do_action( 'woocommerce_customer_email_verified', $other );
 $before = count( $mails );
 [ $status, $wish ] = $call( 'POST', 'ask', [ 'name' => 'Ada & Mimarlık' ] );

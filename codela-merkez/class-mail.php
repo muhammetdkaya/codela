@@ -34,8 +34,12 @@ final class Mail {
 		return $data ? strtolower( $data->user_email ) : '';
 	}
 
+	/** The code is spent; the letters of the day still count, or proving one's own address would buy six more to strangers. */
 	private static function learn( int $user ): bool {
-		delete_user_meta( $user, self::CODE );
+		$kept = (array) get_user_meta( $user, self::CODE, true );
+		if ( ! empty( $kept['sent'] ) ) {
+			update_user_meta( $user, self::CODE, [ 'sent' => $kept['sent'] ] );
+		}
 		return (bool) update_user_meta( $user, self::KNOWN, self::address( $user ) );
 	}
 
@@ -87,8 +91,9 @@ final class Mail {
 			if ( count( $sent ) >= self::DAILY ) {
 				return StoreAppApi::fail( 'mail_most', 429 );
 			}
+			// The member's own name stays out of it: a letter to a stranger must not carry words the sender chose.
 			$code = str_pad( (string) random_int( 0, 999999 ), 6, '0', STR_PAD_LEFT );
-			if ( ! wp_mail( $user->user_email, $code . ' Codela doğrulama kodun', "Merhaba {$user->display_name},\n\nDoğrulama kodun: $code\n\nKodu açık olan Codela sayfasına yaz. 10 dakika geçerlidir.\nBunu sen istemediysen bir şey yapman gerekmez.\n\nCodela" ) ) {
+			if ( ! wp_mail( $user->user_email, $code . ' Codela doğrulama kodun', "Merhaba,\n\nDoğrulama kodun: $code\n\nKodu açık olan Codela sayfasına yaz. 10 dakika geçerlidir.\nBunu sen istemediysen bir şey yapman gerekmez.\n\nCodela" ) ) {
 				return StoreAppApi::fail( 'mail_send', 502 );
 			}
 			update_user_meta( $user->ID, self::CODE, [ 'seal' => self::seal( $code, $user->ID ), 'until' => time() + self::LIFE, 'tries' => 0, 'sent' => [ ...$sent, time() ] ] );

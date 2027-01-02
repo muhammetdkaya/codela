@@ -125,7 +125,7 @@ Kabul testi: `tools/test-merkez-trials.py` (kapı, yetki, süre sonu ve silme da
 
 - Üye ilk kez mağaza açarken, teklif isterken ya da sitesini eklerken e-postasına gelen altı rakamlı kodu yazar. Tabelada ad dururken sorulur; hangi yoldan üye olunursa olunsun yer aynıdır. Kural sunucudadır (`class-mail.php`): doğrulanmamış adresle bu üç iş yapılmaz.
 - Saklanan, doğrulanan adresin kendisidir; adres değişince yeniden sorulur. Google ile açılan üyelik, e-postadaki linkle belirlenen şifre ve WooCommerce'in kendi doğrulama linki de sayılır. Ekibe sorulmaz.
-- Kod 10 dakika geçerlidir, 5 yanlıştan sonra geçmez. Bir dakikada bir, günde en çok 6 kod gider. Kodun kendisi değil özeti saklanır.
+- Kod 10 dakika geçerlidir, 5 yanlıştan sonra geçmez. Bir dakikada bir, günde en çok 6 kod gider; adres değiştirmek ya da doğrulamak bu sayıyı sıfırlamaz. Kodun kendisi değil özeti saklanır. E-postada üyenin seçtiği hiçbir söz (adı dahil) yoktur, çünkü adres bir yabancının olabilir.
 
 ## Üyelik metinleri (P1-60)
 

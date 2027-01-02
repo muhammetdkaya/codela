@@ -8,6 +8,7 @@ body:has(.open) #page{background:#0b0a09}
 .oa-mark{position:absolute;z-index:2;left:50%;top:calc(env(safe-area-inset-top) + 13px);width:38px;height:38px;margin-left:-19px;overflow:visible;transform:rotate(90deg);transition:opacity .25s}
 [data-picked] .oa-mark{view-transition-name:codela}
 .open:is(.is-typing,[data-scene=in]) .oa-mark{opacity:0}
+@media(max-width:800px){body:has(.open.is-typing) .sf-menu-trigger{opacity:0;pointer-events:none}}
 .oa-scene,.oa-col{transition:none}
 .oa-scene{position:absolute;left:0;top:var(--y,0);width:405.6px;height:444.6px;transform-origin:0 0}
 .oa-scene.is-moving{transition:transform 1.1s cubic-bezier(.4,.05,.15,1)}
