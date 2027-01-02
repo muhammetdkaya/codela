@@ -2,13 +2,21 @@
 
 Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt en üstte. Kalıcı kurallar [AGENTS.md](../../AGENTS.md) dosyasındadır.
 
+## 2 Ocak 2027 — P1-104 Ana sayfa giriş yapanı paneline götürür
+
+- Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.3.2 → 0.3.3. Müşteri yayını yok.
+- Ekip ve sitesi olan üye ana sayfayı açınca Nokta'ya geçer. Paneldeki “Sitemi gör” yöneticiye önizlemeyi açar.
+- Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde `test-merkez-front.py` ve `test-store-app-presets-wordpress.php` geçti; yönetici girişiyle 393 pikselde tıklanarak denendi. Gerçek telefon denenmedi.
+- Sıradaki iş: açılış yolunun Safari motorunda denenmesi.
+
 ## 2 Ocak 2027 — P1-103 Açılış bir şablon olur
 
 - Eklenti 1.2.67 ve tema 0.1.467 değişmedi; Codela Nokta 0.3.1 → 0.3.2. Müşteri yayını yok.
 - “Codela açılışı” panelde Ayarlar › Şablon'da ve WordPress'teki Şablonlar sayfasında seçilir. Seçilen şablonu herkes görür. Nokta › Ayarlar › Açılış sayfası kalktı.
 - Üyeler mağaza açamıyorken ziyaretçinin düğmesi İletişim sayfasına gider.
 - Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde bütün panel ve Nokta testleri geçti. Seçim 393 pikselde panelden (mağaza ve hizmet sitesi), 1280 pikselde WordPress'ten tıklanarak denendi. Ajans şablonuna dönüş yerelde tıklanmadı, çünkü ajans içeriği yalnız codela.dev'de kurulu; aynı kod e-ticaret şablonuyla denendi.
-- Kalan: canlıda seçimi Muhammet yapar. Sıradaki iş: açılış yolunun Safari motorunda denenmesi.
+- main: PR #318 (`edf66c0`), codela.dev'e dağıtıldı ([koşu](https://github.com/muhammetdkaya/codela/actions/runs/53284641277)). Muhammet şablonu seçti; ziyaretçinin açılışı gördüğü canlıda doğrulandı.
+- Kalan: yok. Sıradaki iş: açılış yolunun Safari motorunda denenmesi.
 
 ## 2 Ocak 2027 — P1-102 E-posta doğrulaması
 

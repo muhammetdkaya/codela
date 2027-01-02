@@ -5,7 +5,8 @@
  * the theme and the page under it stay as they are and come back the moment it is turned off.
  *
  * It is one of the templates of the site (codela_site_templates(), Ayarlar › Şablon): chosen, everyone sees it; not
- * chosen, nobody does, except whoever has the link to look at it. While members cannot open a store yet, it shows the
+ * chosen, nobody does, except whoever has the link to look at it. Who already has something in Nokta is taken there
+ * instead, so the front page never asks an owner to open a store again. While members cannot open a store yet, it shows the
  * designs and leads to the contact page, so it never promises a door that is closed.
  * Design: docs/2.1/merkez.md.
  */
@@ -91,6 +92,11 @@ final class Front {
 		if ( '' === $shown ) {
 			return;
 		}
+		if ( 'all' === $shown && self::at_home() ) {
+			StoreApp::mark_private();
+			wp_safe_redirect( Plugin::url() );
+			exit;
+		}
 		$open = 'all' === $shown;
 		// A visitor's page is the same for everyone and holds no key of a form, so it may be kept by a cache.
 		if ( is_user_logged_in() || ! $open ) {
@@ -107,6 +113,11 @@ final class Front {
 			require __DIR__ . '/front/page.php';
 		}
 		exit;
+	}
+
+	/** The team, and a member with a site. A member without one has nothing to see in Nokta yet and still chooses a design. */
+	private static function at_home(): bool {
+		return Plugin::team() || is_user_logged_in() && Shops::all();
 	}
 
 	/** Members cannot open anything yet; the team always can. */

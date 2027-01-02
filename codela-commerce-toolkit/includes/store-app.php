@@ -254,6 +254,7 @@ final class StoreApp {
 			'store'    => html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 			'user'     => $user->display_name,
 			'home'     => esc_url_raw( home_url( '/' ) ),
+			'look'     => esc_url_raw( codela_site_look() ),
 			'currency' => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES ),
 			'decimals' => wc_get_price_decimals(),
 			'comma'    => wc_get_price_decimal_separator(),

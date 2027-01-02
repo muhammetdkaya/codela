@@ -65,7 +65,7 @@ Muhammet'in 30 Aralık 2026 kararı: girişten sonra kimse WordPress yönetimine
 ### Şablon seçimi (P1-90)
 
 - Nokta ve mağaza `data/presets` dosyalarını paylaşır. Mevcut kurulum kimlikleri, geçiş kilidi ve geri alınabilir sayfa ataması kullanılır. Ürün getirme açıkça seçilir. Kayıtlı site deneyimi korunur. Ajans seçimi sadece codela.dev yöneticisine açıktır.
-- Sitedeki başka bir eklenti de şablon getirebilir (`includes/site-templates.php`, `codela_site_templates` süzgeci, P1-103). Böyle bir şablon ana sayfayı kendisi çizer, sayfa ve menü değiştirmez, yalnız site yöneticisine görünür. Bugün bunu yalnız Codela Nokta kullanır; o kurulu değilse listede bir fark yoktur.
+- Sitedeki başka bir eklenti de şablon getirebilir (`includes/site-templates.php`, `codela_site_templates` süzgeci, P1-103). Böyle bir şablon ana sayfayı kendisi çizer, sayfa ve menü değiştirmez, yalnız site yöneticisine görünür. Giriş yapanı başka sayfaya geçirebildiği için paneldeki “Sitemi gör” yöneticide şablonun önizlemesini açar (`codela_site_look()`). Bugün bunu yalnız Codela Nokta kullanır; o kurulu değilse listede bir fark yoktur.
 
 ### Teklif isteyenler ve Gönderilenler (P1-89)
 

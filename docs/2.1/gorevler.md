@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-104 Ana sayfa giriş yapanı paneline götürür
+- Sahip: Claude · Önkoşul: P1-103 · Durum: Tamam
+- İş: Muhammet, 2 Ocak 2027: giriş yaptıktan sonra ana sayfaya gidince yeniden site kurma ekranı çıkıyor; ana sayfa açılınca panel açılsın.
+- Kabul: Ekip ve sitesi olan üye ana sayfada Nokta'ya geçer. Sitesi olmayan üye ve ziyaretçi açılışı görür. Yönlendirme saklanmaz. Yönetici sitesini “Sitemi gör” ve “Önizle” ile görür.
+
 ### P1-103 Açılış bir şablon olur
 - Sahip: Claude · Önkoşul: P1-101, P1-90 · Durum: Tamam
 - İş: Muhammet, 2 Ocak 2027: yeni açılışın kodu Nokta'da kalsın, ama eklentinin şablonlarında görünsün; codela.dev için oradan seçilsin. Giriş yapana ayrı, ziyaretçiye ayrı ana sayfa gösterilmesi kalkar.

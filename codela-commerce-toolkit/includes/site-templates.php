@@ -29,6 +29,13 @@ function codela_site_template(): string {
     return '';
 }
 
+/** Where the administrator looks at the site: such a template may take who is signed in elsewhere, its preview never does. */
+function codela_site_look(): string {
+    $over = codela_site_template();
+    $link = '' !== $over && current_user_can( 'manage_options' ) ? (string) codela_site_templates()[ $over ]['preview'] : '';
+    return '' !== $link ? $link : home_url( '/' );
+}
+
 /** Puts this one there and takes the others away; '' brings back the theme's front page. */
 function codela_site_template_use( string $slug ): void {
     foreach ( codela_site_templates() as $key => $template ) {
