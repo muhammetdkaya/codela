@@ -186,6 +186,11 @@ Güncelleme: 29 Aralık 2026. Aşamalar ve kapılar [README.md](README.md), iş 
 - Sonuç: Mağaza sahibi konuşarak ya da yazarak sorar; fiyat, stok, indirim ve kupon işini onaylayarak yaptırır.
 - Kabul: Onaydan önce hiçbir kayıt değişmez, onaylanan ile yazılan aynıdır, geri alınır. Arada değişen kaydın üstüne yazılmaz. İade, iptal, silme ve havale onayı yapılmaz. Yetkisi olmayan ürün göremez, değiştiremez.
 
+### P1-105 Açılış yolu gerçek tarayıcıda yürünür
+- Sahip: Claude · Önkoşul: P1-103 · Durum: Tamam
+- İş: Açılıştan mağazanın paneline kadar bütün yol, bulut testinde Chrome'un ve Safari'nin motoruyla üç ekran boyutunda baştan sona yürünür.
+- Kabul: `tools/test-merkez-yol.cjs` iki motorda geçer. Hiçbir ekran yana taşmaz, sayfa hatası çıkmaz, yazı alanları iPhone'da ekranı büyütmez.
+
 ### P1-106 Üst menü, çıkış ve iki panel
 - Sahip: Claude · Önkoşul: P1-104 · Durum: Tamam
 - İş: Muhammet, 2 Ocak 2027: üst menü eskisi gibi sağda ara, giriş ve menü olsun; çıkış yapan kolayca yeniden girsin; codela.dev'de Nokta ile panel arasındaki geçiş karışık.

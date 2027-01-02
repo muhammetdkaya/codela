@@ -137,6 +137,11 @@ export class PanelError extends Error {
 	constructor( code, note = '' ) { const said = words[ code ] || words.failed; super( note ? said.replace( /\.$/, ': ' ) + note : said ); this.code = code; }
 }
 
+// On the way out a late answer finds nobody signed in. It must not read the page again and so turn the person back.
+let out = false;
+document.addEventListener( 'click', event => { const link = event.target.closest?.( 'a' ); if ( link && boot.logout && link.href === new URL( boot.logout, location.href ).href ) out = true; }, true );
+addEventListener( 'pageshow', () => { out = false; } );
+
 async function send( path, options = {} ) {
 	let response;
 	try {
@@ -148,7 +153,7 @@ async function send( path, options = {} ) {
 	if ( response.ok && data ) return data;
 	// The sign-in has expired: the page itself knows the way to the login form and back.
 	if ( response.status === 401 || data?.code === 'rest_cookie_invalid_nonce' ) {
-		location.reload();
+		if ( ! out ) location.reload();
 		return new Promise( () => {} );
 	}
 	throw new PanelError( String( data?.code || '' ).replace( /^(panel|rest)_/, '' ), data?.data?.note );
