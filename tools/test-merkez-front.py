@@ -104,8 +104,7 @@ for kind, sample in data['samples'].items():
 # Temanın bir şablonu seçilince açılış kalkar; panelde ikisi aynı listededir.
 wp('codela_site_template_use(""); return true;')
 expect(front(go('/')[1]) is None and template()['on'] is False, 'başka şablon seçilince açılış kaldı')
-pick = '$q = new WP_REST_Request("%s", "/codela/v1/panel/settings/presets"); $q->set_param("slug", "nokta"); $r = rest_do_request($q); return [ $r->get_status(), json_decode(wp_json_encode($r->get_data()), true) ];'
-wp('update_option("codela_settings", [ Codela\\Includes\\StoreApp::SETTING => 1 ] + (array) get_option("codela_settings")); return true;')
+pick = 'add_filter("option_codela_settings", static fn($v) => [ Codela\\Includes\\StoreApp::SETTING => 1 ] + (array) $v); $q = new WP_REST_Request("%s", "/codela/v1/panel/settings/presets"); $q->set_param("slug", "nokta"); $r = rest_do_request($q); return [ $r->get_status(), json_decode(wp_json_encode($r->get_data()), true) ];'
 listed = wp(pick % 'GET')
 expect(listed[0] == 200 and 'nokta' in listed[1]['choices'] and listed[1]['current'] != 'nokta' and listed[1]['more']['nokta']['name'] == 'Codela açılışı' and 'set' not in listed[1]['more']['nokta'], 'panelin şablonlarında yok', listed)
 expect(wp(pick % 'POST', MEMBER)[0] == 403 and front(go('/')[1]) is None, 'üye şablon seçti')
