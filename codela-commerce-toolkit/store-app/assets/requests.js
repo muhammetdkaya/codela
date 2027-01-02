@@ -35,5 +35,5 @@ export const desk = { load: 'home', ghost: () => '<div class="ghost-big" aria-hi
 	view: data => ( data.all
 		? tap( { act: 'open:talepler:open', cls: 'sales' }, `<small>Yeni talepler${ icon( 'next', 14 ) }</small><strong>${ data.open }</strong><span>Bu ay ${ data.month } talep geldi</span>` ) +
 			'<h2>Cevap bekleyenler</h2>' + ( data.rows.map( line ).join( '' ) || blank( 'check', 'Bekleyen talep yok.' ) )
-		: title( 'Siten hazır', 'İlk teklif isteğin gelince burada görünür.' ) + `<div class="cta">${ tap( { href: boot.home, cls: 'outline' }, icon( 'eye', 19 ) + 'Sitemi gör' ) }</div>` ) + welcome(),
+		: title( 'Siten hazır', 'İlk teklif isteğin gelince burada görünür.' ) + `<div class="cta">${ tap( { href: boot.look, cls: 'outline' }, icon( 'eye', 19 ) + 'Sitemi gör' ) }</div>` ) + welcome(),
 };

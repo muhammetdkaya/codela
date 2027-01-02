@@ -76,7 +76,7 @@ const answers = {
 	ready: d => say( many( d.count, 'sipariş hazırlanacak', 'Hazırlanacak sipariş yok' ) ) + rows( d.orders, orderRow ),
 	unpaid: d => say( many( d.count, 'sipariş ödeme bekliyor', 'Ödeme bekleyen sipariş yok' ) ) + rows( d.orders, orderRow ),
 	talks: d => say( ! d.on ? 'Mesajlar kapalı' : many( d.count, 'müşteri cevap bekliyor', 'Cevap bekleyen mesaj yok' ) ) + ( d.on ? rows( d.tickets, messageRow ) : step( 'ayarlar/a/helpdesk', 'grid', 'Mesajları aç' ) ),
-	visit: () => say( boot.store ) + `<div class="bl-ok one">${ tap( { href: boot.home, cls: 'primary' }, icon( 'eye', 19 ) + 'Mağazamı gör' ) }</div>`,
+	visit: () => say( boot.store ) + `<div class="bl-ok one">${ tap( { href: boot.look, cls: 'primary' }, icon( 'eye', 19 ) + 'Mağazamı gör' ) }</div>`,
 	latest: d => say( d.orders.length ? 'Son siparişler' : 'Henüz sipariş yok' ) + rows( d.orders, orderRow ),
 
 	hands: d => say( 'Bunu ben yapmıyorum' ) + note( 'İade, iptal ve silme kendi sayfasında yapılır.' ) + rows( d.orders, orderRow ) + ( d.refund && d.open ? step( `siparisler/${ d.orders[ 0 ].id }/iade`, 'undo', 'İade sayfasını aç' ) : '' ),

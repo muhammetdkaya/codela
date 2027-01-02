@@ -81,8 +81,11 @@ data = front(page)
 expect(status == 200 and data and data['signed'] is False and 'content="index,follow' in page and 'rel="canonical"' in page, 'ziyaretçi açılışı görmüyor ya da sayfa aranamıyor')
 expect(data['contact'] and 'ücretsiz' not in page and template()['note'], 'açılamayan deneme söz veriliyor', data['contact'])
 expect(not re.search(r'nonce', json.dumps(data)), 'saklanabilen sayfada form anahtarı var')
-status, page, head = go('/', team)
-expect(front(page)['signed'] is True and front(page)['contact'] == '' and 'no-store' in (head.get('Cache-Control') or ''), 'ekip açamıyor ya da sayfası saklanıyor')
+page = go(link, team)[1]
+expect(front(page)['signed'] is True and front(page)['contact'] == '', 'ekip önizlemeden açamıyor')
+# Ekip ana sayfadan kendi sayfasına geçer; sitesi olmayan üye tasarım seçer, sitesi olunca o da geçer.
+moved = lambda cookie: (lambda a: a[0] == 302 and a[2].get('Location') == wp('return Plugin::url();') and 'no-store' in (a[2].get('Cache-Control') or ''))(go('/', cookie))
+expect(moved(team) and front(go('/', member)[1])['signed'] is True, 'giriş yapan yanlış sayfada')
 expect(front(go('/?onizleme=1')[1]) is None and front(go('/?utm_source=bulten')[1]) is not None, 'adrese eklenen şey yanlış okunuyor')
 expect(front(go('/hesabim-yok/')[1]) is None and front(go('/?acilis=kapali')[1]) is None, 'başka bir adreste açıldı')
 
@@ -124,6 +127,7 @@ expect(wp(ask % ('POST', 'open', '["name"=>"Açılış","kind"=>"ev","design"=>"
 look = '$p = "cdt%d_"; $read = static fn($o) => maybe_unserialize($wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$p}options WHERE option_name = %%s", $o))); $d = $read("codela_storefront_demo"); $b = parse_blocks($wpdb->get_var("SELECT meta_value FROM {$p}postmeta WHERE post_id = {$d["page"]["home"]} AND meta_key = \'" . CODELA_LAYOUT_META . "\'")); return [ $read("codela_theme_settings")["shop_style"] ?? "", array_map(static fn($i) => [ $i["id"], $i["title"], basename($i["button_url"]), $i["image_id"] === $d["media"][substr($i["id"], 5)] ], $b[0]["innerBlocks"][0]["attrs"]["data"]["items"]) ];'
 made = wp(ask % ('POST', 'open', '["name"=>"Açılış Luna","kind"=>"ev","design"=>"luna"]'), MEMBER)
 expect(made[0] == 200, 'tasarımla mağaza açılmadı', made)
+expect(moved(member) and front(go('/')[1]) is not None, 'sitesi olan üye ana sayfada yeniden site kurmaya çağrılıyor')
 style, items = wp(look % made[1]['id'])
 expect(style == 'modern' and [row[0] for row in items] == ['item-luna-abajur', 'item-terra-vazo'] and items[0][1] == 'Evinize sıcak bir dokunuş' and items[0][2] == 'luna-masa-lambasi' and all(row[3] for row in items), 'Luna olduğu gibi açılmadı', (style, items))
 plain = wp(ask % ('POST', 'open', '["name"=>"Açılış Terra","kind"=>"ev","design"=>"terra"]'))

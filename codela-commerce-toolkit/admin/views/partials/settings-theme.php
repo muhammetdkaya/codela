@@ -162,7 +162,6 @@ $can_update = $newer && ! $requirements;
                 <h4><?php echo esc_html( $preset['name'] ); ?></h4>
                 <p><?php echo esc_html( trim( $preset['text'] . ' ' . $preset['note'] ) ); ?></p>
                 <div class="cdl-theme-template-action">
-                  <a class="cdl-btn-secondary" href="<?php echo esc_url( home_url( '/' ) ); ?>" data-template-visit <?php if ( ! $preset['on'] ) { echo 'hidden'; } ?>>Siteyi aç</a>
                   <a class="cdl-btn-secondary" href="<?php echo esc_url( $preset['preview'] ); ?>" data-template-preview target="_blank" rel="noopener noreferrer">Önizle</a>
                   <button class="codela-btn" type="button" data-template-choice data-preset="<?php echo esc_attr( $preset_id ); ?>" <?php if ( $preset['on'] ) { echo 'hidden'; } ?>>Uygula</button>
                 </div>

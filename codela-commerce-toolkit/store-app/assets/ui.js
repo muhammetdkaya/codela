@@ -56,7 +56,7 @@ export const group = ( list, cls = '' ) => { const inner = list.filter( Boolean 
 export const hint = text => `<p class="hint">${ esc( text ) }</p>`;
 export const title = ( name, sub = '' ) => `<div class="title"><h1 tabindex="-1">${ esc( name ) }</h1>${ sub ? `<p>${ esc( sub ) }</p>` : '' }</div>`;
 /** The shop as a visitor first meets it; a tap goes there. */
-export const cover = ( { image, title: name, domain } ) => tap( { href: boot.home, cls: 'cover' + ( image ? '' : ' plain' ) }, ( image ? `<img src="${ esc( image ) }" alt="">` : '' ) + `<b>${ esc( name || boot.store ) }${ domain ? `<small>${ esc( domain ) }</small>` : '' }</b><span>${ icon( 'eye', 18 ) }${ boot.service ? 'Sitemi gör' : 'Mağazamı gör' }</span>` );
+export const cover = ( { image, title: name, domain } ) => tap( { href: boot.look || boot.home, cls: 'cover' + ( image ? '' : ' plain' ) }, ( image ? `<img src="${ esc( image ) }" alt="">` : '' ) + `<b>${ esc( name || boot.store ) }${ domain ? `<small>${ esc( domain ) }</small>` : '' }</b><span>${ icon( 'eye', 18 ) }${ boot.service ? 'Sitemi gör' : 'Mağazamı gör' }</span>` );
 export const blank = ( name, text ) => `<div class="blank">${ icon( name, 30 ) }<span>${ esc( text ) }</span></div>`;
 export const ghosts = ( n = 7 ) => '<div aria-hidden="true">' + '<div class="ghost"></div>'.repeat( n ) + '</div><span class="sr" role="status">Yükleniyor</span>';
 
