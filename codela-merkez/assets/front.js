@@ -100,7 +100,7 @@ function list() {
 	const all = boot[ side ], sectors = [ ...new Set( all.map( d => d.sector ) ) ];
 	shown = all.filter( d => ! sector || d.sector === sector );
 	$( '.head h1' ).textContent = side === 'shops' ? 'Bir tasarım seç' : 'Bir örnek seç';
-	scene.list.classList.toggle( 'few', sectors.length === all.length );
+	scene.list.classList.toggle( 'few', sectors.length < 2 || sectors.length === all.length );
 	chips.innerHTML = [ '', ...sectors ].map( s => `<button type="button" data-sector="${ esc( s ) }" aria-pressed="${ s === sector }">${ esc( s || 'Hepsi' ) }</button>` ).join( '' );
 	grid.innerHTML = shown.map( ( d, i ) => `<button type="button" class="card" data-i="${ i }" aria-label="${ esc( d.name ) }, ${ esc( d.sector ) }: içine bak">${ face( d ) }<span>${ esc( d.name ) }<small>${ esc( d.sector ) }</small></span></button>` ).join( '' );
 	grid.scrollTop = 0;
