@@ -100,6 +100,10 @@ add_action( 'init', static function (): void {
 		return;
 	}
 	$path = trim( substr( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ), strlen( (string) wp_parse_url( home_url(), PHP_URL_PATH ) ) ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Compared only.
+	if ( 'show' === CODELA_TRIAL_STORE['state'] ) {
+		codela_trial_show_door( $path );
+		return;
+	}
 	if ( 'wp-cron.php' === $path ) {
 		if ( codela_trial_over() ) {
 			exit;

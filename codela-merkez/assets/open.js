@@ -21,8 +21,10 @@ const sides = {
 	shop: { name: 'Ürün satıyorum', head: [ 'Mağazanı aç', '14 gün ücretsiz' ], sign: 'Mağazanın adı', tap: 'Dokun, mağazanın adını yaz', samples: [ 'Luna', 'Mavi Atölye', 'Ada Butik', 'Çınar Ev' ] },
 	service: { name: 'Hizmet veriyorum', head: [ 'Siten için', 'teklif iste' ], sign: 'İşletmenin adı', tap: 'Dokun, işletmenin adını yaz', samples: [ 'Ada Mimarlık', 'Mavi Klinik', 'Çınar Hukuk', 'Luna Stüdyo' ] },
 };
-const side = () => scene()?.dataset.side || ( pick?.firm ? 'service' : 'shop' ), serves = () => side() === 'service';
-const address = name => serves() || ! name.trim() ? ( name.trim() ? 'Teklifi bu adla hazırlarız' : sides[ side() ].tap ) : `Adresin: <b>${ esc( boot.trials ) }${ slug( name ).length > 1 ? slug( name ) : 'magaza' }</b>`;
+/** While members cannot open a store themselves, the same sign sends their wish to the team. */
+if ( boot.wish ) sides.shop.head = [ 'Mağazanı kuralım', 'adını yaz' ];
+const side = () => scene()?.dataset.side || ( pick?.firm ? 'service' : 'shop' ), serves = () => side() === 'service', wishes = () => serves() || boot.wish;
+const address = name => wishes() || ! name.trim() ? ( name.trim() ? ( serves() ? 'Teklifi bu adla hazırlarız' : 'İsteğini bu adla alırız' ) : sides[ side() ].tap ) : `Adresin: <b>${ esc( boot.trials ) }${ slug( name ).length > 1 ? slug( name ) : 'magaza' }</b>`;
 
 /** What the window can be filled with; each is a sample store of its own on the server (class-trials.php). */
 const kinds = {
@@ -38,7 +40,7 @@ const asks = () => ! pick && choices().length > 1;
 
 /** Said beside the button that opens the store. */
 export const terms = cls => { const { member, notice } = boot.terms, link = ( one, text ) => `<a href="${ esc( one.url ) }" target="_blank" rel="noopener">${ text }</a>`; return member ? `<p class="${ cls }">Devam edersen ${ link( member, 'üyelik sözleşmesini' ) } kabul etmiş olursun.${ notice ? ' ' + link( notice, 'Aydınlatma metni' ) : '' }</p>` : ''; };
-const firstPanel = () => `<h1 tabindex="-1">${ sides[ side() ].head.join( ', ' ) }</h1>${ pick ? '' : `<div class="oa-sides" role="group" aria-label="Ne yapıyorsun?">${ Object.entries( sides ).map( ( [ key, one ] ) => `<button type="button" data-side="${ key }" aria-pressed="${ key === side() }">${ one.name }</button>` ).join( '' ) }</div>` }<button class="primary" type="submit" aria-disabled="true">${ serves() ? 'Teklif iste' : asks() ? 'İleri' : 'Mağazamı aç' }</button>${ asks() && ! serves() ? '' : terms( 'oa-terms' ) }${ pick ? '' : tap( { to: 'magaza/bagla', cls: 'oa-alt' }, 'WordPress sitem var' ) }`;
+const firstPanel = () => `<h1 tabindex="-1">${ sides[ side() ].head.join( ', ' ) }</h1>${ pick ? '' : `<div class="oa-sides" role="group" aria-label="Ne yapıyorsun?">${ Object.entries( sides ).map( ( [ key, one ] ) => `<button type="button" data-side="${ key }" aria-pressed="${ key === side() }">${ one.name }</button>` ).join( '' ) }</div>` }<button class="primary" type="submit" aria-disabled="true">${ serves() ? 'Teklif iste' : boot.wish ? 'İstek gönder' : asks() ? 'İleri' : 'Mağazamı aç' }</button>${ asks() && ! wishes() ? '' : terms( 'oa-terms' ) }${ pick || boot.wish ? '' : tap( { to: 'magaza/bagla', cls: 'oa-alt' }, 'WordPress sitem var' ) }`;
 const kindPanel = () => `<h1 tabindex="-1">Vitrinine ne koyalım?</h1><div class="oa-kinds" role="group" aria-label="Ne satıyorsun?">${ choices().map( kind => `<button type="button" class="oa-kind" data-kind="${ kind }" aria-pressed="false" aria-label="${ kinds[ kind ][ 1 ] }"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ kinds[ kind ][ 2 ] }"/></svg>${ kinds[ kind ][ 0 ] }</button>` ).join( '' ) }</div><button class="primary" type="submit" aria-disabled="true">Mağazamı aç</button>${ terms( 'oa-terms' ) }`;
 /** Asked while the store is being made: where the panel opens. The door knows these words (trial/rules.php). */
 const ways = [ [ 'yeni', 'camera', 'İlk ürünümü ekleyeyim' ], [ 'getir', 'box', 'Ürünlerimi getireyim', 'Shopier ya da Excel’den' ], [ 'fikir', 'spark', 'Ne satacağımı bulalım', 'Elinden geleni söyle, fikir getirelim' ], [ '', 'eye', 'Önce bir bakayım' ] ];
@@ -46,7 +48,7 @@ const howPanel = () => `<h1 tabindex="-1">Nasıl başlamak istersin?</h1><div cl
 const heading = key => `${ sides[ key ].head[ 0 ] }${ key === 'shop' ? ',' : '' }<b>${ sides[ key ].head[ 1 ] }</b>`;
 const start = () => pick?.firm ? 'service' : 'shop';
 export const view = ( design = '' ) => { pick = boot.designs[ design ] ? { id: design, ...boot.designs[ design ] } : null; return `<form class="open" data-scene="name" data-side="${ start() }"${ pick ? ' data-picked' : '' }${ pick?.kind ? ` data-kind="${ pick.kind }"` : '' }>
-	<svg class="oa-mark" viewBox="170 170 680 680" aria-hidden="true"><path d="M705 359 A246 246 0 1 0 705 665" fill="none" stroke="#d9d3c8" stroke-width="102" stroke-linecap="round"/><circle cx="756" cy="512" r="58" fill="#f59e0b"/></svg>
+	<svg class="oa-mark" viewBox="170 170 680 680" aria-hidden="true"><path d="M705 359 A246 246 0 1 0 705 665" fill="none" stroke="#dcdce2" stroke-width="102" stroke-linecap="round"/><circle cx="756" cy="512" r="58" fill="#f59e0b"/></svg>
 	<div class="oa-scene"><div class="oa-floor"></div><div class="oa-spill"></div>
 		<div class="oa-door"><i class="oa-way"></i><i class="oa-leaf"></i></div>
 		<div class="oa-body"><i class="oa-dark"></i><i class="oa-lit"></i>${ [ 'ev', 'kozmetik', 'genel' ].map( kind => `<i class="oa-win is-${ kind }"></i>` ).join( '' ) }</div>
@@ -225,9 +227,9 @@ export function ready() {
 /** The phone's own bar follows the scene while it is on the page. */
 export function bar() {
 	const meta = $( 'meta[name=theme-color]' );
-	if ( scene() ) { meta.content = '#0b0a09'; return; }
+	if ( scene() ) { meta.content = '#09090c'; return; }
 	$( 'style[data-ground]' )?.remove(); // The dark ground the opening left behind.
-	if ( meta.content === '#0b0a09' ) meta.content = document.documentElement.dataset.theme === 'dark' ? '#101113' : '#f8f8f8';
+	if ( meta.content === '#09090c' ) meta.content = document.documentElement.dataset.theme === 'dark' ? '#101113' : '#f8f8f8';
 }
 
 /* ---------------------------------------------------------- The sample every store is copied from */
@@ -275,7 +277,7 @@ export async function submit( _, data, form ) {
 			else { await prove( data.code ); asking( false ); }
 		} catch ( error ) { return void wrong( error.message ); }
 	}
-	if ( serves() ) return post( 'ask', { name, design: pick?.id || '' } ).then( made => { forget( 'home' ); remember( 'shops/' + made.id, made ); toast( 'İsteğin bize ulaştı' ); return 'replace:magaza/' + made.id; } );
+	if ( wishes() ) return post( 'ask', { name, design: pick?.id || '' } ).then( made => { forget( 'home' ); remember( 'shops/' + made.id, made ); toast( 'İsteğin bize ulaştı' ); return 'replace:magaza/' + made.id; } );
 	if ( asks() ) {
 		if ( scene().dataset.scene === 'name' ) return void ask();
 		if ( ! scene().dataset.kind ) return;

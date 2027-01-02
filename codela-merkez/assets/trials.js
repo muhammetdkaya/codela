@@ -11,7 +11,7 @@ const leave = ( { go } ) => { location.assign( go ); return new Promise( () => {
 export const opening = { tab: '', back: '', view: () => view(), ready, submit };
 /** From the opening of the site, with the design that was chosen there. Who has a store already goes to it. */
 export const begin = { tab: '', root: true, submit, view: ( _, { slug } ) => view( slug ),
-	ready() { ready(); return Promise.resolve( recall( 'home' ) || get( 'home' ) ).then( d => { if ( d.open ) return; if ( d.shops.length ) toast( 'Hesabında zaten bir site var' ); return 'replace:'; } ); },
+	ready() { ready(); return Promise.resolve( recall( 'home' ) || get( 'home' ) ).then( d => { if ( d.open || d.wish ) return; if ( d.shops.length ) toast( 'Hesabında zaten bir site var' ); return 'replace:'; } ); },
 };
 
 export const enter = s => post( `shops/${ s.id }/enter`, {} ).then( leave );

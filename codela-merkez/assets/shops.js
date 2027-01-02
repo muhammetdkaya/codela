@@ -20,13 +20,13 @@ const due = r => r.days < 0 ? `${ what[ r.what ] } süresi doldu` : r.days === 0
 const say = ( mine, team ) => boot.team ? team : mine;
 
 /** Asked for and not begun: what the server calls wished (class-shops.php). */
-export const wished = s => s.service && s.stage === 'building' && ! s.trial && ! s.address && ! s.hosting?.firm && ! s.domain?.firm;
+export const wished = s => ( s.service || s.asked ) && s.stage === 'building' && ! s.trial && ! s.address && ! s.hosting?.firm && ! s.domain?.firm;
 
 /** One card says whether the store is open; it leads to what was measured. */
 function health( s ) {
 	const c = s.check;
 	const site = say( s.service ? 'Siten' : 'Mağazan', s.service ? 'Site' : 'Mağaza' );
-	const card = wished( s ) ? [ '', 'clock', say( 'Teklifin hazırlanıyor', 'Teklif bekliyor' ), say( 'Cevabımızı Destek’te görürsün', 'Cevabı Destek’ten yaz' ) ] : s.stage === 'building' ? [ '', 'clock', site + ' hazırlanıyor', say( 'Bitince burada görürsün', 'Bitince durumunu Açık yap' ) ]
+	const card = wished( s ) ? [ '', 'clock', s.service ? say( 'Teklifin hazırlanıyor', 'Teklif bekliyor' ) : say( 'İsteğin bize ulaştı', 'Mağaza istiyor' ), say( 'Cevabımızı Destek’te görürsün', 'Cevabı Destek’ten yaz' ) ] : s.stage === 'building' ? [ '', 'clock', site + ' hazırlanıyor', say( 'Bitince burada görürsün', 'Bitince durumunu Açık yap' ) ]
 		: s.stage === 'resting' ? [ '', 'store', site + ' kapalı', s.service ? 'İçindekiler duruyor' : 'Ürünler ve siparişler duruyor' ]
 		: ! s.address ? null : ! c ? [ '', 'refresh', s.service ? 'Siteye bakılıyor' : say( 'Mağazana bakılıyor', 'Mağazaya bakılıyor' ), 'Birkaç saniye sürer' ]
 		: c.ok ? [ 'good', 'check', site + ' açık', 'Son kontrol ' + when( c.at ) ] : [ 'bad', 'alert', site + ' açılmıyor', 'Son kontrol ' + when( c.at ) ];
@@ -57,7 +57,7 @@ const check = s => post( path( s.id ) + '/check', {} ).then( fresh => { const ho
 
 /* ---------------------------------------------------------- First page */
 
-const state = s => s.trial ? [ s.trial.left ? `Deneme, ${ s.trial.left } gün` : 'Deneme bitti', s.trial.left ? '' : 'amber' ] : s.stage === 'building' ? [ s.service && ! s.address ? 'Teklif' : 'Hazırlanıyor', 'amber' ] : s.stage === 'resting' ? [ 'Kapalı', '' ] : s.renew ? [ s.renew.days < 0 ? 'Süresi doldu' : s.renew.days + ' gün', s.renew.days < 8 ? 'red' : 'amber' ] : s.check && ! s.check.ok ? [ 'Açılmıyor', 'red' ] : [ 'Açık', '' ];
+const state = s => s.trial ? [ s.trial.left ? `Deneme, ${ s.trial.left } gün` : 'Deneme bitti', s.trial.left ? '' : 'amber' ] : s.stage === 'building' ? [ s.service && ! s.address ? 'Teklif' : wished( s ) ? 'İstek' : 'Hazırlanıyor', 'amber' ] : s.stage === 'resting' ? [ 'Kapalı', '' ] : s.renew ? [ s.renew.days < 0 ? 'Süresi doldu' : s.renew.days + ' gün', s.renew.days < 8 ? 'red' : 'amber' ] : s.check && ! s.check.ok ? [ 'Açılmıyor', 'red' ] : [ 'Açık', '' ];
 // What needs the team stands on top; the rest keeps its order.
 const rank = s => [ 'red', 'amber', '' ].indexOf( state( s )[ 1 ] ) + ( s.stage === 'resting' ? 1 : 0 );
 const letters = name => ( name.trim().split( /\s+/ ).map( w => [ ...w ][ 0 ] ).slice( 0, 2 ).join( '' ) || '?' ).toLocaleUpperCase( 'tr' );
@@ -68,7 +68,7 @@ export const home = { root: true, load: 'home', act: into, submit: openStore, gh
 	view( d ) {
 		if ( d.shop ) return overview( d.shop );
 		const list = [ ...d.shops ].sort( ( a, b ) => rank( a ) - rank( b ) ).map( line ).join( '' );
-		if ( ! list && d.open && ! boot.team ) return openView();
+		if ( ! list && ( d.open || d.wish ) && ! boot.team ) return openView();
 		if ( boot.team ) return title( 'Mağazalar' ) + tap( { to: 'magaza/yeni', cls: 'add-line' }, icon( 'plus', 20 ) + '<span>Yeni mağaza</span>' ) + ( d.open ? tap( { to: 'magaza/ac', cls: 'add-line' }, icon( 'store', 20 ) + '<span>Deneme mağazası aç</span>' ) : '' ) + ( list || blank( 'store', 'Henüz mağaza yok.' ) );
 		return list ? title( 'Mağazaların' ) + list : title( `Hoş geldin, ${ boot.name.split( ' ' )[ 0 ] }` ) + blank( 'store', 'Hesabında henüz mağaza yok.' ) + `<div class="cta">${ tap( { to: 'destek/yeni', cls: 'outline' }, icon( 'message', 19 ) + 'Bize yaz' ) }</div>`;
 	},

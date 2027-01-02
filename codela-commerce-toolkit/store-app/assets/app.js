@@ -141,7 +141,7 @@ start( {
 	tabs: { cargo: [ 'siparisler', 'hesabim' ], products: [ 'urunler', 'hesabim' ], support: [ 'mesajlar', 'siparisler', 'musteriler' ] }[ boot.duty ] || ( boot.service ? [ '', 'talepler', 'vitrin/icerik' ] : [ '', boot.stage > 1 ? 'siparisler' : 'vitrin', 'urunler' ] ),
 	/** Two icons on every main page: Brain, then the page's own filter or the bell. */
 	corner: ( here, data, inner ) => inner || narrow ? '' : here.path === 'ayarlar' ?
-		tap( { to: 'ayarlar/profil', cls: 'v5profile' }, '<i>' + esc( ( ( data?.settings || data )?.user?.name || boot.store ).slice( 0, 1 ).toLocaleUpperCase( 'tr' ) ) + '</i>Profil' ) : [
+		tap( { to: 'ayarlar/profil', cls: 'sf-ui-icon-button v5profile', extra: { 'aria-label': 'Profil ve görünüm' } }, '<i>' + esc( ( ( data?.settings || data )?.user?.name || boot.store ).slice( 0, 1 ).toLocaleUpperCase( 'tr' ) ) + '</i>' ) : [
 		! boot.service && tap( { to: 'brain', cls: 'sf-ui-icon-button ask', extra: { 'aria-label': 'Brain ile konuş' } }, icon( 'mic', 22 ) ),
 		! here.page.menu && tap( { to: 'bildirimler', cls: 'sf-ui-icon-button bell', extra: { 'aria-label': 'Bildirimler' + ( fresh ? `, ${ fresh } yeni` : '' ) } }, icon( 'bell', 22 ) + `<b data-fresh${ fresh ? '' : ' hidden' }>${ fresh || '' }</b>` ),
 	],

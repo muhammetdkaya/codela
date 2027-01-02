@@ -84,6 +84,7 @@ final class Api {
 			'shops' => array_map( [ Shops::class, 'row' ], $shops ),
 			'shop'  => ! $team && 1 === count( $shops ) ? Shops::detail( $shops[0] ) : null,
 			'open'  => Trials::may_open(),
+			'wish'  => ! Trials::may_open() && Trials::may_ask(),
 			'link'  => Links::may(),
 		];
 	}
@@ -140,9 +141,9 @@ final class Api {
 		return Trials::open( (string) $request['name'], (string) $request['kind'], (string) $request['design'] );
 	}
 
-	/** "Hizmet veriyorum": no trial, an offer. */
+	/** "Hizmet veriyorum", or a shop while members cannot open one: no trial, the team is asked. */
 	public static function ask( \WP_REST_Request $request ) {
-		$shop = Shops::ask( (string) $request['name'], Designs::firm( (string) $request['design'] ) );
+		$shop = Shops::ask( (string) $request['name'], (string) $request['design'] );
 		return is_wp_error( $shop ) ? $shop : new \WP_REST_Response( Shops::detail( $shop ), 201 );
 	}
 

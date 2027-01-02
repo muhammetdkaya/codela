@@ -1,201 +1,135 @@
-/* The opening of codela.dev (front.js). Dark and quiet: one colour, the amber dot of the logo, and its light grows only
-   when something is decided. Only transform and opacity move. The sign of the store (open.css) goes on with the same ground. */
-@view-transition{navigation:auto}
-:root{--ground:#0b0a09;--raised:#151311;--raised-on:#1c1916;--line:rgba(255,255,255,.08);--ink:#f2eee6;--soft:#a39c90;--second:#b9b2a6;--amber:#f59e0b;--spring:cubic-bezier(.2,1.08,.32,1);--flow:cubic-bezier(.5,0,.1,1);--top:env(safe-area-inset-top,0px);--low:env(safe-area-inset-bottom,0px);color-scheme:dark}
-*,*::before,*::after{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:var(--ground);color:var(--ink);overflow:hidden;overscroll-behavior:none;font:400 16px/1.4 Inter,system-ui,-apple-system,sans-serif;letter-spacing:-.02em;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
-button,input{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0;border-radius:0}
-button{cursor:pointer;touch-action:manipulation}
-a{color:inherit;text-decoration:none}
-input{outline:0;-webkit-user-select:text;user-select:text}
-:focus-visible{outline:2px solid rgba(255,255,255,.6);outline-offset:3px}
-img{display:block;-webkit-user-drag:none;pointer-events:none}
-svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-main{position:fixed;inset:0;overflow:clip;background:radial-gradient(80% 50% at 50% 0%,rgba(255,255,255,.035),transparent 70%),var(--ground)}
+/* The opening of codela.dev (front.js), inside the theme's own page. The header, the menu and the sign-in are the theme's
+   and are not touched here; the only thing said about them is where the sign-in stands while it is part of this page.
+   One colour language with the rest of the site: its dark ground, and the surface of its header for everything that is
+   tapped. The one light is the amber dot of the logo. Only transform, opacity and clip-path move. */
+:root{--cf-ground:#09090c;--cf-surface:#222224;--cf-surface-on:#2c2c2f;--cf-edge:rgba(255,255,255,.16);--cf-ink:#f8f8fa;--cf-soft:#a3a3ab;--cf-amber:#f59e0b;--cf-spring:cubic-bezier(.2,1.08,.32,1);--cf-flow:cubic-bezier(.5,0,.1,1);--cf-top:env(safe-area-inset-top,0px);--cf-low:env(safe-area-inset-bottom,0px)}
+html:has(body.codela-opening),body.codela-opening{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--cf-ground);color-scheme:dark}
+.cf-stage,.cf-stage *,.cf-stage *::before,.cf-stage *::after{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+.cf-stage{position:fixed;inset:0;z-index:0;overflow:clip;background:radial-gradient(80% 50% at 50% 0%,rgba(255,255,255,.035),transparent 70%),var(--cf-ground);color:var(--cf-ink);font-size:16px;line-height:1.4;letter-spacing:-.02em;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+.cf-stage button,.cf-stage a{font:inherit;color:inherit;letter-spacing:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.cf-stage button{background:none;border:0;padding:0;border-radius:0}
+.cf-stage :focus-visible{outline:2px solid rgba(255,255,255,.6);outline-offset:3px}
+.cf-stage img{display:block;max-width:none;-webkit-user-drag:none;pointer-events:none}
+.cf-stage svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
-/* The C never leaves: it walks from screen to screen. */
-#mark{position:absolute;z-index:0;left:0;top:0;width:0;height:0;transition:transform .85s var(--spring);will-change:transform;pointer-events:none}
-#mark.swing{transition:transform .55s var(--flow)}
-#mark .letter{position:absolute;left:-60px;top:-60px;width:120px;height:120px;transition:transform .85s var(--spring);view-transition-name:codela}
-#mark svg{width:100%;height:100%;overflow:visible;stroke:none}
-#mark .beam{position:absolute;left:0;top:-210px;width:720px;height:420px;max-width:none;transform-origin:0 50%;opacity:0;transition:transform .85s var(--spring),opacity .7s}
-#mark.swing .beam{transition:transform .55s var(--flow),opacity .5s .12s}
-#mark .halo{position:absolute;left:-64px;top:-64px;width:128px;height:128px;border-radius:50%;background:radial-gradient(circle,rgba(245,170,60,.3) 0,rgba(245,158,11,.1) 34%,rgba(245,158,11,0) 70%);transition:transform .85s var(--spring)}
+/* The C walks from screen to screen and ends in the header, where the theme shows the same one. */
+.cf-mark{position:absolute;z-index:0;left:0;top:0;width:0;height:0;transform:translate3d(50vw,30dvh,0);transition:transform .85s var(--cf-spring),opacity .35s;will-change:transform;pointer-events:none;animation:cf-light .8s backwards}
+@keyframes cf-light{from{opacity:0}}
+.cf-mark.is-swing{transition:transform .55s var(--cf-flow)}
+.cf-letter{position:absolute;left:-60px;top:-60px;width:120px;height:120px;transition:transform .85s var(--cf-spring);view-transition-name:codela}
+.cf-stage .cf-letter svg{width:100%;height:100%;overflow:visible;stroke:none}
+.cf-stage .cf-beam{position:absolute;left:0;top:-210px;width:720px;height:420px;transform-origin:0 50%;opacity:0;transition:transform .85s var(--cf-spring),opacity .7s}
+.cf-mark.is-swing .cf-beam{transition:transform .55s var(--cf-flow),opacity .5s .12s}
+.cf-halo{position:absolute;left:-64px;top:-64px;width:128px;height:128px;border-radius:50%;background:radial-gradient(circle,rgba(245,170,60,.3) 0,rgba(245,158,11,.1) 34%,rgba(245,158,11,0) 70%);transform:translate3d(43px,0,0) scale(1.2);transition:transform .85s var(--cf-spring)}
 
-.col{position:absolute;z-index:1;inset:0 auto 0 50%;width:min(100vw,440px);transform:translateX(-50%);pointer-events:none}
-.col .scene.on{pointer-events:auto}
-.scene{position:absolute;inset:0;visibility:hidden;transition:visibility 0s .25s}
-.scene.on{visibility:visible;transition-delay:0s}
-.scene.list{z-index:1}
-.scene .in{opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .25s}
-.scene.later .in{transform:translateY(14px)}
-.scene.on .in{opacity:1;transform:none;transition:opacity .45s calc(.12s + var(--i,0)*.055s),transform .68s calc(.12s + var(--i,0)*.055s) var(--spring)}
+.cf-scene{position:absolute;inset:0;visibility:hidden;transition:visibility 0s .25s}
+.cf-scene.is-on{visibility:visible;transition-delay:0s}
+.cf-in{opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .25s}
+.cf-scene.is-later .cf-in{transform:translateY(14px)}
+.cf-scene.is-on .cf-in{opacity:1;transform:none;transition:opacity .45s calc(.12s + var(--i,0)*.055s),transform .68s calc(.12s + var(--i,0)*.055s) var(--cf-spring)}
 /* The first screen is there before the script; it comes in once. */
-.scene.hello.on .in{animation:come .7s calc(.1s + var(--i,0)*.06s) var(--spring) backwards}
-@keyframes come{from{opacity:0;transform:translateY(12px)}}
+.cf-hello.is-on .cf-in{animation:cf-come .7s calc(.1s + var(--i,0)*.06s) var(--cf-spring) backwards}
+@keyframes cf-come{from{opacity:0;transform:translateY(12px)}}
 
-.words{position:absolute;left:24px;right:24px;text-align:center;transition:transform .5s var(--flow)}
-.words h1{font-size:28px;line-height:1.12;font-weight:600;letter-spacing:-.04em;text-wrap:balance;color:#f6f2ea}
-.words p{margin:9px auto 0;max-width:21em;font-size:16px;line-height:1.42;color:var(--soft);text-wrap:balance;overflow-wrap:anywhere}
-.foot{position:absolute;left:24px;right:24px;bottom:calc(26px + var(--low));text-align:center}
-.main{display:grid;place-items:center;width:100%;height:56px;border-radius:99px;background:var(--ink);color:#0b0a09;font-size:16px;font-weight:600;transition:transform .22s var(--spring),background .2s,color .2s}
-.main:active{transform:scale(.975);background:#e2ddd3}
-.main.busy{pointer-events:none}
-.main.busy::after{content:"";width:20px;height:20px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}
-.main.busy>span{display:none}
-@keyframes turn{to{transform:rotate(1turn)}}
-.also{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 14px;margin-top:6px;font-size:15.5px;color:var(--soft);transition:color .2s}
-.also b{font-weight:550;color:var(--ink)}
-.main+.main{margin-top:10px}
-.main.second{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.cf-words{position:absolute;left:50%;width:min(100vw - 48px,392px);transform:translateX(-50%);text-align:center}
+.cf-stage .cf-words h1{font-size:34px;line-height:1.06;font-weight:600;letter-spacing:-.05em;text-wrap:balance;color:var(--cf-ink)}
+.cf-words p{margin:9px auto 0;max-width:21em;font-size:16px;line-height:1.42;color:var(--cf-soft);text-wrap:balance}
+.cf-stage .cf-main{display:grid;place-items:center;height:56px;padding:0 20px;border-radius:99px;background:var(--cf-ink);color:#09090c;font-size:16px;font-weight:600;transition:transform .22s var(--cf-spring),background .2s}
+.cf-stage .cf-main.is-second{background:var(--cf-surface);color:var(--cf-ink);box-shadow:inset 0 0 0 1px var(--cf-edge)}
+.cf-stage .cf-main:active{transform:scale(.975)}
 
-.round{position:absolute;z-index:9;top:calc(10px + var(--top));width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--second);transition:opacity .25s,color .2s,background .2s}
-.round svg{width:22px;height:22px}
-#back{left:12px}
-#tools{position:absolute;z-index:9;right:8px;top:calc(10px + var(--top));display:flex;transition:opacity .25s}
-#tools .round{position:static}
-:is(.round,#tools).off{opacity:0;visibility:hidden;pointer-events:none}
-/* The same menu as on the other pages of the site, in the dark of this one. */
-#menu{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--ground);color:var(--ink);overflow:auto;overscroll-behavior:contain}
-#menu::backdrop{background:rgba(0,0,0,.55)}
-#menu[open]{animation:fade .22s ease-out}
-#menu nav{display:flex;flex-direction:column;justify-content:center;min-height:100%;padding:calc(74px + var(--top)) 28px calc(40px + var(--low))}
-#menu a{display:flex;align-items:center;min-height:60px;font-size:29px;font-weight:500;letter-spacing:-.045em}
-#menu[open] a{animation:come .5s var(--spring) backwards}
-#menu a:nth-child(2){animation-delay:.03s}#menu a:nth-child(3){animation-delay:.06s}#menu a:nth-child(n+4){animation-delay:.09s}
-#shut{right:8px}
-@keyframes fade{from{opacity:0}}
+/* Back, and what the screen is called: one line under the theme's header. */
+.cf-bar{position:absolute;z-index:7;left:50%;top:calc(66px + var(--cf-top));width:min(100vw - 32px,980px);height:44px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;transition:opacity .25s;pointer-events:none}
+.cf-stage .cf-back{position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--cf-surface);box-shadow:inset 0 0 0 1px var(--cf-edge);pointer-events:auto;transition:transform .22s var(--cf-spring),background .2s}
+.cf-stage .cf-back:active{transform:scale(.94);background:var(--cf-surface-on)}
+.cf-back svg{width:21px;height:21px;margin-left:-2px}
+.cf-title{font-size:19px;line-height:44px;font-weight:600;letter-spacing:-.035em}
+.cf-bar.is-off{opacity:0;visibility:hidden}
 
 /* What is wanted: a shop or a firm's site. */
-.hello .words{top:45%}
-.hello h1{font-size:34px;line-height:1.06;letter-spacing:-.05em}
-.hello .foot{left:16px;right:16px;bottom:calc(22px + var(--low))}
-.pick{border-radius:26px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
-.pick button{position:relative;width:100%;min-height:80px;padding:0 20px 0 22px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:14px;transition:background .2s,opacity .3s}
-.pick button+button::before{content:"";position:absolute;left:22px;right:0;top:0;height:1px;background:var(--line)}
-.pick button:active{background:var(--raised-on)}
-.pick b{display:block;font-size:19px;line-height:1.2;font-weight:600;letter-spacing:-.035em;color:#f6f2ea}
-.pick small{display:block;margin-top:3px;font-size:15px;line-height:1.3;color:var(--soft)}
-.pick svg{flex:none;width:22px;height:22px;color:var(--soft);transition:color .2s,transform .25s var(--spring)}
-.hello.chosen .in{animation:none!important}
-.pick button.lit svg{color:var(--amber);transform:translateX(3px)}
-.chosen .pick .in{transition:opacity .28s,background .28s!important}
-.chosen .pick .in:not(.lit){opacity:.3!important}
-.chosen .pick .lit{background:radial-gradient(70% 130% at 50% 0,rgba(245,170,70,.2),rgba(245,158,11,0)),var(--raised-on)}
-.chosen .words{opacity:0!important;transition:opacity .22s!important}
+.cf-hello .cf-words{top:45%}
+.cf-pick{position:absolute;left:50%;bottom:calc(22px + var(--cf-low));width:min(100vw - 32px,408px);transform:translateX(-50%);border-radius:26px;background:var(--cf-surface);box-shadow:inset 0 0 0 1px var(--cf-edge);overflow:hidden}
+.cf-stage .cf-pick button{position:relative;width:100%;min-height:80px;padding:0 20px 0 22px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:14px;transition:background .2s,opacity .3s}
+.cf-pick button+button::before{content:"";position:absolute;left:22px;right:0;top:0;height:1px;background:rgba(255,255,255,.1)}
+.cf-stage .cf-pick button:active{background:var(--cf-surface-on)}
+.cf-pick b{display:block;font-size:19px;line-height:1.2;font-weight:600;letter-spacing:-.035em}
+.cf-pick small{display:block;margin-top:3px;font-size:15px;line-height:1.3;color:var(--cf-soft)}
+.cf-pick svg{flex:none;width:22px;height:22px;color:var(--cf-soft);transition:color .2s,transform .25s var(--cf-spring)}
+.cf-hello.is-chosen .cf-in{animation:none!important}
+.cf-pick .is-lit svg{color:var(--cf-amber);transform:translateX(3px)}
+.is-chosen .cf-pick .cf-in{transition:opacity .28s,background .28s!important}
+.is-chosen .cf-pick .cf-in:not(.is-lit){opacity:.35!important}
+.cf-stage .is-chosen .cf-pick .is-lit{background:var(--cf-surface-on)}
+.is-chosen .cf-words{opacity:0;transition:opacity .22s}
 
-/* The designs. */
-.head{position:absolute;left:0;right:0;top:calc(68px + var(--top));text-align:center}
-.head h1{font-size:23px;line-height:1.15;font-weight:600;letter-spacing:-.035em;color:#f6f2ea}
-.chips{display:flex;gap:8px;padding:14px 16px 12px;overflow:auto hidden;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chips button{flex:none;height:44px;padding:0 16px;border-radius:99px;font-size:15px;font-weight:500;color:var(--second);background:rgba(255,255,255,.06);border:1px solid var(--line);transition:background .2s,color .2s,border-color .2s}
-.chips button[aria-pressed=true]{background:var(--ink);color:#0b0a09;border-color:var(--ink);font-weight:600}
-.grid{position:absolute;inset:calc(164px + var(--top)) 0 0;padding:6px 16px calc(28px + var(--low));display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;align-content:start;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 14px);mask-image:linear-gradient(transparent,#000 14px)}
-.grid::-webkit-scrollbar{display:none}
-.few .chips{display:none}
-.few .grid{top:calc(110px + var(--top))}
-.card{display:block;width:100%;text-align:left}
-.card .face{border-radius:20px;transition:transform .35s var(--spring),box-shadow .25s}
-.card:active .face{transform:scale(.97)}
-.card>span{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 4px 0;font-size:15px;font-weight:550;color:#e6e0d6}
-.card small{font-size:13.5px;font-weight:400;color:var(--soft)}
+/* The designs: a picture, and the one word that says what it is for. */
+.cf-list{z-index:1;left:50%;right:auto;width:min(100vw,980px);transform:translateX(-50%)}
+.cf-chips{position:absolute;left:0;right:0;top:calc(118px + var(--cf-top));display:flex;gap:8px;padding:6px 16px 10px;overflow:auto hidden;scrollbar-width:none}
+.cf-chips::-webkit-scrollbar,.cf-grid::-webkit-scrollbar,.cf-pages::-webkit-scrollbar{display:none}
+.cf-stage .cf-chips button{flex:none;height:44px;padding:0 17px;border-radius:99px;font-size:15px;font-weight:500;color:#d6d6dc;background:var(--cf-surface);box-shadow:inset 0 0 0 1px var(--cf-edge);transition:background .2s,color .2s}
+.cf-stage .cf-chips button[aria-pressed=true]{background:var(--cf-ink);color:#09090c;box-shadow:none;font-weight:600}
+.cf-grid{position:absolute;inset:calc(176px + var(--cf-top)) 0 0;padding:6px 16px calc(28px + var(--cf-low));display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:max-content;gap:10px;align-content:start;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 12px);mask-image:linear-gradient(transparent,#000 12px)}
+.is-few .cf-chips{display:none}
+.is-few .cf-grid{top:calc(118px + var(--cf-top))}
+.cf-stage .cf-card{position:relative;display:block;width:100%;aspect-ratio:1/1.08;border-radius:22px;overflow:hidden;background:#17171a;transition:transform .35s var(--cf-spring)}
+.cf-stage .cf-card:active{transform:scale(.97)}
+.cf-stage :is(.cf-card,.cf-page,.cf-flying,.cf-kept i) img{width:100%;height:100%;object-fit:cover}
+.cf-card::after,.cf-page::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.cf-card span,.cf-tell small{display:inline-grid;place-items:center;height:30px;padding:0 13px;border-radius:99px;background:rgba(20,20,23,.72);color:#fff;font-size:14px;font-weight:550;letter-spacing:-.02em}
+.cf-card span{position:absolute;left:10px;bottom:10px}
 
-/* A face is the top of the real store, at any width: its words are measured by the width of the box. */
-.face{position:relative;container-type:inline-size;width:100%;aspect-ratio:3/4;overflow:hidden;background:#191714}
-.face::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
-.page .face::after{content:none}
-.face img{width:100%;height:100%;object-fit:cover}
-.face::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(20,17,14,0) 52%,rgba(20,17,14,.62))}
-.face p{position:absolute;left:5.5cqw;right:5.5cqw;bottom:6cqw;font-size:7.4cqw;line-height:1.14;color:#fff;text-wrap:balance}
-.is-classic .face p,.face.is-classic p,.page.is-classic h2,.page.is-classic .cats b{font-family:Georgia,"Times New Roman",Times,serif;font-weight:400;letter-spacing:-.01em}
-.is-modern .face p,.face.is-modern p,.page.is-modern h2,.page.is-modern .cats b{font-weight:700;letter-spacing:-.045em}
+/* One design, large: its cover. Sideways to the next one, whose edge is seen beside it. */
+.cf-list.is-inside .cf-in{opacity:0!important;transform:none!important;transition:opacity .22s!important}
+.cf-list.is-inside{pointer-events:none}
+.cf-tour{--w:min(100vw - 56px,400px);position:absolute;z-index:5;inset:0;visibility:hidden;pointer-events:none}
+.cf-tour.is-on{visibility:visible;pointer-events:auto}
+.cf-pages{position:absolute;inset:calc(122px + var(--cf-top)) 0 calc(90px + var(--cf-low));display:flex;gap:8px;padding:0 calc((100% - var(--w))/2);overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.cf-page{position:relative;flex:0 0 var(--w);height:100%;border-radius:28px;overflow:hidden;background:#17171a;scroll-snap-align:center;scroll-snap-stop:always;opacity:.55;transition:opacity .3s}
+.cf-page.is-on{opacity:1}
+.cf-page::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(12,12,14,0) 52%,rgba(12,12,14,.68))}
+.cf-tell{position:absolute;left:20px;right:20px;bottom:22px;transition:opacity .25s}
+.cf-tell p{margin-top:12px;font-size:29px;line-height:1.1;color:#fff;text-wrap:balance}
+.is-classic .cf-tell p{font-family:Georgia,"Times New Roman",Times,serif;letter-spacing:-.015em}
+.is-modern .cf-tell p{font-weight:650;letter-spacing:-.045em}
+.cf-take{position:absolute;left:50%;bottom:calc(18px + var(--cf-low));width:min(100vw - 40px,400px);display:flex;gap:8px;transform:translate(-50%,12px);opacity:0;transition:opacity .2s,transform .4s var(--cf-spring)}
+.cf-take .cf-main{flex:1 1 auto;white-space:nowrap}
+.cf-stage .cf-take .is-second{flex:0 0 auto;padding:0 24px}
+.cf-take [hidden]{display:none}
+.cf-tour:is(.is-on,.is-coming) .cf-take{opacity:1;transform:translate(-50%,0)}
+.cf-tour.is-coming .cf-take{visibility:visible;transition-delay:.16s}
+.cf-flying{position:fixed;z-index:6;left:0;top:0;overflow:hidden;will-change:transform,clip-path;pointer-events:none}
+.cf-flying img{will-change:transform}
 
-/* Inside a design: down to read it, sideways to the next one. Nothing lies on top of it. */
-.list.inside .in{opacity:0!important;transform:none!important;transition:opacity .22s!important}
-.list.inside{pointer-events:none}
-.tour{--w:min(100vw - 60px,400px);position:absolute;z-index:5;inset:0;visibility:hidden;pointer-events:none}
-.tour.on{visibility:visible;pointer-events:auto}
-.pages{position:absolute;inset:calc(66px + var(--top)) 0 calc(88px + var(--low));display:flex;gap:8px;padding:0 calc((100% - var(--w))/2);overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}
-.pages::-webkit-scrollbar,.page::-webkit-scrollbar{display:none}
-.page{--r:4px;--back:#faf5ec;--text:#211d18;--rule:#e4dac8;position:relative;height:100%;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--back);color:var(--text);padding-bottom:30px}
-.page.is-modern{--r:18px;--back:#fff;--text:#161513;--rule:#e6e6e6}
-.page.on-night{--back:#141210;--text:#f2eee6;--rule:#35312b}
-.page.on-stone{--back:#d9d3c8;--text:#1d1a16;--rule:#bdb5a7}
-.page.on-light{--back:#f2eee6;--text:#1d1a16;--rule:#d8d0c2}
-.pages .page{flex:0 0 var(--w);scroll-snap-align:center;scroll-snap-stop:always;border-radius:28px;box-shadow:0 0 0 1px rgba(255,255,255,.12);opacity:.6;transition:opacity .3s}
-.pages .page.on{opacity:1}
-.take{position:absolute;left:50%;bottom:calc(18px + var(--low));width:min(100vw - 60px,400px);transform:translate(-50%,12px);opacity:0;transition:opacity .2s,transform .4s var(--spring)}
-.tour.on .take,.tour.coming .take{opacity:1;transform:translate(-50%,0)}
-.tour.coming .take{visibility:visible;transition-delay:.16s}
-.flying{position:fixed;z-index:6;left:0;top:0;transform-origin:0 0;will-change:transform,clip-path;pointer-events:none}
-.flying .page{overflow:hidden}
-.said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.page h2{padding:28px 18px 12px;font-size:20px;line-height:1.2;font-weight:600;letter-spacing:-.03em}
-.cats{list-style:none;padding:0 18px}
-.cats li{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--rule)}
-.cats img{width:64px;height:72px;object-fit:cover;border-radius:12px}
-.cats b{display:block;font-size:17px;line-height:1.25}
-.cats small{font-size:12.5px;opacity:.7}
-.goods{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px;padding:0 18px}
-.goods img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--r)}
-.goods p{margin-top:8px;font-size:13.5px;line-height:1.3}
-.goods b{display:block;margin-top:2px;font-weight:600}
-.does{list-style:none;padding:0 18px}
-.does li{padding:13px 0;border-top:1px solid var(--rule);font-size:16px;letter-spacing:-.02em}
-.wide{width:100%;margin-top:26px;aspect-ratio:2/1;object-fit:cover}
-.talk{padding:26px 18px 4px}
-.talk h2{padding:0 0 14px}
-.talk i{display:inline-block;padding:11px 20px;border-radius:99px;background:var(--text);color:var(--back);font-size:14px;font-style:normal;font-weight:600}
-.is-classic .talk i{border-radius:6px}
+/* The sign-in: the logo, what was chosen, and the theme's own way in. */
+.cf-kept{position:absolute;left:50%;top:calc(176px + var(--cf-top));display:flex;align-items:center;gap:11px;height:58px;padding:0 20px 0 7px;border-radius:20px;background:var(--cf-surface);box-shadow:inset 0 0 0 1px var(--cf-edge);transform:translateX(-50%);white-space:nowrap;opacity:0;transition:opacity .25s,transform .45s var(--cf-spring)}
+.cf-sign.is-on .cf-kept.is-here{opacity:1;transition:opacity .3s .1s}
+.cf-kept i{display:block;width:38px;height:44px;border-radius:13px;overflow:hidden;background:#17171a}
+.cf-kept small{display:block;font-size:13px;line-height:1.3;color:var(--cf-soft)}
+.cf-kept b{display:block;font-size:16px;line-height:1.3;font-weight:600}
+.cf-kept.is-word{padding:0 20px;height:44px;top:calc(182px + var(--cf-top));font-size:15px;color:#d6d6dc}
+body.codela-opening .sf-shell #sf-panel.is-account-panel.cf-here{position:fixed;z-index:20;inset:calc(var(--cf-seat,178px) + var(--cf-top)) 0 var(--cf-key,0px);width:min(100%,560px);height:auto;margin:0 auto;background:none!important;box-shadow:none;transform:translateY(var(--cf-eye,0px));transition:top .35s var(--cf-flow);animation:cf-come .5s .12s var(--cf-spring) backwards}
+body.codela-opening .sf-shell #sf-panel.cf-here :is(.sf-panel-top,.sf-menu-trigger){display:none!important}
+body.codela-opening .sf-shell #sf-panel.cf-here:is(.cf-here,#sf-panel)::before,body.codela-opening .sf-shell #sf-panel.cf-here:is(.cf-here,#sf-panel)::after{content:none!important}
+body.codela-opening .sf-shell #sf-panel.is-account-panel.cf-here .sf-account-body{justify-content:flex-start!important;padding-top:8px;background:none}
+/* A new member's card is tall: the logo makes room and the choice goes up beside the way back. */
+.cf-tall .cf-mark{opacity:0!important}
+.cf-tall .cf-kept{transform:translate(-50%,-111px)}
+.cf-typing .cf-mark,.cf-typing .cf-kept,.cf-typing .cf-bar{opacity:0!important;transition:opacity .2s}
+.cf-typing .cf-bar{visibility:hidden}
 
-/* The sign-in. The chosen design grows small and stays under the light. */
-.join .words{top:58%}
-.kept{position:absolute;left:50%;top:26%;height:27%;aspect-ratio:3/4;transform:translateX(-50%);opacity:0}
-.scene.on .kept.here{opacity:1}
-.kept .face{height:100%;border-radius:16px}
-.kept .face::after{background:radial-gradient(80% 42% at 50% 0,rgba(255,196,110,.26),rgba(255,176,60,0));opacity:0;animation:warm .8s .1s forwards}
-@keyframes warm{to{opacity:1}}
-.mail .words{top:45%}
-.pass .words{top:41%}
-.field{display:block;width:100%;height:56px;margin-bottom:10px;padding:0 22px;border-radius:99px;text-align:center;font-size:16px;background:var(--raised);border:1px solid rgba(255,255,255,.14);color:var(--ink);transition:border-color .2s,background .2s}
-.field:focus-visible{outline:0}
-.field:focus{border-color:rgba(255,255,255,.38);background:var(--raised-on)}
-.field::placeholder{color:#968f83;opacity:1}
-.field:-webkit-autofill{-webkit-text-fill-color:#f2eee6;-webkit-box-shadow:0 0 0 60px #1c1916 inset;caret-color:#f2eee6}
-form .main{margin-top:2px;background:#26221d;color:#a39c90;transition:transform .22s var(--spring),background .35s,color .35s}
-form .main.ready{background:var(--ink);color:#0b0a09}
-form.foot{transition:transform .35s var(--flow)}
-.wrong{min-height:0;margin-bottom:10px;font-size:14.5px;line-height:1.35;color:#ffb4a6;text-align:center}
-.wrong:empty{display:none}
-.typing :is(.mail,.pass) .words{transform:translateY(calc(-45dvh + 118px + var(--top)))}
-.typing .pass .words{transform:translateY(calc(-41dvh + 104px + var(--top)))}
-.typing .pass .words p,.typing form .also{display:none}
-.arrive .words{top:58%}
+.cf-arrive .cf-words{top:56%}
 
 @media(max-height:660px){
-	.hello .words{top:41%}.hello h1{font-size:29px}.pick button{min-height:70px}
-	.words h1{font-size:25px}.words p{font-size:15px;margin-top:7px}
-	.main,.field{height:50px}
-	.foot{bottom:calc(14px + var(--low))}
-	.head{top:calc(56px + var(--top))}
-	.grid{top:calc(144px + var(--top))}.few .grid{top:calc(94px + var(--top))}
-	.join .words{top:56%}.also{margin-top:2px}
+	.cf-hello .cf-words{top:41%}.cf-stage .cf-words h1{font-size:29px}.cf-stage .cf-pick button{min-height:70px}.cf-words p{font-size:15px;margin-top:7px}
+	.cf-stage .cf-main{height:50px}.cf-take{bottom:calc(12px + var(--cf-low))}.cf-pages{bottom:calc(74px + var(--cf-low))}.cf-tell p{font-size:25px}
 }
 /* A finger leaves no hover behind. */
 @media(hover:hover){
-	.main:hover{background:#fffdf8}.main.second:hover{background:var(--raised-on)}form .main:not(.ready):hover{background:#2e2922}
-	.also:hover{color:#ddd7cc}.round:hover{color:var(--ink);background:rgba(255,255,255,.06)}#menu a:hover{color:#fff}
-	.pick button:hover{background:var(--raised-on)}
-	.chips button:not([aria-pressed=true]):hover{color:#f6f2ea;background:rgba(255,255,255,.1)}
-	.card:hover .face{transform:translateY(-2px);box-shadow:0 14px 32px rgba(0,0,0,.45)}.card:active .face{transform:scale(.97)}
+	.cf-stage .cf-main:hover{background:#fff}.cf-stage .cf-main.is-second:hover,.cf-stage .cf-back:hover,.cf-stage .cf-pick button:hover,.cf-stage .cf-chips button:not([aria-pressed=true]):hover{background:var(--cf-surface-on)}
+	.cf-stage .cf-card:hover{transform:translateY(-2px)}.cf-stage .cf-card:active{transform:scale(.97)}
 }
 @media(min-width:800px){
-	#menu{width:380px;margin-left:auto;background:#121010;box-shadow:-20px 0 60px rgba(0,0,0,.5)}#menu a{min-height:54px;font-size:25px}
-	#tools{right:16px}#shut{right:16px}
-	.scene.list{left:50%;right:auto;width:min(94vw,980px);transform:translateX(-50%)}
-	.grid{grid-template-columns:repeat(4,1fr)}
-	.chips{justify-content:center}
-	.pages{gap:28px}.pages .page:not(.on){cursor:pointer}
+	.cf-grid{grid-template-columns:repeat(4,1fr);gap:14px}.cf-chips{justify-content:center}
+	.cf-pages{gap:28px}.cf-page:not(.is-on){cursor:pointer}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}.kept .face::after{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cf-stage *,.cf-stage *::before,.cf-stage *::after,body.codela-opening .sf-shell #sf-panel.is-account-panel.cf-here{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}

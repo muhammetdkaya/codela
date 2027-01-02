@@ -1,6 +1,6 @@
 'use strict';
 /**
- * codela.dev'in açılışı gerçek tarayıcıda baştan sona yürünür: taraf, tasarım, üyelik, tabela, e-posta kodu, mağaza, panel.
+ * codela.dev'in açılışı gerçek tarayıcıda baştan sona yürünür: taraf, tasarım, ön izleme, temanın girişi, tabela, e-posta kodu, mağaza, panel.
  *
  * ENGINE chromium ya da webkit (iPhone ve Mac Safari'nin motoru). SITE (klasör), SITE_URL ve ADMIN ister; WP ile wp-cli komutu,
  * SHOTS ile ekran görüntülerinin klasörü verilebilir. tools/test-merkez-trials.py'den sonra çalışır: onun “ev” örneğini kullanır.
@@ -41,6 +41,17 @@ async function look( page, where, name ) {
 
 const letter = () => ( fs.readFileSync( `${ post }.txt`, 'utf8' ).match( /^(\d{6}) Codela/gm ) || [] ).pop()?.slice( 0, 6 );
 
+/** The theme's own sign-in: the address first, then what it asks of a new member. */
+async function join( page, press, mail ) {
+	await page.fill( '.sf-smart-identity', mail );
+	await page.press( '.sf-smart-identity', 'Enter' );
+	await page.waitForSelector( '#reg_password', { state: 'visible' } );
+	await page.waitForTimeout( 900 );
+	await page.fill( '#sf-account [name=first_name]', 'Yol' );
+	await page.fill( '#sf-account [name=last_name]', 'Denemesi' );
+	await page.fill( '#reg_password', 'deneme-1234' );
+}
+
 async function walk( browser, where ) {
 	// The theme answers only so many questions about an address in a quarter of an hour; three walks in a row would use them up.
 	wp( 'global $wpdb; $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE \'%sf_auth_lookup_%\'" ); wp_cache_flush(); return true;' );
@@ -50,52 +61,64 @@ async function walk( browser, where ) {
 	page.on( 'pageerror', ( error ) => /opt-in|transition was skipped/i.test( String( error ) ) || found.push( `${ where }: sayfa hatası — ${ String( error ).slice( 0, 300 ) }` ) );
 	page.setDefaultTimeout( 20000 );
 
+	const on = ( name ) => page.evaluate( ( n ) => !! document.querySelector( `.cf-${ n }.is-on` ), name );
+	const reloads = []; // The steps of the opening are one page: none of them reads it again.
+
 	await page.goto( `${ URL_ }/` );
-	await page.waitForTimeout( still );
+	await page.waitForTimeout( still + 1200 );
 	await look( page, where, '01-acilis' );
-	await press( '#more' );
+	page.on( 'request', ( request ) => request.isNavigationRequest() && request.frame() === page.mainFrame() && reloads.push( request.url() ) );
+	// The header and the menu are the theme's own, the same as on every other page.
+	await press( '.sf-header [data-panel=menu]' );
 	await page.waitForTimeout( 500 );
 	await look( page, where, '00-menu' );
-	expect( await page.evaluate( () => document.querySelector( '#menu' ).open && !! document.querySelector( '#menu a' ) ), `${ where }: menü açılmadı ya da boş` );
-	await page.goBack();
+	expect( await page.evaluate( () => document.querySelector( '#sf-panel' ).open && document.querySelector( '#sf-menu a' )?.checkVisibility() ), `${ where }: temanın menüsü açılmadı ya da boş` );
+	await press( '#sf-panel .sf-panel-top .sf-close' );
 	await page.waitForTimeout( 400 );
-	expect( await page.evaluate( () => ! document.querySelector( '#menu' ).open && !! document.querySelector( '.scene.hello.on' ) ), `${ where }: geri hareketi menüyü kapatmadı` );
+	expect( await on( 'hello' ) && await page.evaluate( () => ! document.querySelector( '#sf-panel' ).open ), `${ where }: menü kapanmadı` );
 	await press( '[data-side=firms]' );
 	await page.waitForTimeout( 1600 );
 	await look( page, where, '12-kurumsal' );
-	await press( '.card' );
+	await press( '.cf-card' );
 	await page.waitForTimeout( still );
 	await look( page, where, '13-ornek' );
 	await page.goBack();
 	await page.waitForTimeout( still );
 	await page.goBack();
 	await page.waitForTimeout( still );
-	expect( await page.evaluate( () => !! document.querySelector( '.scene.hello.on' ) ), `${ where }: geri hareketi ilk ekrana dönmedi` );
+	expect( await on( 'hello' ), `${ where }: geri hareketi ilk ekrana dönmedi` );
 	await press( '[data-side=shops]' );
 	await page.waitForTimeout( 1600 );
 	await look( page, where, '02-tasarimlar' );
-	await press( '.card' );
+	await press( '.cf-card' );
 	await page.waitForTimeout( still );
 	await look( page, where, '03-tasarim' );
+	const [ seen ] = await Promise.all( [ context.waitForEvent( 'page' ), press( '.cf-take a' ) ] );
+	await seen.waitForLoadState();
+	await seen.waitForTimeout( still );
+	await look( seen, where, '03-on-izleme' );
+	expect( /\/deneme\/onizle-/.test( seen.url() ) && await seen.evaluate( () => !! document.querySelector( '.codela-show a' ) && document.querySelectorAll( 'a[href*="/onizle-"]' ).length > 4 ), `${ where }: ön izleme gerçek mağazayı açmadı`, seen.url() );
+	await seen.close();
 	await page.goBack();
 	await page.waitForTimeout( still );
-	expect( await page.evaluate( () => !! document.querySelector( '.scene.on .card' ) ), `${ where }: geri hareketi tasarım listesine dönmedi` );
-	await press( '.card' );
+	expect( await on( 'list' ), `${ where }: geri hareketi tasarım listesine dönmedi` );
+	await press( '.cf-card' );
 	await page.waitForTimeout( still );
-	await press( '.take .main' );
+	await press( '.cf-take button' );
+	await page.waitForSelector( '#sf-panel.cf-here .sf-smart-identity' );
 	await page.waitForTimeout( still );
-	await look( page, where, '04-uyelik' );
-	await press( '.join [data-go=mail]' );
-	await page.waitForTimeout( 700 );
-	await page.fill( '.mail .field', mail );
-	await press( '.mail .main' );
-	await page.waitForSelector( '.scene.pass.on' );
-	await page.waitForTimeout( still );
-	await page.fill( '.pass [name=person]', 'Yol Denemesi' );
-	await page.fill( '.pass [name=password]', 'deneme-1234' );
-	await look( page, where, '05-sifre' );
-	await press( '.pass .main' );
-	await page.waitForURL( /\/nokta\// );
+	await look( page, where, '04-giris' );
+	expect( await page.evaluate( () => document.querySelector( '.cf-kept.is-here img' ) && ! document.querySelector( '#sf-panel:modal' ) ), `${ where }: seçilen tasarım girişte görünmüyor ya da giriş pencere olarak açıldı` );
+	await press( '.sf-header [data-panel=menu]' );
+	await page.waitForTimeout( 500 );
+	await press( '#sf-panel .sf-panel-top .sf-close' );
+	await page.waitForTimeout( 500 );
+	expect( await page.evaluate( () => !! document.querySelector( '#sf-panel.cf-here #sf-account' )?.checkVisibility() ), `${ where }: menüden sonra giriş yerine dönmedi` );
+	await join( page, press, mail );
+	await look( page, where, '05-uyelik' );
+	expect( ! reloads.length, `${ where }: açılış kendi adımlarında yeniden yüklendi`, reloads );
+	await press( '.woocommerce-form-register__submit' );
+	await page.waitForURL( /\/nokta\/ac\// );
 	await page.waitForSelector( '.open [name=name]' );
 	await page.waitForTimeout( 1400 );
 	await look( page, where, '06-tabela' );
@@ -139,37 +162,67 @@ async function walk( browser, where ) {
 	await page.route( /action=logout/, async ( route ) => { await slow( 900 ); await route.continue(); } );
 	await page.evaluate( () => { import( 'codela-panel/api' ).then( ( api ) => api.get( 'home' ) ).catch( () => {} ); } );
 	await page.locator( '#screen a[href*="action=logout"]' ).click();
-	await page.waitForSelector( '.scene.mail.on' );
+	await page.waitForSelector( '.cf-sign.is-on' );
 	await page.unrouteAll( { behavior: 'ignoreErrors' } );
+	await page.waitForSelector( '#sf-panel.cf-here .sf-smart-identity' );
 	await page.waitForTimeout( still );
 	await look( page, where, '15-cikis' );
-	expect( await page.inputValue( '.mail .field' ) === mail, `${ where }: çıkınca e-posta yazılı gelmedi` );
-	await press( '.mail .main' );
-	await page.waitForSelector( '.scene.pass.on' );
-	await page.waitForTimeout( still );
-	await page.fill( '.pass [name=password]', 'deneme-1234' );
-	await press( '.pass .main' );
+	expect( await page.evaluate( () => /Çıkış yapıldı/.test( document.querySelector( '.cf-kept' ).textContent ) ), `${ where }: çıkış söylenmedi` );
+	await page.fill( '.sf-smart-identity', mail );
+	await page.press( '.sf-smart-identity', 'Enter' );
+	await page.waitForSelector( '.woocommerce-form-login [name=password]', { state: 'visible' } );
+	await page.fill( '.woocommerce-form-login [name=password]', 'deneme-1234' );
+	await page.press( '.woocommerce-form-login [name=password]', 'Enter' );
 	await page.waitForURL( /\/nokta\/$/ );
 	await context.close();
 }
 
+/** While members cannot open a store, what they choose still reaches the team: from the preview, through the sign-in, as a request. */
+async function wish( browser ) {
+	wp( '$o = get_option("codela_merkez_trials"); $o["who"] = "team"; update_option("codela_merkez_trials", $o); return true;' );
+	const where = 'istek', context = await browser.newContext( { viewport: { width: 393, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'tr-TR' } );
+	const page = await context.newPage(), press = ( selector ) => page.locator( selector ).first().tap();
+	page.setDefaultTimeout( 20000 );
+	await page.goto( `${ URL_ }/deneme/onizle-luna/` );
+	await page.locator( '.codela-show a' ).evaluate( ( link ) => link.click() );
+	await page.waitForSelector( '#sf-panel.cf-here .sf-smart-identity' );
+	await page.waitForTimeout( 900 );
+	await look( page, where, '16-on-izlemeden' );
+	await join( page, press, `${ TAG }-${ where }@example.test` );
+	await press( '.woocommerce-form-register__submit' );
+	await page.waitForSelector( '.open [name=name]' );
+	await page.waitForTimeout( 1400 );
+	await look( page, where, '17-istek' );
+	await page.fill( '.open [name=name]', 'Ada Ev' );
+	await press( '.open .primary' );
+	await page.waitForSelector( '.oa-code' );
+	await page.fill( '.oa-code', letter() );
+	await press( '.open .primary' );
+	await page.waitForURL( /\/nokta\/magaza\/\d+\/$/ );
+	await page.waitForTimeout( 900 );
+	await look( page, where, '18-ulasti' );
+	expect( await page.evaluate( () => /İsteğin bize ulaştı/.test( document.body.innerText ) ), `${ where }: seçim ekibe istek olarak gitmedi`, page.url() );
+	expect( /Luna/.test( wp( '$t = get_posts([ "post_type" => "cdl_shop_talk", "numberposts" => 1, "orderby" => "ID", "order" => "DESC" ])[0]; $said = wp_json_encode(get_post_meta($t->ID), JSON_UNESCAPED_UNICODE); wp_delete_post($t->ID, true); return $said;' ) ), `${ where }: istekte seçilen tasarım yazmıyor` );
+	await context.close();
+}
+
 ( async () => {
-	const KEPT = [ 'codela_merkez_front', 'codela_merkez_terms', 'codela_merkez_trials', 'woocommerce_enable_myaccount_registration', 'woocommerce_registration_generate_password' ], keys = KEPT.map( ( key ) => `"${ key }"` ).join( ', ' );
+	const KEPT = [ 'codela_merkez_front', 'codela_merkez_terms', 'codela_merkez_trials', 'codela_theme_settings', 'woocommerce_enable_myaccount_registration', 'woocommerce_registration_generate_password' ], keys = KEPT.map( ( key ) => `"${ key }"` ).join( ', ' );
 	const before = wp( `return array_map("get_option", [ ${ keys } ]);` );
 	fs.mkdirSync( path.dirname( post ), { recursive: true } );
 	fs.writeFileSync( `${ post }.txt`, '' );
 	fs.writeFileSync( post, `<?php add_filter( 'pre_wp_mail', static function ( $done, $mail ) { file_put_contents( __FILE__ . '.txt', $mail['subject'] . "\\n", FILE_APPEND ); return true; }, 10, 2 );` );
 	try {
-		wp( 'foreach ([ "member", "notice" ] as $k) { $ids[$k] = wp_insert_post([ "post_type" => "page", "post_status" => "publish", "post_title" => "Yol " . $k, "post_content" => "Deneme metni" ]); } update_option("codela_merkez_terms", $ids); $o = get_option("codela_merkez_trials"); $o["who"] = "members"; update_option("codela_merkez_trials", $o); $f = (array) get_option("codela_merkez_front"); $f["who"] = "all"; update_option("codela_merkez_front", $f); update_option("woocommerce_enable_myaccount_registration", "yes"); update_option("woocommerce_registration_generate_password", "no"); return true;' );
+		wp( 'foreach ([ "member", "notice" ] as $k) { $ids[$k] = wp_insert_post([ "post_type" => "page", "post_status" => "publish", "post_title" => "Yol " . $k, "post_content" => "Deneme metni" ]); } update_option("codela_merkez_terms", $ids); $o = get_option("codela_merkez_trials"); $o["who"] = "members"; update_option("codela_merkez_trials", $o); $f = (array) get_option("codela_merkez_front"); $f["who"] = "all"; update_option("codela_merkez_front", $f); $t = (array) get_option("codela_theme_settings", []); update_option("codela_theme_settings", [ "site_experience" => "agency", "menu_design" => "editorial", "account_design" => "editorial", "mobile_dock_enabled" => 0 ] + $t); update_option("woocommerce_enable_myaccount_registration", "yes"); update_option("woocommerce_registration_generate_password", "no"); return true;' );
 		const browser = await ( ENGINE === 'webkit' ? webkit : chromium ).launch();
-		for ( const where of ( process.env.SIZE || 'telefon,kucuk,genis' ).split( ',' ) ) {
+		for ( const where of ( process.env.SIZE || 'telefon,kucuk,genis,istek' ).split( ',' ) ) {
 			try {
-				await walk( browser, where );
+				await ( where === 'istek' ? wish( browser ) : walk( browser, where ) );
 			} catch ( error ) {
 				found.push( `${ where }: yol yarıda kaldı — ${ String( error.message ).split( '\n' ).slice( 0, 3 ).join( ' ' ).slice( 0, 400 ) }` );
 				for ( const open of browser.contexts() ) {
 					const last = open.pages()[ 0 ];
-					found.push( `${ where }: ekranda — ${ last ? last.url() + ' ' + await last.evaluate( () => ( document.querySelector( '.scene.on' ) || document.body ).innerText.replace( /\s+/g, ' ' ).slice( 0, 300 ) ).catch( () => '' ) : '' }` );
+					found.push( `${ where }: ekranda — ${ last ? last.url() + ' ' + await last.evaluate( () => ( document.querySelector( '.cf-scene.is-on' ) || document.body ).innerText.replace( /\s+/g, ' ' ).slice( 0, 300 ) ).catch( () => '' ) : '' }` );
 					if ( SHOTS && open.pages()[ 0 ] ) {
 						await open.pages()[ 0 ].screenshot( { path: path.join( SHOTS, `${ ENGINE }-${ where }-kaldi.png` ) } ).catch( () => {} );
 					}

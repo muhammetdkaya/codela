@@ -29,6 +29,8 @@ final class Trials {
 		'genel'    => [ 'ornek-genel', 'cdt0d_' ],
 	];
 	public const KINDS   = [ 'giyim', 'ev', 'kozmetik', 'genel' ];
+	/** Before the name of a design in the address where it is looked at; no member's store begins with it. */
+	private const SHOW   = 'onizle-';
 	private const OPTION = 'codela_merkez_trials';
 	private const META   = '_cdl_shop_trial';
 	private const DAILY  = 'codela_merkez_daily';
@@ -100,6 +102,11 @@ final class Trials {
 		return Plugin::team() || is_user_logged_in() && self::for_members() && self::kinds() && ! Shops::all();
 	}
 
+	/** May this person ask the team for a site: whoever may open one, and a member without a site while members cannot. */
+	public static function may_ask(): bool {
+		return self::may_open() || is_user_logged_in() && ! self::for_members() && ! Shops::all();
+	}
+
 	/** Every store that has a trial, as post ids. */
 	private static function shops(): array {
 		return get_posts( [ 'post_type' => Shops::TYPE, 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => self::META ] ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
@@ -140,7 +147,7 @@ final class Trials {
 			return wp_is_writable( ABSPATH ) ? '' : 'Site klasörüne yazılamıyor.';
 		}
 		// Ours from an earlier start, finished or not; anything else in there belongs to somebody.
-		$other = array_diff( (array) scandir( self::root() ), [ '.', '..', '.htaccess', 'index.php', 'build.php', 'database.php', 'rules', ...array_column( self::SAMPLES, 0 ) ] );
+		$other = array_diff( (array) scandir( self::root() ), [ '.', '..', '.htaccess', 'index.php', 'build.php', 'database.php', 'rules', ...array_column( self::SAMPLES, 0 ), ...array_map( static fn( $id ) => self::SHOW . $id, array_keys( Designs::index() ) ) ] );
 		if ( ! wp_is_writable( self::root() ) || ! array_filter( self::settings()['samples'] ) && $other ) {
 			return 'Sitedeki “deneme” klasörü başka bir iş için kullanılıyor.';
 		}
@@ -200,6 +207,7 @@ final class Trials {
 			'database.php'      => $own( 'database.php' ),
 			'rules/visitor.php' => $own( 'visitor.php' ),
 			'rules/plan.php'    => $own( 'plan.php' ),
+			'rules/show.php'    => $own( 'show.php' ),
 			'rules/panel.js'    => $own( 'panel.js' ),
 			'rules/panel.css'   => $own( 'panel.css' ),
 			'rules/trial.php'   => $own( 'rules.php' ),
@@ -220,6 +228,7 @@ final class Trials {
 		}
 		try {
 			array_map( [ self::class, 'write' ], array_keys( self::files() ), self::files() );
+			self::shows();
 			self::keep( [ 'files' => $now ] );
 		} catch ( \Throwable $error ) {
 			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'deneme dosyaları yenilenemedi', 'error' => $error->getMessage() ] );
@@ -234,6 +243,32 @@ final class Trials {
 	private static function write_store( string $slug, array $store ): void {
 		require_once __DIR__ . '/trial/database.php';
 		self::write( $slug . '/store.php', CODELA_TRIAL_GUARD . wp_json_encode( $store, JSON_UNESCAPED_SLASHES ) );
+	}
+
+	/* ------------------------------------------------------------ "Ön izle" */
+
+	/** Where the real shop of a design is looked at (trial/show.php); '' while there is none. */
+	public static function look( string $design ): string {
+		return self::store( self::SHOW . $design ) ? self::url( self::SHOW . $design ) : '';
+	}
+
+	/** Every design of a kind that is ready gets its address; it draws the ready store itself, so it has no tables and no pictures of its own. */
+	private static function shows(): void {
+		foreach ( self::SAMPLES as $kind => [ $from, $prefix ] ) {
+			$ready = 'ready' === self::settings()['samples'][ $kind ];
+			foreach ( Designs::of( $kind ) as $id ) {
+				$slug = self::SHOW . $id;
+				$old  = self::store( $slug );
+				if ( $ready ) {
+					self::write_store( $slug, [
+						'id' => 0, 'prefix' => $prefix, 'state' => 'show', 'site' => untrailingslashit( site_url() ), 'ends' => time() + 10 * YEAR_IN_SECONDS,
+						'key' => $old['key'] ?? bin2hex( random_bytes( 32 ) ), 'from' => $from, 'look' => Designs::look( $id, $prefix ) + [ 'take' => add_query_arg( 'tasarim', $id, home_url( '/' ) ) ],
+					] );
+				} elseif ( $old ) {
+					self::erase( $slug );
+				}
+			}
+		}
 	}
 
 	/* ------------------------------------------------------------ The sample every store is copied from */
@@ -251,6 +286,7 @@ final class Trials {
 		[ $slug, $prefix ] = self::SAMPLES[ $kind ];
 		try {
 			self::mark( $kind, 'building' );
+			self::shows();
 			array_map( [ self::class, 'write' ], array_keys( self::files() ), self::files() );
 			self::drop( $prefix );
 			self::erase( $slug );
@@ -276,6 +312,11 @@ final class Trials {
 		}
 		self::write_store( $slug, [ 'state' => 'sample', 'key' => bin2hex( random_bytes( 32 ) ) ] + array_diff_key( $store, [ 'parts' => 1 ] ) );
 		self::mark( $kind, 'ready' );
+		try {
+			self::shows();
+		} catch ( \Throwable $error ) { // The store itself is ready; only the button to look at it is missing until the next deployment.
+			codela_log( 'merkez', 'trial_failed', null, [ 'what' => 'ön izleme hazırlanamadı', 'error' => $error->getMessage() ] );
+		}
 		if ( ! wp_next_scheduled( self::DAILY ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY );
 		}
@@ -287,7 +328,7 @@ final class Trials {
 	/** "Ela’nın Butiği" => "elanin-butigi"; the folder itself is the claim, so two people never get the same address. */
 	private static function claim( string $name ): string {
 		$base = trim( substr( (string) preg_replace( '/[^a-z0-9-]+/', '', sanitize_title( str_replace( [ '’', "'" ], '', $name ) ) ), 0, 30 ), '-' );
-		$base = strlen( $base ) < 2 ? 'magaza' : $base;
+		$base = strlen( $base ) < 2 || str_starts_with( $base, self::SHOW ) ? 'magaza' : $base;
 		for ( $n = 1; $n < 500; $n++ ) {
 			$slug = $base . ( 1 === $n ? '' : '-' . $n );
 			if ( ! in_array( $slug, [ ...array_column( self::SAMPLES, 0 ), 'rules', 'files', 'merkez', 'panel', 'wp-admin', 'wp-content', 'wp-includes' ], true ) && @mkdir( self::root( $slug ), 0755 ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir, WordPress.PHP.NoSilencedErrors.Discouraged -- An existing folder is the answer "taken".

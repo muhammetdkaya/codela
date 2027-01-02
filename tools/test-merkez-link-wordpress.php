@@ -213,7 +213,7 @@ update_user_meta( $ada, '_cdl_merkez_link', [ 'sent' => time() - HOUR_IN_SECONDS
 $expect( 404 === $call( 'POST', 'link/finish' )[0] && false === $call( 'GET', 'link' )[1]['waiting'], 'Eski gidiş hâlâ bekliyor.' );
 
 /* A member who asked for a site that offers a service brings that site: the kind goes with the key, and the site's administrator confirms it. */
-$wish = Shops::add( 'Ada Mimarlık', $ada, true );
+$wish = Shops::add( 'Ada Mimarlık', $ada, [ 'service' => true ] );
 $made[] = $wish;
 parse_str( (string) wp_parse_url( $see() ? $call( 'POST', 'link/start' )[1]['go'] : '', PHP_URL_QUERY ), $sent );
 $expect( ! isset( $sent['tur'] ), 'Hesapta duran mağazaya tür soruldu.' );

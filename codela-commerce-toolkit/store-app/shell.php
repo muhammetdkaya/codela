@@ -13,6 +13,7 @@
  *           and the header and the menus wait. Whoever asked for it takes away style[data-ground] with the scene,
  *   places: when the same person has two panels on this site, both, at the top of the side menu of each:
  *           [ name, text, url, icon, whether this is it ]; it takes the place of the store's name,
+ *   shade: the look of a panel nobody has chosen one for: system, light or dark,
  *   tabs and menu: path => [ label, icon, hidden, name of the number beside it ].
  * }
  */
@@ -37,6 +38,7 @@ $codela_paths = [
 	'doc'      => 'M6 3h8l5 5v11q0 2-2 2H6q-2 0-2-2V5q0-2 2-2M13 3v6h6M8 13h7M8 17h5',
 	'people'   => 'M2 20v-1a7 5 0 0 1 14 0v1M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 4a4 4 0 0 1 0 7m1 4q4 1 4 5',
 	'tag'      => 'M3 3h9l9 9a1.3 1.3 0 0 1 0 2l-7 7a1.3 1.3 0 0 1-2 0l-9-9ZM7 7a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0',
+	'logout'   => 'M10 3H5q-2 0-2 2v14q0 2 2 2h5M9 12h12m-5-5 5 5-5 5',
 	'return'   => 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
 	'chart'    => 'M5 20v-7M12 20V5M19 20v-10M3 20h18',
 	'monitor'  => 'M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M8 21h8m-4-4v4',
@@ -72,7 +74,7 @@ $codela_link = static function ( string $path, array $item, string $class, bool 
 <?php endif; ?>
 <?php
 // The saved look is applied before the first paint; a dark phone never flashes white.
-wp_print_inline_script_tag( "try{var t=localStorage.getItem('codela.panel.theme')||'system';if(t==='dark'||t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}" );
+wp_print_inline_script_tag( "try{var t=localStorage.getItem('codela.panel.theme')||" . wp_json_encode( $codela_app['shade'] ) . ";if(t==='dark'||t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}" );
 wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => $codela_app['modules'] ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ), [ 'type' => 'importmap' ] );
 // phpcs:disable WordPress.WP.EnqueuedResources -- A document of its own without wp_head(): the theme and other plugins stay out of the owner's panel.
 ?>
@@ -115,6 +117,9 @@ wp_print_inline_script_tag( (string) wp_json_encode( [ 'imports' => $codela_app[
 	<?php endforeach; ?>
 	<?php if ( ! empty( $codela_boot['admin'] ) && isset( $codela_boot['queues'] ) ) : ?>
 		<a href="<?php echo esc_url( $codela_boot['admin'] ); ?>" class="menu-line en-alt"><?php echo $codela_icon( $codela_paths['return'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static path. ?><span>WordPress’e dön</span></a>
+	<?php endif; ?>
+	<?php if ( ! empty( $codela_boot['logout'] ) ) : ?>
+		<div class="way-out"><a href="<?php echo esc_url( $codela_boot['logout'] ); ?>" class="menu-line"><?php echo $codela_icon( $codela_paths['logout'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static path. ?><span>Çıkış yap</span></a></div>
 	<?php endif; ?>
 </nav>
 <div id="page">
