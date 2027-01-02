@@ -163,21 +163,23 @@ const warning = list => '<div class="sade-head">' + title( 'Ayarlar' ) + ( list.
 	'<div id="needs" class="group eksik" hidden>' + list.map( k => tile( ...problems[ k ] ) ).join( '' ) + '</div>' : '</div>' );
 const sablonlar = { ev: [ 'Ev ve dekorasyon', 'Doğal dokular, sade yaşam', 'Vazo, aydınlatma, sehpa', 10 ], giyim: [ 'Giyim ve aksesuar', 'Yeni sezon burada', 'Üst giyim, elbise, çanta', 6 ], kozmetik: [ 'Kozmetik ve bakım', 'Günlük bakımın burada', 'Cilt bakımı, makyaj, banyo', 6 ], genel: [ 'Genel mağaza', 'Yeni ürünler burada', 'Hediye, kutu, set', 6 ], agency: [ 'Ajans', 'Codela', '', 0 ] };
 const presetPath = 'settings/presets';
+// Those another plugin of the site brings say their own name.
+const presetAbout = ( data, slug ) => sablonlar[ slug ] || [ data.more[ slug ].name, '', '', 0 ];
 const presetList = { ...child, load: presetPath,
-	view: data => title( 'Şablon', 'Mağazanın ana sayfası ve kategorileri buna göre kurulur.' ) +
+	view: data => title( 'Şablon', boot.service ? 'Sitenin ana sayfası buna göre açılır.' : 'Mağazanın ana sayfası ve kategorileri buna göre kurulur.' ) +
 		'<div class="sablonlar">' + Object.entries( data.choices ).map( ( [ slug, image ] ) =>
 			tap( { to: 'ayarlar/sablon/' + slug, cls: data.current === slug ? 'secili' : '' },
 				'<img src="' + esc( image ) + '" alt="">' + ( data.current === slug ? '<em>' + icon( 'check', 15 ) + 'Kullanımda</em>' : '' ) +
-				'<b>' + esc( sablonlar[ slug ][ 0 ] ) + '</b>' ) ).join( '' ) + '</div>',
+				'<b>' + esc( presetAbout( data, slug )[ 0 ] ) + '</b>' ) ).join( '' ) + '</div>',
 };
 const presetDetail = { ...child, back: 'ayarlar/sablon', load: presetPath,
 	view( data, { slug } ) {
 		if ( ! Object.hasOwn( data.choices, slug ) ) return title( 'Şablon bulunamadı' );
-		const [ name, caption, categories, count ] = sablonlar[ slug ];
+		const [ name, caption, categories, count ] = presetAbout( data, slug ), more = data.more[ slug ];
 		return title( name ) + '<div class="cover sablon-ust"><img src="' + esc( data.choices[ slug ] ) + '" alt=""><b>' + esc( caption ) + '</b></div>' +
-			group( [ categories && '<div class="row">' + icon( 'grid', 21 ) + '<span class="grow">' + esc( categories ) + '</span></div>',
+			( more ? hint( more.text ) + group( [ row( { href: more.preview, extra: { target: '_blank' } }, 'eye', 'Önizle' ) ] ) + ( more.note ? hint( more.note ) : '' ) : group( [ categories && '<div class="row">' + icon( 'grid', 21 ) + '<span class="grow">' + esc( categories ) + '</span></div>',
 				count > 0 && toggle( 'cevir:' + slug, 'box', count + ' örnek ürün de gelsin', data.sample === slug ) ] ) +
-			hint( 'Kendi ürünlerin, siparişlerin ve yazdığın sayfalar silinmez.' ) +
+			hint( 'Kendi ürünlerin, siparişlerin ve yazdığın sayfalar silinmez.' ) ) +
 			( data.current === slug ? '' : '<div class="cta fixed">' + tap( { act: 'kullan:' + slug, cls: 'primary' }, 'Bu şablonu kullan' ) + '</div>' );
 	},
 	async act( data, name, slug ) {
@@ -196,7 +198,7 @@ const presetDetail = { ...child, back: 'ayarlar/sablon', load: presetPath,
 };
 const shop = s => '<div class="group magaza">' + cover( { ...s.cover, title: s.store.name, domain: s.domain } ) + [
 	row( { to: 'vitrin' }, 'brush', boot.service ? 'Görünüm' : 'Vitrin' ),
-	boot.team && ! boot.service && row( { to: 'ayarlar/sablon' }, 'template', 'Şablon', val( sablonlar[ s.preset ]?.[ 0 ] || 'Genel mağaza' ) ),
+	boot.team && ( ! boot.service || Object.keys( s.presets ).length > 0 ) && row( { to: 'ayarlar/sablon' }, 'template', 'Şablon', val( sablonlar[ s.preset ]?.[ 0 ] || s.presets[ s.preset ] || ( boot.service ? '' : 'Genel mağaza' ) ) ),
 	row( { to: 'ayarlar/magazam' }, 'store', mine ),
 ].filter( Boolean ).join( '' ) + '</div>';
 const settings = { root: true, load: boot.service ? 'settings' : [ 'settings', 'modules' ], ghost: () => title( 'Ayarlar' ) + ghosts( 5 ),

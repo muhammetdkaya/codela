@@ -28,7 +28,7 @@ $( '.col' ).insertAdjacentHTML( 'beforeend', `<section class="scene join"><div c
 	<section class="scene pass"><div class="words"><h1 class="in"></h1><p class="in" style="--i:1"></p></div><form class="foot" novalidate></form></section>
 	<section class="scene arrive"><div class="words"><h1 class="in"></h1></div></section>` );
 stage.insertAdjacentHTML( 'beforeend', `<section class="scene list"><div class="head"><h1 class="in"></h1><div class="chips in" style="--i:1" role="group" aria-label="Ne satıyorsun?"></div></div><div class="grid in" style="--i:2"></div></section>
-	<div class="tour"><div class="pages"></div><div class="take"><button type="button" class="main">Bununla başla</button></div><p class="said" role="status"></p></div>` );
+	<div class="tour"><div class="pages"></div><div class="take"><button type="button" class="main">${ boot.contact ? 'Bu tasarımı konuşalım' : 'Bununla başla' }</button></div><p class="said" role="status"></p></div>` );
 // The list lies under the column, so the logo and the buttons of the other screens stay in front of it.
 stage.insertBefore( $( '.scene.list' ), $( '.col' ) );
 
@@ -161,6 +161,8 @@ async function close() {
 async function take() {
 	if ( ! touring ) return;
 	tick(); chosen = shown[ current ];
+	// Nothing can be opened yet: the talk starts where the firm already takes messages.
+	if ( boot.contact ) return location.assign( boot.contact );
 	if ( boot.signed ) return arrive();
 	const spot = $( '.kept' ), [ head, text ] = chosen.kind ? [ '14 gün ücretsiz dene', 'Kart istemiyoruz' ] : [ 'Siten için teklif iste', 'Seçtiğin örnekten yola çıkarız' ];
 	$( 'h1', scene.join ).textContent = head; $( 'p', scene.join ).textContent = text;

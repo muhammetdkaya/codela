@@ -5,6 +5,7 @@
  *
  * @var array $codela_front What the script works with (Front::data()).
  * @var bool  $codela_index Whether it is open to everyone, and so to search engines.
+ * @var bool  $codela_soon  Whether nothing can be opened yet: the designs are shown, and the contact page.
  */
 
 namespace Codela\Merkez;
@@ -14,7 +15,7 @@ use Codela\Includes\StoreApp;
 defined( 'ABSPATH' ) || exit;
 
 $codela_title = 'Codela · E-ticaret ve kurumsal site';
-$codela_text  = 'Tasarımını seç, sitene adını ver. E-ticaret siteni 14 gün ücretsiz dene, kurumsal siten için teklif iste.';
+$codela_text  = $codela_soon ? 'Markana uygun e-ticaret ve kurumsal site tasarımları. Beğendiğini seç, birlikte kuralım.' : 'Tasarımını seç, sitene adını ver. E-ticaret siteni 14 gün ücretsiz dene, kurumsal siten için teklif iste.';
 $codela_arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 // phpcs:disable WordPress.WP.EnqueuedResources -- A document of its own without wp_head(): the theme and other plugins stay out of it.
 ?><!doctype html>
@@ -45,7 +46,7 @@ $codela_arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7
 	<div id="mark"><img class="beam" src="<?php echo esc_url( Plugin::asset( 'front/isik.webp' ) ); ?>" alt=""><div class="halo"></div><div class="letter"><svg viewBox="170 170 680 680" role="img" aria-label="Codela"><defs><linearGradient id="metal" x1="700" y1="300" x2="260" y2="640" gradientUnits="userSpaceOnUse"><stop stop-color="#f7f3eb"/><stop offset=".48" stop-color="#c6bfb3"/><stop offset="1" stop-color="#595249"/></linearGradient></defs><path d="M705 359 A246 246 0 1 0 705 665" fill="none" stroke="url(#metal)" stroke-width="102" stroke-linecap="round"/><circle cx="756" cy="512" r="58" fill="#f59e0b"/></svg></div></div>
 	<div class="col">
 		<section class="scene hello on">
-			<div class="words"><h1 class="in">Codela ile siteni kur</h1><p class="in" style="--i:1">Tasarımını seç, ücretsiz başla.</p></div>
+			<div class="words"><h1 class="in">Codela ile siteni kur</h1><p class="in" style="--i:1"><?php echo $codela_soon ? 'Tasarımını seç, birlikte kuralım.' : 'Tasarımını seç, ücretsiz başla.'; ?></p></div>
 			<div class="foot">
 				<div class="pick">
 					<button type="button" class="in" data-side="shops" style="--i:2"><span><b>E-ticaret</b><small>Ürün satmak için</small></span><?php echo $codela_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static drawing. ?></button>

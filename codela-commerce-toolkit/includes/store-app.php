@@ -63,6 +63,9 @@ final class StoreApp {
 
 	/** Whether this kind of site has that door at all, whoever knocks. */
 	public static function has( string $path ): bool {
+		if ( 'settings/presets' === $path && self::service() ) {
+			return current_user_can( 'manage_options' ) && codela_site_templates(); // The furnished shops are not for it; a template of its own may be.
+		}
 		return self::service() ? (bool) preg_match( self::SERVICE, $path ) : ! str_starts_with( $path, 'requests' );
 	}
 

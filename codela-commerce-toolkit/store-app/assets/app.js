@@ -69,7 +69,7 @@ const front = boot.service ? 'Görünüm' : 'Vitrin';
 const theirs = parts.flatMap( part => part.duty?.[ boot.duty ] || [] );
 const delegated = path => boot.technical && ( path.startsWith( 'ayarlar/teknik' ) || path === 'ayarlar/baglantilar' );
 /** A site that offers a service has no shop pages; a shop has no Talepler. The server closes their doors too. */
-const service = /^(|bildirimler|hesabim|talepler.*|vitrin(\/.*)?|ayarlar|ayarlar\/(magazam|magaza|durum|iletisim|telefon|profil|gecmis|ekip.*|teknik.*))$/;
+const service = /^(|bildirimler|hesabim|talepler.*|vitrin(\/.*)?|ayarlar|ayarlar\/(magazam|magaza|durum|iletisim|telefon|profil|gecmis|sablon.*|ekip.*|teknik.*))$/;
 const kept = ( [ path ] ) => boot.service ? service.test( path ) : ! path.startsWith( 'talepler' );
 const open_to = ( narrow ? routes.filter( ( [ path ] ) => delegated( path ) || narrow.test( path ) || theirs.includes( path ) ) : boot.duty ? routes.filter( ( [ path ] ) => delegated( path ) || ! shut.test( path ) ) : routes ).filter( kept );
 

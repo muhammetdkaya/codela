@@ -120,6 +120,10 @@ function codela_preset_set_page_status( $post, string $status, string $marker ):
 }
 
 function codela_theme_preset_activate( string $preset ): array {
+    if ( isset( codela_site_templates()[ $preset ] ) ) {
+        codela_site_template_use( $preset );
+        return [ 'preset' => $preset, 'home' => home_url( '/' ), 'archived' => 0, 'restored' => 0, 'message' => 'Şablon etkinleştirildi.' ];
+    }
     if ( ! in_array( $preset, [ 'agency', 'commerce' ], true ) ) {
         throw new InvalidArgumentException( 'Geçersiz başlangıç şablonu.' );
     }
@@ -199,6 +203,7 @@ function codela_preset_apply_locked( string $preset, array $state, ?array $insta
             }
             throw $error;
         }
+        codela_site_template_use( '' ); // The theme's front page was chosen, so nothing stands over it.
         return [ 'preset' => $preset, 'home' => get_permalink( $state['page'] ),
             'archived' => count( $archive ), 'restored' => count( $restore ),
             'message' => 'Şablon etkinleştirildi. Kullanılmayan özel sayfalar korundu.' ];

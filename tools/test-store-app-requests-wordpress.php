@@ -65,6 +65,7 @@ $as( $admin );
 $expect( 400 === $call( 'POST', 'technical', [ 'key' => StoreApp::KIND, 'value' => 'baska' ] )[0] && ! StoreApp::service(), 'Bilinmeyen tür kaydedildi.' );
 $expect( 200 === $call( 'POST', 'technical', [ 'key' => StoreApp::KIND, 'value' => 'service' ] )[0] && StoreApp::service() && 'service' === $call( 'GET', 'technical' )[1]['kind'], 'Tür kaydedilmedi.' );
 
+remove_all_filters( 'codela_site_templates' ); // Codela Nokta may stand on this site and bring a template.
 // The doors of the shop are closed for everybody, those of the site are open.
 foreach ( [ $admin, $owner->ID, $manager ] as $user ) {
 	$as( $user );
@@ -75,6 +76,13 @@ foreach ( [ $admin, $owner->ID, $manager ] as $user ) {
 		$expect( 200 === $call( 'GET', $path )[0], "Hizmet sitesinde kapı kapalı: $path", $user );
 	}
 }
+// A template of the site's own is the one thing to choose there, and only for the administrator.
+add_filter( 'codela_site_templates', static fn( $all ) => $all + [ 'kapak' => [ 'name' => 'Kapak', 'set' => '__return_true' ] ] );
+$as( $admin );
+$expect( [ 'kapak' ] === array_keys( $call( 'GET', 'settings/presets' )[1]['choices'] ), 'Hizmet sitesinde mağaza şablonları listelendi.' );
+$as( $owner->ID );
+$expect( in_array( $call( 'GET', 'settings/presets' )[0], [ 403, 404 ], true ), 'Hizmet sitesinin sahibi şablon kapısını açtı.' );
+remove_all_filters( 'codela_site_templates' );
 $as( $owner->ID );
 $expect( [] === $call( 'GET', 'settings' )[1]['missing'] && 0 === $call( 'GET', 'counts' )[1]['missingCount'], 'Hizmet sitesinde satış eksiği görünüyor.' );
 

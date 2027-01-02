@@ -54,15 +54,6 @@ export const manage = { tab: 'ayarlar', back: 'ayarlar', load: 'trials', ghost: 
 	act: ( _, name, value, screen ) => name === 'build' ? build( screen ) : name === 'who' ? post( 'trials', { who: value } ).then( d => { remember( 'trials', d ); forget( 'home' ); return 'stay'; } ) : null,
 };
 
-/** The opening of codela.dev: who sees it, and the link to try it as a visitor would. */
-export const front = { tab: 'ayarlar', back: 'ayarlar', load: 'front', ghost: () => ghosts( 3 ),
-	view: d => title( 'Açılış sayfası', 'codela.dev ana sayfasında ajans sayfasının yerine gelir. Ajans sayfası silinmez.' ) + label( 'Kim görsün?' ) + `<div role="radiogroup" aria-label="Kim görsün?">${ group( [ choice( 'who:team', 'Yalnız Codela ekibi', d.who === 'team' ), choice( 'who:all', 'Herkes', d.who === 'all' ) ] ) }</div>`
-		+ ( d.ready ? '' : hint( d.who === 'all' ? 'Üyeler şu anda mağaza açamadığı için ziyaretçiler ajans sayfasını görüyor.' : 'Herkese açmak için önce Deneme mağazaları sayfasında üyelik metinlerini ekle ve “Üye olan herkes”i seç.' ) )
-		+ group( [ row( { href: boot.home, extra: { target: '_blank' } }, 'eye', 'Açılışa bak' ), row( { href: d.below, extra: { target: '_blank' } }, 'template', 'Ajans sayfasına bak' ), row( { act: 'copy', extra: { 'data-text': d.link } }, 'copy', 'Deneme linkini kopyala' ) ] )
-		+ hint( 'Deneme linkini gizli sekmede aç: açılışı ve üye olmayı bir ziyaretçi gibi görürsün.' ),
-	act: ( _, name, value ) => name === 'who' ? post( 'front', { who: value } ).then( d => { remember( 'front', d ); toast( 'Kaydedildi' ); return 'stay'; } ) : null,
-};
-
 /** The two texts a member agrees to; they are pages of this site, written by a lawyer. */
 export const texts = { tab: 'ayarlar', back: 'ayarlar/deneme', load: 'terms', ghost: () => ghosts( 3 ),
 	view( d ) {

@@ -154,6 +154,7 @@ require_once CODELA_PLUGIN_DIR . 'includes/public-contact.php';
 require_once CODELA_PLUGIN_DIR . 'includes/shared-fields.php';
 \Codela\Includes\SharedFields::boot();
 require_once CODELA_PLUGIN_DIR . 'includes/seo.php';
+require_once CODELA_PLUGIN_DIR . 'includes/site-templates.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-activation.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-preview.php';
 require_once CODELA_PLUGIN_DIR . 'includes/theme-preset-lifecycle.php';
