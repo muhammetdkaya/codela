@@ -47,8 +47,21 @@ final class Plugin {
 		add_action( 'template_redirect', [ self::class, 'come_back' ], 1 );
 		// Before the store panel's own redirect (30), which keeps a page that was asked for.
 		add_filter( 'woocommerce_login_redirect', [ self::class, 'after_login' ], 25, 2 );
+		add_filter( 'codela_store_app_page', [ self::class, 'beside' ] );
 		add_action( 'admin_menu', [ self::class, 'menu' ] );
 		add_filter( 'all_plugins', [ self::class, 'named' ] );
+	}
+
+	/** The team has two panels here: this one, and that of the site itself. Each side menu begins with both, in the same place. */
+	private static function places( bool $here ): array {
+		return self::team() && StoreApp::active() ? [
+			[ self::NAME, 'Müşterilerin siteleri', self::url(), 'store', $here ],
+			[ (string) wp_parse_url( home_url(), PHP_URL_HOST ), 'Bu sitenin kendi paneli', StoreApp::url(), 'monitor', ! $here ],
+		] : [];
+	}
+
+	public static function beside( $page ): array {
+		return [ 'places' => self::places( false ) ] + (array) $page;
 	}
 
 	/** One line in WordPress that leads to Nokta itself. */
@@ -145,6 +158,7 @@ final class Plugin {
 			// The sign of a new store stands on the dark ground of the opening, from the first paint.
 			'ground'  => str_starts_with( $path, 'ac/' ) || '' === $path && ! $team && Trials::may_open() ? '#0b0a09' : '',
 			'label'   => self::NAME . ' menüsü',
+			'places'  => self::places( true ),
 			'menu'    => [
 				''        => $team ? [ 'Mağazalar', 'store' ] : [ 'Genel bakış', 'home' ],
 				'destek'  => [ 'Destek', 'question', false, 'talks' ],
@@ -189,11 +203,11 @@ final class Plugin {
 		return self::url( preg_match( '#^/[a-z0-9/-]*$#', $path ) ? $path : '' );
 	}
 
-	/** The team starts here, not in the site's own store panel. Only instead of My Account: a sign-in at the checkout stays there. */
+	/** The team and who has a site start here, as they do from the front page. Only instead of My Account: a sign-in at the checkout stays there. */
 	public static function after_login( $redirect, $user = null ) {
 		$account = codela_account_url();
 		return '' !== $account && untrailingslashit( remove_query_arg( 'sf_quick_auth', (string) $redirect ) ) === untrailingslashit( $account )
-			? ( self::next() ?: ( $user instanceof \WP_User && user_can( $user, 'manage_options' ) ? self::url() : $redirect ) ) : $redirect;
+			? ( self::next() ?: ( $user instanceof \WP_User && Shops::at_home( $user ) ? self::url() : $redirect ) ) : $redirect;
 	}
 
 	public static function come_back(): void {

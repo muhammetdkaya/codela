@@ -51,13 +51,25 @@ main{position:fixed;inset:0;overflow:clip;background:radial-gradient(80% 50% at 
 
 .round{position:absolute;z-index:9;top:calc(10px + var(--top));width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--second);transition:opacity .25s,color .2s,background .2s}
 .round svg{width:22px;height:22px}
-#back{left:12px}#me{right:12px}
-.round.off{opacity:0;visibility:hidden;pointer-events:none}
+#back{left:12px}
+#tools{position:absolute;z-index:9;right:8px;top:calc(10px + var(--top));display:flex;transition:opacity .25s}
+#tools .round{position:static}
+:is(.round,#tools).off{opacity:0;visibility:hidden;pointer-events:none}
+/* The same menu as on the other pages of the site, in the dark of this one. */
+#menu{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--ground);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+#menu::backdrop{background:rgba(0,0,0,.55)}
+#menu[open]{animation:fade .22s ease-out}
+#menu nav{display:flex;flex-direction:column;justify-content:center;min-height:100%;padding:calc(74px + var(--top)) 28px calc(40px + var(--low))}
+#menu a{display:flex;align-items:center;min-height:60px;font-size:29px;font-weight:500;letter-spacing:-.045em}
+#menu[open] a{animation:come .5s var(--spring) backwards}
+#menu a:nth-child(2){animation-delay:.03s}#menu a:nth-child(3){animation-delay:.06s}#menu a:nth-child(n+4){animation-delay:.09s}
+#shut{right:8px}
+@keyframes fade{from{opacity:0}}
 
 /* What is wanted: a shop or a firm's site. */
 .hello .words{top:45%}
 .hello h1{font-size:34px;line-height:1.06;letter-spacing:-.05em}
-.hello .foot{left:16px;right:16px;bottom:calc(8px + var(--low))}
+.hello .foot{left:16px;right:16px;bottom:calc(22px + var(--low))}
 .pick{border-radius:26px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
 .pick button{position:relative;width:100%;min-height:80px;padding:0 20px 0 22px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:14px;transition:background .2s,opacity .3s}
 .pick button+button::before{content:"";position:absolute;left:22px;right:0;top:0;height:1px;background:var(--line)}
@@ -65,14 +77,12 @@ main{position:fixed;inset:0;overflow:clip;background:radial-gradient(80% 50% at 
 .pick b{display:block;font-size:19px;line-height:1.2;font-weight:600;letter-spacing:-.035em;color:#f6f2ea}
 .pick small{display:block;margin-top:3px;font-size:15px;line-height:1.3;color:var(--soft)}
 .pick svg{flex:none;width:22px;height:22px;color:var(--soft);transition:color .2s,transform .25s var(--spring)}
-.about{display:flex;justify-content:center;gap:2px;min-height:44px;font-size:13px;color:#8d867b}
-.about a{display:grid;place-items:center;min-height:44px;padding:0 10px;transition:color .2s}
 .hello.chosen .in{animation:none!important}
 .pick button.lit svg{color:var(--amber);transform:translateX(3px)}
 .chosen .pick .in{transition:opacity .28s,background .28s!important}
 .chosen .pick .in:not(.lit){opacity:.3!important}
 .chosen .pick .lit{background:radial-gradient(70% 130% at 50% 0,rgba(245,170,70,.2),rgba(245,158,11,0)),var(--raised-on)}
-.chosen :is(.words,.about){opacity:0!important;transition:opacity .22s!important}
+.chosen .words{opacity:0!important;transition:opacity .22s!important}
 
 /* The designs. */
 .head{position:absolute;left:0;right:0;top:calc(68px + var(--top));text-align:center}
@@ -175,12 +185,14 @@ form.foot{transition:transform .35s var(--flow)}
 /* A finger leaves no hover behind. */
 @media(hover:hover){
 	.main:hover{background:#fffdf8}.main.second:hover{background:var(--raised-on)}form .main:not(.ready):hover{background:#2e2922}
-	.also:hover{color:#ddd7cc}.round:hover{color:var(--ink);background:rgba(255,255,255,.06)}.about a:hover{color:var(--ink)}
+	.also:hover{color:#ddd7cc}.round:hover{color:var(--ink);background:rgba(255,255,255,.06)}#menu a:hover{color:#fff}
 	.pick button:hover{background:var(--raised-on)}
 	.chips button:not([aria-pressed=true]):hover{color:#f6f2ea;background:rgba(255,255,255,.1)}
 	.card:hover .face{transform:translateY(-2px);box-shadow:0 14px 32px rgba(0,0,0,.45)}.card:active .face{transform:scale(.97)}
 }
 @media(min-width:800px){
+	#menu{width:380px;margin-left:auto;background:#121010;box-shadow:-20px 0 60px rgba(0,0,0,.5)}#menu a{min-height:54px;font-size:25px}
+	#tools{right:16px}#shut{right:16px}
 	.scene.list{left:50%;right:auto;width:min(94vw,980px);transform:translateX(-50%)}
 	.grid{grid-template-columns:repeat(4,1fr)}
 	.chips{justify-content:center}

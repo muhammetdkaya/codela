@@ -37,6 +37,10 @@ h1,h2,h3,p,dl,dd{margin:0}
 .menu-head i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--solid);font-style:normal;font-size:18px;font-weight:650}
 .menu-head b{display:block;font-size:17px;letter-spacing:-.03em}
 .menu-head small{display:block;font-size:13.5px;color:var(--sub)}
+.places{display:grid;gap:4px;margin:0 0 12px;padding:4px;border-radius:20px;background:var(--alt)}
+.places a{display:flex;align-items:center;gap:13px;min-height:58px;padding:0 12px;border-radius:16px;color:var(--sub);text-decoration:none}
+.places a[aria-current]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0000001f}
+.places b{display:block;font-size:16px;font-weight:600;letter-spacing:-.02em}.places small{display:block;font-size:13px;color:var(--sub)}
 .menu-line{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:0 12px;border-radius:14px;font-size:16px;color:var(--ink);text-decoration:none;text-align:left}
 .menu-line .count{margin-left:auto;padding:2px 8px;border-radius:99px;background:var(--tint);color:var(--amber);font-size:12.5px;font-weight:700}
 .menu-line.chosen{background:var(--alt);font-weight:600}

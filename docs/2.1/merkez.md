@@ -10,6 +10,10 @@ Güncelleme: 2 Ocak 2027. codela.dev'in açılışı ve müşterinin Codela hesa
 4. **Tek uygulama, iki görünüm.** Müşteri kendi mağazasını, site yöneticisi hepsini görür. Bilgileri yalnız ekip değiştirir.
 5. **Mağaza paneliyle aynı görünüm ve işleyiş.** Sayfa kabuğu, bileşenler ve `machine.js` ortaktır; Nokta yalnız kendi sayfalarını getirir.
 
+## İki panel (P1-106)
+
+codela.dev'de ekibin iki paneli vardır: **Codela Nokta** müşterilerin siteleri, **codela.dev** (`/panel/`) sitenin kendi paneli. İkisinin sol menüsü aynı iki satırla başlar; biri işaretlidir, ötekine dokununca oraya geçilir. Başka yerde geçiş düğmesi yoktur. Üye bunu görmez, onun tek yeri Nokta'dır; mağazasının paneline oradan girer. Satırları `Plugin::places()` verir, kabuk çizer (`places`).
+
 ## Adı (P1-101)
 
 Eklentinin adı 2 Ocak 2027'de Codela Merkez'den **Codela Nokta**'ya döndü; ad, logodaki amber noktadan gelir (Muhammet "merkez olmasın, kompakt bir isim" istedi). Görünen her yer ve adres (`/nokta/`) yenidir. Eski `/merkez/…` adresleri aynı sayfaya yönlenir. Site onlara bağlı olduğu için şunlar eski adıyla kalır ve değiştirilmez: `codela-merkez/` klasörü, `Codela\Merkez` ad alanı, `codela/v1/merkez/*` yolları, `codela_merkez_*` ayarları, çerez ve tablolar. `plugins/codela-merkez/codela-merkez.php` sitede elle durur; WordPress'in eklenti listesindeki adı `all_plugins` süzgeci yazar.
@@ -24,7 +28,9 @@ codela.dev'in ana sayfası. Kodu yalnız bu eklentidedir: temada ve müşteri pa
 4. **Giriş WooCommerce'indir.** Sayfa yalnız onun giriş ve kayıt formlarını gönderir, kendi üyelik kodu yoktur. Form anahtarları sayfada durmaz, gerektiğinde alınır. Google ve öteki giriş yolları Hesabım'dadır; oradan giren de seçtiği tasarıma döner.
 5. **Bir şablondur (P1-103).** Ayarlar › Şablon listesinde ajans şablonunun yanında “Codela açılışı” adıyla durur; WordPress'teki Şablonlar sayfasında da vardır. Seçilince codela.dev'in ana sayfası açılıştır; seçilmeyince kimse görmez, ekip de. Giriş yapmış ekip ve sitesi olan üye ana sayfaya gelince doğrudan Nokta'ya geçer, yeniden site kurmaya çağrılmaz (P1-104). Sitesi olmayan üye tasarım seçmeye devam eder. Başka şablon seçilince kalkar. Hiçbir sayfaya ve menüye dokunmaz. Seçmeden bakmak için şablonun “Önizle” linki vardır; linki olan herkes bakar, aramaya kapalıdır.
 6. **Açılmayan kapı söz verilmez.** Üyeler henüz mağaza açamıyorsa (üyelik metinleri + “Üye olan herkes”) ziyaretçi tasarımlara bakar, düğme “Bu tasarımı konuşalım” olur ve İletişim sayfasına gider. Hazır olunca aynı düğme kendiliğinden mağaza açar. Ekip her zaman açabilir.
-7. Dosyalar: `class-front.php`, `front/page.php`, `assets/front.js`, `assets/front.css`, `assets/front/` (Codela'nın kendi görselleri, küçük ve sakin renkte).
+7. **Üst simgeler (P1-106):** sağ üstte telefonla ara, giriş ve menü; ajans sayfalarının başlığıyla aynı sırada. Telefon sitenin iletişim bilgisinden, menü WordPress'teki ana menüden gelir; ayrı bir listesi yoktur.
+8. **Çıkan kişi girişe düşer:** Nokta'dan ve sitenin panelinden çıkınca açılışın giriş ekranı gelir (`/?giris=1`), son girilen e-posta yazılıdır. E-posta yalnız o tarayıcıda durur. Hesabım'dan giren ekip ve sitesi olan üye de Nokta'da başlar.
+9. Dosyalar: `class-front.php`, `front/page.php`, `assets/front.js`, `assets/front.css`, `assets/front/` (Codela'nın kendi görselleri, küçük ve sakin renkte).
 
 ## Ayrı eklenti (P1-62)
 
