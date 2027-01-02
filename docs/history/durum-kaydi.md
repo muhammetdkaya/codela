@@ -9,6 +9,7 @@ Tarihli sürüm, doğrulama ve yayın kayıtları burada tutulur; en yeni kayıt
 - Codela Merkez'in görünen adı ve adresi Codela Nokta, `/nokta/` oldu; eski adresler yönlenir. Klasör, REST yolları ve kayıt adları aynıdır.
 - Açılışı şimdilik yalnız ekip görür. Herkese açmak için üyelik sözleşmesi, aydınlatma metni ve "Üye olan herkes" seçimi gerekir.
 - Yerel WordPress 7.1.3, WooCommerce 11.2.1 üzerinde `tools/test-merkez-front.py`, `tools/test-merkez-trials.py`, bütün panel testleri ve `test-gecis.py` geçti. Açılış 320, 393 ve 1280 pikselde baştan sona yürütüldü: yeni üye, var olan üye, yanlış şifre, geri tuşu, yenileme, mağaza açma ve teklif isteme. Dört kat yavaşlatılmış tarayıcıda 34 ms'yi geçen kare yok. Gerçek telefon, gerçek klavye, Safari ve Google ile giriş denenmedi.
+- [PR #314](https://github.com/muhammetdkaya/codela/pull/314) birleşti, [codela.dev dağıtımı](https://github.com/muhammetdkaya/codela/actions/runs/53263459458) başarılı. Canlıda eski adresin `/nokta/`'ya yönlendiği ve ziyaretçinin ajans sayfasını gördüğü doğrulandı. Açılışın kendisi canlıda ekip oturumuyla denenmedi.
 - Kalan: herkese açma kararı. Sıradaki iş: kurumsal site şablonu.
 
 ## 1 Ocak 2027 — P1-100 Ürün mü, hizmet mi

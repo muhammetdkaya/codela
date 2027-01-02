@@ -245,7 +245,10 @@ async function signed( form ) {
 		: { first_name: names.slice( 0, -1 ).join( ' ' ), last_name: names.at( -1 ), email: mail, ...( boot.password ? { password: value( 'password' ) } : {} ), 'woocommerce-register-nonce': keys.register_nonce, register: '1' };
 	const answer = keys.authenticated ? null : await send( boot.account, fields, { redirect: 'manual' } );
 	if ( keys.authenticated || ( await fresh() ).authenticated ) return arrive();
-	const text = answer?.ok ? new DOMParser().parseFromString( await answer.text(), 'text/html' ).querySelector( '.woocommerce-error, .wc-block-components-notice-banner.is-error' )?.textContent.replace( /\s+/g, ' ' ).trim() || '' : '';
+	// Something else answered, like the host's own check of the browser: the account page goes on from there.
+	const html = answer?.ok ? await answer.text() : '';
+	if ( ! html.includes( 'woocommerce' ) ) return elsewhere();
+	const text = new DOMParser().parseFromString( html, 'text/html' ).querySelector( '.woocommerce-error, .wc-block-components-notice-banner.is-error' )?.textContent.replace( /\s+/g, ' ' ).trim() || '';
 	say( scene.pass, member && ( ! text || /şifre|parola|password/i.test( text ) ) ? 'Şifre doğru değil.' : text.replace( /^(hata|error):?\s*/i, '' ).slice( 0, 160 ) || 'Hesap açılamadı. Yeniden dene.' );
 }
 /** Signed in: the light opens and the sign of the store comes. */
